@@ -445,7 +445,7 @@ Speed and cost only reward agents that got it right, so a fast wrong answer cann
 These stop mistakes before they reach `main`, so nobody fixes broken code after the fact.
 
 1. **Protected `main`.** PR required, 1 approval, branch up to date, CI green (T-004 adds the required check), no force push. Code owner review turns on in T-002, so ALP reviews every PR to code he did not write, and DORUK or YIGIT reviews ALP's PRs in their area.
-2. **CI on every PR** (`.github/workflows/ci.yml`): `ruff check .`, `ruff format --check .`, `python -m pytest`, `python scripts/check_frontend.py`. A red PR cannot merge.
+2. **CI on every PR** (`.github/workflows/ci.yml`): `ruff check .`, `ruff format --check .`, `python -m pytest`, `python scripts/check_frontend.py`. A second job `commits` checks every commit in the PR (`git log origin/main..HEAD`): the subject matches the format of `AGENTS.md` Rule 2 (same regex as `.githooks/commit-msg`) and the author email is not empty and not a bot or AI address. A red PR cannot merge.
 3. **Frontend rule check** (T-005): fails on any `<script src>` or `<link href>` that is not Bootstrap on jsDelivr or a local `/static` file, on `package.json`, and on known framework names (React, Vue, jQuery, Tailwind, Chart.js...).
 4. **Contracts frozen** (section 9). Code is written against the contract, and tests use the contract's sample data.
 5. **Every task has a "done when" and a "verify" command.** The reviewer runs the verify command before approving.
@@ -543,7 +543,7 @@ Shared rules for every code task (not repeated below): write the test first and 
 - [ ] **T-004** CI workflow, required on `main` · owner: ALP · deps: T-003, T-005 · M0 · issue: #6
   - Files: `.github/workflows/ci.yml`
   - Steps:
-    1. Trigger on `pull_request` and `push` to `main`. Job `test` on `ubuntu-latest`: checkout, set up Python 3.12 with pip cache, `pip install -r requirements-dev.txt`, `ruff check .`, `ruff format --check .`, `python -m pytest --cov=src --cov-report=term`, `python scripts/check_frontend.py`.
+    1. Trigger on `pull_request` and `push` to `main`. Job `test` on `ubuntu-latest`: checkout, set up Python 3.12 with pip cache, `pip install -r requirements-dev.txt`, `ruff check .`, `ruff format --check .`, `python -m pytest --cov=src --cov-report=term`, `python scripts/check_frontend.py`. Job `commits` on pull requests: checkout with `fetch-depth: 0`, then for every commit in `origin/main..HEAD` run the subject through `.githooks/commit-msg` and fail on an empty or bot/AI author email.
     2. After the first green run, add the job as a required status check on `main` (Settings → Branches, or `gh api -X PATCH .../protection/required_status_checks -f "contexts[]=test" -F strict=true`).
   - Done when: a PR with a failing test shows a red check and the merge button is blocked.
   - Verify: `gh pr checks <pr>` shows `test` passing on this PR.
@@ -563,7 +563,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Same steps for all three (each person does their own):
     1. Install Python 3.12, git and the GitHub CLI; run `gh auth login`.
     2. Clone, create `.venv`, `pip install -r requirements-dev.txt`, `cp .env.example .env`.
-    3. Set `git config user.name` and `user.email` to your own name and GitHub email (`AGENTS.md` Step 0).
+    3. Run `AGENTS.md` Step 0: `user.name` and `user.email` from the Rule 2 table and your verified GitHub email, and `git config core.hooksPath .githooks` so the commit message check runs.
     4. Run `python -m pytest` and `ruff check .`.
     5. Through the normal flow (issue claim, branch `docs/<issue>-add-<name>`, PR), add your row to `docs/team.md`: name, GitHub username, role, the OS you use, which model provider key you will create (section 4).
   - Done when: your PR is merged and `git log --format='%an <%ae>' docs/team.md` shows your own name and email.
