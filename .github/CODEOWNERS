@@ -1,15 +1,24 @@
 # GitHub auto-requests a review from the owners of the files a PR changes.
-# Later lines override earlier ones. Replace the area owners with each
-# teammate's GitHub username once the team agrees who owns which area.
+# Later lines override earlier ones. Owners per area: docs/plan/PLAN.md section 1.
 
 # Default owner for everything
 *                       @metaxylen
 
-# Specific areas override the default
-/src/frontend/          @metaxylen
-/src/api/               @metaxylen
+# Backend: Doruk, with Alparslan as lead reviewer
+/src/api/               @DorukSanchezz @metaxylen
+
+# Frontend and content: Yigit, with Alparslan as lead reviewer
+/src/frontend/          @yigitbc @metaxylen
+/data/                  @yigitbc @metaxylen
+
+# Agent engine, repo rules and tooling: Alparslan
 /src/agents/            @metaxylen
-/tests/                 @metaxylen
 /.github/               @metaxylen
+/.githooks/             @metaxylen
+/.claude/               @metaxylen
 /AGENTS.md              @metaxylen
 /CLAUDE.md              @metaxylen
+/docs/plan/             @metaxylen
+
+# Tests: everyone
+/tests/                 @metaxylen @DorukSanchezz @yigitbc
