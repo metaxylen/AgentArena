@@ -32,7 +32,7 @@ Plan version: 1.0 (2026-11-25). Changing scope, owners or a contract goes throug
 | Key | Person | GitHub | Area (owns, reviews first) |
 |---|---|---|---|
 | `ALP` | Alparslan Kılınç | `@metaxylen` | Lead. Repo setup, CI, contracts, agent engine (`src/agents/`), tools, model clients, judge, battle runner, security review, releases, final review of every PR |
-| `DORUK` | Doruk Bayram Kılıç | `@TBD` (T-001) | Backend (`src/api/`): app factory, config, database, repositories, every JSON route, live stream endpoint, scoring and Elo, votes, auth, API docs |
+| `DORUK` | Doruk Bayram Kılıç | `@DorukSanchezz` | Backend (`src/api/`): app factory, config, database, repositories, every JSON route, live stream endpoint, scoring and Elo, votes, auth, API docs |
 | `YIGIT` | Yiğit Burak Çetin | `@TBD` (T-001) | Frontend (`src/frontend/`) and content: page routes, templates, CSS, plain JS, task catalog (`data/`), README, demo script, slides |
 
 Why this split: each area is a separate folder, so the three people rarely edit the same file. The areas talk only through the contracts in section 9, so each person can build and test their part alone (the backend with a fake runner, the frontend with fixture JSON, the engine with a mock model) and the parts meet in week 3.
