@@ -367,6 +367,13 @@ button,
   border-color: #FAD8C3;
 }
 
+/* Arena Hard reuses the pink lane colour; it is a category here, not a lane */
+.aa-badge-arenahard {
+  background-color: var(--lane-d-soft);
+  color: #A82A57;
+  border-color: #F5CADA;
+}
+
 .aa-badge-easy {
   background-color: var(--success-soft);
   color: #167940;
@@ -916,6 +923,17 @@ button,
   color: var(--ink);
   text-decoration: none;
   font-weight: 500;
+}
+
+/* Source line on borrowed tasks (Arena Hard) */
+.task-source {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.task-source a {
+  color: inherit;
+  text-decoration: underline;
 }
 
 /* Toasts sit above the home indicator */

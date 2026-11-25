@@ -1,0 +1,245 @@
+/* AgentArena — "Arena reference" view of leaderboard.html.
+   Shows the public Arena (LMArena) leaderboard snapshot from FIXTURES.arenaReference.
+   Data: LMArena (lmarena.ai), CC BY 4.0. Everything is inserted with textContent.
+   Dev only: leaderboard.html#arena, #arena-text and #arena-webdev open a board directly. */
+(function () {
+  "use strict";
+
+  var ref = window.FIXTURES && window.FIXTURES.arenaReference;
+  var viewOurs = document.getElementById("viewOurs");
+  var viewArena = document.getElementById("viewArena");
+  if (!ref || !viewOurs || !viewArena) return;
+
+  var ns = "http://www.w3.org/2000/svg";
+  var PAGE = 20;
+
+  var int = new Intl.NumberFormat("en-US");
+  var dec3 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  var usd2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+  var compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+  var dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+  var BOARDS = {
+    agent: {
+      label: "Agent", rows: ref.agent, date: ref.dates.agent, decimals: 3, obsLabel: "Observations",
+      what: "agent sessions (IPS score)"
+    },
+    text: {
+      label: "Text", rows: ref.text, date: ref.dates.text, decimals: 0, obsLabel: "Votes",
+      what: "text battles (top 50 shown)"
+    },
+    webdev: {
+      label: "WebDev", rows: ref.webdev, date: ref.dates.webdev, decimals: 0, obsLabel: "Votes",
+      what: "WebDev battles (top 30 shown)"
+    }
+  };
+
+  var state = { board: "agent", expanded: false };
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function fmtDate(iso) { return dateFmt.format(new Date(iso + "T00:00:00Z")); }
+  function fmtScore(board, v) { return board.decimals ? dec3.format(v) : int.format(Math.round(v)); }
+
+  /* ---------- CI whisker, plain SVG: track, 95% interval line with caps, dot at the score ---------- */
+  function whisker(board, row, min, max) {
+    var W = 200, H = 22, pad = 6;
+    var x = function (v) { return pad + ((v - min) / (max - min)) * (W - pad * 2); };
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("width", String(W));
+    svg.setAttribute("height", String(H));
+    svg.setAttribute("class", "ci-whisker");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "95% confidence interval " + fmtScore(board, row.lo) + " to " + fmtScore(board, row.hi) +
+      ", score " + fmtScore(board, row.score));
+
+    function line(x1, y1, x2, y2, cls) {
+      var l = document.createElementNS(ns, "line");
+      l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+      l.setAttribute("class", cls);
+      svg.appendChild(l);
+    }
+    line(pad, H / 2, W - pad, H / 2, "ci-track");
+    line(x(row.lo), H / 2, x(row.hi), H / 2, "ci-range");
+    line(x(row.lo), H / 2 - 5, x(row.lo), H / 2 + 5, "ci-range");
+    line(x(row.hi), H / 2 - 5, x(row.hi), H / 2 + 5, "ci-range");
+    var dot = document.createElementNS(ns, "circle");
+    dot.setAttribute("cx", x(row.score));
+    dot.setAttribute("cy", H / 2);
+    dot.setAttribute("r", "4");
+    dot.setAttribute("class", "ci-dot");
+    svg.appendChild(dot);
+    return svg;
+  }
+
+  function th(text, extra) {
+    var h = el("th", extra || "", text);
+    h.scope = "col";
+    return h;
+  }
+
+  function render() {
+    var board = BOARDS[state.board];
+    var rows = board.rows;
+    var isAgent = state.board === "agent";
+
+    var min = Infinity, max = -Infinity;
+    rows.forEach(function (r) { min = Math.min(min, r.lo); max = Math.max(max, r.hi); });
+
+    document.getElementById("arenaCaption").textContent =
+      "Arena " + board.label + " leaderboard, snapshot of " + fmtDate(board.date) + ", " + rows.length + " models";
+
+    var intro = document.getElementById("arenaIntro");
+    intro.textContent = "This is the public Arena leaderboard, snapshot of " + fmtDate(board.date) +
+      ", ranking models on " + board.what + ". It is not our ranking: AgentArena ranks agents on our own tasks, with a judge and blind votes.";
+
+    /* head */
+    var head = document.getElementById("arenaHead");
+    head.textContent = "";
+    var tr = el("tr");
+    var hRank = th("Rank", "lb-col-rank");
+    var hModel = th("Model", "lb-col-agent");
+    tr.appendChild(hRank);
+    tr.appendChild(hModel);
+    tr.appendChild(th("Organization", "d-none d-md-table-cell"));
+    tr.appendChild(th("Score (95% CI)"));
+    tr.appendChild(th(board.obsLabel));
+    if (isAgent) {
+      tr.appendChild(th("Cost per task (p50)"));
+      tr.appendChild(th("Output tokens per task (p50)"));
+    }
+    head.appendChild(tr);
+
+    /* body */
+    var body = document.getElementById("arenaBody");
+    body.textContent = "";
+    var shown = state.expanded ? rows : rows.slice(0, PAGE);
+    shown.forEach(function (row) {
+      var r = el("tr");
+
+      var tdRank = el("td");
+      tdRank.appendChild(el("span", "lb-rank-badge tabular-nums" + (row.rank <= 3 ? " lb-rank-" + row.rank : ""), String(row.rank)));
+      r.appendChild(tdRank);
+
+      var tdModel = el("td");
+      tdModel.appendChild(el("span", "fw-semibold", row.model));
+      /* phones: the organization column is hidden, so it moves under the model name */
+      tdModel.appendChild(el("span", "d-block d-md-none small text-muted-custom", row.org));
+      r.appendChild(tdModel);
+
+      var tdOrg = el("td", "d-none d-md-table-cell");
+      tdOrg.appendChild(el("span", "aa-badge aa-badge-neutral", row.org));
+      r.appendChild(tdOrg);
+
+      var tdScore = el("td");
+      var scoreWrap = el("div", "ci-cell");
+      var half = (row.hi - row.lo) / 2;
+      var num = el("span", "font-mono tabular-nums ci-num");
+      num.appendChild(el("strong", null, fmtScore(board, row.score)));
+      num.appendChild(el("span", "text-muted-custom", " ±" + (board.decimals ? dec3.format(half) : int.format(Math.round(half)))));
+      scoreWrap.appendChild(num);
+      scoreWrap.appendChild(whisker(board, row, min, max));
+      tdScore.appendChild(scoreWrap);
+      r.appendChild(tdScore);
+
+      r.appendChild(el("td", "font-mono tabular-nums", int.format(Math.round(row.obs))));
+      if (isAgent) {
+        r.appendChild(el("td", "font-mono tabular-nums", row.cost == null ? "-" : usd2.format(row.cost)));
+        r.appendChild(el("td", "font-mono tabular-nums", row.tokens == null ? "-" : compact.format(row.tokens)));
+      }
+      body.appendChild(r);
+    });
+
+    /* show-all button */
+    var more = document.getElementById("arenaMore");
+    if (rows.length > PAGE) {
+      more.hidden = false;
+      more.setAttribute("aria-expanded", state.expanded ? "true" : "false");
+      more.textContent = state.expanded ? "Show top " + PAGE + " only" : "Show all " + rows.length + " models";
+    } else {
+      more.hidden = true;
+    }
+
+    /* attribution */
+    var attr = document.getElementById("arenaAttribution");
+    attr.textContent = "";
+    attr.appendChild(document.createTextNode(ref.source.attribution + ", snapshot of " + fmtDate(board.date) + ". "));
+    var a = el("a", null, "Source dataset");
+    a.href = ref.source.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    attr.appendChild(a);
+    attr.appendChild(document.createTextNode(" (lmarena-ai/leaderboard-dataset)."));
+  }
+
+  /* ---------- view tabs (our leaderboard / Arena reference) ---------- */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".lb-view-tab"));
+
+  function showView(name, focusTab) {
+    var arena = name === "arena";
+    viewOurs.hidden = arena;
+    viewArena.hidden = !arena;
+    tabs.forEach(function (t) {
+      var on = t.dataset.view === name;
+      t.classList.toggle("is-active", on);
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      if (on && focusTab) t.focus();
+    });
+  }
+
+  tabs.forEach(function (t, i) {
+    t.addEventListener("click", function () { showView(t.dataset.view, false); });
+    t.addEventListener("keydown", function (e) {
+      var next = null;
+      if (e.key === "ArrowRight") next = tabs[(i + 1) % tabs.length];
+      else if (e.key === "ArrowLeft") next = tabs[(i - 1 + tabs.length) % tabs.length];
+      else if (e.key === "Home") next = tabs[0];
+      else if (e.key === "End") next = tabs[tabs.length - 1];
+      if (next) { e.preventDefault(); showView(next.dataset.view, true); }
+    });
+  });
+
+  var boardGroup = document.getElementById("arenaBoards");
+  function setBoard(name) {
+    if (!BOARDS[name]) return;
+    state.board = name;
+    state.expanded = false;
+    boardGroup.querySelectorAll("button[data-board]").forEach(function (b) {
+      var on = b.dataset.board === name;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    render();
+  }
+
+  boardGroup.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-board]");
+    if (btn) setBoard(btn.dataset.board);
+  });
+
+  document.getElementById("arenaMore").addEventListener("click", function () {
+    state.expanded = !state.expanded;
+    render();
+  });
+
+  /* #arena, #arena-text, #arena-webdev */
+  var hash = window.location.hash.replace("#", "");
+  if (hash.indexOf("arena") === 0) {
+    var which = hash.split("-")[1];
+    if (which && BOARDS[which]) state.board = which;
+    boardGroup.querySelectorAll("button[data-board]").forEach(function (b) {
+      var on = b.dataset.board === state.board;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    showView("arena", false);
+  }
+  render();
+})();

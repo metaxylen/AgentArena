@@ -6,7 +6,7 @@
   var wrap = document.getElementById("tasksCatalogWrap");
   if (!fx || !wrap) return;
 
-  var categories = ["Math", "Code", "File QA", "Reasoning"];
+  var categories = ["Math", "Code", "File QA", "Reasoning", "Arena Hard"];
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -44,6 +44,16 @@
       top.appendChild(badges);
       top.appendChild(el("h3", "h6 fw-bold mb-2 wrap-anywhere", task.title));
       top.appendChild(el("p", "small text-muted-custom mb-0 wrap-anywhere", task.prompt));
+
+      if (task.source) {
+        var src = el("p", "task-source mt-2 mb-0");
+        var srcLink = el("a", null, task.source.label);
+        srcLink.href = task.source.url;
+        srcLink.target = "_blank";
+        srcLink.rel = "noopener noreferrer";
+        src.appendChild(srcLink);
+        top.appendChild(src);
+      }
 
       var link = el("a", "btn btn-outline-secondary btn-sm w-100", "Battle this task");
       link.href = "arena.html?task=" + encodeURIComponent(task.id);
