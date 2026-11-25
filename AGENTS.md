@@ -36,7 +36,7 @@ If either is wrong or empty, set it with `git config user.name "..."` and `git c
 
 | Person | Name for `user.name` | GitHub |
 |---|---|---|
-| ALP | Alparslan Kılınç | `@metaxylen` |
+| ALP | Alparslan | `@metaxylen` |
 | DORUK | Doruk Bayram Kılıç | `@DorukSanchezz` |
 | YIGIT | Yiğit Burak Çetin | `@yigitbc` |
 
