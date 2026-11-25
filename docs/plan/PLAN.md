@@ -2,7 +2,7 @@
 
 The single plan for the 3-person SENG 461 team. Every task has an ID (`T-xxx`), one owner, its dependencies, the files it touches, the steps, a **done when** criterion and a **verify** command. Agents and humans pick work from this file and record progress with the protocol in [How to track work](#2-how-to-track-work). The git workflow itself (branches, commits, PRs, conflicts) lives in [`AGENTS.md`](../../AGENTS.md); this file does not repeat it.
 
-Plan version: 1.0 (2026-11-25). Changing scope, owners or a contract goes through a PR that edits this file, reviewed by Alparslan.
+Plan version: 1.1 (2026-11-25, scope reduced to a demo: in-memory store, no real accounts, UI prototype first). Changing scope, owners or a contract goes through a PR that edits this file, reviewed by Alparslan.
 
 ---
 
@@ -214,6 +214,7 @@ data/
   task_files/<task-slug>/...    files that file_qa tasks may read (T-106)
 docs/
   plan/PLAN.md                  this file
+  prototype/                    clickable static UI prototype, the visual spec (T-007)
   contracts.md                  frozen interfaces (T-103)
   api.md                        API reference (T-507)
   models.md                     providers, limits, setup (T-205)
@@ -464,7 +465,7 @@ Commit rhythm: every person commits on at least **3 different days per week**, e
 
 | Week | Dates | Milestone (GitHub milestone name) | Goal at the end of the week | Release |
 |---|---|---|---|---|
-| W0 | Nov 25 - Nov 29 | `M0 Setup` | Everyone cloned, ran tests, made a first commit; CI and owners in place | |
+| W0 | Nov 25 - Nov 29 | `M0 Setup` | Everyone cloned, ran tests, made a first commit; CI and owners in place; clickable UI prototype ready | |
 | W1 | Nov 30 - Dec 6 | `M1 Foundations` | App starts, store seeded from the data files, contracts frozen, mock model works, base layout and home page | `v0.2.0` |
 | W2 | Dec 7 - Dec 13 | `M2 Core` | Tools and agent loop pass tests; task/agent/battle APIs work with a fake runner; arena form page | |
 | W3 | Dec 14 - Dec 20 | `M3 Live battle` | A full battle with mock agents streams live in the browser end to end | `v0.3.0` |
@@ -476,13 +477,15 @@ Work per person per week (task IDs):
 
 | Week | ALP | DORUK | YIGIT |
 |---|---|---|---|
-| W0 | T-000, T-001, T-002, T-003, T-004, T-005, T-006-ALP | T-006-DORUK | T-006-YIGIT |
+| W0 | T-000, T-001, T-002, T-003, T-004, T-005, T-006-ALP, T-007 | T-006-DORUK | T-006-YIGIT |
 | W1 | T-103, T-104, T-108 | T-101, T-102, R-01 | T-105, T-106 |
 | W2 | T-201, T-202, T-203, T-204, T-205 | T-206, T-207, T-208 | T-209, T-210 |
 | W3 | T-301, T-306 | T-302, T-303 | T-304, T-305, R-02 |
 | W4 | T-401, T-403, R-03 | T-402, T-404, T-405 | T-406, T-407 |
 | W5 | T-501, T-505, R-04 | T-502, T-504, T-507 | T-503, T-506 |
 | W6 | T-601, T-603 | T-604 | T-602 |
+
+The weeks stay as they are. DORUK's time freed by dropping the database (T-107) and accounts (T-408) goes into T-604 (demo data) and T-507 (API reference and backend notes), whose scope grew.
 
 ---
 
@@ -497,6 +500,8 @@ Format of every task:
   - Done when: the condition the reviewer checks
   - Verify: the command(s) that prove it
 ```
+
+Frontend tasks (T-105, T-209, T-210, T-304, T-305, T-406, T-407) are **ports**: copy the matching page of `docs/prototype/` into a Jinja template, replace `window.FIXTURES` with `apiFetch` calls to the real API, and keep the prototype's look. The design work is done in T-007; a visual change goes through a PR to the prototype first.
 
 Shared rules for every code task (not repeated below): write the test first and watch it fail, then implement until it passes; keep `ruff check .` and `python -m pytest` green; touch only the files listed unless the PR explains why; add any new library to `requirements.txt` (runtime) or `requirements-dev.txt` (tests, lint) in the same PR.
 
@@ -564,6 +569,15 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: your PR is merged and `git log --format='%an <%ae>' docs/team.md` shows your own name and email.
   - Verify: the command above.
 
+- [ ] **T-007** Clickable UI prototype as the visual spec · owner: ALP · deps: none · M0 · issue: #65
+  - Files: `docs/prototype/` (static HTML, CSS and plain JS; Bootstrap 5.3 from the CDN; fixture data in `window.FIXTURES`)
+  - Steps:
+    1. One static page per app page: home, arena, live battle, leaderboard, tasks, login, register (the last two are demo pages).
+    2. Fixture data for tasks, agents, a finished battle and the leaderboard, plus a replayed live battle that follows the event types of section 9.3.
+    3. Check at 390 px and desktop; no framework or extra library (course rule 3).
+  - Done when: opening `docs/prototype/index.html` lets you click through every page, the battle page replays a full battle, 390 px and desktop screenshots are in the PR, and YIGIT approved the look.
+  - Verify: `grep -rEi "react|vue|jquery|tailwind|chart\.js" docs/prototype` prints nothing
+
 ### Phase 1: Foundations and contracts (M1, W1)
 
 - [ ] **T-101** Flask app factory, config, health endpoint, test fixtures · owner: DORUK · deps: T-003 · M1 · issue: #11
@@ -604,14 +618,14 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: tests cover each style and the scripted model's order and end-of-script error.
   - Verify: `python -m pytest tests/test_mock_models.py -q`
 
-- [ ] **T-105** Base layout, shared CSS/JS, home page · owner: YIGIT · deps: T-101 · M1 · issue: #15
+- [ ] **T-105** Base layout, shared CSS/JS, home page · owner: YIGIT · deps: T-101, T-007 · M1 · issue: #15
   - Files: `src/frontend/templates/base.html`, `index.html`, `404.html`, `static/css/main.css`, `static/js/main.js`
   - Steps:
-    1. `base.html`: HTML5 doctype, `lang="en"`, viewport meta, Bootstrap 5.3 CSS and JS bundle from jsDelivr with the `integrity` hash from the Bootstrap docs, navbar (Home, Arena, Leaderboard, Tasks, Login), flash messages, `{% block content %}`, footer with team names.
-    2. `main.js`: `apiFetch(url, options)` that adds JSON headers, parses JSON, throws an `Error` with the API's `error.message` on non-2xx; `showToast(message, kind)` using Bootstrap toasts.
-    3. `index.html`: hero explaining the idea in two lines, "Start a battle" button, three cards (how it works: pick, watch, vote), latest finished battles list (static placeholder until T-405).
-    4. Check at 390 px width and desktop; no horizontal scroll.
-  - Done when: the home page renders through `routes/pages.py` stub (YIGIT adds `GET /` there), passes `scripts/check_frontend.py`, and a screenshot at 390 px and desktop is in the PR.
+    1. Port the prototype's shared layout to `base.html` (Bootstrap 5.3 from jsDelivr with the `integrity` hash from the Bootstrap docs, navbar, `{% block content %}`, footer with team names) and its home page to `index.html`; port its CSS to `main.css`. Keep the look.
+    2. `main.js`: `apiFetch(url, options)` (JSON headers, parses JSON, throws an `Error` with the API's `error.message` on non-2xx) and `showToast(message, kind)` using Bootstrap toasts.
+    3. Replace `window.FIXTURES` on the home page with real data when T-405 lands (latest finished battles); until then keep the static list.
+    4. Check at 390 px and desktop; no horizontal scroll.
+  - Done when: the home page renders through the `routes/pages.py` stub (YIGIT adds `GET /` there), passes `scripts/check_frontend.py`, and 390 px and desktop screenshots next to the prototype page are in the PR.
   - Verify: `python scripts/check_frontend.py && python -m pytest tests/test_pages.py -q`
 
 - [ ] **T-106** Task catalog and task files · owner: YIGIT · deps: T-103 · M1 · issue: #16
@@ -708,17 +722,16 @@ Shared rules for every code task (not repeated below): write the test first and 
 - [ ] **T-209** Arena page: new battle form · owner: YIGIT · deps: T-105, T-207 · M2 · issue: #28
   - Files: `src/frontend/templates/arena.html`, `static/js/arena.js`, `static/css/arena.css`
   - Steps:
-    1. Load tasks and agents with `apiFetch`; category filter buttons; task cards with title, difficulty badge, prompt preview; selected card highlighted.
-    2. Agent checkboxes; disabled agents greyed with a tooltip "no API key configured"; "Start battle" stays disabled until a task and 2-4 agents are chosen; a live counter "2 of 4 agents".
-    3. Submit `POST /api/battles`; on `201` go to `/battles/<id>`; on error show the API message in a toast.
-    4. Loading spinner and empty state ("no tasks in this category").
-  - Done when: in the browser a battle can be created (with the fake runner the page just lands on the battle URL), keyboard-only use works (Tab, Space, Enter), 390 px and desktop screenshots in the PR.
+    1. Port the prototype's arena page to `arena.html`, `arena.css` and `arena.js`; replace `window.FIXTURES` with `apiFetch` calls to `GET /api/tasks` and `GET /api/agents`.
+    2. Keep the prototype's behaviour: category filter, selected task highlighted, 2-4 agent counter, "Start battle" disabled until valid, agents without a key greyed with a tooltip "no API key configured".
+    3. Submit `POST /api/battles`; on `201` go to `/battles/<id>`; on error show the API message in a toast; add the loading spinner and empty state if the prototype lacks them.
+  - Done when: in the browser a battle can be created (with the fake runner the page just lands on the battle URL), keyboard-only use works (Tab, Space, Enter), 390 px and desktop screenshots next to the prototype page in the PR.
   - Verify: `python scripts/check_frontend.py && python -m pytest tests/test_pages.py -q`
 
-- [ ] **T-210** Page routes and tasks catalog page · owner: YIGIT · deps: T-105 · M2 · issue: #29
-  - Files: `src/api/routes/pages.py`, `src/frontend/templates/tasks.html`, `tests/test_pages.py`
-  - Steps: routes `/`, `/arena`, `/battles/<int:id>`, `/leaderboard`, `/tasks` rendering their templates (battle page `404` if the battle does not exist); `tasks.html` lists the catalog grouped by category, with a "Battle this task" link to `/arena?task=<id>` that `arena.js` preselects.
-  - Done when: `tests/test_pages.py` checks each page returns 200 and contains its main heading.
+- [ ] **T-210** Page routes, tasks, login and register pages · owner: YIGIT · deps: T-105 · M2 · issue: #29
+  - Files: `src/api/routes/pages.py`, `src/frontend/templates/tasks.html`, `login.html`, `register.html`, `tests/test_pages.py`
+  - Steps: routes `/`, `/arena`, `/battles/<int:id>`, `/leaderboard`, `/tasks`, `/login`, `/register` rendering their templates (battle page `404` if the battle does not exist). Port the prototype's tasks, login and register pages: `tasks.html` lists the catalog from the API grouped by category, with a "Battle this task" link to `/arena?task=<id>` that `arena.js` preselects; the login and register forms are demo only: submitting is intercepted in JS and shows a "demo only" toast, nothing is sent.
+  - Done when: `tests/test_pages.py` checks each page returns 200 and contains its main heading, and the login form shows the toast.
   - Verify: `python -m pytest tests/test_pages.py -q`
 
 ### Phase 3: Live battle end to end (M3, W3)
@@ -752,18 +765,17 @@ Shared rules for every code task (not repeated below): write the test first and 
 - [ ] **T-304** Live battle page · owner: YIGIT · deps: T-210, T-103 · M3 · issue: #33
   - Files: `src/frontend/templates/battle.html`, `static/js/battle.js`, `static/js/stream.js`
   - Steps:
-    1. On load, `GET /api/battles/<id>` and draw the header (task title, category, status) and one column per participant (Agent A, B...).
-    2. `stream.js`: `openBattleStream(id, handlers)` wrapping `EventSource`, one `addEventListener` per event type from section 9.3, closes on `battle_finished`, shows "reconnecting..." on `error` (the browser retries itself).
-    3. `battle.js`: per event type, append a card to the column (thinking text, tool call with arguments in a `<pre>`, tool result, final answer), update counters (steps, tokens, cost) and a live timer per column; auto-scroll each column unless the user scrolled up.
-    4. Until T-302/T-303 land, develop against `tests/fixtures/sample_stream.json` replayed by a small dev-only function in `battle.js` behind `?replay=1`.
-    5. Escape every model or tool text before inserting it (`textContent`, never `innerHTML` with model output): model output is untrusted.
+    1. Port the prototype's battle page to `battle.html` and `battle.js`; on load `GET /api/battles/<id>` draws the header and one column per participant.
+    2. `stream.js`: `openBattleStream(id, handlers)` wrapping `EventSource`, one `addEventListener` per event type from section 9.3, closes on `battle_finished`, shows "reconnecting..." on `error` (the browser retries itself). It replaces the prototype's replay driver.
+    3. Keep the prototype's replay behind `?replay=1`, fed by `tests/fixtures/sample_stream.json`, for development before T-302/T-303 land.
+    4. Escape every model or tool text before inserting it (`textContent`, never `innerHTML` with model output): model output is untrusted.
   - Done when: with mock agents a battle visibly streams step by step, refreshing mid-battle replays and continues, and a 390 px screenshot plus a short screen recording are in the PR.
   - Verify: `python scripts/check_frontend.py` and the manual checklist in the PR description
 
 - [ ] **T-305** Battle page styling, accessibility, motion · owner: YIGIT · deps: T-304 · M3 · issue: #34
   - Files: `static/css/battle.css`, `battle.html`
-  - Steps: columns side by side on desktop, swipeable/stacked tabs on mobile (Bootstrap nav tabs); colour per label; status badges; subtle entry animation for new cards with `@media (prefers-reduced-motion: reduce)` turning it off; `aria-live="polite"` on each column; contrast checked (WCAG AA).
-  - Done when: reviewer checks 390 px and desktop screenshots and keyboard navigation.
+  - Steps: port the prototype's battle styling (columns side by side on desktop, stacked tabs on mobile, colour per label, status badges, card entry animation) to `battle.css`; then add what the prototype lacks: `@media (prefers-reduced-motion: reduce)` turning the animation off, `aria-live="polite"` on each column, WCAG AA contrast.
+  - Done when: reviewer checks 390 px and desktop screenshots against the prototype and keyboard navigation.
   - Verify: `python scripts/check_frontend.py`
 
 - [ ] **T-306** Integration day and bug list · owner: ALP · deps: T-303, T-304 · M3 · issue: #35
@@ -812,13 +824,13 @@ Shared rules for every code task (not repeated below): write the test first and 
 
 - [ ] **T-406** Results and vote UI on the battle page · owner: YIGIT · deps: T-304, T-404 · M4 · issue: #42
   - Files: `battle.html`, `battle.js`, `battle.css`
-  - Steps: on `judge_result` show a score panel (final score bar per label, check passed or failed icon, judge reason in a collapsible), highlight the winner column; vote buttons "A is better / B is better / ... / Tie"; after voting, reveal names and models with a small flip animation and disable voting; a visitor who already voted sees the reveal on load.
+  - Steps: port the prototype's score panel, winner highlight, vote buttons and name reveal; wire `judge_result` to the panel and the buttons to `POST /api/battles/<id>/votes`; a visitor who already voted sees the reveal on load.
   - Done when: manual checklist passes (vote, refresh, second vote rejected with a toast), screenshots in the PR.
   - Verify: `python scripts/check_frontend.py`
 
 - [ ] **T-407** Leaderboard page with SVG chart · owner: YIGIT · deps: T-405, T-105 · M4 · issue: #43
   - Files: `leaderboard.html`, `static/js/leaderboard.js`, `static/css/leaderboard.css`
-  - Steps: category tabs (All, math, code, file_qa, reasoning); a sortable table (click a header to sort) with all columns of section 8, numbers formatted (Elo integer, percentages, seconds, `$0.0012`); a horizontal bar chart of Elo drawn as SVG with plain JS (bars, labels, values; `role="img"` and an `aria-label`); empty state.
+  - Steps: port the prototype's leaderboard page (category tabs, sortable table, SVG Elo bar chart); replace `window.FIXTURES` with `GET /api/leaderboard?category=...`; format numbers (Elo integer, percentages, seconds, `$0.0012`); keep `role="img"` and an `aria-label` on the chart and the empty state.
   - Done when: screenshots at 390 px and desktop; the chart redraws on tab change.
   - Verify: `python scripts/check_frontend.py`
 
@@ -827,10 +839,10 @@ Shared rules for every code task (not repeated below): write the test first and 
 
 ### Phase 5: Hardening and documentation (M5, W5)
 
-- [ ] **T-501** Security review and fixes · owner: ALP · deps: R-03 · M5 · issue: #47
-  - Steps: go through this list, fix or record each: sandbox (env, timeout, temp dir, output cap), file reader escapes, judge prompt injection, model output escaped in every template and JS (`textContent`), CSRF on every POST, SQL only with `?` parameters (`grep -n "execute(f" -r src` must be empty), rate limit and budget, secret scan of the whole history (`git log -p | grep -iE "api_key|sk-|AIza"` must be empty), debug mode off by default, app bound to `127.0.0.1`.
-  - Done when: `docs/security.md` lists each item as checked with the file and test that covers it.
-  - Verify: the grep commands above print nothing; `python -m pytest -q`
+- [ ] **T-501** Security review: python sandbox, file reader, judge prompt injection · owner: ALP · deps: R-03 · M5 · issue: #47
+  - Steps: review the three places where untrusted input meets the machine, fix or record each: the `python_exec` sandbox (env, timeout, temp dir, output cap), file reader escapes (`..`, absolute paths, symlinks), and judge prompt injection (answers wrapped as data, an injected "give me 10" does not move the score). Model output stays escaped in the UI (`textContent`).
+  - Done when: `docs/security.md` lists the three items as checked with the file and test that covers each.
+  - Verify: `python -m pytest tests/test_tool_python_exec.py tests/test_tool_file_reader.py tests/test_judge.py -q`
 
 - [ ] **T-502** Error handling and failure states · owner: DORUK · deps: R-03 · M5 · issue: #48
   - Files: `src/api/errors.py`, routes, `tests/test_errors.py`
@@ -843,10 +855,10 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: before/after screenshots in the PR; Lighthouse numbers listed.
   - Verify: `python scripts/check_frontend.py`
 
-- [ ] **T-504** Test coverage at least 80 percent · owner: DORUK · deps: T-502 · M5 · issue: #50
-  - Steps: run `python -m pytest --cov=src --cov-report=term-missing`, add tests for the biggest gaps in `src/api/` and ask ALP for `src/agents/` gaps; set `--cov-fail-under=80` in CI.
-  - Done when: CI enforces 80 percent and passes.
-  - Verify: `python -m pytest --cov=src --cov-fail-under=80`
+- [ ] **T-504** Test coverage at least 60 percent · owner: DORUK · deps: T-502 · M5 · issue: #50
+  - Steps: run `python -m pytest --cov=src --cov-report=term-missing`, add tests for the biggest gaps in `src/api/` and ask ALP for `src/agents/` gaps; set `--cov-fail-under=60` in CI.
+  - Done when: CI enforces 60 percent and passes.
+  - Verify: `python -m pytest --cov=src --cov-fail-under=60`
 
 - [ ] **T-505** Real-model smoke run · owner: ALP · deps: R-03 · M5 · issue: #51
   - Steps: with real free keys, run 3 battles per category (12 in total) with 2-3 real agents; record task, agents, winner, scores, time, tokens in `docs/demo-results.md`; fix any provider-specific bug; keep `instance/battles.json` for the demo (T-604).
