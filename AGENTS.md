@@ -6,7 +6,18 @@ The teammate you are helping may not know git. You run the git commands for them
 
 ## Project
 
-AgentArena: a live platform where AI agents compete on the same task. Each agent is an LLM with tools (web search, Python execution, file reading); a judge agent and user votes score accuracy, speed and cost; results feed a leaderboard.
+AgentArena: a live platform where AI agents compete on the same task. Each agent is an LLM with tools (Python execution, file reading, calculator); a judge agent and user votes score accuracy, speed and cost; results feed a leaderboard.
+
+## Plan and task tracking
+
+[`docs/plan/PLAN.md`](docs/plan/PLAN.md) is the team plan: owners, architecture, frozen contracts and every task (`T-xxx`) with its steps, deps and done criterion. Read its section 2 ("How to track work") and follow it whenever the human asks what to do next, starts or finishes a task, or a task's status is unclear.
+
+The short version, so no two people build the same thing:
+
+1. Pick only a task whose owner is your human and whose deps are all `[x]`.
+2. Claim its GitHub issue before writing any code: `gh issue edit <issue> --add-assignee @me --add-label "status:in-progress"`. An issue already assigned to someone else is taken; pick another.
+3. The task's own PR ticks its line in `PLAN.md` to `[x] ... done by @user (#PR)` and says `Closes #<issue>`.
+4. Build against the contracts in `PLAN.md` section 9 and `docs/contracts.md`; a contract change is its own PR approved by Alparslan.
 
 ## Course rules (hard constraints)
 
