@@ -29,6 +29,7 @@
   var TICK_MS = 80;
 
   var nf = new Intl.NumberFormat("en-US");
+  var usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 });
   var laneColors = { A: "var(--lane-a)", B: "var(--lane-b)", C: "var(--lane-c)", D: "var(--lane-d)" };
 
   var speedMultiplier = 1;
@@ -162,7 +163,7 @@
     var tokensEl = $("laneTokens-" + label);
     if (tokensEl) tokensEl.textContent = nf.format(st.tokens);
     var costEl = $("laneCost-" + label);
-    if (costEl) costEl.textContent = "$" + st.cost.toFixed(4);
+    if (costEl) costEl.textContent = usd.format(st.cost);
 
     updateRaceBar(label);
   }
@@ -174,23 +175,24 @@
     if (!timeline) return;
     var wait = $("laneWait-" + label);
     if (wait) wait.remove();
-    var rest = $("laneRest-" + label);
     var nearBottom = timeline.scrollHeight - timeline.scrollTop - timeline.clientHeight < 80;
-    timeline.insertBefore(card, rest || null);
+    timeline.appendChild(card);
     /* follow the newest step, unless the reader scrolled up to look at an earlier one */
     if (nearBottom && !instant) {
       timeline.scrollTo({ top: timeline.scrollHeight, behavior: reduced ? "auto" : "smooth" });
     }
   }
 
+  /* The footer note is a child of the lane, below the scrolling timeline, so it stays pinned to the
+     lane's bottom edge (see .lane-rest in battle.css). */
   function setRest(label, iconClass, text) {
-    var timeline = $("laneTimeline-" + label);
-    if (!timeline) return;
+    var lane = $("lane-" + label);
+    if (!lane) return;
     var rest = $("laneRest-" + label);
     if (!rest) {
       rest = el("div", "lane-rest");
       rest.id = "laneRest-" + label;
-      timeline.appendChild(rest);
+      lane.appendChild(rest);
     }
     rest.textContent = "";
     rest.appendChild(icon(iconClass));
@@ -439,7 +441,8 @@
     hasVoted = true;
     var buttons = $("voteButtons").querySelectorAll("button");
     buttons.forEach(function (b) {
-      b.disabled = true;
+      /* aria-disabled, not disabled: a disabled button drops keyboard focus to <body> */
+      b.setAttribute("aria-disabled", "true");
       if (b.dataset.value === choice) {
         b.classList.add("is-picked");
         b.insertBefore(icon("bi bi-check-lg"), b.firstChild);
@@ -455,8 +458,8 @@
       feedback.appendChild(el("span", null, "Vote recorded for " + picked + ". The real model behind each lane is now shown above."));
       feedback.classList.remove("d-none");
     }
-    if (!instant && window.AgentArena) window.AgentArena.showToast("Thanks, your vote counted", "success");
-    announce("Vote recorded. Agent identities revealed.");
+    /* No toast and no announce() here: the role="status" feedback line above is the single
+       announcement, so a screen reader does not hear the vote three times. */
   }
 
   function setupVoteBox() {
@@ -499,6 +502,9 @@
         laneEl.classList.toggle("is-mobile-active", laneEl.dataset.lane === label);
       });
     }
+    /* a lane hidden with display:none could not follow its newest step; jump to the latest now */
+    var timeline = $("laneTimeline-" + label);
+    if (timeline) timeline.scrollTop = timeline.scrollHeight;
   }
 
   function buildRaceRow(label) {
@@ -534,7 +540,10 @@
     btn.setAttribute("aria-controls", "lane-" + label);
     var top = el("span", "d-inline-flex align-items-center gap-1");
     top.appendChild(el("span", "lane-dot lane-dot-" + label.toLowerCase()));
-    top.appendChild(document.createTextNode("Agent " + label));
+    var tabName = el("span");
+    tabName.appendChild(el("span", "tab-word", "Agent "));
+    tabName.appendChild(document.createTextNode(label));
+    top.appendChild(tabName);
     var st = el("span", "tab-status", "Waiting");
     st.id = "tabStatus-" + label;
     btn.appendChild(top);
@@ -676,6 +685,9 @@
 
     if (ev.step != null) st.steps = Math.max(st.steps, ev.step);
     if (ev.type === "model_call") st.tokens += (ev.input_tokens || 0) + (ev.output_tokens || 0);
+    /* an agent that finishes without any model_call still reports its tokens on the finish event,
+       otherwise the lane would show a cost with 0 tokens */
+    if (ev.type === "agent_finished" && st.tokens === 0) st.tokens = (ev.input_tokens || 0) + (ev.output_tokens || 0);
     if (ev.cost_usd != null) st.cost = Math.max(st.cost, ev.cost_usd);
 
     if (ev.type === "agent_started") {
@@ -686,7 +698,6 @@
       st.status = "Done";
       st.running = false;
       st.durationMs = ev.duration_ms || st.durationMs;
-      announce("Agent " + label + " finished.");
     } else if (ev.type === "agent_error") {
       st.status = "Error";
       st.running = false;
@@ -786,6 +797,16 @@
         var open = promptEl.classList.toggle("is-open");
         promptToggle.textContent = open ? "Show less" : "Show full prompt";
         promptToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        /* the open prompt scrolls (max-height), so keyboard users need to be able to focus it */
+        if (open) {
+          promptEl.tabIndex = 0;
+          promptEl.setAttribute("role", "region");
+          promptEl.setAttribute("aria-label", "Full task prompt");
+        } else {
+          promptEl.removeAttribute("tabindex");
+          promptEl.removeAttribute("role");
+          promptEl.removeAttribute("aria-label");
+        }
       });
       syncToggle();
       window.addEventListener("resize", syncToggle);
@@ -796,7 +817,7 @@
     if (speedBtn) {
       speedBtn.addEventListener("click", function () {
         speedMultiplier = speedMultiplier === 1 ? 2 : 1;
-        speedBtn.textContent = speedMultiplier + "x speed";
+        /* constant label, state lives in aria-pressed (a label that flips plus aria-pressed reads twice) */
         speedBtn.setAttribute("aria-pressed", speedMultiplier === 2 ? "true" : "false");
         startReplay();
       });

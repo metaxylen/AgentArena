@@ -230,14 +230,21 @@
   overflow-wrap: anywhere;
 }
 
+/* Wraps instead of truncating: on a phone a title attribute is not readable */
 .lane-model-sub {
   display: block;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: 0.75rem;
   color: var(--muted);
+}
+
+/* Side-by-side lanes: a long provider/model string wraps to two lines in one lane, so every
+   lane reserves two lines once the model is revealed and the metric rows stay aligned. */
+@media (min-width: 992px) {
+  .lane-model-sub.font-mono {
+    min-height: 3em;
+  }
 }
 
 .lane-crown {
@@ -333,14 +340,19 @@
   overscroll-behavior: contain;
 }
 
+/* Footer of a lane: a direct child of the lane (a flex column), not of the scrolling timeline.
+   margin-top:auto pins it to the bottom edge of the lane even when the grid stretches a short
+   lane, and a long lane scrolls above it, so the note is never cut off. */
 .lane-rest {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   gap: var(--sp-2);
+  margin-top: auto;
   min-height: 3rem;
   padding: var(--sp-3);
+  border-top: 1px dashed var(--border);
   font-size: 0.8125rem;
   color: var(--muted);
   text-align: center;
@@ -527,10 +539,14 @@
 
 .verdict-who {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1) var(--sp-2);
+  align-items: flex-start;
+  gap: var(--sp-2);
   min-width: 0;
+}
+
+/* the dot stays beside the first line of a long, wrapping name */
+.verdict-who .lane-dot {
+  margin-top: 6px;
 }
 
 .verdict-who strong {
@@ -613,13 +629,15 @@
   overflow-wrap: anywhere;
 }
 
-.vote-btn:disabled {
-  opacity: 1;
+/* After the vote the buttons use aria-disabled (not :disabled) so keyboard focus stays on the button */
+.vote-btn[aria-disabled="true"] {
+  pointer-events: none;
 }
 
-.vote-btn:disabled:not(.is-picked) {
+.vote-btn[aria-disabled="true"]:not(.is-picked) {
   color: var(--muted);
   background-color: var(--surface);
+  border-color: var(--border);
 }
 
 .vote-btn.is-picked .lane-dot {
@@ -712,6 +730,21 @@
     background-color: var(--ink);
     border-color: var(--ink);
     color: #fff;
+  }
+
+  .lane-tab .tab-word {
+    white-space: pre;
+  }
+
+  /* four tabs at 320px: keep only the letter visible, "Agent" stays for screen readers */
+  @media (max-width: 359.98px) {
+    .lane-tab .tab-word {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
   }
 
   .lane-tab .tab-status {

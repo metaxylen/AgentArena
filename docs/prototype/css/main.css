@@ -1064,6 +1064,11 @@ button,
     padding-bottom: 96px;
   }
 
+  /* the fixed bar must not cover a control that receives keyboard focus */
+  html:has(.arena-bar) {
+    scroll-padding-bottom: 96px;
+  }
+
   .arena-summary-card {
     display: none;
   }
@@ -1204,6 +1209,17 @@ a.aa-row:active {
 
 .mini-judge {
   min-height: 44px;
+}
+
+.mini-chips {
+  overflow: hidden;
+}
+
+@media (max-width: 379.98px) {
+  /* at 320px the chips wrap to more lines and used to run over the progress bar */
+  .mini-lane {
+    height: 262px;
+  }
 }
 
 @media (max-width: 575.98px) {

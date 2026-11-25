@@ -87,6 +87,9 @@
         state.selectedTaskId = task.id;
         renderTasks();
         renderSummary();
+        /* renderTasks rebuilt every card; give focus back so keyboard users do not land on <body> */
+        var again = els.taskGrid.querySelector('button[data-task-id="' + task.id + '"]');
+        if (again) again.focus({ preventScroll: true });
       });
 
       col.appendChild(btn);
@@ -194,8 +197,13 @@
     [els.startBtn, els.startBtnBar].forEach(function (b) { if (b) b.disabled = !ready; });
   }
 
+  var starting = false;
+
   function startBattle(btn) {
-    if (btn.disabled) return;
+    /* a double tap must not create two battles, two toasts and two redirects */
+    if (btn.disabled || starting) return;
+    starting = true;
+    [els.startBtn, els.startBtnBar].forEach(function (b) { if (b) b.disabled = true; });
     window.AgentArena.showToast("Battle created. Connecting to the live lanes…", "success");
     setTimeout(function () {
       window.location.href = "battle.html" + (worst ? "?worst=1" : "");

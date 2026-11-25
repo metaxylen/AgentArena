@@ -331,7 +331,7 @@ window.FIXTURES = {
       { type: "tool_call", participant_label: "A", step: 2, tool: "python_exec",
         arguments: "import pandas as pd\nledger = pd.read_csv('data/q3_2026_emea_ledger.csv', encoding='latin-1')\naudited = parse_audited('docs/audited_statements_q3.txt')\nfx = pd.read_csv('data/fx_rates.csv', parse_dates=['date'])\nmonth_end = fx.sort_values('date').groupby([fx.date.dt.to_period('M'), 'currency']).tail(1)\nledger['eur'] = ledger.apply(lambda r: r.amount * rate(month_end, r.currency, r.month), axis=1)\nmerged = ledger.groupby('region').eur.sum().to_frame('ledger_eur').join(audited.set_index('region').eur.rename('audited_eur'), how='outer')\nmerged['difference_eur'] = merged.ledger_eur - merged.audited_eur\nmerged['difference_pct'] = merged.difference_eur / merged.audited_eur * 100\nprint(merged.sort_values('difference_eur', key=abs, ascending=False).round(2).to_string())", duration_ms: 1700 },
       { type: "tool_result", participant_label: "B", step: 2, tool: "python_exec", ok: false, output: traceback, duration_ms: 2100 },
-      { type: "agent_error", participant_label: "B", error: "Agent stopped after 3 failed tool calls: UnicodeDecodeError while reading data/q3_2026_emea_ledger.csv. The model kept retrying with the same encoding.", duration_ms: 2400 },
+      { type: "agent_error", participant_label: "B", error: "Agent stopped after a failed tool call: UnicodeDecodeError while reading data/q3_2026_emea_ledger.csv. The model returned no further action, so the run ended without an answer.", duration_ms: 2400 },
       { type: "tool_result", participant_label: "A", step: 2, tool: "python_exec", ok: true, output: bigOutput, duration_ms: 2800 },
       { type: "agent_finished", participant_label: "C", step: 2, final_answer: "42", input_tokens: 120, output_tokens: 4, duration_ms: 3000, cost_usd: 0.0001 },
       { type: "model_call", participant_label: "A", step: 3,
@@ -344,7 +344,7 @@ window.FIXTURES = {
       { type: "judge_result", duration_ms: 4800, winner_label: "A",
         verdicts: {
           A: { score: 94, passed: true, reason: "Complete table, correct unmatched handling and a correct explanation of the gap. Lost points for not stating that the two files disagree on the number of regions, as the task asked, before the table." },
-          B: { score: 0, passed: false, reason: "No answer. The agent failed to read the ledger because it never switched the file encoding after the first UnicodeDecodeError." },
+          B: { score: 0, passed: false, reason: "No answer. The agent failed to read the ledger: the first read raised a UnicodeDecodeError and it never retried with another file encoding." },
           C: { score: 3, passed: false, reason: "Answered 42 without opening either file." },
           D: { score: 0, passed: false, reason: "Returned an empty answer." }
         } },

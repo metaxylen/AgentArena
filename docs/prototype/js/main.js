@@ -34,9 +34,7 @@
 
     const toastEl = document.createElement("div");
     toastEl.className = "toast align-items-center border-0 " + bgClass;
-    toastEl.setAttribute("role", "status");
-    toastEl.setAttribute("aria-live", "polite");
-    toastEl.setAttribute("aria-atomic", "true");
+    /* the #toastContainer is already the polite live region; a second one on the toast would announce twice */
 
     const flex = document.createElement("div");
     flex.className = "d-flex";

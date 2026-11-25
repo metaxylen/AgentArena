@@ -5,6 +5,11 @@
   const fixtures = window.FIXTURES;
   if (!fixtures || !fixtures.leaderboard) return;
 
+  /* Intl formatters instead of toFixed, so separators follow the locale (1,642 not 1642) */
+  const int = new Intl.NumberFormat("en-US");
+  const dec1 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const usd4 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 });
+
   const state = {
     category: "All",
     sortKey: "elo",
@@ -63,13 +68,16 @@
     if (!tbody) return;
     tbody.textContent = "";
 
-    rows.forEach(function (row, idx) {
+    /* Rank is the Elo order, not the row position: sorting by name must not renumber the agents */
+    const byElo = (fixtures.leaderboard[state.category] || []).slice().sort(function (a, b) { return b.elo - a.elo; });
+
+    rows.forEach(function (row) {
       const tr = document.createElement("tr");
 
       // Rank
       const tdRank = document.createElement("td");
       const rankBadge = document.createElement("span");
-      const rankNum = idx + 1;
+      const rankNum = byElo.indexOf(row) + 1;
       rankBadge.className = "lb-rank-badge tabular-nums" + (rankNum <= 3 ? " lb-rank-" + rankNum : "");
       rankBadge.textContent = String(rankNum);
       tdRank.appendChild(rankBadge);
@@ -95,14 +103,14 @@
 
       // Numeric cells
       const cells = [
-        { text: String(row.elo), cls: "fw-bold font-mono tabular-nums" },
-        { text: String(row.battles), cls: "font-mono tabular-nums" },
+        { text: int.format(row.elo), cls: "fw-bold font-mono tabular-nums" },
+        { text: int.format(row.battles), cls: "font-mono tabular-nums" },
         { text: row.wins + "-" + row.losses + "-" + row.ties, cls: "font-mono tabular-nums" },
-        { text: row.winRate.toFixed(1) + "%", cls: "font-mono tabular-nums" },
-        { text: row.avgScore.toFixed(1), cls: "font-mono tabular-nums" },
-        { text: row.avgTime.toFixed(1) + "s", cls: "font-mono tabular-nums" },
-        { text: "$" + row.avgCost.toFixed(4), cls: "font-mono tabular-nums" },
-        { text: row.voteWinRate.toFixed(1) + "%", cls: "font-mono tabular-nums" }
+        { text: dec1.format(row.winRate) + "%", cls: "font-mono tabular-nums" },
+        { text: dec1.format(row.avgScore), cls: "font-mono tabular-nums" },
+        { text: dec1.format(row.avgTime) + "s", cls: "font-mono tabular-nums" },
+        { text: usd4.format(row.avgCost), cls: "font-mono tabular-nums" },
+        { text: dec1.format(row.voteWinRate) + "%", cls: "font-mono tabular-nums" }
       ];
 
       tr.appendChild(tdRank);
@@ -195,7 +203,7 @@
       val.setAttribute("font-size", "13");
       val.setAttribute("font-weight", "700");
       val.setAttribute("font-family", "ui-monospace, SFMono-Regular, Menlo, monospace");
-      val.textContent = String(row.elo);
+      val.textContent = int.format(row.elo);
       svg.appendChild(val);
     });
 

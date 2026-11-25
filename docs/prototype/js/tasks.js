@@ -27,7 +27,7 @@
     var h2 = el("h2", "h5 fw-bold mb-0", cat);
     h2.id = headingId;
     headingRow.appendChild(h2);
-    headingRow.appendChild(el("span", "aa-badge " + window.AgentArena.getCategoryBadgeClass(cat), items.length + " tasks"));
+    headingRow.appendChild(el("span", "aa-badge " + window.AgentArena.getCategoryBadgeClass(cat), items.length + (items.length === 1 ? " task" : " tasks")));
     section.appendChild(headingRow);
 
     var grid = el("div", "row g-3");

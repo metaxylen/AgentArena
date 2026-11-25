@@ -4,8 +4,10 @@
 
   function wire(form, onValid) {
     if (!form) return;
+    var sent = false;
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (sent) return; /* second Enter or double tap: one request only */
       if (typeof form.beforeCheck === "function") form.beforeCheck();
       form.classList.add("was-validated");
       if (!form.checkValidity()) {
@@ -13,6 +15,7 @@
         if (firstBad) firstBad.focus();
         return;
       }
+      sent = true;
       onValid();
     });
   }

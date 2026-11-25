@@ -79,7 +79,7 @@
       left.appendChild(info);
 
       var side = el("div", "aa-row-side");
-      side.appendChild(el("div", "fw-bold font-mono tabular-nums text-dark", String(row.elo)));
+      side.appendChild(el("div", "fw-bold font-mono tabular-nums text-dark", new Intl.NumberFormat("en-US").format(row.elo)));
       side.appendChild(el("div", null, "Elo"));
 
       wrap.appendChild(left);
@@ -159,7 +159,8 @@
     scores.B.classList.add("is-shown");
     lanes.A.classList.add("is-winner");
     judge.classList.add("is-done");
-    judgeText.textContent = "Agent A wins: correct and faster";
+    /* B finished first (1.3s) but was wrong, so the win is about correctness, not speed */
+    judgeText.textContent = "Agent A wins: the only correct answer";
   }
 
   function showFinalState() {
@@ -194,8 +195,8 @@
   function setPaused(value) {
     paused = value;
     root.classList.toggle("is-paused", paused);
+    /* the label flips, so no aria-pressed (both together would read as "Play preview, pressed") */
     pauseBtn.setAttribute("aria-label", paused ? "Play preview" : "Pause preview");
-    pauseBtn.setAttribute("aria-pressed", paused ? "true" : "false");
     pauseBtn.firstElementChild.className = paused ? "bi bi-play-fill" : "bi bi-pause-fill";
     if (paused && body.classList.contains("is-fading")) body.classList.remove("is-fading");
   }
