@@ -32,8 +32,8 @@ Plan version: 1.0 (2026-11-25). Changing scope, owners or a contract goes throug
 | Key | Person | GitHub | Area (owns, reviews first) |
 |---|---|---|---|
 | `ALP` | Alparslan Kılınç | `@metaxylen` | Lead. Repo setup, CI, contracts, agent engine (`src/agents/`), tools, model clients, judge, battle runner, security review, releases, final review of every PR |
-| `DORUK` | Doruk Bayram Kılıç | `@DorukSanchezz` | Backend (`src/api/`): app factory, config, in-memory store, store access functions, every JSON route, live stream endpoint, scoring and Elo, votes, auth, API docs |
-| `YIGIT` | Yiğit Burak Çetin | `@TBD` (T-001) | Frontend (`src/frontend/`) and content: page routes, templates, CSS, plain JS, task catalog (`data/`), README, demo script, slides |
+| `DORUK` | Doruk Bayram Kılıç | `@DorukSanchezz` | Backend (`src/api/`): app factory, config, in-memory store, store access functions, every JSON route, live stream endpoint, scoring and Elo, votes, API docs |
+| `YIGIT` | Yiğit Burak Çetin | `@TBD` (T-001) | Frontend (`src/frontend/`) and content: page routes (including the demo-only login and register pages), templates, CSS, plain JS, task catalog (`data/`), README, demo script, slides |
 
 Why this split: each area is a separate folder, so the three people rarely edit the same file. The areas talk only through the contracts in section 9, so each person can build and test their part alone (the backend with a fake runner, the frontend with fixture JSON, the engine with a mock model) and the parts meet in week 3.
 
@@ -98,9 +98,9 @@ A task owned by someone else stays theirs. To help, agree in the team chat first
 | `file_qa` | "Using `sales.csv`, which month had the highest revenue?" | `file_reader`, `python_exec` | exact or contains match |
 | `reasoning` | "Explain why a hash map lookup is O(1) on average." | none | LLM judge only |
 
-**In scope.** Task catalog, battles with 2 to 4 agents, live streaming, three tools, automatic plus LLM judging, blind votes, Elo leaderboard, simple accounts (register, login), a mock mode that runs the whole app with no API key.
+**In scope.** Task catalog, battles with 2 to 4 agents, live streaming, three tools, automatic plus LLM judging, blind votes, Elo leaderboard, a mock mode that runs the whole app with no API key. Login and register exist only as demo pages (UI, no real accounts); a visitor is a random id in the Flask session.
 
-**Out of scope (v1).** Web search (stretch task S-01), users writing their own tasks (S-03), Docker sandboxes, WebSockets, queues, payments, deployment to a public server. Reason: each adds risk or setup the course does not grade, and the core flow already shows AI, live web and team git work.
+**Out of scope (v1).** Web search (stretch task S-01), users writing their own tasks (S-03), a database, real accounts and login (stretch S-06, S-07), Docker sandboxes, WebSockets, queues, payments, deployment to a public server. Reason: each adds risk or setup the course does not grade, and the core flow already shows AI, live web and team git work.
 
 ---
 
@@ -117,8 +117,7 @@ Course constraints (from `AGENTS.md`): the project solves a problem with AI; bac
 | Live updates | Server-Sent Events (SSE) from a Flask streaming response, read with the browser's `EventSource` | One-way server-to-browser stream is all we need; plain HTTP, built into browsers, no library. Simpler than WebSockets. | https://flask.palletsprojects.com/en/stable/patterns/streaming/ , https://developer.mozilla.org/en-US/docs/Web/API/EventSource |
 | Background work | `concurrent.futures.ThreadPoolExecutor` (standard library) | Agents spend their time waiting on network calls, so threads run them in parallel well. No Celery or Redis. | https://docs.python.org/3/library/concurrent.futures.html |
 | LLM access | `openai` Python SDK against OpenAI-compatible endpoints, plus our own `MockModel` | One client covers several free providers (Google Gemini, Groq, OpenRouter, local Ollama) by changing `base_url`. Mock mode costs $0 and makes tests deterministic. | https://github.com/openai/openai-python |
-| Auth | Flask `session` + `werkzeug.security` password hashing | Built into Flask's stack, nothing extra to run. | https://flask.palletsprojects.com/en/stable/api/#sessions , https://werkzeug.palletsprojects.com/en/stable/utils/#module-werkzeug.security |
-| CSRF protection | Flask-WTF `CSRFProtect` | Protects every POST (forms and `fetch`) with one line plus a token in the page. | https://flask-wtf.readthedocs.io/en/stable/csrf/ |
+| Visitor identity | Flask `session` holding a random `session_id` | Needed only for blind votes (one vote per visitor per battle) and the rate limit. There are no accounts, passwords or CSRF tokens; the cookie is `HttpOnly` and `SameSite=Lax`, which is enough for a localhost demo. | https://flask.palletsprojects.com/en/stable/api/#sessions |
 | Config | `python-dotenv` + `.env` | Keys stay out of git. | https://pypi.org/project/python-dotenv/ |
 | Frontend | HTML5, CSS3, plain JavaScript (ES2020+, `fetch`, `EventSource`), Bootstrap 5.3 from the jsDelivr CDN | Course rule. Charts are hand-drawn SVG. | https://getbootstrap.com/docs/5.3/getting-started/introduction/ |
 | Tests | pytest + Flask test client, `pytest-cov` | Standard for Flask, the docs show this pattern. | https://flask.palletsprojects.com/en/stable/testing/ |
@@ -148,7 +147,7 @@ Browser (Bootstrap + plain JS)
   |  GET pages (Jinja HTML)            GET/POST /api/... (JSON via fetch)      GET /api/battles/<id>/stream (EventSource)
   v                                     v                                       v
 Flask app (create_app)
-  routes/pages.py   routes/tasks.py  routes/arena.py  routes/votes.py  routes/leaderboard.py  routes/auth.py
+  routes/pages.py   routes/tasks.py  routes/arena.py  routes/votes.py  routes/leaderboard.py
                          |                 |
                          |          services/battles.py  -- start --> agents/runner.py (ThreadPoolExecutor)
                          |                                                |  one thread per agent
@@ -230,7 +229,7 @@ src/
     queries.py                  store access functions (T-206)
     errors.py                   JSON error handlers (T-502)
     routes/                     one blueprint per file
-      pages.py (YIGIT)  tasks.py  arena.py  votes.py  leaderboard.py  auth.py (DORUK)
+      pages.py (YIGIT)  tasks.py  arena.py  votes.py  leaderboard.py (DORUK)
     services/
       battles.py                create + validate battles, guards (T-208)
       streaming.py              SSE generator (T-302)
@@ -277,7 +276,7 @@ tests/
 
 ## 8. HTTP API
 
-All JSON. Errors always look like `{"error": {"code": "not_found", "message": "Battle 12 does not exist"}}` with the matching status code. Every POST needs the CSRF token (header `X-CSRFToken` for `fetch`, hidden field for forms).
+All JSON. Errors always look like `{"error": {"code": "not_found", "message": "Battle 12 does not exist"}}` with the matching status code.
 
 | Method | Path | Owner | Body / query | Success | Errors |
 |---|---|---|---|---|---|
@@ -291,7 +290,7 @@ All JSON. Errors always look like `{"error": {"code": "not_found", "message": "B
 | POST | `/api/battles/<id>/votes` | DORUK | `{"participant_id":15}` or `{"participant_id":null}` | `201 {"reveal":[{label,display_name,model}]}` | `400`, `404`, `409` already voted or not finished |
 | GET | `/api/leaderboard` | DORUK | `?category=all` | `200 {"rows":[{agent_id,display_name,elo,battles,wins,losses,ties,win_rate,avg_score,avg_duration_ms,avg_cost_usd,vote_win_rate}]}` | `400` |
 
-Page routes (YIGIT, `routes/pages.py`): `/` home, `/arena`, `/battles/<id>`, `/leaderboard`, `/tasks`; auth pages (DORUK, `routes/auth.py`): `/register`, `/login`, `/logout`.
+Page routes (YIGIT, `routes/pages.py`): `/` home, `/arena`, `/battles/<id>`, `/leaderboard`, `/tasks`, and the demo-only `/login` and `/register` (the forms submit nowhere real and show a "demo only" toast).
 
 `GET /api/battles/<id>` shape:
 
@@ -469,7 +468,7 @@ Commit rhythm: every person commits on at least **3 different days per week**, e
 | W1 | Nov 30 - Dec 6 | `M1 Foundations` | App starts, store seeded from the data files, contracts frozen, mock model works, base layout and home page | `v0.2.0` |
 | W2 | Dec 7 - Dec 13 | `M2 Core` | Tools and agent loop pass tests; task/agent/battle APIs work with a fake runner; arena form page | |
 | W3 | Dec 14 - Dec 20 | `M3 Live battle` | A full battle with mock agents streams live in the browser end to end | `v0.3.0` |
-| W4 | Dec 21 - Dec 27 | `M4 Judge and ranking` | Judging, scores, votes, leaderboard, accounts | `v0.4.0` |
+| W4 | Dec 21 - Dec 27 | `M4 Judge and ranking` | Judging, scores, votes, leaderboard | `v0.4.0` |
 | W5 | Dec 28 - Jan 3 | `M5 Hardening` | Security review, error states, coverage, real-model smoke run, docs | `v0.9.0` |
 | W6 | Jan 4 - Jan 8 | `M6 Release and demo` | `v1.0.0` released, demo script, slides, rehearsal | `v1.0.0` |
 
@@ -481,7 +480,7 @@ Work per person per week (task IDs):
 | W1 | T-103, T-104, T-108 | T-101, T-102, R-01 | T-105, T-106 |
 | W2 | T-201, T-202, T-203, T-204, T-205 | T-206, T-207, T-208 | T-209, T-210 |
 | W3 | T-301, T-306 | T-302, T-303 | T-304, T-305, R-02 |
-| W4 | T-401, T-403, R-03 | T-402, T-404, T-405, T-408 | T-406, T-407, T-409 |
+| W4 | T-401, T-403, R-03 | T-402, T-404, T-405 | T-406, T-407 |
 | W5 | T-501, T-505, R-04 | T-502, T-504, T-507 | T-503, T-506 |
 | W6 | T-601, T-603 | T-604 | T-602 |
 
@@ -529,7 +528,7 @@ Shared rules for every code task (not repeated below): write the test first and 
 - [ ] **T-003** Project config: pinned requirements, dev requirements, pyproject · owner: ALP · deps: none · M0 · issue: #5
   - Files: `requirements.txt`, `requirements-dev.txt`, `pyproject.toml`, `.gitignore`
   - Steps:
-    1. In a fresh Python 3.12 venv install `Flask`, `python-dotenv`, `Flask-WTF`, `openai`; pin with `~=` to the installed minor versions in `requirements.txt`.
+    1. In a fresh Python 3.12 venv install `Flask`, `python-dotenv`, `openai`; pin with `~=` to the installed minor versions in `requirements.txt`.
     2. `requirements-dev.txt`: `-r requirements.txt`, `pytest`, `pytest-cov`, `ruff`, pinned the same way.
     3. `pyproject.toml`: `[tool.ruff]` (line-length 100, target py312, rules `E,F,I,B,UP`), `[tool.pytest.ini_options]` (`testpaths=["tests"]`, marker `live: calls a real model API, skipped by default`, `addopts = "-m 'not live'"`).
     4. `.gitignore` adds `instance/`, `.coverage`, `htmlcov/`.
@@ -571,7 +570,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Files: `src/api/__init__.py`, `src/api/config.py`, `run.py`, `tests/conftest.py`, `tests/test_app.py`
   - Steps:
     1. `create_app(config_object=None)`: `Flask(__name__, instance_relative_config=True, template_folder="../frontend/templates", static_folder="../frontend/static")`; load `Config` then the override; `os.makedirs(app.instance_path, exist_ok=True)`.
-    2. `Config`: `SECRET_KEY`, `BATTLES_FILE` (default `instance/battles.json`, `None` turns persistence off), every limit from section 5, `AGENTARENA_MODE` (`mock` default, or `live`), `JUDGE_AGENT_SLUG`, `DAILY_BUDGET_USD`, read with `python-dotenv` + `os.environ`. `TestConfig`: `TESTING=True`, `WTF_CSRF_ENABLED=False`, temp database path.
+    2. `Config`: `SECRET_KEY`, `BATTLES_FILE` (default `instance/battles.json`, `None` turns persistence off), every limit from section 5, `AGENTARENA_MODE` (`mock` default, or `live`), `JUDGE_AGENT_SLUG`, `DAILY_BUDGET_USD`, `SESSION_COOKIE_HTTPONLY=True`, `SESSION_COOKIE_SAMESITE="Lax"`, read with `python-dotenv` + `os.environ`. `TestConfig`: `TESTING=True`, `BATTLES_FILE=None`.
     3. Register a blueprint `health` with `GET /api/health` → `{"status": "ok"}`.
     4. `run.py`: `app = create_app()`; `if __name__ == "__main__": app.run(host="127.0.0.1", port=5000, debug=..., threaded=True)`.
     5. `tests/conftest.py`: fixtures `app` (TestConfig, fresh store, no persistence), `client`, `runner` (CLI runner), following the Flask testing docs.
@@ -608,8 +607,8 @@ Shared rules for every code task (not repeated below): write the test first and 
 - [ ] **T-105** Base layout, shared CSS/JS, home page · owner: YIGIT · deps: T-101 · M1 · issue: #15
   - Files: `src/frontend/templates/base.html`, `index.html`, `404.html`, `static/css/main.css`, `static/js/main.js`
   - Steps:
-    1. `base.html`: HTML5 doctype, `lang="en"`, viewport meta, Bootstrap 5.3 CSS and JS bundle from jsDelivr with the `integrity` hash from the Bootstrap docs, `<meta name="csrf-token" content="{{ csrf_token() }}">`, navbar (Home, Arena, Leaderboard, Tasks, Login/Logout), flash messages, `{% block content %}`, footer with team names.
-    2. `main.js`: `apiFetch(url, options)` that adds JSON headers and `X-CSRFToken` from the meta tag, parses JSON, throws an `Error` with the API's `error.message` on non-2xx; `showToast(message, kind)` using Bootstrap toasts.
+    1. `base.html`: HTML5 doctype, `lang="en"`, viewport meta, Bootstrap 5.3 CSS and JS bundle from jsDelivr with the `integrity` hash from the Bootstrap docs, navbar (Home, Arena, Leaderboard, Tasks, Login), flash messages, `{% block content %}`, footer with team names.
+    2. `main.js`: `apiFetch(url, options)` that adds JSON headers, parses JSON, throws an `Error` with the API's `error.message` on non-2xx; `showToast(message, kind)` using Bootstrap toasts.
     3. `index.html`: hero explaining the idea in two lines, "Start a battle" button, three cards (how it works: pick, watch, vote), latest finished battles list (static placeholder until T-405).
     4. Check at 390 px width and desktop; no horizontal scroll.
   - Done when: the home page renders through `routes/pages.py` stub (YIGIT adds `GET /` there), passes `scripts/check_frontend.py`, and a screenshot at 390 px and desktop is in the PR.
@@ -775,7 +774,7 @@ Shared rules for every code task (not repeated below): write the test first and 
 - [ ] **R-02** Release `v0.3.0` · owner: YIGIT · deps: T-301..T-306 · M3 · issue: #36
   - Steps and verify: as R-01 with `v0.3.0`, notes include a GIF or screenshot of a live battle.
 
-### Phase 4: Judge, votes, leaderboard, accounts (M4, W4)
+### Phase 4: Judge, votes, leaderboard (M4, W4)
 
 - [ ] **T-401** Judge · owner: ALP · deps: T-204, T-205 · M4 · issue: #37
   - Files: `src/agents/judge.py`, `tests/test_judge.py`
@@ -801,7 +800,7 @@ Shared rules for every code task (not repeated below): write the test first and 
 
 - [ ] **T-404** Votes API · owner: DORUK · deps: T-208, T-206 · M4 · issue: #40
   - Files: `src/api/routes/votes.py`, `tests/test_routes_votes.py`
-  - Steps: `POST /api/battles/<id>/votes`; only on `finished` battles (`409` otherwise); `participant_id` must belong to the battle or be `null`; one vote per `voter_key` (`user:<id>` when logged in, else `anon:<session_id>`), duplicate → `409`; response reveals names and models.
+  - Steps: `POST /api/battles/<id>/votes`; only on `finished` battles (`409` otherwise); `participant_id` must belong to the battle or be `null`; one vote per visitor per battle (keyed by the Flask session's `session_id`), duplicate → `409`; response reveals names and models.
   - Done when: tests cover success, tie vote, wrong participant, double vote, not-finished battle, and that `GET /api/battles/<id>` shows names after voting.
   - Verify: `python -m pytest tests/test_routes_votes.py -q`
 
@@ -823,19 +822,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: screenshots at 390 px and desktop; the chart redraws on tab change.
   - Verify: `python scripts/check_frontend.py`
 
-- [ ] **T-408** Accounts: register, login, logout · owner: DORUK · deps: T-206, T-101 · M4 · issue: #44
-  - Files: `src/api/routes/auth.py`, `src/api/__init__.py` (CSRFProtect), `tests/test_auth.py`
-  - Steps: enable `CSRFProtect(app)`; `POST /register` (username rules of section 7, password at least 8 chars, `generate_password_hash`), `POST /login` (`check_password_hash`, `session.clear()` then set `user_id`), `GET /logout`; `g.user` loaded before each request; `SESSION_COOKIE_HTTPONLY=True`, `SESSION_COOKIE_SAMESITE="Lax"`; same error message for wrong user and wrong password.
-  - Done when: tests cover register, duplicate username, bad username, login success and failure, logout, and that a POST without a CSRF token fails when CSRF is on.
-  - Verify: `python -m pytest tests/test_auth.py -q`
-
-- [ ] **T-409** Login and register pages · owner: YIGIT · deps: T-105, T-408 · M4 · issue: #45
-  - Files: `login.html`, `register.html`
-  - Steps: Bootstrap forms with labels, `required`, `minlength`, `pattern` matching the backend rules, Bootstrap validation styles, CSRF hidden field, server errors shown as flash messages; navbar shows the username when logged in.
-  - Done when: screenshots; both forms work end to end.
-  - Verify: `python scripts/check_frontend.py && python -m pytest tests/test_pages.py -q`
-
-- [ ] **R-03** Release `v0.4.0` · owner: ALP · deps: T-401..T-409 · M4 · issue: #46
+- [ ] **R-03** Release `v0.4.0` · owner: ALP · deps: T-401..T-407 · M4 · issue: #46
   - Steps and verify: as R-01 with `v0.4.0`.
 
 ### Phase 5: Hardening and documentation (M5, W5)
@@ -907,9 +894,11 @@ Shared rules for every code task (not repeated below): write the test first and 
 
 - [ ] **S-01** Web search tool (provider with a free tier, off by default, key in `.env`) · owner: ALP · issue: #59
 - [ ] **S-02** Bradley-Terry ranking next to Elo (idea from LMArena's `arena-rank`) · owner: DORUK · issue: #60
-- [ ] **S-03** Logged-in users submit their own tasks (judge-only check) · owner: DORUK + YIGIT · issue: #61
+- [ ] **S-03** Visitors submit their own tasks (judge-only check) · owner: DORUK + YIGIT · issue: #61
 - [ ] **S-04** Battle replay page with a speed slider · owner: YIGIT · issue: #62
 - [ ] **S-05** Dark theme with Bootstrap color modes · owner: YIGIT · issue: #63
+- [ ] **S-06** Real accounts: register, login, logout with hashed passwords and CSRF protection (was T-408; adds Flask-WTF and `werkzeug.security`, a users store, `created_by` on battles) · owner: DORUK · issue: #44
+- [ ] **S-07** Wire the login and register demo pages to S-06 (was T-409) · owner: YIGIT · deps: S-06 · issue: #45
 
 ---
 
@@ -930,7 +919,7 @@ A task is done only when all of these hold:
 
 | Risk | Effect | What we do |
 |---|---|---|
-| Deadline earlier than 2027-01-08 | Late features cut | Order is built so M3 (live battle) is already a full demo; M4-M6 are added value. Cut stretch first, then T-408/T-409. |
+| Deadline earlier than 2027-01-08 | Late features cut | Order is built so M3 (live battle) is already a full demo; M4-M6 are added value. Cut stretch first, then the polish tasks T-305 and T-503. |
 | A teammate falls behind | Their area blocks others | Contracts + fakes mean nobody waits on another's code. A task with no commit for 3 days gets `status:blocked` and the team decides in chat whether to reassign it. |
 | Free-tier limits or model changes | Real battles fail | Mock mode always works; several providers; T-205 records limits; demo data from T-604 works offline. |
 | An agent runs harmful code in `python_exec` | Damage on the laptop | Localhost only, temp dir, empty env, timeout, resource limits, clear warning; tasks are ours, not user-written (S-03 is judge-only). |
