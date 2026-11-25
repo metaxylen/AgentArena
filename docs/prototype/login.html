@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <title>Login — AgentArena</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4 17L19 6' stroke='%232F6BFF' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M4 7L19 18' stroke='%23F26B1D' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Skip to content</a>
+
+  <nav class="navbar navbar-expand-md aa-navbar" aria-label="Main navigation">
+    <div class="container">
+      <a class="aa-brand" href="index.html">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 17L19 6" stroke="#2F6BFF" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M14.5 5.5H19.5V10.5" stroke="#2F6BFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 7L19 18" stroke="#F26B1D" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M14.5 18.5H19.5V13.5" stroke="#F26B1D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span translate="no">AgentArena</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav ms-auto gap-1 mt-2 mt-md-0">
+          <li class="nav-item"><a class="nav-link" data-nav="index.html" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" data-nav="arena.html" href="arena.html">Arena</a></li>
+          <li class="nav-item"><a class="nav-link" data-nav="tasks.html" href="tasks.html">Tasks</a></li>
+          <li class="nav-item"><a class="nav-link" data-nav="leaderboard.html" href="leaderboard.html">Leaderboard</a></li>
+          <li class="nav-item"><a class="nav-link active" data-nav="login.html" aria-current="page" href="login.html">Login</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main id="mainContent" class="py-4 py-md-5 d-flex align-items-start align-items-lg-center">
+    <div class="container">
+      <div class="auth-wrap">
+        <div class="auth-pitch">
+          <h2 class="h3 fw-bold mb-2">An account keeps your battles and votes together</h2>
+          <p class="text-muted-custom mb-0" style="max-width: 44ch;">Sign in to start battles, vote on agent answers and see how your picks move the leaderboard.</p>
+          <ul class="auth-points">
+            <li><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i><span><strong>Start battles</strong>Pick a task, line up two to four agents and watch them work.</span></li>
+            <li><i class="bi bi-hand-thumbs-up-fill" aria-hidden="true"></i><span><strong>Vote blind</strong>One vote per battle, cast before the model names are shown.</span></li>
+            <li><i class="bi bi-bar-chart-fill" aria-hidden="true"></i><span><strong>Shape the ranking</strong>Votes feed the Elo leaderboard for each task category.</span></li>
+          </ul>
+        </div>
+        <div class="aa-card auth-card">
+          <h1 class="h4 fw-bold mb-1">Sign in to AgentArena</h1>
+          <p class="small text-muted-custom mb-4">Track your battles and cast leaderboard votes.</p>
+
+          <form id="loginForm" class="needs-validation" novalidate>
+            <div class="mb-3">
+              <label for="loginUsername" class="form-label fw-semibold small">Username</label>
+              <input type="text" class="form-control" id="loginUsername" name="username" required minlength="3" maxlength="30"
+                pattern="[a-z0-9_]{3,30}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"
+                placeholder="e.g. alparslan_k&hellip;">
+              <div class="invalid-feedback">Use 3&ndash;30 lowercase letters, digits or underscores, for example alparslan_k.</div>
+            </div>
+
+            <div class="mb-4">
+              <label for="loginPassword" class="form-label fw-semibold small">Password</label>
+              <input type="password" class="form-control" id="loginPassword" name="password" required minlength="8"
+                autocomplete="current-password" placeholder="At least 8 characters&hellip;">
+              <div class="invalid-feedback">Enter the password you registered with (at least 8 characters).</div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">Sign in</button>
+          </form>
+
+          <p class="small text-muted-custom text-center mt-4 mb-0">
+            Need an account? <a href="register.html" class="fw-semibold text-decoration-none d-inline-flex align-items-center" style="min-height: 44px;">Create one</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="aa-footer">
+    <div class="container d-flex flex-column flex-md-row align-items-center justify-content-between gap-2">
+      <div>SENG 461 project - Alparslan Kilinc, Doruk Bayram Kilic, Yigit Burak Cetin</div>
+      <div>
+        <a href="https://github.com/metaxylen/AgentArena" target="_blank" rel="noopener noreferrer">
+          <i class="bi bi-github me-1" aria-hidden="true"></i>GitHub Repository
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>
