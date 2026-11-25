@@ -33,7 +33,7 @@ Plan version: 1.1 (2026-11-25, scope reduced to a demo: in-memory store, no real
 |---|---|---|---|
 | `ALP` | Alparslan Kılınç | `@metaxylen` | Lead. Repo setup, CI, contracts, agent engine (`src/agents/`), tools, model clients, judge, battle runner, security review, releases, final review of every PR |
 | `DORUK` | Doruk Bayram Kılıç | `@DorukSanchezz` | Backend (`src/api/`): app factory, config, in-memory store, store access functions, every JSON route, live stream endpoint, scoring and Elo, votes, API docs |
-| `YIGIT` | Yiğit Burak Çetin | `@TBD` (T-001) | Frontend (`src/frontend/`) and content: page routes (including the demo-only login and register pages), templates, CSS, plain JS, task catalog (`data/`), README, demo script, slides |
+| `YIGIT` | Yiğit Burak Çetin | `@yigitbc` | Frontend (`src/frontend/`) and content: page routes (including the demo-only login and register pages), templates, CSS, plain JS, task catalog (`data/`), README, demo script, slides |
 
 Why this split: each area is a separate folder, so the three people rarely edit the same file. The areas talk only through the contracts in section 9, so each person can build and test their part alone (the backend with a fake runner, the frontend with fixture JSON, the engine with a mock model) and the parts meet in week 3.
 
