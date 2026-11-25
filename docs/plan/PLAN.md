@@ -481,8 +481,8 @@ Work per person per week (task IDs):
 | W1 | T-103, T-104, T-108 | T-101, T-102, R-01 | T-105, T-106 |
 | W2 | T-201, T-202, T-203, T-204, T-205 | T-206, T-207, T-208 | T-209, T-210 |
 | W3 | T-301, T-306 | T-302, T-303 | T-304, T-305, R-02 |
-| W4 | T-401, T-403, R-03 | T-402, T-404, T-405 | T-406, T-407 |
-| W5 | T-501, T-505, R-04 | T-502, T-504, T-507 | T-503, T-506 |
+| W4 | T-401, T-403, R-03 | T-402, T-404, T-405, T-412 | T-406, T-407, T-410, T-411, T-413 |
+| W5 | T-501, T-505, R-04 | T-502, T-504, T-507, T-414, T-416 | T-503, T-506, T-415, T-417 |
 | W6 | T-601, T-603 | T-604 | T-602 |
 
 The weeks stay as they are. DORUK's time freed by dropping the database (T-107) and accounts (T-408) goes into T-604 (demo data) and T-507 (API reference and backend notes), whose scope grew.
@@ -836,6 +836,52 @@ Shared rules for every code task (not repeated below): write the test first and 
 
 - [ ] **R-03** Release `v0.4.0` · owner: ALP · deps: T-401..T-407 · M4 · issue: #46
   - Steps and verify: as R-01 with `v0.4.0`.
+
+### Phase 4b: Ideas borrowed from Arena (M4, W4-W5)
+
+Source: `docs/research/2026-11-25-arena-ideas.md` (arena.ai feature study) and the open Arena data in `data/arena/` (T-009). Each frontend task first adds the feature to the prototype page in `docs/prototype/` (so the look is agreed), then ports it with the rest of the page.
+
+- [ ] **T-410** Four-way vote with shortcuts and judge agreement · owner: YIGIT · deps: T-406 · M4 · issue: #69
+  - Files: `battle.html`, `static/js/battle.js`, `static/css/battle.css`
+  - Steps: vote choices "A is better / B is better / ... / Tie / Both are bad"; keyboard shortcuts 1-5 with small `<kbd>` hints; after voting show "Your vote" beside "Judge's pick" and one line "You agreed / disagreed with the judge".
+  - Done when: voting by keyboard works, the agreement line matches the judge's winner, 390 px and desktop screenshots in the PR.
+  - Verify: `python scripts/check_frontend.py`
+
+- [ ] **T-411** Blind and side-by-side battle modes · owner: YIGIT · deps: T-209, T-304 · M4 · issue: #70
+  - Files: `arena.html`, `static/js/arena.js`, `battle.html`, `static/js/battle.js`
+  - Steps: a mode switch on the arena page ("Blind battle" default, "Side by side"); side-by-side sends `mode=side` with the battle and the battle page shows model names from the start and no vote box. Backend: `POST /api/battles` accepts `"mode": "blind" | "side"` (DORUK adds the field in T-412's PR or a small one of his own).
+  - Done when: both modes work end to end with mock agents; side-by-side battles do not count in vote statistics.
+
+- [ ] **T-412** Confidence intervals and rank spread for our ratings · owner: DORUK · deps: T-402, T-405 · M4 · issue: #71
+  - Files: `src/api/services/scoring.py`, `src/api/routes/leaderboard.py`, `tests/test_scoring.py`
+  - Steps: bootstrap the Elo replay (200 resamples of finished battles, fixed seed) for a 95% interval per agent; rank spread = best to worst rank whose interval overlaps; add `elo_ci_low`, `elo_ci_high`, `rank_low`, `rank_high` to `GET /api/leaderboard` rows; the `mode` field of T-411.
+  - Done when: tests on a hand-built set check the interval contains the point rating and that two overlapping agents share a rank spread.
+  - Verify: `python -m pytest tests/test_scoring.py -q`
+
+- [ ] **T-413** Interval whiskers and rank spread on the leaderboard · owner: YIGIT · deps: T-407, T-412 · M4 · issue: #72
+  - Files: `leaderboard.html`, `static/js/leaderboard.js`, `static/css/leaderboard.css`
+  - Steps: an SVG whisker (interval) next to every Elo value and a "Rank" column showing the spread ("1-2"); a "Arena reference" view that shows the public Arena agent leaderboard from `data/arena/` with its attribution line (the prototype already has it).
+  - Done when: screenshots at 390 px and desktop; values match the API.
+
+- [ ] **T-414** Efficiency rankings, agreement rate and win matrix data · owner: DORUK · deps: T-405, T-404 · M5 · issue: #73
+  - Files: `src/api/routes/leaderboard.py`, `src/api/services/scoring.py`, `tests/test_routes_leaderboard.py`
+  - Steps: `GET /api/leaderboard?rank_by=elo|quality_per_dollar|steps_per_solve` (quality per dollar = avg final score / avg cost, free models rank by score alone; steps per solve = avg steps of correct runs); a `judge_agreement` column (share of human votes that picked the judge's winner); `GET /api/leaderboard/matrix` returning pairwise win rates between agents.
+  - Done when: table-driven tests cover each ranking and the matrix on a hand-built set.
+
+- [ ] **T-415** Ranking toggle, win matrix heatmap and agent card · owner: YIGIT · deps: T-414, T-416 · M5 · issue: #74
+  - Files: `leaderboard.html`, `static/js/leaderboard.js`, `static/css/leaderboard.css`
+  - Steps: "Rank by" toggle that re-sorts table and chart; an SVG heatmap of the win matrix with a legend and a table fallback for screen readers; clicking an agent opens a Bootstrap modal "Agent card" (model, provider, tools, averages, Elo with interval, win rate vs each opponent, last 5 battles linking to their replay).
+  - Done when: screenshots at 390 px and desktop; keyboard opens and closes the card.
+
+- [ ] **T-416** Battle history and agent card API · owner: DORUK · deps: T-206, T-405 · M5 · issue: #75
+  - Files: `src/api/routes/arena.py`, `src/api/routes/leaderboard.py`, tests
+  - Steps: `GET /api/battles?status=finished&category=&limit=&offset=` (task, category, agents with labels, winner, created_at, the visitor's own vote if any); `GET /api/agents/<id>` (profile, averages, Elo with interval, win rate per opponent, last 5 battles).
+  - Done when: tests cover filters, paging, unknown id 404, and that blind names stay hidden for battles the visitor has not voted on.
+
+- [ ] **T-417** Battle history page and shareable battle links · owner: YIGIT · deps: T-416, T-210 · M5 · issue: #76
+  - Files: `templates/history.html`, `static/js/history.js`, navbar in `base.html`, `battle.html`
+  - Steps: history page listing finished battles with category and result filters, each row opening the replay; "Copy link" button on the battle page (`navigator.clipboard`, toast, fallback for older browsers).
+  - Done when: screenshots; a copied link opens the same battle in a new tab.
 
 ### Phase 5: Hardening and documentation (M5, W5)
 
