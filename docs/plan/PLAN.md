@@ -14,7 +14,7 @@ Plan version: 1.0 (2026-11-25). Changing scope, owners or a contract goes throug
 4. [Technology stack and why](#4-technology-stack-and-why)
 5. [Architecture](#5-architecture)
 6. [Repository layout](#6-repository-layout)
-7. [Data model](#7-data-model)
+7. [Data shapes](#7-data-shapes)
 8. [HTTP API](#8-http-api)
 9. [Contracts between the three areas](#9-contracts-between-the-three-areas)
 10. [Scoring and ranking rules](#10-scoring-and-ranking-rules)
@@ -32,7 +32,7 @@ Plan version: 1.0 (2026-11-25). Changing scope, owners or a contract goes throug
 | Key | Person | GitHub | Area (owns, reviews first) |
 |---|---|---|---|
 | `ALP` | Alparslan Kılınç | `@metaxylen` | Lead. Repo setup, CI, contracts, agent engine (`src/agents/`), tools, model clients, judge, battle runner, security review, releases, final review of every PR |
-| `DORUK` | Doruk Bayram Kılıç | `@DorukSanchezz` | Backend (`src/api/`): app factory, config, database, repositories, every JSON route, live stream endpoint, scoring and Elo, votes, auth, API docs |
+| `DORUK` | Doruk Bayram Kılıç | `@DorukSanchezz` | Backend (`src/api/`): app factory, config, in-memory store, store access functions, every JSON route, live stream endpoint, scoring and Elo, votes, auth, API docs |
 | `YIGIT` | Yiğit Burak Çetin | `@TBD` (T-001) | Frontend (`src/frontend/`) and content: page routes, templates, CSS, plain JS, task catalog (`data/`), README, demo script, slides |
 
 Why this split: each area is a separate folder, so the three people rarely edit the same file. The areas talk only through the contracts in section 9, so each person can build and test their part alone (the backend with a fake runner, the frontend with fixture JSON, the engine with a mock model) and the parts meet in week 3.
@@ -76,6 +76,8 @@ A task owned by someone else stays theirs. To help, agree in the team chat first
 
 ## 3. Product: what we build
 
+**Scope.** This is a course project we present to the instructor, not a store-ready product. Functions only have to work reliably for the demo, so the plan avoids infrastructure (no database, no real accounts) that the grade does not look at.
+
 **Problem.** Picking an AI model or agent for a job is guesswork: benchmarks are static and leaderboards hide how a model reached its answer. AgentArena puts 2 to 4 AI agents on the same real task at the same time, streams every step they take (each model call, tool call and result) to the browser live, scores the answers automatically, lets people vote, and keeps a leaderboard per task category.
 
 **Main user flow (the demo).**
@@ -111,7 +113,7 @@ Course constraints (from `AGENTS.md`): the project solves a problem with AI; bac
 | Language | Python 3.12 | Current stable line, good typing (`dataclass`, `X | None`). Everyone installs the same minor version. | https://www.python.org/downloads/ |
 | Web framework | Flask 3.1.x | Course choice. App factory + blueprints keep each area in its own files. | https://flask.palletsprojects.com/en/stable/ |
 | Templates | Jinja2 (ships with Flask) | Server-rendered pages, no build step. | https://flask.palletsprojects.com/en/stable/templating/ |
-| Database | SQLite through Python's built-in `sqlite3` | Zero setup, one file, exactly the pattern of the official Flask tutorial (`get_db()`, `schema.sql`, `init-db` command). No ORM to learn. | https://flask.palletsprojects.com/en/stable/tutorial/database/ |
+| Storage | Python dicts guarded by one `threading.Lock` in `src/api/store.py`, ids from `itertools.count`, seeded from `data/tasks.json` and `data/agents.json` at startup; finished battles optionally saved to `instance/battles.json` | A throwaway demo has no data that must outlive a restart except the demo leaderboard, so a database (schema, connections, locking) would be cost with no payoff. Runner threads and the stream endpoint share one object in memory. | https://docs.python.org/3/library/threading.html , https://docs.python.org/3/library/itertools.html#itertools.count |
 | Live updates | Server-Sent Events (SSE) from a Flask streaming response, read with the browser's `EventSource` | One-way server-to-browser stream is all we need; plain HTTP, built into browsers, no library. Simpler than WebSockets. | https://flask.palletsprojects.com/en/stable/patterns/streaming/ , https://developer.mozilla.org/en-US/docs/Web/API/EventSource |
 | Background work | `concurrent.futures.ThreadPoolExecutor` (standard library) | Agents spend their time waiting on network calls, so threads run them in parallel well. No Celery or Redis. | https://docs.python.org/3/library/concurrent.futures.html |
 | LLM access | `openai` Python SDK against OpenAI-compatible endpoints, plus our own `MockModel` | One client covers several free providers (Google Gemini, Groq, OpenRouter, local Ollama) by changing `base_url`. Mock mode costs $0 and makes tests deterministic. | https://github.com/openai/openai-python |
@@ -154,24 +156,25 @@ Flask app (create_app)
                          |                                         agents/base.py  run_agent()
                          |                                           |-- models/  (MockModel | OpenAICompatModel)
                          |                                           |-- tools/   (calculator, python_exec, file_reader)
-                         |                                           '-- emit(event) --> events table
+                         |                                           '-- emit(event) --> the battle's in-memory event list
                          |                                         agents/judge.py  (checks + LLM rubric)
                          |                                         services/scoring.py (final score, Elo)
                          v
-                 SQLite file instance/agentarena.sqlite  (tables in section 7)
+                 Store (src/api/store.py): Python dicts + one Lock, shapes in section 7
+                         |  save/load finished battles: instance/battles.json (optional)
                          ^
-                         '-- services/streaming.py reads new rows from `events` and sends them as SSE
+                         '-- services/streaming.py reads new items of the battle's event list by index and sends them as SSE
 ```
 
 **How one battle runs.**
 
-1. `POST /api/battles` validates the request, inserts a `battles` row (`status=pending`) and one `participants` row per agent, then calls `runner.start_battle(battle_id)` and returns `201 {battle_id}` at once.
-2. The runner submits one job per participant to a shared `ThreadPoolExecutor`. Each job opens **its own** SQLite connection (a connection must not cross threads), builds the model client and tools, and calls `run_agent(...)`.
-3. Every step calls `emit(type, payload)`, which inserts a row into `events`. The agent loop never knows about HTTP.
-4. When all participants finish, the runner calls the judge, then the scoring service, stores `scores`, sets the winner and `status=finished`, and emits `battle_finished`.
-5. The browser has `EventSource('/api/battles/<id>/stream')` open. The stream endpoint reads `events` rows with `id > last_id` every 0.5 s, sends each as an SSE message with `id:` set to the row id, and closes after `battle_finished`. If the connection drops, the browser reconnects with the `Last-Event-ID` header and the endpoint resumes from there, so no event is lost or shown twice.
+1. `POST /api/battles` validates the request, creates a battle (`status=pending`) and one participant per agent in the store, then calls `runner.start_battle(battle_id, store)` and returns `201 {battle_id}` at once.
+2. The runner submits one job per participant to a shared `ThreadPoolExecutor`. Each job gets the same `Store` object, builds the model client and tools, and calls `run_agent(...)`.
+3. Every step calls `emit(type, payload)`, which appends an event to the battle's in-memory event list (under the store lock). The agent loop never knows about HTTP.
+4. When all participants finish, the runner calls the judge, then the scoring service, stores each participant's `score`, sets the winner and `status=finished`, emits `battle_finished`, and saves finished battles to `instance/battles.json` if persistence is on.
+5. The browser has `EventSource('/api/battles/<id>/stream')` open. The stream endpoint reads the event list from its last index every 0.5 s, sends each new event as an SSE message with `id:` set to the event's list index, and closes after `battle_finished`. If the connection drops, the browser reconnects with the `Last-Event-ID` header (the last index it saw) and the endpoint resumes at the next index, so no event is lost or shown twice.
 
-**Why the events table sits between the runner and the stream.** The runner threads and the HTTP request never share memory, so there are no queues or locks to get wrong; a page refresh replays the whole battle from the table; and the backend can be tested by inserting rows, without running agents.
+**Why an event list sits between the runner and the stream.** The runner threads and the HTTP request share only that list, appended under one lock, so there are no queues to get wrong; a page refresh replays the whole battle from the list; and the backend can be tested by appending events, without running agents.
 
 **Limits (hard caps in code, from config).**
 
@@ -223,11 +226,9 @@ src/
   api/
     __init__.py                 create_app() (T-101)
     config.py                   Config, TestConfig (T-101)
-    db.py                       get_db, init-db and seed commands (T-102, T-107)
-    schema.sql                  all tables (T-102)
+    store.py                    in-memory Store: dicts, Lock, JSON seed, save/load (T-102)
+    queries.py                  store access functions (T-206)
     errors.py                   JSON error handlers (T-502)
-    models/                     data access functions, one file per table group (T-206)
-      task.py  battle.py  user.py  vote.py  event.py  agent_profile.py
     routes/                     one blueprint per file
       pages.py (YIGIT)  tasks.py  arena.py  votes.py  leaderboard.py  auth.py (DORUK)
     services/
@@ -249,28 +250,28 @@ src/
     static/js/  main.js arena.js stream.js battle.js leaderboard.js
     static/img/
 tests/
-  conftest.py                   app, client, tmp database fixtures (T-101)
+  conftest.py                   app, client, fresh-store fixtures (T-101)
   test_*.py                     one file per module
 ```
 
 ---
 
-## 7. Data model
+## 7. Data shapes
 
-`src/api/schema.sql` creates these tables. Times are ISO-8601 UTC strings. JSON columns hold text produced by `json.dumps`.
+`src/api/store.py` keeps these entities as Python dicts (lists and dicts guarded by one lock). Ids are integers from `itertools.count(1)`, one counter per entity. Times are ISO-8601 UTC strings. Field names are the API field names, so the HTTP contract of section 8 does not depend on how the store works inside.
 
-| Table | Columns | Notes |
+| Entity | Fields | Notes |
 |---|---|---|
-| `users` | `id` PK, `username` UNIQUE NOT NULL, `password_hash` NOT NULL, `created_at` | `username` 3-30 chars `[a-z0-9_]` |
-| `tasks` | `id` PK, `slug` UNIQUE, `title`, `category` (`math`/`code`/`file_qa`/`reasoning`), `prompt`, `expected_answer` NULL, `check_type` (`exact`/`numeric`/`contains`/`regex`/`judge_only`), `files` JSON list NULL, `difficulty` (`easy`/`medium`/`hard`), `created_at` | loaded from `data/tasks.json` |
-| `agent_profiles` | `id` PK, `slug` UNIQUE, `display_name`, `provider` (`mock`/`gemini`/`groq`/`openrouter`/`ollama`), `model`, `temperature`, `system_prompt`, `enabled` 0/1 | loaded from `data/agents.json`; a profile with a missing key is shown disabled |
-| `battles` | `id` PK, `task_id` FK, `status` (`pending`/`running`/`judging`/`finished`/`failed`), `created_by` FK users NULL, `session_id`, `created_at`, `started_at`, `finished_at`, `winner_participant_id` NULL | `winner` NULL means tie or failed |
-| `participants` | `id` PK, `battle_id` FK, `agent_profile_id` FK, `label` (`A`..`D`), `status` (`queued`/`running`/`done`/`error`/`limit`), `final_answer`, `steps`, `input_tokens`, `output_tokens`, `cost_usd`, `duration_ms`, `error` | UNIQUE(`battle_id`, `label`) |
-| `events` | `id` PK AUTOINCREMENT, `battle_id` FK, `participant_id` FK NULL, `type`, `payload` JSON, `created_at` | INDEX(`battle_id`, `id`); the stream reads this |
-| `scores` | `id` PK, `participant_id` FK UNIQUE, `check_passed` 0/1/NULL, `judge_score` 0-10 NULL, `judge_reason`, `correctness` 0-1, `speed_points`, `cost_points`, `final_score` 0-100 | see section 10 |
-| `votes` | `id` PK, `battle_id` FK, `voter_key` (`user:<id>` or `anon:<token>`), `participant_id` FK NULL, `created_at` | NULL participant = tie; UNIQUE(`battle_id`, `voter_key`) |
+| task | `id`, `slug`, `title`, `category` (`math`/`code`/`file_qa`/`reasoning`), `prompt`, `expected_answer` (None allowed), `check_type` (`exact`/`numeric`/`contains`/`regex`/`judge_only`), `files` (list or None), `difficulty` (`easy`/`medium`/`hard`) | loaded from `data/tasks.json` at startup; `id` follows file order |
+| agent | `id`, `slug`, `display_name`, `provider` (`mock`/`gemini`/`groq`/`openrouter`/`ollama`), `model`, `temperature`, `system_prompt`, `enabled` (bool) | loaded from `data/agents.json`; a profile with a missing key is shown disabled |
+| battle | `id`, `task_id`, `status` (`pending`/`running`/`judging`/`finished`/`failed`), `session_id`, `created_at`, `started_at`, `finished_at`, `winner_participant_id` (None), `events` (list) | `winner_participant_id` None means tie or failed |
+| participant | `id`, `battle_id`, `agent_id`, `label` (`A`..`D`, unique per battle), `status` (`queued`/`running`/`done`/`error`/`limit`), `final_answer`, `steps`, `input_tokens`, `output_tokens`, `cost_usd`, `duration_ms`, `error`, `score` (None until judged) | `score` is a dict: `check_passed` (True/False/None), `judge_score` 0-10 (None), `judge_reason`, `correctness` 0-1, `speed_points`, `cost_points`, `final_score` 0-100; rules in section 10 |
+| event | `type`, `participant_id` (None), `payload`, `created_at` | lives in `battle["events"]`; its **id is its list index** (0, 1, 2...), which is the SSE `id:` |
+| vote | `battle_id`, `session_id`, `participant_id` (None = tie), `created_at` | kept under the key `(battle_id, session_id)`, so one vote per visitor per battle |
 
-SQLite runs with `PRAGMA foreign_keys = ON` on every connection and `PRAGMA journal_mode = WAL` once at init, so the stream can read while runner threads write.
+**Threads.** Runner threads and request threads share one `Store` (`app.config["STORE"]`). Every access goes through its methods, which take the lock and return copies, so a route never serialises a dict that a runner thread is changing.
+
+**Saving.** After `battle_finished`, `store.save(path)` writes the finished battles (with participants, scores, events and votes) to a temp file and `os.replace`s it onto `instance/battles.json`. Battles are saved with `task_slug` and `agent_slug` instead of ids; `store.load(path)` runs at startup, re-links them by slug (a battle whose slug no longer exists is skipped), and continues the id counters after the highest saved id. A missing or corrupt file means start empty. Battles still running at shutdown are not saved.
 
 ---
 
@@ -307,7 +308,7 @@ Page routes (YIGIT, `routes/pages.py`): `/` home, `/arena`, `/battles/<id>`, `/l
 }
 ```
 
-`display_name` and `model` stay `null` until the current visitor has voted (blind voting).
+`display_name` and `model` stay `null` until the current visitor has voted (blind voting). `last_event_id` is the index of the newest event in the battle's event list (`-1` before the first).
 
 ---
 
@@ -379,7 +380,7 @@ def run_agent(model: ModelClient, tools: list[Tool], task_prompt: str,
 
 ```python
 # src/agents/runner.py
-def start_battle(battle_id: int, db_path: str) -> None        # returns at once, work runs in threads
+def start_battle(battle_id: int, store: Store) -> None        # returns at once, work runs in threads
 # src/agents/judge.py
 @dataclass
 class Verdict: label: str; check_passed: bool | None; judge_score: float | None; reason: str
@@ -390,7 +391,7 @@ The backend calls `start_battle` through an injectable function stored at `app.c
 
 ### 9.3 Event types (the stream contract between backend and frontend)
 
-Every SSE message: `id: <events.id>`, `event: <type>`, `data: <payload JSON>`. Payloads always include `participant_label` (or `null` for battle-level events).
+Every SSE message: `id: <index of the event in the battle's list>`, `event: <type>`, `data: <payload JSON>`. Payloads always include `participant_label` (or `null` for battle-level events).
 
 | type | payload fields | frontend shows |
 |---|---|---|
@@ -465,7 +466,7 @@ Commit rhythm: every person commits on at least **3 different days per week**, e
 | Week | Dates | Milestone (GitHub milestone name) | Goal at the end of the week | Release |
 |---|---|---|---|---|
 | W0 | Nov 25 - Nov 29 | `M0 Setup` | Everyone cloned, ran tests, made a first commit; CI and owners in place | |
-| W1 | Nov 30 - Dec 6 | `M1 Foundations` | App starts, DB created and seeded, contracts frozen, mock model works, base layout and home page | `v0.2.0` |
+| W1 | Nov 30 - Dec 6 | `M1 Foundations` | App starts, store seeded from the data files, contracts frozen, mock model works, base layout and home page | `v0.2.0` |
 | W2 | Dec 7 - Dec 13 | `M2 Core` | Tools and agent loop pass tests; task/agent/battle APIs work with a fake runner; arena form page | |
 | W3 | Dec 14 - Dec 20 | `M3 Live battle` | A full battle with mock agents streams live in the browser end to end | `v0.3.0` |
 | W4 | Dec 21 - Dec 27 | `M4 Judge and ranking` | Judging, scores, votes, leaderboard, accounts | `v0.4.0` |
@@ -477,7 +478,7 @@ Work per person per week (task IDs):
 | Week | ALP | DORUK | YIGIT |
 |---|---|---|---|
 | W0 | T-000, T-001, T-002, T-003, T-004, T-005, T-006-ALP | T-006-DORUK | T-006-YIGIT |
-| W1 | T-103, T-104, T-108 | T-101, T-102, T-107, R-01 | T-105, T-106 |
+| W1 | T-103, T-104, T-108 | T-101, T-102, R-01 | T-105, T-106 |
 | W2 | T-201, T-202, T-203, T-204, T-205 | T-206, T-207, T-208 | T-209, T-210 |
 | W3 | T-301, T-306 | T-302, T-303 | T-304, T-305, R-02 |
 | W4 | T-401, T-403, R-03 | T-402, T-404, T-405, T-408 | T-406, T-407, T-409 |
@@ -531,7 +532,7 @@ Shared rules for every code task (not repeated below): write the test first and 
     1. In a fresh Python 3.12 venv install `Flask`, `python-dotenv`, `Flask-WTF`, `openai`; pin with `~=` to the installed minor versions in `requirements.txt`.
     2. `requirements-dev.txt`: `-r requirements.txt`, `pytest`, `pytest-cov`, `ruff`, pinned the same way.
     3. `pyproject.toml`: `[tool.ruff]` (line-length 100, target py312, rules `E,F,I,B,UP`), `[tool.pytest.ini_options]` (`testpaths=["tests"]`, marker `live: calls a real model API, skipped by default`, `addopts = "-m 'not live'"`).
-    4. `.gitignore` adds `instance/`, `*.sqlite`, `.coverage`, `htmlcov/`.
+    4. `.gitignore` adds `instance/`, `.coverage`, `htmlcov/`.
   - Done when: a fresh clone installs with `pip install -r requirements-dev.txt` and `python -m pytest` exits 0 or 5 (no tests yet).
   - Verify: `ruff check . && python -m pytest; echo $?`
 
@@ -570,21 +571,22 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Files: `src/api/__init__.py`, `src/api/config.py`, `run.py`, `tests/conftest.py`, `tests/test_app.py`
   - Steps:
     1. `create_app(config_object=None)`: `Flask(__name__, instance_relative_config=True, template_folder="../frontend/templates", static_folder="../frontend/static")`; load `Config` then the override; `os.makedirs(app.instance_path, exist_ok=True)`.
-    2. `Config`: `SECRET_KEY`, `DATABASE` (default `instance/agentarena.sqlite`), every limit from section 5, `AGENTARENA_MODE` (`mock` default, or `live`), `JUDGE_AGENT_SLUG`, `DAILY_BUDGET_USD`, read with `python-dotenv` + `os.environ`. `TestConfig`: `TESTING=True`, `WTF_CSRF_ENABLED=False`, temp database path.
+    2. `Config`: `SECRET_KEY`, `BATTLES_FILE` (default `instance/battles.json`, `None` turns persistence off), every limit from section 5, `AGENTARENA_MODE` (`mock` default, or `live`), `JUDGE_AGENT_SLUG`, `DAILY_BUDGET_USD`, read with `python-dotenv` + `os.environ`. `TestConfig`: `TESTING=True`, `WTF_CSRF_ENABLED=False`, temp database path.
     3. Register a blueprint `health` with `GET /api/health` → `{"status": "ok"}`.
     4. `run.py`: `app = create_app()`; `if __name__ == "__main__": app.run(host="127.0.0.1", port=5000, debug=..., threaded=True)`.
-    5. `tests/conftest.py`: fixtures `app` (TestConfig with `tmp_path` database), `client`, `runner` (CLI runner), following the Flask testing docs.
+    5. `tests/conftest.py`: fixtures `app` (TestConfig, fresh store, no persistence), `client`, `runner` (CLI runner), following the Flask testing docs.
   - Done when: `python run.py` serves `http://127.0.0.1:5000/api/health`, and the test checks status 200 and the JSON.
   - Verify: `python -m pytest tests/test_app.py -q` and `curl -s 127.0.0.1:5000/api/health`
 
-- [ ] **T-102** Database layer and schema · owner: DORUK · deps: T-101 · M1 · issue: #12
-  - Files: `src/api/db.py`, `src/api/schema.sql`, `tests/test_db.py`
+- [ ] **T-102** In-memory store and JSON seed · owner: DORUK · deps: T-101, T-106, T-108 · M1 · issue: #12
+  - Files: `src/api/store.py`, `src/api/__init__.py` (build the store in `create_app`), `tests/test_store.py`
   - Steps:
-    1. `schema.sql`: every table and index in section 7, `DROP TABLE IF EXISTS` first.
-    2. `db.py` (pattern from the Flask tutorial): `get_db()` stores a connection on `g`, `row_factory = sqlite3.Row`, `PRAGMA foreign_keys = ON`; `close_db()` on teardown; `init_db()` runs the schema and sets WAL; CLI command `flask --app src.api init-db`.
-    3. `connect(db_path)`: plain function returning a configured connection, for runner threads that have no Flask context.
-  - Done when: tests show `init-db` creates every table, foreign keys reject a participant with a missing battle, and `connect()` works outside a request.
-  - Verify: `python -m pytest tests/test_db.py -q`
+    1. `Store` class with dicts `tasks`, `agents`, `battles`, `participants`, `votes` (shapes in section 7), one `threading.Lock`, one `itertools.count(1)` per entity. Public methods take the lock; internal helpers assume it is held and never call a public method (that would deadlock). Methods hand out copies, never the live dicts.
+    2. `Store.seed(tasks_path, agents_path)`: read `data/tasks.json` and `data/agents.json`, one entry per `slug` (seeding twice gives the same rows). Mark an agent `enabled=False` when its provider needs a key that is missing from the environment (mock is always enabled).
+    3. `save(path)` and `load(path)` for finished battles as in section 7: atomic write (temp file, then `os.replace`), a missing or corrupt file means start empty with a logged warning.
+    4. `create_app` builds the store, seeds it, loads `BATTLES_FILE` when set, and keeps it in `app.config["STORE"]`.
+  - Done when: tests show seeding twice keeps counts equal, a missing key disables the profile, 8 threads creating 100 battles each give 800 unique ids, and save then load into a new store returns the same finished battles and continues ids after the highest saved one.
+  - Verify: `python -m pytest tests/test_store.py -q`
 
 - [ ] **T-103** Contracts: types, protocols, events, sample stream · owner: ALP · deps: T-003 · M1 · issue: #13
   - Files: `src/agents/types.py`, `docs/contracts.md`, `tests/test_types.py`
@@ -623,13 +625,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: the test passes and ALP has spot-checked 5 expected answers in review.
   - Verify: `python -m pytest tests/test_seed_data.py -q`
 
-- [ ] **T-107** Seed command · owner: DORUK · deps: T-102, T-106, T-108 · M1 · issue: #17
-  - Files: `src/api/db.py` (seed command), `tests/test_seed.py`
-  - Steps:
-    1. `flask --app src.api seed`: read `data/tasks.json` and `data/agents.json`, insert or update by `slug` (run twice gives the same rows).
-    2. Mark an agent profile `enabled=0` when its provider needs a key that is missing from the environment (mock is always enabled).
-  - Done when: tests show seeding twice keeps counts equal and a missing key disables the profile.
-  - Verify: `python -m pytest tests/test_seed.py -q && flask --app src.api init-db && flask --app src.api seed`
+- [x] **T-107** Seed command · owner: DORUK · deps: none · M1 · issue: #17 · not needed: merged into T-102 (#12)
 
 - [ ] **T-108** Contestant catalog · owner: ALP · deps: T-103 · M1 · issue: #18
   - Files: `data/agents.json`
@@ -637,7 +633,7 @@ Shared rules for every code task (not repeated below): write the test first and 
     1. Three mock profiles (`mock-solver`, `mock-guesser`, `mock-slow`) so every demo works offline.
     2. One profile per real provider from section 4 with a model that supports tool calling, a short shared system prompt ("You are a careful problem solver. Use tools when they help. End with `FINAL ANSWER: <answer>`."), temperature 0.2.
     3. One profile flagged as the judge (`JUDGE_AGENT_SLUG` in `.env.example`).
-  - Done when: T-107's seed loads it without errors.
+  - Done when: T-102's seed loads it without errors.
   - Verify: `python -m json.tool data/agents.json > /dev/null`
 
 - [ ] **R-01** Release `v0.2.0` · owner: DORUK · deps: T-101..T-108 · M1 · issue: #19
@@ -689,13 +685,13 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: unit tests pass with no network, and `python -m pytest -m live -k openai_compat` passes on ALP's machine with a real key (result noted in the PR).
   - Verify: `python -m pytest tests/test_openai_compat.py -q`
 
-- [ ] **T-206** Data access functions · owner: DORUK · deps: T-102 · M2 · issue: #25
-  - Files: `src/api/models/task.py`, `battle.py`, `event.py`, `vote.py`, `user.py`, `agent_profile.py`, `tests/test_models_*.py`
-  - Steps: one module per table group with small functions that take a connection and return dicts, e.g. `list_tasks(conn, category=None)`, `get_task(conn, id, include_answer=False)`, `create_battle(conn, task_id, agent_ids, session_id, user_id) -> int`, `set_battle_status`, `update_participant(conn, id, **fields)`, `insert_event(conn, battle_id, participant_id, type, payload) -> int`, `events_after(conn, battle_id, last_id)`, `insert_vote`, `create_user`, `get_user_by_username`. Every SQL uses `?` parameters, never string formatting.
-  - Done when: each function has a test against a temp database.
-  - Verify: `python -m pytest tests/ -k models -q`
+- [ ] **T-206** Store access functions · owner: DORUK · deps: T-102 · M2 · issue: #25
+  - Files: `src/api/queries.py`, `tests/test_queries.py`
+  - Steps: small functions that take the store and return copies, e.g. `list_tasks(store, category=None)`, `get_task(store, id, include_answer=False)`, `create_battle(store, task_id, agent_ids, session_id) -> int`, `set_battle_status`, `update_participant(store, id, **fields)`, `append_event(store, battle_id, participant_id, type, payload) -> int` (returns the event's list index), `events_after(store, battle_id, last_index)` (`-1` means from the start), `insert_vote`, `finished_battles(store, category=None)`. Routes and the runner call these and never touch the dicts directly.
+  - Done when: each function has a test against a fresh store.
+  - Verify: `python -m pytest tests/test_queries.py -q`
 
-- [ ] **T-207** Tasks and agents API · owner: DORUK · deps: T-206, T-107 · M2 · issue: #26
+- [ ] **T-207** Tasks and agents API · owner: DORUK · deps: T-206 · M2 · issue: #26
   - Files: `src/api/routes/tasks.py`, `tests/test_routes_tasks.py`
   - Steps: `GET /api/tasks` (+ `category` filter, `400` on unknown category), `GET /api/tasks/<id>` (no `expected_answer`, `404`), `GET /api/agents`; register the blueprint in `create_app`.
   - Done when: tests cover each route, the filter, 404, and that `expected_answer` never appears in any response body.
@@ -704,7 +700,7 @@ Shared rules for every code task (not repeated below): write the test first and 
 - [ ] **T-208** Create and read battles (fake runner) · owner: DORUK · deps: T-206, T-207 · M2 · issue: #27
   - Files: `src/api/routes/arena.py`, `src/api/services/battles.py`, `tests/test_routes_battles.py`
   - Steps:
-    1. `POST /api/battles`: JSON body check; 2-4 distinct ids; task exists; every agent exists and is enabled; rate limit per session (10/hour) and daily budget check (sum of today's `cost_usd` vs `DAILY_BUDGET_USD`); create battle + participants with labels A-D in random order (so label A is not always the first chosen); call `current_app.config["BATTLE_RUNNER"](battle_id, db_path)`; `201`.
+    1. `POST /api/battles`: JSON body check; 2-4 distinct ids; task exists; every agent exists and is enabled; rate limit per session (10/hour) and daily budget check (sum of today's `cost_usd` vs `DAILY_BUDGET_USD`); create battle + participants with labels A-D in random order (so label A is not always the first chosen); call `current_app.config["BATTLE_RUNNER"](battle_id, store)` with `store = current_app.config["STORE"]`; `201`.
     2. `GET /api/battles/<id>`: shape of section 8, names hidden until the visitor voted.
     3. Give each visitor a random `session_id` in the Flask session on first request.
   - Done when: tests cover success, each validation error, rate limit `429`, that the fake runner was called once with the new id, and blind names.
@@ -732,20 +728,20 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Files: `src/agents/runner.py`, `tests/test_runner.py`
   - Steps:
     1. Module-level `ThreadPoolExecutor(max_workers=WORKER_THREADS)`.
-    2. `start_battle(battle_id, db_path)`: set `running`, emit `battle_started`, submit one job per participant; a coordinator job waits for all of them, then calls `finish_battle`.
-    3. Participant job: own connection via `connect(db_path)`, load task and profile, `build_model`, tools for the task category, `ToolContext(task_files_dir=data/task_files/<slug> or None)`, `run_agent` with an `emit` that calls `insert_event`; save the `AgentResult` and `estimate_cost` into the participant row; emit `agent_finished` or `agent_error`.
+    2. `start_battle(battle_id, store)`: set `running`, emit `battle_started`, submit one job per participant; a coordinator job waits for all of them, then calls `finish_battle`.
+    3. Participant job: load task and agent from the store, `build_model`, tools for the task category, `ToolContext(task_files_dir=data/task_files/<slug> or None)`, `run_agent` with an `emit` that calls `append_event`; save the `AgentResult` and `estimate_cost` with `update_participant`; emit `agent_finished` or `agent_error`.
     4. `finish_battle`: stub that marks `finished` and emits `battle_finished` (T-403 adds judging).
     5. Any exception in a job is caught, logged, and turned into `agent_error`; a battle never stays `running` forever (coordinator has a timeout of `max_seconds + 30`).
-  - Done when: a test runs a real `start_battle` with mock agents on a temp database and sees, in order, `battle_started`, per-agent events, `battle_finished`, and final participant rows filled in.
+  - Done when: a test runs a real `start_battle` with mock agents on a fresh store and sees, in order, `battle_started`, per-agent events, `battle_finished`, and final participant fields filled in.
   - Verify: `python -m pytest tests/test_runner.py -q`
 
 - [ ] **T-302** Live stream endpoint (SSE) · owner: DORUK · deps: T-206 · M3 · issue: #31
   - Files: `src/api/services/streaming.py`, route in `src/api/routes/arena.py`, `tests/test_stream.py`
   - Steps:
-    1. Generator: start from `Last-Event-ID` header (or 0); loop: read `events_after(conn, battle_id, last_id)`, yield `id: N\nevent: type\ndata: json\n\n` for each; every 15 s with no events yield a `: ping\n\n` comment; stop after sending `battle_finished`; also stop after `max_seconds + 60` as a safety net.
-    2. Use its own connection (`connect(db_path)`), not `g`, because the generator outlives the request context; close it in `finally`.
+    1. Generator: start after the index in the `Last-Event-ID` header (`-1`, so from the start, when absent); loop: `events_after(store, battle_id, last_index)`, yield `id: N\nevent: type\ndata: json\n\n` for each (N = list index); sleep 0.5 s when nothing is new; every 15 s with no events yield a `: ping\n\n` comment; stop after sending `battle_finished`; also stop after `max_seconds + 60` as a safety net.
+    2. Read `current_app.config["STORE"]` in the route **before** starting the generator and pass the store in: `current_app` is not available inside a generator that outlives the request.
     3. Return `Response(stream_with_context(gen), mimetype="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})`.
-  - Done when: tests insert events (including `battle_finished`) then read the full response and check the SSE text, resume from `Last-Event-ID: 3` skips events 1-3, and `404` for a missing battle.
+  - Done when: tests append events (including `battle_finished`) then read the full response and check the SSE text, resume from `Last-Event-ID: 3` skips events 0-3, and `404` for a missing battle.
   - Verify: `python -m pytest tests/test_stream.py -q`
 
 - [ ] **T-303** Wire the real runner into the app · owner: DORUK · deps: T-208, T-301 · M3 · issue: #32
@@ -799,7 +795,7 @@ Shared rules for every code task (not repeated below): write the test first and 
 
 - [ ] **T-403** Judging inside the runner · owner: ALP · deps: T-301, T-401, T-402 · M4 · issue: #39
   - Files: `src/agents/runner.py`, `tests/test_runner.py`
-  - Steps: `finish_battle` sets `judging`, emits `judging_started`, calls `judge_battle`, `final_scores`, `pick_winner`, stores `scores` and the winner, emits `judge_result` (payload of section 9.3), then `battle_finished`.
+  - Steps: `finish_battle` sets `judging`, emits `judging_started`, calls `judge_battle`, `final_scores`, `pick_winner`, stores each participant's `score` and the winner, emits `judge_result` (payload of section 9.3), then `battle_finished`.
   - Done when: the runner test now also checks `judge_result` and the stored scores.
   - Verify: `python -m pytest tests/test_runner.py tests/test_integration_battle.py -q`
 
@@ -866,7 +862,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Verify: `python -m pytest --cov=src --cov-fail-under=80`
 
 - [ ] **T-505** Real-model smoke run · owner: ALP · deps: R-03 · M5 · issue: #51
-  - Steps: with real free keys, run 3 battles per category (12 in total) with 2-3 real agents; record task, agents, winner, scores, time, tokens in `docs/demo-results.md`; fix any provider-specific bug; keep the database copy for the demo (T-604).
+  - Steps: with real free keys, run 3 battles per category (12 in total) with 2-3 real agents; record task, agents, winner, scores, time, tokens in `docs/demo-results.md`; fix any provider-specific bug; keep `instance/battles.json` for the demo (T-604).
   - Done when: 12 battles finished with no `failed` status caused by our code.
   - Verify: `docs/demo-results.md` lists 12 battles
 
@@ -875,9 +871,9 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: a teammate who did not write it follows it on a fresh clone and the app runs.
   - Verify: the reviewer does a fresh-clone run and says so in the review
 
-- [ ] **T-507** API reference · owner: DORUK · deps: T-405, T-404 · M5 · issue: #53
+- [ ] **T-507** API reference and backend notes · owner: DORUK · deps: T-405, T-404 · M5 · issue: #53
   - Files: `docs/api.md`
-  - Steps: every endpoint of section 8 with request, response and error examples as `curl` commands that work against the local server in mock mode.
+  - Steps: every endpoint of section 8 with request, response and error examples as `curl` commands that work against the local server in mock mode; then a one-page "How the backend works" section in the same file (store and lock, event list and SSE resume, scoring) that the demo can point at.
   - Done when: the reviewer runs three of the `curl` examples and gets the documented output.
   - Verify: the reviewer's note
 
@@ -899,9 +895,13 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: two clean runs under 10 minutes.
 
 - [ ] **T-604** Demo data · owner: DORUK · deps: T-505 · M6 · issue: #58
-  - Files: `src/api/db.py` (`seed --demo`), `data/demo_battles.json`
-  - Steps: export the T-505 battles (events included) into `data/demo_battles.json`; `flask --app src.api seed --demo` loads them so the leaderboard and battle replays are full even offline.
-  - Verify: `flask --app src.api init-db && flask --app src.api seed --demo` then the leaderboard page shows rows
+  - Files: `src/api/store.py` (`load_demo`), `data/demo_battles.json`, `tests/test_demo_data.py`
+  - Steps:
+    1. Copy the 12 battles of T-505 (events included) from `instance/battles.json` into `data/demo_battles.json`; keep at least 3 finished battles per category and at least one with a tie and one with an `error` agent, so every leaderboard column and the replay look real.
+    2. At startup the store loads `data/demo_battles.json` when `LOAD_DEMO=1` or when `instance/battles.json` does not exist, so the leaderboard and battle replays are full even offline and after a restart.
+    3. Rehearse (T-603) from a cold start with only the demo data and check every leaderboard number against T-505's notes.
+  - Done when: a test starts the app with `LOAD_DEMO=1` and `GET /api/leaderboard` returns rows for every category and `GET /api/battles/<id>` plus the stream replay a demo battle.
+  - Verify: `python -m pytest tests/test_demo_data.py -q` then `LOAD_DEMO=1 python run.py` and open the leaderboard page
 
 ### Stretch (only after M6 is safe)
 
@@ -935,7 +935,7 @@ A task is done only when all of these hold:
 | Free-tier limits or model changes | Real battles fail | Mock mode always works; several providers; T-205 records limits; demo data from T-604 works offline. |
 | An agent runs harmful code in `python_exec` | Damage on the laptop | Localhost only, temp dir, empty env, timeout, resource limits, clear warning; tasks are ours, not user-written (S-03 is judge-only). |
 | Prompt injection through agent answers into the judge | Wrong scores | Answers wrapped as data, rubric says ignore instructions, deterministic checks decide correctness where an answer is known. |
-| SQLite "database is locked" with threads | Lost events | WAL mode, one connection per thread, short transactions, retry once on `OperationalError`. |
+| A server restart empties the in-memory store | Empty leaderboard in the demo | Finished battles are saved to `instance/battles.json` and loaded at startup; T-604 adds demo data that loads even when that file is missing. |
 | Merge conflicts in shared files | Lost time | Area folders, one file per page and route, shared-file edits announced (`AGENTS.md`), daily sync with `main`. |
 | History looks like a last-minute rush | Lower grade | Weekly per-person tasks, commits on 3+ days per week, a release every milestone. |
 
