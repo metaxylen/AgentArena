@@ -502,7 +502,7 @@ Shared rules for every code task (not repeated below): write the test first and 
 
 ### Phase 0: Setup and guardrails (M0, W0)
 
-- [x] **T-000** Write this plan, create labels, milestones and one issue per task · owner: ALP · deps: none · M0 · issue: #2 done by @metaxylen
+- [x] **T-000** Write this plan, create labels, milestones and one issue per task · owner: ALP · deps: none · M0 · issue: #2 done by @metaxylen (#64)
   - Files: `docs/plan/PLAN.md`, `AGENTS.md` (tracking section)
   - Done when: every task below has an open issue titled `[T-xxx] ...` with its owner label and milestone.
   - Verify: `gh issue list --label "owner:doruk" --state all` lists Doruk's tasks.
