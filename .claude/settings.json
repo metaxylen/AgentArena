@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ GIT_TERMINAL_PROMPT=0 git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=8 fetch origin --prune --quiet >/dev/null 2>&1 || echo \"(offline: could not fetch origin, showing last known state)\"; b=$(git rev-parse --abbrev-ref HEAD 2>/dev/null); set -- $(git rev-list --left-right --count origin/main...HEAD 2>/dev/null); behind=${1:-0}; ahead=${2:-0}; mb=$(git rev-list --count main..origin/main 2>/dev/null); mb=${mb:-0}; d=clean; [ -n \"$(git status --porcelain 2>/dev/null)\" ] && d=dirty; echo \"Git: branch $b is $behind behind / $ahead ahead of origin/main; local main is $mb behind origin/main; working tree $d.\"; { [ \"$behind\" -gt 0 ] || [ \"$mb\" -gt 0 ]; } && echo \"AGENTS.md Rule 1: sync main before starting work (git checkout main && git pull --ff-only origin main).\"; e=$(git config user.email 2>/dev/null | tr A-Z a-z); case \"$e\" in \"\"|*noreply@anthropic.com*|*openai*|*claude*|*bot@*) echo \"WARNING: git user.email is empty or looks like an AI/bot address ($e). Fix it before committing: AGENTS.md Rule 2.\";; esac; } || true; true",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

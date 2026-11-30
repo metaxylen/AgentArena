@@ -4,9 +4,75 @@ Rules for every AI agent (Claude Code, Codex, Cursor, Copilot, ChatGPT, Gemini) 
 
 The teammate you are helping may not know git. You run the git commands for them, explain each one in one plain sentence (in their language, usually Turkish) before you run it, and follow the workflow below exactly.
 
+## The two rules that come first
+
+### Rule 1: sync before you work
+
+Three people push to this repo every day. Work only on the newest code, so nobody rebuilds or overwrites what a teammate already merged. Run this at the start of every session, before starting or resuming any task, and again right before every push:
+
+```bash
+git fetch origin --prune
+git status                          # uncommitted changes? commit them first; never discard them
+git checkout main
+git pull --ff-only origin main      # main now equals origin/main
+```
+
+Then, to resume a task branch, bring it up to date: `git checkout <branch>` and `git rebase origin/main` (use `git merge origin/main` if someone else also pushes to that branch).
+
+The sync is done when `git status -sb` on `main` shows `## main...origin/main` with no `ahead` or `behind`. Tell the human the short hash it is at (`git log -1 --oneline`). If `git pull --ff-only` refuses, local `main` has commits that are not on GitHub: stop, show the human `git log origin/main..main`, and move those commits to a branch; `main` only changes through merged PRs.
+
+### Rule 2: every commit says who and what
+
+The grade reads each person's contribution from the history, so every commit must show who made it and what it changed.
+
+**Who: the author.** Before the first commit of a session, check the identity:
+
+```bash
+git config user.name        # the human's full name, as in the table below
+git config user.email       # an email verified on the human's own GitHub account
+```
+
+If either is wrong or empty, set it with `git config user.name "..."` and `git config user.email "..."` in this repo. GitHub links a commit to an account only through a verified email, so a wrong email makes the work invisible on that person's profile and contribution graph. The author is always the human at the keyboard: never another teammate's name, never an AI name, and no `Co-Authored-By` or "Generated with" lines.
+
+| Person | Name for `user.name` | GitHub |
+|---|---|---|
+| ALP | Alparslan | `@metaxylen` |
+| DORUK | Doruk Bayram Kılıç | `@DorukSanchezz` |
+| YIGIT | Yiğit Burak Çetin | `@yigitbc` |
+
+**What: the message.** Format:
+
+```
+type(scope): what changed, in the imperative (T-xxx)
+
+Why it changed, and anything the reviewer should know
+(what you tested, what is left for a later task).
+```
+
+- `type`: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `style`.
+- `scope`: the area, e.g. `ui`, `api`, `store`, `agents`, `judge`, `tools`, `plan`.
+- Subject: lowercase after the colon, imperative ("add", "fix", "move"), under 72 characters, ending with the task ID from `docs/plan/PLAN.md` in parentheses. Every commit belongs to a task; work that has none gets a task line and issue first (`PLAN.md` section 2).
+- Body: required for anything beyond a one-line change; says why, not a list of file names.
+- One logical change per commit, and the code works at that commit (tests pass).
+
+Good: `feat(store): add battle save and load to instance/battles.json (T-102)`. Rejected: `update`, `fix`, `wip`, `changes`, `asdf`, `final version`, a subject with no task ID.
+
+After committing, `git log -1 --format='%an <%ae>%n%s'` must show the right person and a message in this format; if not, fix it with `git commit --amend` before pushing. The `.githooks/commit-msg` hook rejects messages that break the format; Step 0 turns it on.
+
 ## Project
 
-AgentArena: a live platform where AI agents compete on the same task. Each agent is an LLM with tools (web search, Python execution, file reading); a judge agent and user votes score accuracy, speed and cost; results feed a leaderboard.
+AgentArena: a live platform where AI agents compete on the same task. Each agent is an LLM with tools (Python execution, file reading, calculator); a judge agent and user votes score accuracy, speed and cost; results feed a leaderboard.
+
+## Plan and task tracking
+
+[`docs/plan/PLAN.md`](docs/plan/PLAN.md) is the team plan: owners, architecture, frozen contracts and every task (`T-xxx`) with its steps, deps and done criterion. Read its section 2 ("How to track work") and follow it whenever the human asks what to do next, starts or finishes a task, or a task's status is unclear.
+
+The short version, so no two people build the same thing:
+
+1. Pick only a task whose owner is your human and whose deps are all `[x]`.
+2. Claim its GitHub issue before writing any code: `gh issue edit <issue> --add-assignee @me --add-label "status:in-progress"`. An issue already assigned to someone else is taken; pick another.
+3. The task's own PR ticks its line in `PLAN.md` to `[x] ... done by @user (#PR)` and says `Closes #<issue>`.
+4. Build against the contracts in `PLAN.md` section 9 and `docs/contracts.md`; a contract change is its own PR approved by Alparslan.
 
 ## Course rules (hard constraints)
 
@@ -48,21 +114,20 @@ docs/           project documents
 ### Step 0: once per computer
 
 ```bash
-git config user.name "<teammate's full name>"
-git config user.email "<email of the teammate's GitHub account>"
-gh auth status          # GitHub CLI login; if missing: gh auth login
+git config user.name "<full name from the Rule 2 table>"
+git config user.email "<email verified on your GitHub account>"
+git config core.hooksPath .githooks     # turns on the commit message check
+gh auth status                          # GitHub CLI login; if missing: gh auth login
 ```
 
-Every commit must carry the teammate's own name and GitHub email, because each person's contribution is graded from the history. Commits stay authored by the human: no AI co-author or "Generated with" lines in commit messages or PR descriptions.
+The identity rules are in Rule 2 above. PR descriptions follow them too: no AI co-author or "Generated with" lines.
 
 ### Step 1: start a task
 
 1. The task has an issue on GitHub. If not, create one: `gh issue create --title "feat: <short goal>" --body "<details>"`. Note its number `N`.
-2. Get the latest `main` and branch from it:
+2. Sync (Rule 1), then branch from the fresh `main`:
 
 ```bash
-git checkout main
-git pull origin main
 git checkout -b feature/N-short-name
 ```
 
@@ -75,16 +140,10 @@ Commit after each logical change, not at the end of the day:
 ```bash
 git status
 git add <the files of this change>
-git commit -m "type(scope): short summary"
+git commit                  # the editor opens: write subject + body as in Rule 2
 ```
 
-Commit message format (Conventional Commits, as in the slides: `feat(ui): add search bar component`):
-
-- `type`: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `style`
-- `scope`: the area, e.g. `ui`, `api`, `agents`, `judge`, `db`
-- summary: imperative, lowercase, under ~70 characters, says what changed
-
-Each commit is **atomic** (one logical change) and **works**: run the app or tests before committing. Check `git status` and `git diff --staged` before every commit so only the intended files go in.
+The message format and the identity check are in Rule 2. Check `git status` and `git diff --staged` before every commit so only the intended files go in.
 
 ### Step 3: stay in sync with main (at least daily)
 
