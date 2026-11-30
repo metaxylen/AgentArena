@@ -1,0 +1,159 @@
+/* AgentArena — leaderboard table and SVG Elo chart (leaderboard.html) */
+
+.lb-table {
+  margin-bottom: 0;
+  font-size: 0.875rem;
+  --bs-table-bg: var(--surface);
+  --bs-table-hover-bg: #F4F6FA;
+}
+
+.lb-table thead th {
+  background-color: var(--bg);
+  color: var(--muted);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  padding: 10px 12px;
+}
+
+.lb-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font-weight: 600;
+  transition: color 0.15s ease, transform 0.16s var(--ease-out);
+}
+
+.lb-sort-btn:active {
+  transform: scale(0.97);
+}
+
+.lb-table thead th[aria-sort="ascending"],
+.lb-table thead th[aria-sort="descending"] {
+  color: var(--ink);
+}
+
+.lb-table tbody td {
+  padding: 12px;
+  vertical-align: middle;
+  border-color: var(--border);
+  white-space: nowrap;
+}
+
+.lb-agent {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.lb-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  background-color: var(--bg);
+  color: var(--ink);
+}
+
+.lb-rank-1 { background-color: var(--warning-soft); color: #946500; }
+.lb-rank-2 { background-color: #EBEEF2; color: #3D4450; }
+.lb-rank-3 { background-color: var(--lane-b-soft); color: #B34609; }
+
+.lb-hint {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-4);
+  font-size: 0.8125rem;
+  color: var(--muted);
+  background-color: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.lb-scroll {
+  overscroll-behavior-x: contain;
+}
+
+.lb-scroll:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Chart */
+.elo-chart-wrap {
+  width: 100%;
+}
+
+.elo-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.elo-bar {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+.elo-chart-svg.is-animating .elo-bar {
+  animation: eloGrow 0.6s var(--ease-out) both;
+}
+
+@keyframes eloGrow {
+  from { transform: scaleX(0); }
+}
+
+/* Phones: keep rank and agent visible while the numbers scroll */
+@media (max-width: 767.98px) {
+  .lb-col-rank,
+  .lb-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    width: 64px;
+    min-width: 64px;
+    background-color: var(--surface);
+  }
+
+  .lb-table thead .lb-col-rank {
+    background-color: var(--bg);
+  }
+
+  .lb-col-agent,
+  .lb-table td:nth-child(2) {
+    position: sticky;
+    left: 64px;
+    z-index: 2;
+    min-width: 150px;
+    background-color: var(--surface);
+    box-shadow: 1px 0 0 var(--border);
+    white-space: normal;
+  }
+
+  .lb-table thead .lb-col-agent {
+    background-color: var(--bg);
+  }
+
+  .lb-agent {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .lb-sort-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .elo-chart-svg.is-animating .elo-bar {
+    animation: none;
+  }
+}

@@ -1,0 +1,249 @@
+/* AgentArena — new battle setup (arena.html)
+   Dev only: ?worst=1 loads long titles, long agent names and a long disabled reason. */
+(function () {
+  "use strict";
+
+  var fixtures = window.FIXTURES;
+  if (!fixtures) return;
+
+  var params = new URLSearchParams(window.location.search);
+  var worst = params.get("worst") === "1" && fixtures.worst;
+  var tasks = worst ? fixtures.worst.tasks : fixtures.tasks;
+  var agents = worst ? fixtures.worst.agents : fixtures.agents;
+
+  var MAX_AGENTS = 4;
+  var MIN_AGENTS = 2;
+
+  var defaults = worst ? ["w1", "w2"] : ["gemini-flash", "mock-guesser", "qwen-coder"];
+
+  var state = {
+    category: "All",
+    selectedTaskId: null,
+    selectedAgentIds: defaults.filter(function (id) {
+      return agents.some(function (a) { return a.id === id && a.enabled; });
+    })
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  var els = {
+    filterGroup: $("categoryFilterGroup"),
+    taskGrid: $("taskGrid"),
+    agentList: $("agentList"),
+    agentCounter: $("agentCounter"),
+    summaryTask: $("summaryTask"),
+    summaryAgents: $("summaryAgents"),
+    startBtn: $("startBattleBtn"),
+    startBtnBar: $("startBattleBtnBar"),
+    barTask: $("barTask"),
+    barAgents: $("barAgents")
+  };
+
+  function getQueryTaskId() {
+    return params.get("task");
+  }
+
+  function renderTasks() {
+    if (!els.taskGrid) return;
+    els.taskGrid.textContent = "";
+
+    var filtered = tasks.filter(function (t) {
+      return state.category === "All" || t.category === state.category;
+    });
+
+    filtered.forEach(function (task) {
+      var col = el("div", "col-12 col-md-6");
+      var isSelected = task.id === state.selectedTaskId;
+
+      var btn = el("button", "task-select-card" + (isSelected ? " is-selected" : ""));
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
+      btn.dataset.taskId = task.id;
+
+      var topRow = el("div", "d-flex align-items-center justify-content-between gap-2 mb-2 w-100");
+      var badges = el("div", "d-flex align-items-center gap-2 flex-wrap");
+      badges.appendChild(el("span", "aa-badge " + window.AgentArena.getCategoryBadgeClass(task.category), task.category));
+      badges.appendChild(el("span", "aa-badge " + window.AgentArena.getDifficultyBadgeClass(task.difficulty), task.difficulty));
+
+      var check = document.createElement("i");
+      check.className = isSelected ? "bi bi-check-circle-fill text-primary" : "bi bi-circle text-muted-custom";
+      check.setAttribute("aria-hidden", "true");
+
+      topRow.appendChild(badges);
+      topRow.appendChild(check);
+
+      btn.appendChild(topRow);
+      btn.appendChild(el("span", "task-select-title", task.title));
+      btn.appendChild(el("span", "task-prompt-preview", task.prompt));
+
+      btn.addEventListener("click", function () {
+        state.selectedTaskId = task.id;
+        renderTasks();
+        renderSummary();
+        /* renderTasks rebuilt every card; give focus back so keyboard users do not land on <body> */
+        var again = els.taskGrid.querySelector('button[data-task-id="' + task.id + '"]');
+        if (again) again.focus({ preventScroll: true });
+      });
+
+      col.appendChild(btn);
+      els.taskGrid.appendChild(col);
+    });
+  }
+
+  function renderAgents() {
+    if (!els.agentList) return;
+    els.agentList.textContent = "";
+
+    var maxReached = state.selectedAgentIds.length >= MAX_AGENTS;
+
+    agents.forEach(function (agent) {
+      var isSelected = state.selectedAgentIds.indexOf(agent.id) !== -1;
+      var locked = agent.enabled && !isSelected && maxReached;
+      var isDisabled = !agent.enabled || locked;
+
+      var label = el("label", "agent-option" +
+        (isSelected ? " is-selected" : "") +
+        (!agent.enabled ? " is-disabled" : "") +
+        (locked ? " is-locked" : ""));
+
+      var main = el("div", "agent-main");
+
+      var checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.className = "form-check-input";
+      checkbox.checked = isSelected;
+      checkbox.disabled = isDisabled;
+      checkbox.value = agent.id;
+      checkbox.name = "agents";
+
+      checkbox.addEventListener("change", function () {
+        if (checkbox.checked) {
+          if (state.selectedAgentIds.length < MAX_AGENTS && state.selectedAgentIds.indexOf(agent.id) === -1) {
+            state.selectedAgentIds.push(agent.id);
+          }
+        } else {
+          state.selectedAgentIds = state.selectedAgentIds.filter(function (id) { return id !== agent.id; });
+        }
+        renderAgents();
+        renderSummary();
+        var again = els.agentList.querySelector('input[value="' + agent.id + '"]');
+        if (again && !again.disabled) again.focus();
+      });
+
+      var text = el("div", "agent-text");
+      text.appendChild(el("div", "agent-name", agent.name));
+      text.appendChild(el("div", "agent-model font-mono", agent.model));
+      if (!agent.enabled && agent.disabledReason) {
+        text.appendChild(el("div", "agent-reason", agent.disabledReason));
+      } else if (locked) {
+        text.appendChild(el("div", "agent-model", "Limit reached: untick another agent first"));
+      }
+
+      main.appendChild(checkbox);
+      main.appendChild(text);
+
+      label.appendChild(main);
+      label.appendChild(el("span", "aa-badge aa-badge-neutral", agent.provider));
+      els.agentList.appendChild(label);
+    });
+
+    if (els.agentCounter) {
+      els.agentCounter.textContent = state.selectedAgentIds.length + " of " + MAX_AGENTS + " selected";
+    }
+  }
+
+  function renderSummary() {
+    var task = tasks.find(function (t) { return t.id === state.selectedTaskId; });
+    var taskText = task ? task.title : "No task selected yet";
+
+    if (els.summaryTask) els.summaryTask.textContent = taskText;
+    if (els.barTask) els.barTask.textContent = taskText;
+
+    var count = state.selectedAgentIds.length;
+    if (els.barAgents) {
+      els.barAgents.textContent = count < MIN_AGENTS
+        ? "Pick " + (MIN_AGENTS - count) + " more agent" + (MIN_AGENTS - count === 1 ? "" : "s")
+        : count + " agents";
+    }
+
+    if (els.summaryAgents) {
+      els.summaryAgents.textContent = "";
+      if (count === 0) {
+        els.summaryAgents.appendChild(el("span", "text-muted-custom small", "Pick two to four agents"));
+      } else {
+        var letters = ["A", "B", "C", "D"];
+        var dots = ["lane-dot-a", "lane-dot-b", "lane-dot-c", "lane-dot-d"];
+        state.selectedAgentIds.forEach(function (id, idx) {
+          var agent = agents.find(function (a) { return a.id === id; });
+          if (!agent) return;
+          var chip = el("span", "aa-badge aa-badge-neutral");
+          chip.style.whiteSpace = "normal";
+          chip.style.minWidth = "0";
+          chip.appendChild(el("span", "lane-dot " + dots[idx]));
+          chip.appendChild(el("span", "wrap-anywhere", letters[idx] + ": " + agent.name));
+          els.summaryAgents.appendChild(chip);
+        });
+      }
+    }
+
+    var ready = Boolean(task) && count >= MIN_AGENTS && count <= MAX_AGENTS;
+    [els.startBtn, els.startBtnBar].forEach(function (b) { if (b) b.disabled = !ready; });
+  }
+
+  var starting = false;
+
+  function startBattle(btn) {
+    /* a double tap must not create two battles, two toasts and two redirects */
+    if (btn.disabled || starting) return;
+    starting = true;
+    [els.startBtn, els.startBtnBar].forEach(function (b) { if (b) b.disabled = true; });
+    window.AgentArena.showToast("Battle created. Connecting to the live lanes…", "success");
+    setTimeout(function () {
+      window.location.href = "battle.html" + (worst ? "?worst=1" : "");
+    }, 650);
+  }
+
+  function bindEvents() {
+    if (els.filterGroup) {
+      els.filterGroup.addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-category]");
+        if (!btn) return;
+        state.category = btn.dataset.category;
+        els.filterGroup.querySelectorAll("button[data-category]").forEach(function (b) {
+          var active = b === btn;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        renderTasks();
+      });
+    }
+
+    [els.startBtn, els.startBtnBar].forEach(function (b) {
+      if (b) b.addEventListener("click", function () { startBattle(b); });
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var preselect = getQueryTaskId();
+    if (preselect && tasks.some(function (t) { return t.id === preselect; })) {
+      state.selectedTaskId = preselect;
+    } else if (tasks.length > 0) {
+      state.selectedTaskId = tasks[0].id;
+    }
+
+    var badge = $("worstBadge");
+    if (badge && worst) badge.classList.remove("d-none");
+
+    bindEvents();
+    renderTasks();
+    renderAgents();
+    renderSummary();
+  });
+})();

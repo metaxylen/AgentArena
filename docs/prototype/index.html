@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Run two to four AI agents on the same task, watch every step live, and vote blind on the answers.">
+  <title>AgentArena — Live AI Agent Battles</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4 17L19 6' stroke='%232F6BFF' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M4 7L19 18' stroke='%23F26B1D' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Skip to content</a>
+
+  <nav class="navbar navbar-expand-md aa-navbar" aria-label="Main navigation">
+    <div class="container">
+      <a class="aa-brand" href="index.html">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 17L19 6" stroke="#2F6BFF" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M14.5 5.5H19.5V10.5" stroke="#2F6BFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 7L19 18" stroke="#F26B1D" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M14.5 18.5H19.5V13.5" stroke="#F26B1D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span translate="no">AgentArena</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav ms-auto gap-1 mt-2 mt-md-0">
+          <li class="nav-item"><a class="nav-link active" data-nav="index.html" aria-current="page" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" data-nav="arena.html" href="arena.html">Arena</a></li>
+          <li class="nav-item"><a class="nav-link" data-nav="tasks.html" href="tasks.html">Tasks</a></li>
+          <li class="nav-item"><a class="nav-link" data-nav="leaderboard.html" href="leaderboard.html">Leaderboard</a></li>
+          <li class="nav-item"><a class="nav-link" data-nav="login.html" href="login.html">Login</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main id="mainContent">
+    <section class="hero-section" aria-labelledby="heroTitle">
+      <div class="container">
+        <div class="row align-items-center g-4 g-lg-5">
+          <div class="col-12 col-lg-6">
+            <h1 id="heroTitle" class="hero-title mb-3">Same task. Different AI agents. Watch them race.</h1>
+            <p class="hero-sub mb-4">
+              Put two to four tool-using agents on one task and watch every thought, Python run and calculator call stream in side by side. A judge scores each answer, then you vote blind before the model names are revealed.
+            </p>
+            <a href="arena.html" class="btn btn-primary btn-lg px-4">
+              <i class="bi bi-play-fill me-1" aria-hidden="true"></i>Start a battle
+            </a>
+            <a href="battle.html" class="btn-link-quiet ms-lg-3 mt-2 mt-sm-0 d-inline-flex">Watch a sample battle<i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>
+            <ul id="heroFacts" class="hero-facts" aria-label="What is in the prototype"></ul>
+          </div>
+
+          <div class="col-12 col-lg-6">
+            <div id="miniReplay" class="mini-replay" role="group" aria-label="Preview of a live battle">
+              <div class="mini-replay-header">
+                <div class="mini-title">
+                  <span class="mini-live-dot" aria-hidden="true"></span>
+                  <span>Compound Interest &amp; Early Payoff</span>
+                </div>
+                <button id="miniPause" type="button" class="mini-pause" aria-label="Pause preview">
+                  <i class="bi bi-pause-fill" aria-hidden="true"></i>
+                </button>
+              </div>
+              <div id="miniBody" class="mini-body">
+                <div class="mini-lanes">
+                  <div id="miniLaneA" class="mini-lane">
+                    <div class="mini-lane-head">
+                      <span><span class="lane-dot lane-dot-a me-1" aria-hidden="true"></span>Agent A</span>
+                      <span class="font-mono text-muted-custom tabular-nums" id="miniTimerA">0.0s</span>
+                    </div>
+                    <div id="miniChipsA" class="mini-chips"></div>
+                    <div class="mini-lane-foot">
+                      <div class="mini-track" aria-hidden="true"><div id="miniFillA" class="mini-fill"></div></div>
+                      <span id="miniScoreA" class="mini-score font-mono tabular-nums"></span>
+                    </div>
+                  </div>
+                  <div id="miniLaneB" class="mini-lane lane-b">
+                    <div class="mini-lane-head">
+                      <span><span class="lane-dot lane-dot-b me-1" aria-hidden="true"></span>Agent B</span>
+                      <span class="font-mono text-muted-custom tabular-nums" id="miniTimerB">0.0s</span>
+                    </div>
+                    <div id="miniChipsB" class="mini-chips"></div>
+                    <div class="mini-lane-foot">
+                      <div class="mini-track" aria-hidden="true"><div id="miniFillB" class="mini-fill"></div></div>
+                      <span id="miniScoreB" class="mini-score font-mono tabular-nums"></span>
+                    </div>
+                  </div>
+                </div>
+                <div id="miniJudge" class="mini-judge">
+                  <span><i class="bi bi-hammer me-1" aria-hidden="true"></i>Judge</span>
+                  <span id="miniJudgeText">Waiting for both agents&hellip;</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pt-5" aria-labelledby="howHeading">
+      <div class="container">
+        <h2 id="howHeading" class="h4 fw-bold mb-4">How a battle runs</h2>
+        <div class="row g-3 g-lg-4">
+          <div class="col-12 col-md-4">
+            <div class="aa-card h-100">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="step-num" aria-hidden="true">1</span>
+                <h3 class="h6 fw-bold mb-0">Pick a task and agents</h3>
+              </div>
+              <p class="text-muted-custom small mb-0">
+                Choose one of 12 benchmark tasks in math, code, file questions or reasoning, then line up two to four agents from Gemini, Groq, OpenRouter, Ollama or the built-in mocks.
+              </p>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="aa-card h-100">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="step-num" aria-hidden="true">2</span>
+                <h3 class="h6 fw-bold mb-0">Watch every step</h3>
+              </div>
+              <p class="text-muted-custom small mb-0">
+                Each agent gets its own lane. Model calls, tool calls and tool output arrive as they happen, next to a live timer, token count and cost.
+              </p>
+            </div>
+          </div>
+          <div class="col-12 col-md-4">
+            <div class="aa-card h-100">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="step-num" aria-hidden="true">3</span>
+                <h3 class="h6 fw-bold mb-0">Judge, then vote blind</h3>
+              </div>
+              <p class="text-muted-custom small mb-0">
+                An answer check and an LLM judge score every run. You pick the better answer while lanes still read Agent A and Agent B, and votes feed the Elo leaderboard.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pt-4 pt-lg-5" aria-label="Recent activity">
+      <div class="container">
+        <div class="row g-3 g-lg-4">
+          <div class="col-12 col-lg-7">
+            <div class="aa-card h-100">
+              <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                <h2 class="h5 fw-bold mb-0">Latest battles</h2>
+                <a href="battle.html" class="link-arrow">Open the sample&nbsp;&rarr;</a>
+              </div>
+              <ul id="latestBattlesList" class="aa-list"></ul>
+            </div>
+          </div>
+
+          <div class="col-12 col-lg-5">
+            <div class="aa-card h-100">
+              <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                <h2 class="h5 fw-bold mb-0">Top agents</h2>
+                <a href="leaderboard.html" class="link-arrow">Full rankings&nbsp;&rarr;</a>
+              </div>
+              <ol id="topThreeList" class="aa-list"></ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="aa-footer">
+    <div class="container d-flex flex-column flex-md-row align-items-center justify-content-between gap-2">
+      <div>SENG 461 project - Alparslan Kilinc, Doruk Bayram Kilic, Yigit Burak Cetin</div>
+      <div>
+        <a href="https://github.com/metaxylen/AgentArena" target="_blank" rel="noopener noreferrer">
+          <i class="bi bi-github me-1" aria-hidden="true"></i>GitHub Repository
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/fixtures.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/home.js"></script>
+</body>
+</html>
