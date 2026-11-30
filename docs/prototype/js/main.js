@@ -8,6 +8,7 @@
       case "Code": return "aa-badge-code";
       case "File QA": return "aa-badge-fileqa";
       case "Reasoning": return "aa-badge-reasoning";
+      case "Arena Hard": return "aa-badge-arenahard";
       default: return "aa-badge-neutral";
     }
   }

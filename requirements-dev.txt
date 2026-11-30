@@ -1,0 +1,4 @@
+# Dev-only tools. Not needed to run the app (see requirements.txt).
+# scripts/fetch_arena_data.py: downloads the public Arena parquet files and converts them to JSON.
+huggingface_hub
+pyarrow

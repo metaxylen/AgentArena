@@ -99,6 +99,17 @@
       agentWrap.appendChild(dot);
       agentWrap.appendChild(nameSpan);
       agentWrap.appendChild(provBadge);
+
+      /* Same model family present in the public Arena text leaderboard: show its Arena score (reference only) */
+      const ref = fixtures.arenaReference;
+      const match = ref && ref.matches && ref.matches[row.id];
+      if (match) {
+        const chip = document.createElement("span");
+        chip.className = "aa-badge aa-badge-arena font-mono tabular-nums";
+        chip.textContent = "Arena: " + int.format(Math.round(match.score));
+        chip.title = match.model + ", Arena " + match.board + " score, rank " + match.rank + " (snapshot " + ref.dates.text + ")";
+        agentWrap.appendChild(chip);
+      }
       tdAgent.appendChild(agentWrap);
 
       // Numeric cells

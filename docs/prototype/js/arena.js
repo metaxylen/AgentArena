@@ -82,6 +82,7 @@
       btn.appendChild(topRow);
       btn.appendChild(el("span", "task-select-title", task.title));
       btn.appendChild(el("span", "task-prompt-preview", task.prompt));
+      if (task.source) btn.appendChild(el("span", "task-source mt-2", task.source.label));
 
       btn.addEventListener("click", function () {
         state.selectedTaskId = task.id;

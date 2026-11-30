@@ -150,6 +150,84 @@
     min-height: 44px;
     min-width: 44px;
   }
+
+  /* the Arena table has plain headers; keep the same header height, narrower sticky columns so the score shows */
+  #arenaTable thead th { padding-top: 12px; padding-bottom: 12px; }
+  #arenaTable .lb-col-rank,
+  #arenaTable td:first-child { width: 52px; min-width: 52px; padding-left: 8px; padding-right: 8px; }
+  #arenaTable .lb-col-agent,
+  #arenaTable td:nth-child(2) { left: 52px; min-width: 132px; max-width: 132px; }
+  .lb-view-sub { display: none; }
+  .lb-view-tab { padding: 0 var(--sp-3); }
+}
+
+/* View tabs: our leaderboard / Arena reference */
+.lb-views {
+  display: flex;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-5);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.lb-view-tab {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 var(--sp-4);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease, transform 0.16s var(--ease-out);
+}
+
+.lb-view-tab:active { transform: scale(0.97); }
+
+.lb-view-tab.is-active {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+.lb-view-sub {
+  margin-left: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+#viewOurs:focus-visible,
+#viewArena:focus-visible { outline-offset: 4px; }
+
+/* Arena reference */
+.arena-intro { max-width: 62ch; text-wrap: pretty; }
+
+.ci-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.ci-num { min-width: 96px; }
+
+.ci-whisker { display: block; flex-shrink: 0; overflow: visible; }
+.ci-track { stroke: var(--border); stroke-width: 1; }
+.ci-range { stroke: var(--muted); stroke-width: 1.75; stroke-linecap: round; }
+.ci-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 1.5; }
+
+.arena-more {
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+/* Arena score chip next to our own agents */
+.aa-badge-arena {
+  background-color: var(--surface);
+  color: var(--muted);
+  border-color: var(--border-strong);
+  font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {
