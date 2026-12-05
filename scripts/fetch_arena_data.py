@@ -226,7 +226,9 @@ def build_fixtures_block() -> str:
     def load(name):
         return json.loads((OUT / name).read_text(encoding="utf-8"))
 
-    agent, text, web = load("leaderboard_agent.json"), load("leaderboard_text_top50.json"), load("leaderboard_webdev_top30.json")
+    agent = load("leaderboard_agent.json")
+    text = load("leaderboard_text_top50.json")
+    web = load("leaderboard_webdev_top30.json")
     matches, hard = load("contestant_matches.json"), load("arena_hard_sample.json")
 
     def rows(d, keys):
@@ -259,7 +261,10 @@ def build_fixtures_block() -> str:
                       "prompt": by_id[qid]["prompt"],
                       "source": {"label": "from Arena-Hard (Apache-2.0)", "url": AH_URL,
                                  "questionId": qid}})
-    dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
+
+    def dump(o):
+        return json.dumps(o, ensure_ascii=False, separators=(",", ":"))
+
     return "\n".join([
         BEGIN,
         "/* Data: LMArena (lmarena.ai), CC BY 4.0. Prompts: Arena-Hard-Auto v0.1, Apache-2.0. */",
@@ -297,7 +302,7 @@ def write_source_md(lb: list[dict], ah: dict) -> None:
             f"- Source dataset: {LB_URL}",
             f"- Config / split: `{i['config']}` / `latest`",
             f"- Snapshot date (`leaderboard_publish_date`): {i['snapshot_date']}",
-            f"- Licence: CC BY 4.0",
+            "- Licence: CC BY 4.0",
             f"- Rows: {i['rows']} (of {i['rows_in_split']} in the split; filter: {i['filter']})",
             f"- Columns kept: {', '.join(i['columns'])}",
             f"- Size: {i['bytes']} bytes",
@@ -307,10 +312,12 @@ def write_source_md(lb: list[dict], ah: dict) -> None:
         f"## {ah['file']}", "",
         f"- Source dataset: {AH_URL}",
         "- Config / split: `default` / `train`",
-        "- Snapshot date: dataset last modified 2024-09-04 (static benchmark, no publish date column)",
+        "- Snapshot date: dataset last modified 2024-09-04 "
+        "(static benchmark, no publish date column)",
         "- Licence: Apache-2.0",
         f"- Rows: {ah['rows']} (of {ah['rows_in_split']}); {ah['selection']}",
-        f"- Columns kept: {', '.join(ah['columns'])} (first turn only; `cluster` is the topic label from the dataset)",
+        f"- Columns kept: {', '.join(ah['columns'])} "
+        "(first turn only; `cluster` is the topic label from the dataset)",
         f"- Size: {ah['bytes']} bytes",
         f"- Attribution: {ATTR_AH}", "",
         "Dataset cards read before use: "
