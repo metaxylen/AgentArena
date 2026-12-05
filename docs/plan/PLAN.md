@@ -512,7 +512,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: every task below has an open issue titled `[T-xxx] ...` with its owner label and milestone.
   - Verify: `gh issue list --label "owner:doruk" --state all` lists Doruk's tasks.
 
-- [ ] **T-001** Invite teammates and record their GitHub usernames · owner: ALP · deps: none · M0 · issue: #3
+- [x] **T-001** Invite teammates and record their GitHub usernames · owner: ALP · deps: none · M0 · issue: #3 done by @metaxylen (#64)
   - Files: `docs/plan/PLAN.md` (section 1 table)
   - Steps:
     1. Ask Doruk and Yiğit for their GitHub usernames and the email linked to that account.
@@ -522,7 +522,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: both accepted the invitation and appear in `gh api repos/metaxylen/AgentArena/collaborators --jq '.[].login'`.
   - Verify: the command above prints three logins.
 
-- [ ] **T-002** Real CODEOWNERS and code owner reviews · owner: ALP · deps: T-001 · M0 · issue: #4
+- [x] **T-002** Real CODEOWNERS and code owner reviews · owner: ALP · deps: T-001 · M0 · issue: #4 done by @metaxylen (#66)
   - Files: `.github/CODEOWNERS`
   - Steps:
     1. Set owners: `*` → `@metaxylen`; `/src/api/` → Doruk + `@metaxylen`; `/src/frontend/`, `/data/` → Yiğit + `@metaxylen`; `/src/agents/`, `/.github/`, `/AGENTS.md`, `/docs/plan/` → `@metaxylen`; `/tests/` → all three.
@@ -530,7 +530,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: a test PR touching `src/api/` auto-requests Doruk and Alparslan.
   - Verify: `gh api repos/metaxylen/AgentArena/branches/main/protection/required_pull_request_reviews --jq .require_code_owner_reviews` prints `true`.
 
-- [ ] **T-003** Project config: pinned requirements, dev requirements, pyproject · owner: ALP · deps: none · M0 · issue: #5
+- [x] **T-003** Project config: pinned requirements, dev requirements, pyproject · owner: ALP · deps: none · M0 · issue: #5 done by @metaxylen (#78)
   - Files: `requirements.txt`, `requirements-dev.txt`, `pyproject.toml`, `.gitignore`
   - Steps:
     1. In a fresh Python 3.12 venv install `Flask`, `python-dotenv`, `openai`; pin with `~=` to the installed minor versions in `requirements.txt`.
@@ -540,7 +540,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: a fresh clone installs with `pip install -r requirements-dev.txt` and `python -m pytest` exits 0 or 5 (no tests yet).
   - Verify: `ruff check . && python -m pytest; echo $?`
 
-- [ ] **T-004** CI workflow, required on `main` · owner: ALP · deps: T-003, T-005 · M0 · issue: #6
+- [x] **T-004** CI workflow, required on `main` · owner: ALP · deps: T-003, T-005 · M0 · issue: #6 done by @metaxylen (#83)
   - Files: `.github/workflows/ci.yml`
   - Steps:
     1. Trigger on `pull_request` and `push` to `main`. Job `test` on `ubuntu-latest`: checkout, set up Python 3.12 with pip cache, `pip install -r requirements-dev.txt`, `ruff check .`, `ruff format --check .`, `python -m pytest --cov=src --cov-report=term`, `python scripts/check_frontend.py`. Job `commits` on pull requests: checkout with `fetch-depth: 0`, then for every commit in `origin/main..HEAD` run the subject through `.githooks/commit-msg` and fail on an empty or bot/AI author email.
@@ -548,7 +548,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: a PR with a failing test shows a red check and the merge button is blocked.
   - Verify: `gh pr checks <pr>` shows `test` passing on this PR.
 
-- [ ] **T-005** Frontend rule checker · owner: ALP · deps: T-003 · M0 · issue: #7
+- [x] **T-005** Frontend rule checker · owner: ALP · deps: T-003 · M0 · issue: #7 done by @metaxylen (#80)
   - Files: `scripts/check_frontend.py`, `tests/test_check_frontend.py`
   - Steps:
     1. Scan `src/frontend/templates/**/*.html` for `<script src=...>` and `<link href=...>`; allow only `https://cdn.jsdelivr.net/npm/bootstrap@5.3` (css, js bundle), `https://cdn.jsdelivr.net/npm/bootstrap-icons@` (optional icons, part of the Bootstrap project), and `{{ url_for('static', ...) }}` / `/static/` paths.
