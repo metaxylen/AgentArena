@@ -25,7 +25,11 @@ def write(root: Path, rel: str, text: str = "") -> Path:
 
 
 def page(*head_lines: str) -> str:
-    return "<!doctype html>\n<html>\n<head>\n" + "\n".join(head_lines) + "\n</head>\n<body></body>\n</html>\n"
+    return (
+        "<!doctype html>\n<html>\n<head>\n"
+        + "\n".join(head_lines)
+        + "\n</head>\n<body></body>\n</html>\n"
+    )
 
 
 BOOTSTRAP_CSS = (
@@ -44,7 +48,7 @@ def test_clean_template_passes(cf, tmp_path):
         "src/frontend/templates/base.html",
         page(
             BOOTSTRAP_CSS,
-            '<link rel="stylesheet" href="{{ url_for(\'static\', filename=\'css/main.css\') }}">',
+            "<link rel=\"stylesheet\" href=\"{{ url_for('static', filename='css/main.css') }}\">",
             '<link rel="icon" href="/static/img/logo.svg">',
             "<script>console.log('inline is fine')</script>",
             BOOTSTRAP_JS,
@@ -64,7 +68,10 @@ def test_jquery_cdn_script_is_a_violation_with_file_and_line(cf, tmp_path):
     write(
         tmp_path,
         "src/frontend/templates/index.html",
-        page(BOOTSTRAP_CSS, '<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>'),
+        page(
+            BOOTSTRAP_CSS,
+            '<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>',
+        ),
     )
     violations = cf.check(tmp_path)
     assert len(violations) == 1
@@ -91,30 +98,40 @@ def test_external_stylesheet_is_a_violation(cf, tmp_path):
 
 
 def test_protocol_relative_url_posing_as_static_is_a_violation(cf, tmp_path):
-    write(tmp_path, "src/frontend/templates/a.html", page('<script src="//evil.example/static/x.js"></script>'))
+    write(
+        tmp_path,
+        "src/frontend/templates/a.html",
+        page('<script src="//evil.example/static/x.js"></script>'),
+    )
     assert len(cf.check(tmp_path)) == 1
 
 
 def test_violations_in_nested_templates_are_found(cf, tmp_path):
-    write(tmp_path, "src/frontend/templates/pages/deep/x.html", page('<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>'))
+    write(
+        tmp_path,
+        "src/frontend/templates/pages/deep/x.html",
+        page(
+            '<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>'
+        ),
+    )
     violations = cf.check(tmp_path)
     assert len(violations) == 1
     assert "pages/deep/x.html:4:" in violations[0]
 
 
 def test_uppercase_tags_and_single_quotes_are_still_checked(cf, tmp_path):
-    write(tmp_path, "src/frontend/templates/a.html", page("<SCRIPT SRC='https://code.jquery.com/jquery.js'></SCRIPT>"))
+    write(
+        tmp_path,
+        "src/frontend/templates/a.html",
+        page("<SCRIPT SRC='https://code.jquery.com/jquery.js'></SCRIPT>"),
+    )
     assert len(cf.check(tmp_path)) == 1
 
 
-@pytest.mark.parametrize("rel", ["package.json", "src/frontend/package.json"])
-def test_package_json_is_a_violation(cf, tmp_path, rel):
+def test_package_json_is_a_violation(cf, tmp_path):
     write(tmp_path, "src/frontend/templates/a.html", page())
-    write(tmp_path, rel, "{}")
-    if rel == "package.json":
-        pytest.skip("root package.json is outside src/frontend; only the frontend tree is scanned")
-    violations = cf.check(tmp_path)
-    assert any("package.json" in v for v in violations)
+    write(tmp_path, "src/frontend/package.json", "{}")
+    assert any("package.json" in v for v in cf.check(tmp_path))
 
 
 def test_node_modules_directory_is_a_violation(cf, tmp_path):
@@ -143,7 +160,9 @@ def test_framework_named_files_are_violations(cf, tmp_path, name):
     assert name in violations[0]
 
 
-@pytest.mark.parametrize("name", ["main.js", "charts.js", "leaderboard.css", "battle-stream.js", "arena.css"])
+@pytest.mark.parametrize(
+    "name", ["main.js", "charts.js", "leaderboard.css", "battle-stream.js", "arena.css"]
+)
 def test_our_own_file_names_are_not_flagged(cf, tmp_path, name):
     write(tmp_path, f"src/frontend/static/js/{name}", "")
     assert cf.check(tmp_path) == []
@@ -169,7 +188,11 @@ def test_main_exit_0_when_there_is_nothing_to_check(cf, tmp_path):
 
 
 def test_main_exit_1_and_prints_file_line_reason(cf, tmp_path, capsys):
-    write(tmp_path, "src/frontend/templates/a.html", page('<script src="https://code.jquery.com/jquery.js"></script>'))
+    write(
+        tmp_path,
+        "src/frontend/templates/a.html",
+        page('<script src="https://code.jquery.com/jquery.js"></script>'),
+    )
     assert cf.main([str(tmp_path)]) == 1
     out = capsys.readouterr()
     assert "src/frontend/templates/a.html:4: " in out.out + out.err
