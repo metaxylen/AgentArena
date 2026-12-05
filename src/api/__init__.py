@@ -3,7 +3,7 @@
 import os
 from pathlib import Path
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, render_template, request
 
 from .demo_store import DemoStore, DemoStoreError
 
@@ -39,7 +39,7 @@ def create_app(config=None):
     def not_found(_err):
         if request.path.startswith("/api/"):
             return error_response(404, "not_found", "That API route does not exist")
-        return "Page not found", 404
+        return render_template("404.html"), 404
 
     return app
 
