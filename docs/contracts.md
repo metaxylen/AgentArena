@@ -69,6 +69,8 @@ Rules the sample stream follows (and the engine must too):
 - **An agent ends with exactly one** of `agent_finished` (status `done` or `limit`) or `agent_error` (status `error`), never both.
 - **A failing tool is not an agent error**: it is a `tool_result` with `ok: false`, and the agent carries on. `agent_error` is for a run that ends without an answer (model failure, crash).
 - `judge_result.verdicts` has one entry per label, also for an agent that errored (`check_passed` false, `judge_score` null, `final_score` 0). `final_score` comes from the scoring service (PLAN.md section 10).
+- **`duration_ms`** is the time in milliseconds from this agent's own `agent_started` to its own `agent_finished` or `agent_error` (not from `battle_started`). Agent A in the sample: 10:00:00.120 to 10:00:02.680 is 2560.
+- **An errored agent's numbers** (`steps`, `duration_ms`, `input_tokens`, `output_tokens`) are not in the `agent_error` event; the backend takes them from the `AgentResult` that `run_agent` returns, and stores them on the participant.
 - The event's `id` is its index in the list (0, 1, 2...), which is also the SSE `id:` and what `Last-Event-ID` refers to.
 
 ## Sample stream
@@ -201,7 +203,7 @@ A 2-agent battle on a math task. Agent A computes the answer with `python_exec` 
       "status": "done",
       "final_answer": "$14,074.56",
       "steps": 3,
-      "duration_ms": 2680,
+      "duration_ms": 2560,
       "cost_usd": 0.0006
     }
   },
@@ -232,7 +234,7 @@ A 2-agent battle on a math task. Agent A computes the answer with `python_exec` 
         {
           "label": "A",
           "check_passed": true,
-          "judge_score": 10,
+          "judge_score": 10.0,
           "reason": "Exact numeric match (14074.56). Verified with python_exec in 3 steps.",
           "final_score": 100.0
         },
@@ -288,11 +290,11 @@ The same battle after the last event, for a visitor who has not voted yet: `disp
       "input_tokens": 328,
       "output_tokens": 82,
       "cost_usd": 0.0006,
-      "duration_ms": 2680,
+      "duration_ms": 2560,
       "final_answer": "$14,074.56",
       "score": {
         "check_passed": true,
-        "judge_score": 10,
+        "judge_score": 10.0,
         "judge_reason": "Exact numeric match (14074.56). Verified with python_exec in 3 steps.",
         "correctness": 1,
         "speed_points": 1.0,

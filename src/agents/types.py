@@ -6,9 +6,10 @@ tests/fixtures/sample_stream.json and every caller together, approved by ALP.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
@@ -125,23 +126,25 @@ EVENT_TYPES = (
 )
 
 # Required payload fields per event type. Every payload carries participant_label,
-# which is None for battle-level events.
-EVENT_FIELDS: dict[str, tuple[str, ...]] = {
-    "battle_started": ("participant_label", "task_title", "labels"),
-    "agent_started": ("participant_label",),
-    "model_call": ("participant_label", "step", "input_tokens", "output_tokens", "text"),
-    "tool_call": ("participant_label", "step", "tool", "arguments"),
-    "tool_result": ("participant_label", "step", "tool", "ok", "output"),
-    "agent_finished": (
-        "participant_label",
-        "status",
-        "final_answer",
-        "steps",
-        "duration_ms",
-        "cost_usd",
-    ),
-    "agent_error": ("participant_label", "error"),
-    "judging_started": ("participant_label",),
-    "judge_result": ("participant_label", "verdicts", "winner_label"),
-    "battle_finished": ("participant_label", "status", "winner_label"),
-}
+# which is None for battle-level events. Read-only: this is a frozen contract.
+EVENT_FIELDS: Mapping[str, tuple[str, ...]] = MappingProxyType(
+    {
+        "battle_started": ("participant_label", "task_title", "labels"),
+        "agent_started": ("participant_label",),
+        "model_call": ("participant_label", "step", "input_tokens", "output_tokens", "text"),
+        "tool_call": ("participant_label", "step", "tool", "arguments"),
+        "tool_result": ("participant_label", "step", "tool", "ok", "output"),
+        "agent_finished": (
+            "participant_label",
+            "status",
+            "final_answer",
+            "steps",
+            "duration_ms",
+            "cost_usd",
+        ),
+        "agent_error": ("participant_label", "error"),
+        "judging_started": ("participant_label",),
+        "judge_result": ("participant_label", "verdicts", "winner_label"),
+        "battle_finished": ("participant_label", "status", "winner_label"),
+    }
+)

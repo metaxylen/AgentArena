@@ -7,6 +7,8 @@ not imported from the code under test, so a renamed field fails here.
 import dataclasses
 import json
 import re
+import typing
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -65,6 +67,46 @@ def test_dataclass_fields_match_plan_9_1():
     assert field_names(t.Verdict) == ["label", "check_passed", "judge_score", "reason"]
 
 
+def test_dataclass_annotations_match_plan_9_1():
+    hints = {
+        cls: typing.get_type_hints(cls)
+        for cls in (
+            t.ToolCall,
+            t.ModelResponse,
+            t.ToolResult,
+            t.ToolContext,
+            t.Limits,
+            t.AgentResult,
+            t.Verdict,
+        )
+    }
+    assert hints[t.ToolCall] == {"id": str, "name": str, "arguments": dict}
+    assert hints[t.ModelResponse] == {
+        "text": str | None,
+        "tool_calls": list[t.ToolCall],
+        "input_tokens": int,
+        "output_tokens": int,
+    }
+    assert hints[t.ToolResult] == {"ok": bool, "output": str}
+    assert hints[t.ToolContext] == {"task_files_dir": Path | None, "timeout_s": float}
+    assert hints[t.Limits] == {"max_steps": int, "max_seconds": float, "max_tokens": int}
+    assert hints[t.AgentResult] == {
+        "status": typing.Literal["done", "error", "limit"],
+        "final_answer": str | None,
+        "steps": int,
+        "input_tokens": int,
+        "output_tokens": int,
+        "duration_ms": int,
+        "error": str | None,
+    }
+    assert hints[t.Verdict] == {
+        "label": str,
+        "check_passed": bool | None,
+        "judge_score": float | None,
+        "reason": str,
+    }
+
+
 def test_limits_defaults_match_plan():
     limits = t.Limits()
     assert (limits.max_steps, limits.max_seconds, limits.max_tokens) == (8, 90, 20_000)
@@ -106,6 +148,11 @@ def test_event_types_match_plan_9_3_in_order():
 
 def test_event_fields_table_matches_plan_9_3():
     assert {k: tuple(v) for k, v in t.EVENT_FIELDS.items()} == PLAN_EVENT_FIELDS
+
+
+def test_event_fields_cannot_be_changed_at_runtime():
+    with pytest.raises(TypeError):
+        t.EVENT_FIELDS["battle_started"] = ()
 
 
 # --- sample stream ----------------------------------------------------------------------
@@ -181,9 +228,34 @@ def test_agent_ends_with_finished_or_error_never_both(stream):
             and e["type"] in ("agent_finished", "agent_error")
         ]
         assert len(ends) == 1, f"agent {label}: {ends}"
+    allowed = set(typing.get_args(typing.get_type_hints(t.AgentResult)["status"]))
     for e in stream:
         if e["type"] == "agent_finished":
-            assert e["payload"]["status"] in ("done", "limit")
+            assert e["payload"]["status"] in allowed - {"error"}
+
+
+def events_of(stream, label):
+    return [e for e in stream if e["payload"]["participant_label"] == label]
+
+
+def test_steps_follow_the_documented_rule_for_every_agent(stream):
+    # docs/contracts.md: every model_call and tool_call takes the next step (1, 2, 3...),
+    # a tool_result repeats its tool_call's step, agent_finished.steps is the highest step.
+    for label in stream[0]["payload"]["labels"]:
+        events = events_of(stream, label)
+        counted = [e["payload"]["step"] for e in events if e["type"] in ("model_call", "tool_call")]
+        assert counted == list(range(1, len(counted) + 1)), f"agent {label}: {counted}"
+        for e in events:
+            if e["type"] == "tool_result":
+                call = next(
+                    c
+                    for c in events
+                    if c["type"] == "tool_call" and c["payload"]["step"] == e["payload"]["step"]
+                )
+                assert call["payload"]["tool"] == e["payload"]["tool"]
+        for e in events:
+            if e["type"] == "agent_finished":
+                assert e["payload"]["steps"] == max(counted)
 
 
 def test_judge_result_has_one_verdict_per_agent_and_a_valid_winner(stream):
@@ -193,6 +265,8 @@ def test_judge_result_has_one_verdict_per_agent_and_a_valid_winner(stream):
     for v in result["verdicts"]:
         assert set(v) == {"label", "check_passed", "judge_score", "reason", "final_score"}
     assert result["winner_label"] in labels | {None}
+    for v in result["verdicts"]:
+        assert v["judge_score"] is None or isinstance(v["judge_score"], float)
 
 
 # --- docs/contracts.md must show the same data as the fixture ---------------------------
@@ -206,12 +280,16 @@ def json_block_after(heading: str):
     return json.loads(match.group(1))
 
 
+def sample_get():
+    return json_block_after("## Sample `GET /api/battles/<id>` response")
+
+
 def test_contracts_md_sample_stream_equals_the_fixture(stream):
     assert json_block_after("## Sample stream") == stream
 
 
 def test_contracts_md_sample_battle_response_has_the_section_8_shape():
-    body = json_block_after("## Sample `GET /api/battles/<id>` response")
+    body = sample_get()
     assert set(body) == {"battle", "participants", "last_event_id"}
     assert set(body["battle"]) == {
         "id",
@@ -238,3 +316,64 @@ def test_contracts_md_sample_battle_response_has_the_section_8_shape():
             "display_name",
             "model",
         }
+
+
+def at(stream, label, kinds):
+    return next(e for e in events_of(stream, label) if e["type"] in kinds)
+
+
+def ms_between(first, last):
+    return round((parse(last["created_at"]) - parse(first["created_at"])).total_seconds() * 1000)
+
+
+def parse(stamp):
+    return datetime.fromisoformat(stamp)
+
+
+def test_sample_get_response_agrees_with_the_stream(stream):
+    body = sample_get()
+    judge = next(e for e in stream if e["type"] == "judge_result")["payload"]
+    assert body["last_event_id"] == len(stream) - 1
+    assert body["battle"]["winner_label"] == judge["winner_label"]
+    assert body["battle"]["winner_label"] == stream[-1]["payload"]["winner_label"]
+    assert body["battle"]["status"] == "finished" == stream[-1]["payload"]["status"]
+    assert body["battle"]["task"]["title"] == stream[0]["payload"]["task_title"]
+    assert [p["label"] for p in body["participants"]] == stream[0]["payload"]["labels"]
+    verdicts = {v["label"]: v for v in judge["verdicts"]}
+    for p in body["participants"]:
+        label = p["label"]
+        calls = [e["payload"] for e in events_of(stream, label) if e["type"] == "model_call"]
+        assert p["input_tokens"] == sum(c["input_tokens"] for c in calls), label
+        assert p["output_tokens"] == sum(c["output_tokens"] for c in calls), label
+        steps = [
+            e["payload"]["step"]
+            for e in events_of(stream, label)
+            if e["type"] in ("model_call", "tool_call")
+        ]
+        assert p["steps"] == max(steps), label
+        end = at(stream, label, ("agent_finished", "agent_error"))
+        # duration_ms: from this agent's agent_started to its agent_finished / agent_error
+        assert p["duration_ms"] == ms_between(at(stream, label, ("agent_started",)), end), label
+        if end["type"] == "agent_finished":
+            assert p["status"] == end["payload"]["status"]
+            assert p["final_answer"] == end["payload"]["final_answer"]
+            assert p["steps"] == end["payload"]["steps"]
+            assert p["duration_ms"] == end["payload"]["duration_ms"]
+            assert p["cost_usd"] == end["payload"]["cost_usd"]
+        else:
+            assert p["status"] == "error"
+            assert p["final_answer"] is None
+        assert p["score"]["check_passed"] == verdicts[label]["check_passed"]
+        assert p["score"]["judge_score"] == verdicts[label]["judge_score"]
+        assert p["score"]["final_score"] == verdicts[label]["final_score"]
+
+
+def test_contracts_md_event_table_equals_event_fields():
+    text = CONTRACTS_MD.read_text(encoding="utf-8")
+    table = text[text.index("## Event types") : text.index("Rules the sample stream follows")]
+    rows = {}
+    for line in table.splitlines():
+        match = re.match(r"\| `(\w+)` \| (.*?) \| .* \|$", line)
+        if match and match.group(1) in t.EVENT_TYPES:
+            rows[match.group(1)] = tuple(re.findall(r"(?:^|, )`(\w+)`", match.group(2)))
+    assert rows == dict(t.EVENT_FIELDS)
