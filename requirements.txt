@@ -1,3 +1,4 @@
-Flask
-python-dotenv
-pytest
+# Runtime dependencies. Pinned with ~= to the minor versions installed on Python 3.12.
+Flask~=3.1
+python-dotenv~=1.2
+openai~=3.65
