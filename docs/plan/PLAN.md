@@ -548,7 +548,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: a PR with a failing test shows a red check and the merge button is blocked.
   - Verify: `gh pr checks <pr>` shows `test` passing on this PR.
 
-- [ ] **T-005** Frontend rule checker · owner: ALP · deps: T-003 · M0 · issue: #7
+- [x] **T-005** Frontend rule checker · owner: ALP · deps: T-003 · M0 · issue: #7 done by @metaxylen (#80)
   - Files: `scripts/check_frontend.py`, `tests/test_check_frontend.py`
   - Steps:
     1. Scan `src/frontend/templates/**/*.html` for `<script src=...>` and `<link href=...>`; allow only `https://cdn.jsdelivr.net/npm/bootstrap@5.3` (css, js bundle), `https://cdn.jsdelivr.net/npm/bootstrap-icons@` (optional icons, part of the Bootstrap project), and `{{ url_for('static', ...) }}` / `/static/` paths.
