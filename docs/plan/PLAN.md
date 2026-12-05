@@ -512,7 +512,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: every task below has an open issue titled `[T-xxx] ...` with its owner label and milestone.
   - Verify: `gh issue list --label "owner:doruk" --state all` lists Doruk's tasks.
 
-- [ ] **T-001** Invite teammates and record their GitHub usernames · owner: ALP · deps: none · M0 · issue: #3
+- [x] **T-001** Invite teammates and record their GitHub usernames · owner: ALP · deps: none · M0 · issue: #3 done by @metaxylen (#64)
   - Files: `docs/plan/PLAN.md` (section 1 table)
   - Steps:
     1. Ask Doruk and Yiğit for their GitHub usernames and the email linked to that account.
@@ -522,7 +522,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: both accepted the invitation and appear in `gh api repos/metaxylen/AgentArena/collaborators --jq '.[].login'`.
   - Verify: the command above prints three logins.
 
-- [ ] **T-002** Real CODEOWNERS and code owner reviews · owner: ALP · deps: T-001 · M0 · issue: #4
+- [x] **T-002** Real CODEOWNERS and code owner reviews · owner: ALP · deps: T-001 · M0 · issue: #4 done by @metaxylen (#66)
   - Files: `.github/CODEOWNERS`
   - Steps:
     1. Set owners: `*` → `@metaxylen`; `/src/api/` → Doruk + `@metaxylen`; `/src/frontend/`, `/data/` → Yiğit + `@metaxylen`; `/src/agents/`, `/.github/`, `/AGENTS.md`, `/docs/plan/` → `@metaxylen`; `/tests/` → all three.
