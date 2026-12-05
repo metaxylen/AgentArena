@@ -28,7 +28,9 @@ jobs:
       - name: Lint
         run: ruff check .
       - name: Format check
-        run: ruff format --check .
+        # docs/ is excluded: ruff 0.17 also reformats Python code blocks inside Markdown,
+        # and the contract snippets in docs/plan/PLAN.md are aligned by hand on purpose.
+        run: ruff format --check . --extend-exclude docs
       - name: Tests
         run: python -m pytest --cov=src --cov-report=term
       - name: Frontend rules (Bootstrap only)
