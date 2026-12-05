@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="{% block description %}Run two to four AI agents on the same task, watch every step live, and vote blind on the answers.{% endblock %}">
+  <title>{% block title %}AgentArena{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4 17L19 6' stroke='%232F6BFF' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M4 7L19 18' stroke='%23F26B1D' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">{% block page_css %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Skip to content</a>
+
+  {% set ep = request.endpoint %}
+  <nav class="navbar navbar-expand-md aa-navbar" aria-label="Main navigation">
+    <div class="container">
+      <a class="aa-brand" href="{{ url_for('pages.home') }}">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 17L19 6" stroke="#2F6BFF" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M14.5 5.5H19.5V10.5" stroke="#2F6BFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 7L19 18" stroke="#F26B1D" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M14.5 18.5H19.5V13.5" stroke="#F26B1D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span translate="no">AgentArena</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav ms-auto gap-1 mt-2 mt-md-0">
+          <li class="nav-item"><a class="nav-link{% if ep == 'pages.home' %} active{% endif %}"{% if ep == 'pages.home' %} aria-current="page"{% endif %} href="{{ url_for('pages.home') }}">Home</a></li>
+          <li class="nav-item"><a class="nav-link{% if ep == 'pages.arena' or ep == 'pages.battle' %} active{% endif %}"{% if ep == 'pages.arena' or ep == 'pages.battle' %} aria-current="page"{% endif %} href="{{ url_for('pages.arena') }}">Arena</a></li>
+          <li class="nav-item"><a class="nav-link{% if ep == 'pages.tasks' %} active{% endif %}"{% if ep == 'pages.tasks' %} aria-current="page"{% endif %} href="{{ url_for('pages.tasks') }}">Tasks</a></li>
+          <li class="nav-item"><a class="nav-link{% if ep == 'pages.leaderboard' %} active{% endif %}"{% if ep == 'pages.leaderboard' %} aria-current="page"{% endif %} href="{{ url_for('pages.leaderboard') }}">Leaderboard</a></li>
+          <li class="nav-item"><a class="nav-link{% if ep == 'pages.login' %} active{% endif %}"{% if ep == 'pages.login' %} aria-current="page"{% endif %} href="{{ url_for('pages.login') }}">Login</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main id="mainContent"{% set mc %}{% block main_class %}{% endblock %}{% endset %}{% if mc %} class="{{ mc }}"{% endif %}>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="aa-footer">
+    <div class="container d-flex flex-column flex-md-row align-items-center justify-content-between gap-2">
+      <div>
+        <div>SENG 461 project - Alparslan Kilinc, Doruk Bayram Kilic, Yigit Burak Cetin</div>
+        <div class="small">Reference data: <a class="d-inline" href="https://lmarena.ai" target="_blank" rel="noopener noreferrer">LMArena</a> (lmarena.ai), CC BY 4.0; prompts from Arena-Hard-Auto, Apache-2.0.</div>
+      </div>
+      <div>
+        <a href="https://github.com/metaxylen/AgentArena" target="_blank" rel="noopener noreferrer">
+          <i class="bi bi-github me-1" aria-hidden="true"></i>GitHub Repository
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>{% block page_js %}{% endblock %}
+</body>
+</html>

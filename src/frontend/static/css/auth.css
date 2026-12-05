@@ -1,0 +1,74 @@
+/* ---------- Auth (login.html, register.html) ---------- */
+.auth-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-8);
+  align-items: center;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.auth-card {
+  max-width: 440px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.auth-pitch {
+  display: none;
+}
+
+.auth-points {
+  margin: var(--sp-6) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.auth-points li {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: flex-start;
+  color: var(--muted);
+}
+
+.auth-points i {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--accent);
+  font-size: 1.125rem;
+}
+
+.auth-points strong {
+  display: block;
+  color: var(--ink);
+}
+
+@media (min-width: 992px) {
+  .auth-wrap {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+    gap: var(--sp-12);
+  }
+
+  .auth-pitch {
+    display: block;
+  }
+
+  .auth-card {
+    margin: 0;
+  }
+}
+
+.form-control {
+  background-color: var(--surface);
+  min-height: 44px;
+  font-size: 1rem;
+  border-color: var(--border-strong);
+}
+
+.form-control:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(35, 88, 230, 0.2);
+}
+

@@ -26,7 +26,9 @@ def create_app(config=None):
     app.config["STORE"] = DemoStore(app.config["DATA_DIR"], app.config["STREAM_TIME_SCALE"])
 
     from .routes.api import api
+    from .routes.pages import pages
 
+    app.register_blueprint(pages)
     app.register_blueprint(api)
 
     @app.errorhandler(DemoStoreError)

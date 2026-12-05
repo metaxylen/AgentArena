@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Login — AgentArena{% endblock %}
+{% block page_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+{% block main_class %}py-4 py-md-5 d-flex align-items-start align-items-lg-center{% endblock %}
+{% block content %}
+    <div class="container">
+      <div class="auth-wrap">
+        <div class="auth-pitch">
+          <h2 class="h3 fw-bold mb-2">An account keeps your battles and votes together</h2>
+          <p class="text-muted-custom mb-0" style="max-width: 44ch;">Sign in to start battles, vote on agent answers and see how your picks move the leaderboard.</p>
+          <ul class="auth-points">
+            <li><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i><span><strong>Start battles</strong>Pick a task, line up two to four agents and watch them work.</span></li>
+            <li><i class="bi bi-hand-thumbs-up-fill" aria-hidden="true"></i><span><strong>Vote blind</strong>One vote per battle, cast before the model names are shown.</span></li>
+            <li><i class="bi bi-bar-chart-fill" aria-hidden="true"></i><span><strong>Shape the ranking</strong>Votes feed the Elo leaderboard for each task category.</span></li>
+          </ul>
+        </div>
+        <div class="aa-card auth-card">
+          <h1 class="h4 fw-bold mb-1">Sign in to AgentArena</h1>
+          <p class="small text-muted-custom mb-4">Track your battles and cast leaderboard votes.</p>
+
+          <form id="loginForm" class="needs-validation" novalidate>
+            <div class="mb-3">
+              <label for="loginUsername" class="form-label fw-semibold small">Username</label>
+              <input type="text" class="form-control" id="loginUsername" name="username" required minlength="3" maxlength="30"
+                pattern="[a-z0-9_]{3,30}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"
+                placeholder="e.g. alparslan_k&hellip;">
+              <div class="invalid-feedback">Use 3&ndash;30 lowercase letters, digits or underscores, for example alparslan_k.</div>
+            </div>
+
+            <div class="mb-4">
+              <label for="loginPassword" class="form-label fw-semibold small">Password</label>
+              <input type="password" class="form-control" id="loginPassword" name="password" required minlength="8"
+                autocomplete="current-password" placeholder="At least 8 characters&hellip;">
+              <div class="invalid-feedback">Enter the password you registered with (at least 8 characters).</div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">Sign in</button>
+          </form>
+
+          <p class="small text-muted-custom text-center mt-4 mb-0">
+            Need an account? <a href="{{ url_for('pages.register') }}" class="fw-semibold text-decoration-none d-inline-flex align-items-center" style="min-height: 44px;">Create one</a>
+          </p>
+        </div>
+      </div>
+    </div>
+{% endblock %}
+{% block page_js %}
+  <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+{% endblock %}
