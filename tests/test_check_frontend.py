@@ -59,7 +59,10 @@ def test_clean_template_passes(cf, tmp_path):
 
 
 def test_bootstrap_icons_are_allowed(cf, tmp_path):
-    tag = '<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">'
+    tag = (
+        '<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/'
+        'bootstrap-icons.min.css" rel="stylesheet">'
+    )
     write(tmp_path, "src/frontend/templates/a.html", page(tag))
     assert cf.check(tmp_path) == []
 
@@ -80,7 +83,10 @@ def test_jquery_cdn_script_is_a_violation_with_file_and_line(cf, tmp_path):
 
 
 def test_other_bootstrap_major_version_is_a_violation(cf, tmp_path):
-    tag = '<link href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" rel="stylesheet">'
+    tag = (
+        '<link href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/'
+        'bootstrap.min.css" rel="stylesheet">'
+    )
     write(tmp_path, "src/frontend/templates/a.html", page(tag))
     assert len(cf.check(tmp_path)) == 1
 
