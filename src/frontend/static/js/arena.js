@@ -212,6 +212,15 @@
     });
   }
 
+  /* Back from /battle/<id> can restore this page from the back/forward cache with
+     `starting` still true and both buttons disabled: reset and redraw on restore. */
+  window.addEventListener("pageshow", function (e) {
+    if (e.persisted) {
+      starting = false;
+      renderSummary();
+    }
+  });
+
   function bindEvents() {
     if (els.filterGroup) {
       els.filterGroup.addEventListener("click", function (e) {

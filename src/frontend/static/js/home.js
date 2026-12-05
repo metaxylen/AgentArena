@@ -96,6 +96,14 @@
     renderFacts(d[0], d[1]);
     renderTop(d[2]);
     renderLatest(d[3].battles);
+  }).catch(function () {
+    /* one failed request must not leave the lists silently empty */
+    ["topThreeList", "latestBattlesList"].forEach(function (id) {
+      var list = document.getElementById(id);
+      if (!list || list.children.length) return;
+      list.appendChild(el("li", "text-muted-custom small py-2", "Could not load this list. Reload the page to try again."));
+    });
+    window.AgentArena.showToast("Could not load the latest numbers. Reload the page to try again.", "danger");
   });
 
   /* ---------- mini replay ---------- */

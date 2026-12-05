@@ -199,7 +199,7 @@
       var st = laneState[label];
       if (st.status === "Done") {
         if (battleDone || judgedShown) {
-          setRest(label, "bi bi-stopwatch", "Finished " + ordinal(finished.indexOf(label) + 1) + " of " + labels.length + " in " + seconds(st.durationMs));
+          setRest(label, "bi bi-stopwatch", "Finished " + ordinal(finished.indexOf(label) + 1) + " of " + finished.length + " in " + seconds(st.durationMs));
         } else if (anyRunning) {
           setRest(label, "bi bi-hourglass-split", "Done. Waiting for the other agents\u2026");
         } else {
