@@ -23,5 +23,7 @@ def read_stream(client, battle_id, headers=None):
     events = []
     for block in resp.get_data(as_text=True).strip().split("\n\n"):
         fields = dict(line.split(": ", 1) for line in block.split("\n"))
-        events.append({"id": int(fields["id"]), "type": fields["event"], "data": json.loads(fields["data"])})
+        events.append(
+            {"id": int(fields["id"]), "type": fields["event"], "data": json.loads(fields["data"])}
+        )
     return events

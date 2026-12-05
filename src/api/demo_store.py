@@ -17,7 +17,17 @@ MIN_AGENTS, MAX_AGENTS = 2, 4
 ELO_K = 16
 
 # fields of the seed tuples in data/leaderboard_seed.json
-SEED_FIELDS = ("elo", "battles", "wins", "losses", "ties", "avg_score", "avg_time_s", "avg_cost_usd", "vote_win_rate")
+SEED_FIELDS = (
+    "elo",
+    "battles",
+    "wins",
+    "losses",
+    "ties",
+    "avg_score",
+    "avg_time_s",
+    "avg_cost_usd",
+    "vote_win_rate",
+)
 
 
 def _load(path):
@@ -71,7 +81,17 @@ class DemoStore:
 
     @staticmethod
     def _public_agent(agent):
-        keys = ("id", "slug", "display_name", "provider", "model", "enabled", "disabled_reason", "color", "tools")
+        keys = (
+            "id",
+            "slug",
+            "display_name",
+            "provider",
+            "model",
+            "enabled",
+            "disabled_reason",
+            "color",
+            "tools",
+        )
         return {k: agent[k] for k in keys}
 
     # ---------- battles ----------
@@ -92,14 +112,21 @@ class DemoStore:
                 raise DemoStoreError(404, "not_found", "One of the agents does not exist")
             disabled = [a["display_name"] for a in agents if not a["enabled"]]
             if disabled:
-                raise DemoStoreError(400, "bad_request", f"{', '.join(disabled)} is not available right now")
+                raise DemoStoreError(
+                    400, "bad_request", f"{', '.join(disabled)} is not available right now"
+                )
             battle_id = next(self._ids)
             participants, events, winner = build_battle(battle_id, task, agents, self.time_scale)
             for number, participant in enumerate(participants, 1):
                 participant["id"] = battle_id * 10 + number
             self._battles[battle_id] = {
-                "id": battle_id, "task": task, "participants": participants, "events": events,
-                "winner_label": winner, "finished": False, "vote": None,
+                "id": battle_id,
+                "task": task,
+                "participants": participants,
+                "events": events,
+                "winner_label": winner,
+                "finished": False,
+                "vote": None,
             }
             return battle_id
 
@@ -113,12 +140,18 @@ class DemoStore:
             task = battle["task"]
             return {
                 "battle": {
-                    "id": battle_id, "status": "finished" if battle["finished"] else "pending",
-                    "task": {k: task[k] for k in ("id", "title", "category", "difficulty", "prompt")},
-                    "voted": voted, "winner_label": battle["winner_label"] if battle["finished"] else None,
+                    "id": battle_id,
+                    "status": "finished" if battle["finished"] else "pending",
+                    "task": {
+                        k: task[k] for k in ("id", "title", "category", "difficulty", "prompt")
+                    },
+                    "voted": voted,
+                    "winner_label": battle["winner_label"] if battle["finished"] else None,
                     "max_steps": 8,
                 },
-                "participants": [self._public_participant(p, voted) for p in battle["participants"]],
+                "participants": [
+                    self._public_participant(p, voted) for p in battle["participants"]
+                ],
                 "last_event_id": len(battle["events"]) - 1,
             }
 
@@ -126,8 +159,13 @@ class DemoStore:
     def _public_participant(p, reveal):
         agent = p["agent"]
         return {
-            "id": p["id"], "label": p["label"], "steps": p["steps"], "duration_ms": p["duration_ms"],
-            "cost_usd": p["cost_usd"], "final_answer": p["final_answer"], "score": p["score"],
+            "id": p["id"],
+            "label": p["label"],
+            "steps": p["steps"],
+            "duration_ms": p["duration_ms"],
+            "cost_usd": p["cost_usd"],
+            "final_answer": p["final_answer"],
+            "score": p["score"],
             "display_name": agent["display_name"] if reveal else None,
             "model": agent["model"] if reveal else None,
             "provider": agent["provider"] if reveal else None,
@@ -149,38 +187,52 @@ class DemoStore:
     # ---------- votes and leaderboard ----------
 
     def vote(self, battle_id, participant_id):
-        """Record the visitor's vote (participant id, or None for a tie). Returns the reveal list."""
+        """Record the visitor's vote (participant id, None = tie); returns the reveal list."""
         with self._lock:
             battle = self._battles.get(battle_id)
             if battle is None:
                 raise DemoStoreError(404, "not_found", f"Battle {battle_id} does not exist")
             if not battle["finished"]:
-                raise DemoStoreError(409, "conflict", "The battle is still running, vote after the judge's verdict")
+                raise DemoStoreError(
+                    409, "conflict", "The battle is still running, vote after the judge's verdict"
+                )
             if battle["vote"] is not None:
                 raise DemoStoreError(409, "conflict", "You already voted on this battle")
             ids = {p["id"] for p in battle["participants"]}
             if participant_id is not None and participant_id not in ids:
-                raise DemoStoreError(400, "bad_request", "participant_id is not part of this battle")
+                raise DemoStoreError(
+                    400, "bad_request", "participant_id is not part of this battle"
+                )
             battle["vote"] = {"participant_id": participant_id}
             self._apply_vote(battle, participant_id)
             self._latest.insert(0, self._latest_entry(battle, participant_id))
             return [
-                {"label": p["label"], "display_name": p["agent"]["display_name"], "model": p["agent"]["model"],
-                 "provider": p["agent"]["provider"]}
+                {
+                    "label": p["label"],
+                    "display_name": p["agent"]["display_name"],
+                    "model": p["agent"]["model"],
+                    "provider": p["agent"]["provider"],
+                }
                 for p in battle["participants"]
             ]
 
     def _latest_entry(self, battle, participant_id):
         winner = next((p for p in battle["participants"] if p["id"] == participant_id), None)
         return {
-            "id": f"b-{battle['id']}", "task_id": battle["task"]["id"], "task_title": battle["task"]["title"], "category": battle["task"]["category"],
+            "id": f"b-{battle['id']}",
+            "task_id": battle["task"]["id"],
+            "task_title": battle["task"]["title"],
+            "category": battle["task"]["category"],
             "agents": [p["agent"]["display_name"] for p in battle["participants"]],
-            "winner": winner["agent"]["display_name"] if winner else "Tie", "time_ago": "just now",
+            "winner": winner["agent"]["display_name"] if winner else "Tie",
+            "time_ago": "just now",
         }
 
     def _apply_vote(self, battle, participant_id):
         """Elo, W-L-T and vote stats for the 'all' board and the task's category board."""
-        boards = ["all"] + ([battle["task"]["category"]] if battle["task"]["category"] in self._rows else [])
+        boards = ["all"] + (
+            [battle["task"]["category"]] if battle["task"]["category"] in self._rows else []
+        )
         parts = battle["participants"]
         for board in boards:
             rows = self._rows[board]
@@ -192,12 +244,20 @@ class DemoStore:
                 if participant_id is None:
                     result_a = 0.5
                 else:
-                    result_a = 1.0 if a["id"] == participant_id else 0.0 if b["id"] == participant_id else None
+                    result_a = (
+                        1.0
+                        if a["id"] == participant_id
+                        else 0.0
+                        if b["id"] == participant_id
+                        else None
+                    )
                 if result_a is None:
                     continue  # neither of the pair was the pick: no information about this pair
                 self._rate(rows[a["agent"]["slug"]], rows[b["agent"]["slug"]], result_a)
             if participant_id is not None:
-                rows[next(p for p in parts if p["id"] == participant_id)["agent"]["slug"]]["votes_won"] += 1
+                rows[next(p for p in parts if p["id"] == participant_id)["agent"]["slug"]][
+                    "votes_won"
+                ] += 1
 
     @staticmethod
     def _rate(row_a, row_b, result_a):
@@ -218,7 +278,7 @@ class DemoStore:
         for board, per_agent in seed.items():
             boards[board] = {}
             for slug, values in per_agent.items():
-                row = dict(zip(SEED_FIELDS, values))
+                row = dict(zip(SEED_FIELDS, values, strict=True))
                 row["elo"] = float(row["elo"])
                 row["votes_cast"] = round(row["battles"] * 0.6)
                 row["votes_won"] = round(row["votes_cast"] * row["vote_win_rate"] / 100)
@@ -232,13 +292,25 @@ class DemoStore:
             for slug, row in self._rows[category].items():
                 agent = by_slug[slug]
                 battles = row["battles"]
-                rows.append({
-                    "agent_id": agent["id"], "slug": slug, "display_name": agent["display_name"],
-                    "provider": agent["provider"], "color": agent["color"], "elo": round(row["elo"]),
-                    "battles": battles, "wins": row["wins"], "losses": row["losses"], "ties": row["ties"],
-                    "win_rate": round(100 * row["wins"] / battles, 1) if battles else 0.0,
-                    "avg_score": row["avg_score"], "avg_duration_ms": round(row["avg_time_s"] * 1000),
-                    "avg_cost_usd": row["avg_cost_usd"],
-                    "vote_win_rate": round(100 * row["votes_won"] / row["votes_cast"], 1) if row["votes_cast"] else 0.0,
-                })
+                rows.append(
+                    {
+                        "agent_id": agent["id"],
+                        "slug": slug,
+                        "display_name": agent["display_name"],
+                        "provider": agent["provider"],
+                        "color": agent["color"],
+                        "elo": round(row["elo"]),
+                        "battles": battles,
+                        "wins": row["wins"],
+                        "losses": row["losses"],
+                        "ties": row["ties"],
+                        "win_rate": round(100 * row["wins"] / battles, 1) if battles else 0.0,
+                        "avg_score": row["avg_score"],
+                        "avg_duration_ms": round(row["avg_time_s"] * 1000),
+                        "avg_cost_usd": row["avg_cost_usd"],
+                        "vote_win_rate": round(100 * row["votes_won"] / row["votes_cast"], 1)
+                        if row["votes_cast"]
+                        else 0.0,
+                    }
+                )
             return sorted(rows, key=lambda r: r["elo"], reverse=True)

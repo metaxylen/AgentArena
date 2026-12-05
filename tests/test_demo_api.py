@@ -34,7 +34,15 @@ def test_tasks_shape_and_no_answers(client):
     tasks = client.get("/api/tasks").get_json()["tasks"]
     assert len(tasks) == 18
     for task in tasks:
-        assert {"id", "slug", "title", "category", "difficulty", "prompt", "check_type"} <= task.keys()
+        assert {
+            "id",
+            "slug",
+            "title",
+            "category",
+            "difficulty",
+            "prompt",
+            "check_type",
+        } <= task.keys()
         assert "solution" not in task and "expected_answer" not in task
 
 
@@ -67,8 +75,20 @@ def test_agents_shape_and_one_disabled(client):
 def test_leaderboard_shape_and_order(client):
     rows = client.get("/api/leaderboard").get_json()["rows"]
     assert len(rows) == 7
-    keys = {"agent_id", "display_name", "elo", "battles", "wins", "losses", "ties", "win_rate",
-            "avg_score", "avg_duration_ms", "avg_cost_usd", "vote_win_rate"}
+    keys = {
+        "agent_id",
+        "display_name",
+        "elo",
+        "battles",
+        "wins",
+        "losses",
+        "ties",
+        "win_rate",
+        "avg_score",
+        "avg_duration_ms",
+        "avg_cost_usd",
+        "vote_win_rate",
+    }
     assert all(keys <= row.keys() for row in rows)
     elos = [row["elo"] for row in rows]
     assert elos == sorted(elos, reverse=True)
@@ -126,7 +146,11 @@ def test_unknown_battle_is_404_json(client):
 
 def test_latest_battles_list(client):
     battles = client.get("/api/battles").get_json()["battles"]
-    assert battles and {"id", "task_id", "task_title", "category", "agents", "winner", "time_ago"} <= battles[0].keys()
+    assert (
+        battles
+        and {"id", "task_id", "task_title", "category", "agents", "winner", "time_ago"}
+        <= battles[0].keys()
+    )
 
 
 # ---------- the stream ----------
@@ -147,7 +171,12 @@ def test_stream_payloads_follow_the_contract(client):
     started = events[0]["data"]
     assert started["labels"] == ["A", "B", "C"] and started["task_title"]
     for e in events:
-        if e["type"] not in {"battle_started", "judging_started", "judge_result", "battle_finished"}:
+        if e["type"] not in {
+            "battle_started",
+            "judging_started",
+            "judge_result",
+            "battle_finished",
+        }:
             assert e["data"]["participant_label"] in "ABC"
     finished = [e for e in events if e["type"] in {"agent_finished", "agent_error"}]
     assert len(finished) == 3  # every lane ends with an answer or an error
@@ -228,7 +257,10 @@ def test_tie_vote_moves_ties_not_wins(client):
     before = {r["agent_id"]: r for r in client.get("/api/leaderboard").get_json()["rows"]}
     battle_id = make_battle(client, agent_ids=(1, 2))
     read_stream(client, battle_id)
-    assert client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": None}).status_code == 201
+    assert (
+        client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": None}).status_code
+        == 201
+    )
     after = {r["agent_id"]: r for r in client.get("/api/leaderboard").get_json()["rows"]}
     assert after[1]["ties"] == before[1]["ties"] + 1 and after[1]["wins"] == before[1]["wins"]
 
@@ -236,9 +268,18 @@ def test_tie_vote_moves_ties_not_wins(client):
 def test_second_vote_and_bad_participant(client):
     battle_id = make_battle(client)
     read_stream(client, battle_id)
-    assert client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": 123456}).status_code == 400
-    assert client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": None}).status_code == 201
-    assert client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": None}).status_code == 409
+    assert (
+        client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": 123456}).status_code
+        == 400
+    )
+    assert (
+        client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": None}).status_code
+        == 201
+    )
+    assert (
+        client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": None}).status_code
+        == 409
+    )
 
 
 def test_voted_battle_shows_up_in_latest_battles(client):

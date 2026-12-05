@@ -31,7 +31,9 @@ def health():
 def tasks():
     category = request.args.get("category")
     if category is not None and category not in CATEGORIES:
-        return error_response(400, "bad_request", f"category must be one of {', '.join(CATEGORIES)}")
+        return error_response(
+            400, "bad_request", f"category must be one of {', '.join(CATEGORIES)}"
+        )
     return jsonify({"tasks": store().tasks(category)})
 
 
@@ -52,7 +54,9 @@ def agents():
 def leaderboard():
     category = request.args.get("category", "all")
     if category not in LEADERBOARD_CATEGORIES:
-        return error_response(400, "bad_request", f"category must be one of {', '.join(LEADERBOARD_CATEGORIES)}")
+        return error_response(
+            400, "bad_request", f"category must be one of {', '.join(LEADERBOARD_CATEGORIES)}"
+        )
     return jsonify({"rows": store().leaderboard(category)})
 
 
@@ -128,5 +132,8 @@ def stream(battle_id):
             yield sse(event_id, event)
         store().mark_finished(battle_id)
 
-    return Response(generate(), mimetype="text/event-stream",
-                    headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+    return Response(
+        generate(),
+        mimetype="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

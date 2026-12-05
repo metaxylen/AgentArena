@@ -42,7 +42,9 @@ def _run_agent(rng, task, agent, label):
     step = 0
 
     def add(type_, **payload):
-        events.append({"type": type_, "participant_label": label, "duration_ms": int(clock), **payload})
+        events.append(
+            {"type": type_, "participant_label": label, "duration_ms": int(clock), **payload}
+        )
 
     def cost():
         return round((tokens["in"] + tokens["out"]) * price, 6)
@@ -53,13 +55,28 @@ def _run_agent(rng, task, agent, label):
         clock += rng.randint(500, 1100) * speed
         tokens["in"] += (120 if first else 180) + rng.randint(0, 60) + step * 25
         tokens["out"] += rng.randint(30, 70)
-        add("model_call", step=step, text=text, input_tokens=tokens["in"], output_tokens=tokens["out"], cost_usd=cost())
+        add(
+            "model_call",
+            step=step,
+            text=text,
+            input_tokens=tokens["in"],
+            output_tokens=tokens["out"],
+            cost_usd=cost(),
+        )
 
     def finish(answer):
         nonlocal clock
         clock += rng.randint(120, 260) * speed
-        add("agent_finished", step=step, status="done", final_answer=answer, steps=step,
-            input_tokens=tokens["in"], output_tokens=tokens["out"], cost_usd=cost())
+        add(
+            "agent_finished",
+            step=step,
+            status="done",
+            final_answer=answer,
+            steps=step,
+            input_tokens=tokens["in"],
+            output_tokens=tokens["out"],
+            cost_usd=cost(),
+        )
 
     add("agent_started")
 
@@ -78,8 +95,13 @@ def _run_agent(rng, task, agent, label):
             clock += rng.randint(900, 1600) * speed
             add("tool_result", step=step, tool=tool_step["tool"], ok=False, output=ERROR_OUTPUT)
             clock += rng.randint(150, 300)
-            add("agent_error", error="Agent stopped after a failed tool call: the sandbox timed out and no answer was produced.",
-                step=step, status="error", steps=step)
+            add(
+                "agent_error",
+                error="Agent stopped after a failed tool call: the sandbox timed out, no answer.",
+                step=step,
+                status="error",
+                steps=step,
+            )
             return events, "error", cost(), step, clock
         clock += rng.randint(300, 900) * speed
         last_output = tool_step["output"]
@@ -97,9 +119,12 @@ def _run_agent(rng, task, agent, label):
 def _verdict_reason(outcome, task, run_ms, steps):
     solution = task["solution"]
     if outcome == "right":
-        return f"Matches the expected answer. Used {steps} step{'s' if steps != 1 else ''} and finished in {run_ms / 1000:.2f}s."
+        plural = "s" if steps != 1 else ""
+        seconds = run_ms / 1000
+        return f"Matches the expected answer. Used {steps} step{plural}, took {seconds:.2f}s."
     if outcome == "wrong":
-        return f"Incorrect. The answer given does not match the verified result ({solution['answer'][:80]})."
+        verified = solution["answer"][:80]
+        return f"Incorrect. The answer given does not match the verified result ({verified})."
     return "No answer: the run stopped with an error before a final answer."
 
 
@@ -121,13 +146,15 @@ def _scores(task, runs):
         if outcome == "right":
             cost = 1.0 if not cheapest or not run["cost_usd"] else cheapest / run["cost_usd"]
         final = round(70 * correctness + 15 * speed + 15 * cost, 1)
-        verdicts.append({
-            "label": run["label"],
-            "check_passed": None if judge_only else outcome == "right",
-            "judge_score": judge_score,
-            "reason": _verdict_reason(outcome, task, run["duration_ms"], run["steps"]),
-            "final_score": final,
-        })
+        verdicts.append(
+            {
+                "label": run["label"],
+                "check_passed": None if judge_only else outcome == "right",
+                "judge_score": judge_score,
+                "reason": _verdict_reason(outcome, task, run["duration_ms"], run["steps"]),
+                "final_score": final,
+            }
+        )
     best = max(v["final_score"] for v in verdicts)
     leaders = [v for v in verdicts if best - v["final_score"] <= 0.5]
     return verdicts, (leaders[0]["label"] if len(leaders) == 1 else None)
@@ -150,24 +177,57 @@ def build_battle(battle_id, task, agents, time_scale):
     for participant in participants:
         agent = participant["agent"]
         agent_rng = random.Random(battle_id * 104729 + agent["id"] * 31 + task["id"])
-        events, outcome, cost, steps, clock = _run_agent(agent_rng, task, agent, participant["label"])
+        events, outcome, cost, steps, clock = _run_agent(
+            agent_rng, task, agent, participant["label"]
+        )
         timeline.extend(events)
-        runs.append({"label": participant["label"], "outcome": outcome, "duration_ms": int(clock),
-                     "cost_usd": cost, "steps": steps, "jitter": agent_rng.randint(0, 2)})
-        participant.update(outcome=outcome, steps=steps, duration_ms=int(clock), cost_usd=cost,
-                           final_answer=events[-1].get("final_answer"))
+        runs.append(
+            {
+                "label": participant["label"],
+                "outcome": outcome,
+                "duration_ms": int(clock),
+                "cost_usd": cost,
+                "steps": steps,
+                "jitter": agent_rng.randint(0, 2),
+            }
+        )
+        participant.update(
+            outcome=outcome,
+            steps=steps,
+            duration_ms=int(clock),
+            cost_usd=cost,
+            final_answer=events[-1].get("final_answer"),
+        )
 
     verdicts, winner = _scores(task, runs)
-    for participant, verdict in zip(participants, verdicts):
+    for participant, verdict in zip(participants, verdicts, strict=True):
         participant["score"] = verdict
 
     end = max(e["duration_ms"] for e in timeline)
     timeline.sort(key=lambda e: e["duration_ms"])  # stable: equal clocks keep their order
-    head = {"type": "battle_started", "participant_label": None, "duration_ms": 0,
-            "task_title": task["title"], "labels": labels, "time_scale": time_scale}
+    head = {
+        "type": "battle_started",
+        "participant_label": None,
+        "duration_ms": 0,
+        "task_title": task["title"],
+        "labels": labels,
+        "time_scale": time_scale,
+    }
     tail = [
         {"type": "judging_started", "participant_label": None, "duration_ms": end + 300},
-        {"type": "judge_result", "participant_label": None, "duration_ms": end + 1100, "verdicts": verdicts, "winner_label": winner},
-        {"type": "battle_finished", "participant_label": None, "duration_ms": end + 1200, "status": "finished", "winner_label": winner},
+        {
+            "type": "judge_result",
+            "participant_label": None,
+            "duration_ms": end + 1100,
+            "verdicts": verdicts,
+            "winner_label": winner,
+        },
+        {
+            "type": "battle_finished",
+            "participant_label": None,
+            "duration_ms": end + 1200,
+            "status": "finished",
+            "winner_label": winner,
+        },
     ]
     return participants, [head] + timeline + tail, winner
