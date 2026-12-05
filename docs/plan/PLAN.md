@@ -540,7 +540,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: a fresh clone installs with `pip install -r requirements-dev.txt` and `python -m pytest` exits 0 or 5 (no tests yet).
   - Verify: `ruff check . && python -m pytest; echo $?`
 
-- [ ] **T-004** CI workflow, required on `main` · owner: ALP · deps: T-003, T-005 · M0 · issue: #6
+- [x] **T-004** CI workflow, required on `main` · owner: ALP · deps: T-003, T-005 · M0 · issue: #6 done by @metaxylen (#83)
   - Files: `.github/workflows/ci.yml`
   - Steps:
     1. Trigger on `pull_request` and `push` to `main`. Job `test` on `ubuntu-latest`: checkout, set up Python 3.12 with pip cache, `pip install -r requirements-dev.txt`, `ruff check .`, `ruff format --check .`, `python -m pytest --cov=src --cov-report=term`, `python scripts/check_frontend.py`. Job `commits` on pull requests: checkout with `fetch-depth: 0`, then for every commit in `origin/main..HEAD` run the subject through `.githooks/commit-msg` and fail on an empty or bot/AI author email.
