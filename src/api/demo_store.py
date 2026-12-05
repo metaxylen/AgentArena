@@ -255,7 +255,7 @@ class DemoStore:
         }
 
     def _apply_vote(self, battle, participant_id):
-        """Elo (per pair), W-L-T (per agent, once per battle) and vote stats for the 'all' board and the task's category board."""
+        """Elo (per pair), W-L-T (once per agent per battle) and vote stats for each board."""
         boards = ["all"] + (
             [battle["task"]["category"]] if battle["task"]["category"] in self._rows else []
         )
