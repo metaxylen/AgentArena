@@ -211,5 +211,7 @@ def test_ai_or_bot_email_is_rejected(repo, email):
 
 
 def test_bad_email_blocks_even_merge_commits(repo):
-    subprocess.run(["git", "config", "user.email", "noreply@anthropic.com"], cwd=repo, check=True, env=_env())
+    subprocess.run(
+        ["git", "config", "user.email", "noreply@anthropic.com"], cwd=repo, check=True, env=_env()
+    )
     assert run_hook(repo, "Merge branch 'main'\n").returncode == 1
