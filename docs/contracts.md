@@ -23,16 +23,25 @@ Functions with a fixed signature, implemented in later tasks:
 
 ```python
 # src/agents/base.py (T-204)
-def run_agent(model: ModelClient, tools: list[Tool], task_prompt: str,
-              ctx: ToolContext, limits: Limits, emit: Emit) -> AgentResult: ...
+def run_agent(
+    model: ModelClient,
+    tools: list[Tool],
+    task_prompt: str,
+    ctx: ToolContext,
+    limits: Limits,
+    emit: Emit,
+) -> AgentResult: ...
+
 
 # src/agents/runner.py (T-301): returns at once, the work runs in threads.
 # The backend calls it through app.config["BATTLE_RUNNER"], so tests can pass a fake.
 def start_battle(battle_id: int, store: Store) -> None: ...
 
+
 # src/agents/judge.py (T-401)
-def judge_battle(task: dict, answers: dict[str, str | None],
-                 judge_model: ModelClient | None) -> list[Verdict]: ...
+def judge_battle(
+    task: dict, answers: dict[str, str | None], judge_model: ModelClient | None
+) -> list[Verdict]: ...
 ```
 
 `types.py` also exports `BattleRunner` and `JudgeBattle` (type aliases of the two entry points), `EVENT_TYPES` and `EVENT_FIELDS`.
