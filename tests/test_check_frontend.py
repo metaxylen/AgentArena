@@ -202,6 +202,222 @@ def test_main_exit_1_and_prints_file_line_reason(cf, tmp_path, capsys):
     assert "src/frontend/templates/a.html:4: " in out.out + out.err
 
 
-def test_main_without_argument_uses_repo_root(cf):
-    # The real repo must pass its own check.
+def test_main_without_argument_checks_the_repo_root(cf, monkeypatch):
+    # Only the default root is tested, so legit files added to the repo cannot break this.
+    seen = []
+    monkeypatch.setattr(cf, "check", lambda root: seen.append(root) or [])
     assert cf.main([]) == 0
+    assert seen == [SCRIPT.parent.parent]
+
+
+# --- review fixes (80-1 .. 80-7): the reviewer's probe inputs, one test each ---------------
+
+
+def run(cf, tmp_path, rel, text, encoding="utf-8"):
+    path = tmp_path / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(text.encode(encoding))
+    return cf.check(tmp_path)
+
+
+TEMPLATE = "src/frontend/templates/a.html"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "<script type=\"module\">const r = await import('https://esm.sh/react');</script>",
+        "<script type=\"module\">import $ from 'https://esm.sh/jquery'</script>",
+        "<script type=\"module\">import 'https://esm.sh/jquery'</script>",
+        "<script>import('https://esm.sh/react')</script>",
+        "<script>importScripts('https://unpkg.com/x.js')</script>",
+        "<script>import {a} from 'react'</script>",
+        "<style>@import url('https://cdn.tailwindcss.com/x.css');</style>",
+        "<style>@import 'https://cdn.tailwindcss.com/x.css';</style>",
+        "<script>var s = document.createElement('script'); s.src = 'https://unpkg.com/x.js'</script>",
+    ],
+)
+def test_inline_code_loading_a_cdn_is_a_violation(cf, tmp_path, body):
+    violations = run(cf, tmp_path, TEMPLATE, page(body))
+    assert len(violations) == 1
+    assert violations[0].startswith(f"{TEMPLATE}:4: ")
+
+
+def test_inline_violation_reports_the_line_inside_the_script(cf, tmp_path):
+    body = "<script>\n// ok\nconst x = 1;\nimport('https://esm.sh/react');\n</script>"
+    violations = run(cf, tmp_path, TEMPLATE, page(body))
+    assert len(violations) == 1
+    assert f"{TEMPLATE}:7: " in violations[0]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "<script>import('/static/js/chart-view.js')</script>",
+        "<script>import {a} from './util.js'</script>",
+        "<script>const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg')</script>",
+        "<script>// see https://developer.mozilla.org/en-US/docs/Web\nfetch('/api/battles')</script>",
+        '<script type="application/ld+json">{"@context": "https://schema.org"}</script>',
+        "<style>body { background: url(/static/img/bg.svg) }</style>",
+    ],
+)
+def test_harmless_inline_code_is_clean(cf, tmp_path, body):
+    assert run(cf, tmp_path, TEMPLATE, page(body)) == []
+
+
+@pytest.mark.parametrize(
+    ("rel", "text"),
+    [
+        ("src/frontend/static/js/main.js", "import('https://esm.sh/react')"),
+        ("src/frontend/static/js/main.mjs", "import x from 'https://esm.sh/vue'"),
+        ("src/frontend/static/js/main.js", "importScripts('https://cdn.example/x.js')"),
+        (
+            "src/frontend/static/css/main.css",
+            "@import url(https://cdn.jsdelivr.net/npm/tailwindcss@3/x.css)",
+        ),
+        (
+            "src/frontend/static/css/main.css",
+            "@font-face { src: url('https://fonts.example/a.woff') }",
+        ),
+    ],
+)
+def test_static_js_and_css_files_are_scanned(cf, tmp_path, rel, text):
+    violations = run(cf, tmp_path, rel, text)
+    assert len(violations) == 1
+    assert violations[0].startswith(f"{rel}:1: ")
+
+
+def test_clean_static_files_pass(cf, tmp_path):
+    write(
+        tmp_path,
+        "src/frontend/static/js/main.js",
+        "import {a} from './a.js'\nfetch('/api/x')",
+    )
+    write(
+        tmp_path,
+        "src/frontend/static/css/main.css",
+        "@import './base.css';\nbody{margin:0}",
+    )
+    assert cf.check(tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    "rel",
+    [
+        "static/js/ReactDOM.js",
+        "static/js/chartjs.js",
+        "static/js/vue3.js",
+        "static/js/jquery3.min.js",
+        "static/js/alpinejs.js",
+        "static/vendor/react/index.js",
+        "static/vendor/Vue/app.js",
+        "static/vendor/chart.js",
+        "static/lib/three.js",
+        "static/js/chart.min.js",
+        "static/js/three.core.js",
+        "static/js/App.jsx",
+        "static/js/App.TSX",
+        "static/js/util.ts",
+        "static/js/App.vue",
+        "static/js/App.svelte",
+        "package-lock.json",
+        "yarn.lock",
+        "pnpm-lock.yaml",
+    ],
+)
+def test_review_bypasses_of_the_name_rule_are_violations(cf, tmp_path, rel):
+    violations = run(cf, tmp_path, f"src/frontend/{rel}", "")
+    assert len(violations) == 1
+    flagged = violations[0].split(":")[0]  # the file, or the folder that carries the name
+    assert f"src/frontend/{rel}".startswith(flagged)
+    assert violations[0].startswith(f"{flagged}:1: ")
+
+
+@pytest.mark.parametrize(
+    "rel",
+    [
+        "static/css/three-column.css",
+        "static/css/chart-card.css",
+        "static/css/chart-card.min.css",
+        "static/js/chart.js",
+        "static/js/three.js",
+        "static/js/charts.js",
+        "static/css/reactions.css",
+        "static/js/overview.js",
+        "static/vendor/bootstrap-helpers.js",
+    ],
+)
+def test_legit_names_are_not_flagged(cf, tmp_path, rel):
+    assert run(cf, tmp_path, f"src/frontend/{rel}", "") == []
+
+
+@pytest.mark.parametrize(
+    "tag",
+    [
+        '<link rel="canonical" href="/">',
+        '<link rel="canonical" href="https://agentarena.example/">',
+        '<link rel="icon" href="data:,">',
+        '<link rel="preconnect" href="https://cdn.jsdelivr.net">',
+        '<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">',
+        '<script src="js/x.js"></script>',
+        '<script src="HTTPS://CDN.JSDELIVR.NET/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">'
+        "</script>",
+        '<link rel="stylesheet preload" href="/static/css/a.css">',
+        "<link rel=\"stylesheet\" href=\"{{ url_for('static', filename='css/a.css') }}\">",
+    ],
+)
+def test_legit_tags_are_not_flagged(cf, tmp_path, tag):
+    assert run(cf, tmp_path, TEMPLATE, page(tag)) == []
+
+
+@pytest.mark.parametrize(
+    "tag",
+    [
+        '<link rel="preconnect" href="https://evil.example">',
+        '<link rel="preload" href="https://unpkg.com/react.js" as="script">',
+        '<link rel="modulepreload" href="https://esm.sh/react">',
+        '<link rel="prefetch" href="https://unpkg.com/react.js">',
+    ],
+)
+def test_link_rels_that_load_or_connect_to_other_hosts_are_violations(cf, tmp_path, tag):
+    assert len(run(cf, tmp_path, TEMPLATE, page(tag))) == 1
+
+
+@pytest.mark.parametrize("name", ["A.HTML", "a.htm", "a.jinja", "a.jinja2", "a.j2", "A.Html"])
+def test_every_template_extension_is_scanned(cf, tmp_path, name):
+    tag = '<script src="https://code.jquery.com/jquery.js"></script>'
+    assert len(run(cf, tmp_path, f"src/frontend/templates/{name}", page(tag))) == 1
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/static/../../evil.js",
+        "/static/js/../../x.js",
+        "/static/%2e%2e/x.js",
+        "{{ url_for('static', filename='../x.js') }}",
+        "{{ url_for('static', filename='https://evil.example/x.js') }}",
+        "{{ url_for('static', filename='/etc/x.js') }}",
+        "{{ url_for('static', filename=name) }}",
+        "{{ url_for('index') }}",
+        "../x.js",
+        "//evil.example/static/x.js",
+    ],
+)
+def test_static_and_url_for_values_cannot_leave_the_allowlist(cf, tmp_path, url):
+    assert len(run(cf, tmp_path, TEMPLATE, page(f'<script src="{url}"></script>'))) == 1
+
+
+def test_non_utf8_template_is_a_violation_not_a_crash(cf, tmp_path):
+    text = page("<title>Sıralama</title>")
+    violations = run(cf, tmp_path, TEMPLATE, text, encoding="cp1254")
+    assert len(violations) == 1
+    assert violations[0].startswith(f"{TEMPLATE}:1: ")
+    assert "UTF-8" in violations[0]
+
+
+def test_non_utf8_static_file_is_a_violation_not_a_crash(cf, tmp_path):
+    rel = "src/frontend/static/js/main.js"
+    violations = run(cf, tmp_path, rel, "// Sıralama\nvar a = 1", encoding="cp1254")
+    assert len(violations) == 1
+    assert "UTF-8" in violations[0]
