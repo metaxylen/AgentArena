@@ -23,6 +23,7 @@ Usage (Python 3.12+; needs only huggingface_hub and pyarrow, see requirements-de
 Re-running overwrites the files with the newest "latest" snapshot. The Arena-Hard
 sample is fixed by question id, so it does not change between runs.
 """
+
 from __future__ import annotations
 
 import json
@@ -48,26 +49,46 @@ MAX_BYTES = 300 * 1024
 # coding with a checkable result, data questions). Chosen by reading the prompts;
 # offensive, personal, medical and very long ones were skipped.
 ARENA_HARD_IDS = [
-    "6b31320632de4e0bbf9b63d3cc78c58e", "4e5a75c6a5fb492ab529fc41d1d669ea",
-    "6225fbb8f3084d57852db56882e972ba", "92370aa13e3c4e10a8651d911789f54b",
-    "f8986f0b2ced4ab6817d0cf5b1508dc5", "9c5e7d462cc34090b0b92d9bddf5f894",
-    "75b8fc4b9bd94f53b38c60de2d11bb64", "7ef923a6af7e4b8480fde56cae992497",
-    "1044e65c09114054b2cc1cb825efd80c", "bc59fa595d8541ff8e850851b238cc03",
-    "0a7d6580ed7143a9b7a6e3de3bd2f8b8", "77fd22f6615549cc8ddd2fdd56e80cd1",
-    "1d725bee4b724e50aa5317f5adcaca9f", "4bb68ae6141e4b4ba50179a31b46ae46",
-    "a6663c7dc9394ddc8a8c7b58cf3a9c09", "bd1d9d01bd714841a27916074a18ba9e",
-    "b73a766af676460dabf4a58788c10b29", "3bfa0f511d734a54b4c1a2ac4e6ec48c",
-    "4519accc3c9743df9b335d9e823b213a", "379a490a6eae40608abf3501807b2545",
-    "20c9d951035f4b778d201db3859786c9", "cdc88015870a4395a723997f72c8a5db",
-    "38506f6f76c34b8ab8aec6223eee2548", "204003c0e2b64ac6a7b3f5762109174e",
-    "3f6cb811fecc49b1887ce3f82efea6ac", "7e1605ae8b4b41fda02b06165a62a44b",
-    "65406830980f4f28a7832075aa5ad43f", "f6bf04c1e96c4726a4d32e839e2a0719",
-    "91fe7453777f4e4e865b6e7e395be245", "9d668b3eeb774be9abb14208324033b1",
-    "4daa77667fb943d78113ebcd73762c66", "ba33e4f1aca3443cb9e4d958714ab0df",
-    "7c96ae25e4b24355ae3da963ddbe8608", "68ab3fd2a31c473b97c416ddb1ccffb4",
-    "7833a7369e4546609346baf5e276caff", "2089a27fe9e2495d97a0cf27619d11a3",
-    "fae4f754f12f40db8178d3683eb1eddc", "bab12578ae1f43cd9f741bfee519505e",
-    "6a111f4604834036b34216553c7f102c", "bc9b7e1ef73041e8bd76fb4095c479c2",
+    "6b31320632de4e0bbf9b63d3cc78c58e",
+    "4e5a75c6a5fb492ab529fc41d1d669ea",
+    "6225fbb8f3084d57852db56882e972ba",
+    "92370aa13e3c4e10a8651d911789f54b",
+    "f8986f0b2ced4ab6817d0cf5b1508dc5",
+    "9c5e7d462cc34090b0b92d9bddf5f894",
+    "75b8fc4b9bd94f53b38c60de2d11bb64",
+    "7ef923a6af7e4b8480fde56cae992497",
+    "1044e65c09114054b2cc1cb825efd80c",
+    "bc59fa595d8541ff8e850851b238cc03",
+    "0a7d6580ed7143a9b7a6e3de3bd2f8b8",
+    "77fd22f6615549cc8ddd2fdd56e80cd1",
+    "1d725bee4b724e50aa5317f5adcaca9f",
+    "4bb68ae6141e4b4ba50179a31b46ae46",
+    "a6663c7dc9394ddc8a8c7b58cf3a9c09",
+    "bd1d9d01bd714841a27916074a18ba9e",
+    "b73a766af676460dabf4a58788c10b29",
+    "3bfa0f511d734a54b4c1a2ac4e6ec48c",
+    "4519accc3c9743df9b335d9e823b213a",
+    "379a490a6eae40608abf3501807b2545",
+    "20c9d951035f4b778d201db3859786c9",
+    "cdc88015870a4395a723997f72c8a5db",
+    "38506f6f76c34b8ab8aec6223eee2548",
+    "204003c0e2b64ac6a7b3f5762109174e",
+    "3f6cb811fecc49b1887ce3f82efea6ac",
+    "7e1605ae8b4b41fda02b06165a62a44b",
+    "65406830980f4f28a7832075aa5ad43f",
+    "f6bf04c1e96c4726a4d32e839e2a0719",
+    "91fe7453777f4e4e865b6e7e395be245",
+    "9d668b3eeb774be9abb14208324033b1",
+    "4daa77667fb943d78113ebcd73762c66",
+    "ba33e4f1aca3443cb9e4d958714ab0df",
+    "7c96ae25e4b24355ae3da963ddbe8608",
+    "68ab3fd2a31c473b97c416ddb1ccffb4",
+    "7833a7369e4546609346baf5e276caff",
+    "2089a27fe9e2495d97a0cf27619d11a3",
+    "fae4f754f12f40db8178d3683eb1eddc",
+    "bab12578ae1f43cd9f741bfee519505e",
+    "6a111f4604834036b34216553c7f102c",
+    "bc9b7e1ef73041e8bd76fb4095c479c2",
 ]
 
 # Our contestants that run the same model family as an Arena model (text arena,
@@ -97,24 +118,100 @@ END = "/* END arena-reference */"
 # name of the output file -> how to build it
 LB_JOBS = [
     # (config, output file, category filter or None, top-N or None, columns to keep)
-    ("agent", "leaderboard_agent.json", None, None,
-     ["rank", "model_name", "organization", "license", "score", "score_ci_lower",
-      "score_ci_upper", "observation_count", "session_count", "category",
-      "cost_per_task_p50", "output_tokens_per_task_p50"]),
-    ("agent_task_outcome", "leaderboard_agent_task_outcome.json", None, None,
-     ["rank", "model_name", "organization", "license", "index_score",
-      "index_score_ci_lower", "index_score_ci_upper", "raw_score", "raw_score_ci_lower",
-      "raw_score_ci_upper", "session_count", "category"]),
-    ("agent_tool_efficiency", "leaderboard_agent_tool_efficiency.json", None, None,
-     ["rank", "model_name", "organization", "license", "index_score",
-      "index_score_ci_lower", "index_score_ci_upper", "raw_score", "raw_score_ci_lower",
-      "raw_score_ci_upper", "session_count", "category"]),
-    ("text", "leaderboard_text_top50.json", "overall", 50, 
-     ["rank", "model_name", "organization", "license", "rating", "rating_lower",
-      "rating_upper", "vote_count", "category"]),
-    ("webdev", "leaderboard_webdev_top30.json", "overall", 30,
-     ["rank", "model_name", "organization", "license", "rating", "rating_lower",
-      "rating_upper", "vote_count", "category"]),
+    (
+        "agent",
+        "leaderboard_agent.json",
+        None,
+        None,
+        [
+            "rank",
+            "model_name",
+            "organization",
+            "license",
+            "score",
+            "score_ci_lower",
+            "score_ci_upper",
+            "observation_count",
+            "session_count",
+            "category",
+            "cost_per_task_p50",
+            "output_tokens_per_task_p50",
+        ],
+    ),
+    (
+        "agent_task_outcome",
+        "leaderboard_agent_task_outcome.json",
+        None,
+        None,
+        [
+            "rank",
+            "model_name",
+            "organization",
+            "license",
+            "index_score",
+            "index_score_ci_lower",
+            "index_score_ci_upper",
+            "raw_score",
+            "raw_score_ci_lower",
+            "raw_score_ci_upper",
+            "session_count",
+            "category",
+        ],
+    ),
+    (
+        "agent_tool_efficiency",
+        "leaderboard_agent_tool_efficiency.json",
+        None,
+        None,
+        [
+            "rank",
+            "model_name",
+            "organization",
+            "license",
+            "index_score",
+            "index_score_ci_lower",
+            "index_score_ci_upper",
+            "raw_score",
+            "raw_score_ci_lower",
+            "raw_score_ci_upper",
+            "session_count",
+            "category",
+        ],
+    ),
+    (
+        "text",
+        "leaderboard_text_top50.json",
+        "overall",
+        50,
+        [
+            "rank",
+            "model_name",
+            "organization",
+            "license",
+            "rating",
+            "rating_lower",
+            "rating_upper",
+            "vote_count",
+            "category",
+        ],
+    ),
+    (
+        "webdev",
+        "leaderboard_webdev_top30.json",
+        "overall",
+        30,
+        [
+            "rank",
+            "model_name",
+            "organization",
+            "license",
+            "rating",
+            "rating_lower",
+            "rating_upper",
+            "vote_count",
+            "category",
+        ],
+    ),
 ]
 
 
@@ -166,14 +263,25 @@ def build_leaderboards(cache: str) -> tuple[list[dict], list[dict]]:
         out_rows = [clean(r, cols) for r in rows]
         meta = {
             "source": f"{LB_URL} (config {config}, split latest)",
-            "config": config, "split": "latest",
-            "snapshot_date": dates[-1], "license": "CC-BY-4.0",
-            "attribution": ATTR_CC, "rows_in_split": total,
+            "config": config,
+            "split": "latest",
+            "snapshot_date": dates[-1],
+            "license": "CC-BY-4.0",
+            "attribution": ATTR_CC,
+            "rows_in_split": total,
             "filter": (f"category == {cat!r}, first {top} by rank" if cat else "none (all rows)"),
         }
         size = write_json(fname, {"meta": meta, "rows": out_rows})
-        info.append({**meta, "file": fname, "rows": len(out_rows), "columns": cols,
-                     "bytes": size, "dates": dates})
+        info.append(
+            {
+                **meta,
+                "file": fname,
+                "rows": len(out_rows),
+                "columns": cols,
+                "bytes": size,
+                "dates": dates,
+            }
+        )
         print(f"{fname}: {len(out_rows)} rows, {size} bytes, dates {dates}")
     return info, text_overall
 
@@ -187,46 +295,84 @@ def build_arena_hard(cache: str) -> dict:
     items = []
     for qid in ARENA_HARD_IDS:
         r = by_id[qid]
-        items.append({"id": qid, "category": r["category"], "cluster": r["cluster"],
-                      "prompt": r["turns"][0]["content"].strip()})
-    meta = {"source": f"{AH_URL} (config default, split train)", "license": "Apache-2.0",
-            "attribution": ATTR_AH, "rows_in_split": len(rows),
-            "selection": "40 single-turn prompts picked by hand: math, logic, coding "
-                         "with a checkable result, data questions"}
+        items.append(
+            {
+                "id": qid,
+                "category": r["category"],
+                "cluster": r["cluster"],
+                "prompt": r["turns"][0]["content"].strip(),
+            }
+        )
+    meta = {
+        "source": f"{AH_URL} (config default, split train)",
+        "license": "Apache-2.0",
+        "attribution": ATTR_AH,
+        "rows_in_split": len(rows),
+        "selection": "40 single-turn prompts picked by hand: math, logic, coding "
+        "with a checkable result, data questions",
+    }
     size = write_json("arena_hard_sample.json", {"meta": meta, "rows": items})
     print(f"arena_hard_sample.json: {len(items)} rows, {size} bytes")
-    return {**meta, "file": "arena_hard_sample.json", "rows": len(items),
-            "columns": ["id", "category", "cluster", "prompt"], "bytes": size}
+    return {
+        **meta,
+        "file": "arena_hard_sample.json",
+        "rows": len(items),
+        "columns": ["id", "category", "cluster", "prompt"],
+        "bytes": size,
+    }
 
 
 def build_matches(text_overall: list[dict]) -> dict:
     by_name = {r["model_name"]: r for r in text_overall}
-    cols = ["rank", "model_name", "organization", "rating", "rating_lower",
-            "rating_upper", "vote_count", "category"]
+    cols = [
+        "rank",
+        "model_name",
+        "organization",
+        "rating",
+        "rating_lower",
+        "rating_upper",
+        "vote_count",
+        "category",
+    ]
     rows = {}
     for our_id, model in CONTESTANT_MATCHES.items():
         if model not in by_name:
             raise SystemExit(f"Arena text model not found: {model}")
         rows[our_id] = clean(by_name[model], cols)
     date_ = sorted({r["leaderboard_publish_date"] for r in text_overall})[-1]
-    meta = {"source": f"{LB_URL} (config text, split latest, category overall)",
-            "config": "text", "split": "latest", "snapshot_date": date_,
-            "license": "CC-BY-4.0", "attribution": ATTR_CC,
-            "rows_in_split": len(text_overall),
-            "filter": "category == 'overall', 4 hand-matched model families"}
+    meta = {
+        "source": f"{LB_URL} (config text, split latest, category overall)",
+        "config": "text",
+        "split": "latest",
+        "snapshot_date": date_,
+        "license": "CC-BY-4.0",
+        "attribution": ATTR_CC,
+        "rows_in_split": len(text_overall),
+        "filter": "category == 'overall', 4 hand-matched model families",
+    }
     size = write_json("contestant_matches.json", {"meta": meta, "rows": rows})
     print(f"contestant_matches.json: {len(rows)} rows, {size} bytes")
     cols_kept = cols
-    return {**meta, "file": "contestant_matches.json", "rows": len(rows),
-            "columns": cols_kept, "bytes": size}
+    return {
+        **meta,
+        "file": "contestant_matches.json",
+        "rows": len(rows),
+        "columns": cols_kept,
+        "bytes": size,
+    }
 
 
 def build_fixtures_block() -> str:
     """JS block for the prototype, built from the JSON files in data/arena/."""
+
     def load(name):
         return json.loads((OUT / name).read_text(encoding="utf-8"))
 
-    agent, text, web = load("leaderboard_agent.json"), load("leaderboard_text_top50.json"), load("leaderboard_webdev_top30.json")
+    agent, text, web = (
+        load("leaderboard_agent.json"),
+        load("leaderboard_text_top50.json"),
+        load("leaderboard_webdev_top30.json"),
+    )
     matches, hard = load("contestant_matches.json"), load("arena_hard_sample.json")
 
     def rows(d, keys):
@@ -235,38 +381,84 @@ def build_fixtures_block() -> str:
     base = [("rank", "rank"), ("model", "model_name"), ("org", "organization")]
     ref = {
         "publishDate": agent["meta"]["snapshot_date"],
-        "source": {"name": "LMArena (lmarena.ai)", "url": LB_URL, "license": "CC BY 4.0",
-                   "attribution": ATTR_CC},
-        "dates": {"agent": agent["meta"]["snapshot_date"], "text": text["meta"]["snapshot_date"],
-                  "webdev": web["meta"]["snapshot_date"]},
-        "agent": rows(agent, base + [("score", "score"), ("lo", "score_ci_lower"),
-                                     ("hi", "score_ci_upper"), ("obs", "observation_count"),
-                                     ("cost", "cost_per_task_p50"),
-                                     ("tokens", "output_tokens_per_task_p50")]),
-        "text": rows(text, base + [("score", "rating"), ("lo", "rating_lower"),
-                                   ("hi", "rating_upper"), ("obs", "vote_count")]),
-        "webdev": rows(web, base + [("score", "rating"), ("lo", "rating_lower"),
-                                    ("hi", "rating_upper"), ("obs", "vote_count")]),
-        "matches": {k: {"model": v["model_name"], "rank": v["rank"], "score": v["rating"],
-                        "board": "Text"} for k, v in matches["rows"].items()},
+        "source": {
+            "name": "LMArena (lmarena.ai)",
+            "url": LB_URL,
+            "license": "CC BY 4.0",
+            "attribution": ATTR_CC,
+        },
+        "dates": {
+            "agent": agent["meta"]["snapshot_date"],
+            "text": text["meta"]["snapshot_date"],
+            "webdev": web["meta"]["snapshot_date"],
+        },
+        "agent": rows(
+            agent,
+            base
+            + [
+                ("score", "score"),
+                ("lo", "score_ci_lower"),
+                ("hi", "score_ci_upper"),
+                ("obs", "observation_count"),
+                ("cost", "cost_per_task_p50"),
+                ("tokens", "output_tokens_per_task_p50"),
+            ],
+        ),
+        "text": rows(
+            text,
+            base
+            + [
+                ("score", "rating"),
+                ("lo", "rating_lower"),
+                ("hi", "rating_upper"),
+                ("obs", "vote_count"),
+            ],
+        ),
+        "webdev": rows(
+            web,
+            base
+            + [
+                ("score", "rating"),
+                ("lo", "rating_lower"),
+                ("hi", "rating_upper"),
+                ("obs", "vote_count"),
+            ],
+        ),
+        "matches": {
+            k: {"model": v["model_name"], "rank": v["rank"], "score": v["rating"], "board": "Text"}
+            for k, v in matches["rows"].items()
+        },
     }
     by_id = {r["id"]: r for r in hard["rows"]}
     tasks = []
     for prefix, title, difficulty in PROTOTYPE_TASKS:
         qid = next(i for i in by_id if i.startswith(prefix))
-        tasks.append({"id": "arenahard-" + prefix, "title": title, "category": "Arena Hard",
-                      "difficulty": difficulty, "checkType": "judge only",
-                      "prompt": by_id[qid]["prompt"],
-                      "source": {"label": "from Arena-Hard (Apache-2.0)", "url": AH_URL,
-                                 "questionId": qid}})
+        tasks.append(
+            {
+                "id": "arenahard-" + prefix,
+                "title": title,
+                "category": "Arena Hard",
+                "difficulty": difficulty,
+                "checkType": "judge only",
+                "prompt": by_id[qid]["prompt"],
+                "source": {
+                    "label": "from Arena-Hard (Apache-2.0)",
+                    "url": AH_URL,
+                    "questionId": qid,
+                },
+            }
+        )
     dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))
-    return "\n".join([
-        BEGIN,
-        "/* Data: LMArena (lmarena.ai), CC BY 4.0. Prompts: Arena-Hard-Auto v0.1, Apache-2.0. */",
-        "window.FIXTURES.arenaReference = " + dump(ref) + ";",
-        "window.FIXTURES.tasks.push.apply(window.FIXTURES.tasks, " + dump(tasks) + ");",
-        END,
-    ])
+    return "\n".join(
+        [
+            BEGIN,
+            "/* Data: LMArena (lmarena.ai), CC BY 4.0. "
+            "Prompts: Arena-Hard-Auto v0.1, Apache-2.0. */",
+            "window.FIXTURES.arenaReference = " + dump(ref) + ";",
+            "window.FIXTURES.tasks.push.apply(window.FIXTURES.tasks, " + dump(tasks) + ");",
+            END,
+        ]
+    )
 
 
 def write_fixtures() -> None:
@@ -283,17 +475,21 @@ def write_fixtures() -> None:
 
 def write_source_md(lb: list[dict], ah: dict) -> None:
     lines = [
-        "# data/arena: source and licence", "",
+        "# data/arena: source and licence",
+        "",
         "Small JSON copies of public Arena (LMArena) data, used by the prototype and",
         "the demo. Generated by `scripts/fetch_arena_data.py`; do not edit by hand.",
-        f"Generated on {date.today().isoformat()}.", "",
+        f"Generated on {date.today().isoformat()}.",
+        "",
         "Arena is the public leaderboard of lmarena.ai. AgentArena ranks agents on",
         "its own tasks; these files are only a reference. Models in them are not",
-        "claimed to be the models our contestants run.", "",
+        "claimed to be the models our contestants run.",
+        "",
     ]
     for i in lb:
         lines += [
-            f"## {i['file']}", "",
+            f"## {i['file']}",
+            "",
             f"- Source dataset: {LB_URL}",
             f"- Config / split: `{i['config']}` / `latest`",
             f"- Snapshot date (`leaderboard_publish_date`): {i['snapshot_date']}",
@@ -301,10 +497,12 @@ def write_source_md(lb: list[dict], ah: dict) -> None:
             f"- Rows: {i['rows']} (of {i['rows_in_split']} in the split; filter: {i['filter']})",
             f"- Columns kept: {', '.join(i['columns'])}",
             f"- Size: {i['bytes']} bytes",
-            f"- Attribution: {ATTR_CC}", "",
+            f"- Attribution: {ATTR_CC}",
+            "",
         ]
     lines += [
-        f"## {ah['file']}", "",
+        f"## {ah['file']}",
+        "",
         f"- Source dataset: {AH_URL}",
         "- Config / split: `default` / `train`",
         "- Snapshot date: dataset last modified 2024-09-04 (static benchmark, no publish date column)",
@@ -312,9 +510,11 @@ def write_source_md(lb: list[dict], ah: dict) -> None:
         f"- Rows: {ah['rows']} (of {ah['rows_in_split']}); {ah['selection']}",
         f"- Columns kept: {', '.join(ah['columns'])} (first turn only; `cluster` is the topic label from the dataset)",
         f"- Size: {ah['bytes']} bytes",
-        f"- Attribution: {ATTR_AH}", "",
+        f"- Attribution: {ATTR_AH}",
+        "",
         "Dataset cards read before use: "
-        f"{LB_URL} (CC BY 4.0, schema and score definitions) and {AH_URL} (Apache-2.0).", "",
+        f"{LB_URL} (CC BY 4.0, schema and score definitions) and {AH_URL} (Apache-2.0).",
+        "",
     ]
     (OUT / "SOURCE.md").write_text("\n".join(lines), encoding="utf-8")
 
