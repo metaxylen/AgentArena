@@ -116,9 +116,7 @@ def test_violations_in_nested_templates_are_found(cf, tmp_path):
     write(
         tmp_path,
         "src/frontend/templates/pages/deep/x.html",
-        page(
-            '<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>'
-        ),
+        page('<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>'),
     )
     violations = cf.check(tmp_path)
     assert len(violations) == 1

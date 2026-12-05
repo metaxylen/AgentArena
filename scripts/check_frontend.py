@@ -83,14 +83,10 @@ def _check_tree(root: Path) -> list[str]:
             violations.append(f"{rel}:1: node_modules is not allowed (no npm packages)")
         elif path.is_file():
             if path.name == "package.json":
-                violations.append(
-                    f"{rel}:1: package.json is not allowed (no npm packages)"
-                )
+                violations.append(f"{rel}:1: package.json is not allowed (no npm packages)")
             tokens = set(re.split(r"[^a-z0-9]+", path.name.lower()))
             for name in sorted(tokens & FRAMEWORKS):
-                violations.append(
-                    f"{rel}:1: file named after the forbidden library '{name}'"
-                )
+                violations.append(f"{rel}:1: file named after the forbidden library '{name}'")
     return violations
 
 
