@@ -1,4 +1,4 @@
-# Runtime dependencies. Pinned with ~= to the minor versions installed on Python 3.12.
-Flask~=3.1
-python-dotenv~=1.2
-openai~=3.65
+# Runtime dependencies. Pinned with ~= to the patch versions installed (same minor, patch updates only) on Python 3.12.
+Flask~=3.1.3
+python-dotenv~=1.2.4
+openai~=3.65.0
