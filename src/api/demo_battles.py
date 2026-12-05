@@ -144,7 +144,10 @@ def _scores(task, runs):
         speed = (fastest / run["duration_ms"]) if outcome == "right" and run["duration_ms"] else 0.0
         cost = 0.0
         if outcome == "right":
-            cost = 1.0 if not cheapest or not run["cost_usd"] else cheapest / run["cost_usd"]
+            if run["cost_usd"] == cheapest:
+                cost = 1.0
+            else:
+                cost = cheapest / run["cost_usd"] if cheapest else 0.0
         final = round(70 * correctness + 15 * speed + 15 * cost, 1)
         verdicts.append(
             {

@@ -7,6 +7,7 @@ runs in its own thread per connection) never see a half-updated battle.
 import itertools
 import json
 import threading
+import time
 from pathlib import Path
 
 from .demo_battles import build_battle
@@ -15,6 +16,7 @@ CATEGORIES = ("math", "code", "file_qa", "reasoning", "arena_hard")
 LEADERBOARD_CATEGORIES = ("all", "math", "code", "file_qa", "reasoning")
 MIN_AGENTS, MAX_AGENTS = 2, 4
 ELO_K = 16
+MAX_LATEST = 50
 
 # fields of the seed tuples in data/leaderboard_seed.json
 SEED_FIELDS = (
@@ -33,6 +35,19 @@ SEED_FIELDS = (
 def _load(path):
     with open(path, encoding="utf-8") as handle:
         return json.load(handle)
+
+
+def is_id(value):
+    """An integer id; True and False are ints in Python but never ids."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def time_ago(seconds):
+    if seconds < 60:
+        return "just now"
+    for unit, size in (("d", 86400), ("h", 3600), ("m", 60)):
+        if seconds >= size:
+            return f"{int(seconds // size)}{unit} ago"
 
 
 class DemoStoreError(Exception):
@@ -97,7 +112,7 @@ class DemoStore:
     # ---------- battles ----------
 
     def create_battle(self, task_id, agent_ids):
-        if not isinstance(agent_ids, list) or not all(isinstance(i, int) for i in agent_ids):
+        if not isinstance(agent_ids, list) or not all(is_id(i) for i in agent_ids):
             raise DemoStoreError(400, "bad_request", "agent_ids must be a list of agent ids")
         if len(set(agent_ids)) != len(agent_ids):
             raise DemoStoreError(400, "bad_request", "Pick each agent only once")
@@ -177,12 +192,22 @@ class DemoStore:
             return None if battle is None else list(battle["events"])
 
     def mark_finished(self, battle_id):
+        """Called when the judge's verdict goes out: from then on the battle can be voted."""
         with self._lock:
             self._battles[battle_id]["finished"] = True
 
     def latest(self):
         with self._lock:
-            return list(self._latest)
+            now = time.time()
+            return [
+                {
+                    **{k: v for k, v in entry.items() if k != "voted_at"},
+                    "time_ago": time_ago(now - entry["voted_at"])
+                    if "voted_at" in entry
+                    else entry["time_ago"],
+                }
+                for entry in self._latest
+            ]
 
     # ---------- votes and leaderboard ----------
 
@@ -206,6 +231,7 @@ class DemoStore:
             battle["vote"] = {"participant_id": participant_id}
             self._apply_vote(battle, participant_id)
             self._latest.insert(0, self._latest_entry(battle, participant_id))
+            del self._latest[MAX_LATEST:]
             return [
                 {
                     "label": p["label"],
@@ -225,11 +251,11 @@ class DemoStore:
             "category": battle["task"]["category"],
             "agents": [p["agent"]["display_name"] for p in battle["participants"]],
             "winner": winner["agent"]["display_name"] if winner else "Tie",
-            "time_ago": "just now",
+            "voted_at": time.time(),
         }
 
     def _apply_vote(self, battle, participant_id):
-        """Elo, W-L-T and vote stats for the 'all' board and the task's category board."""
+        """Elo (per pair), W-L-T (per agent, once per battle) and vote stats for the 'all' board and the task's category board."""
         boards = ["all"] + (
             [battle["task"]["category"]] if battle["task"]["category"] in self._rows else []
         )
@@ -240,6 +266,13 @@ class DemoStore:
                 row = rows[p["agent"]["slug"]]
                 row["battles"] += 1
                 row["votes_cast"] += 1
+                # one result per agent per battle, so wins + losses + ties == battles
+                if participant_id is None:
+                    row["ties"] += 1
+                elif p["id"] == participant_id:
+                    row["wins"] += 1
+                else:
+                    row["losses"] += 1
             for a, b in itertools.combinations(parts, 2):
                 if participant_id is None:
                     result_a = 0.5
@@ -265,13 +298,6 @@ class DemoStore:
         delta = ELO_K * (result_a - expected_a)
         row_a["elo"] += delta
         row_b["elo"] -= delta
-        if result_a == 0.5:
-            row_a["ties"] += 1
-            row_b["ties"] += 1
-        else:
-            winner, loser = (row_a, row_b) if result_a == 1.0 else (row_b, row_a)
-            winner["wins"] += 1
-            loser["losses"] += 1
 
     def _seed_rows(self, seed):
         boards = {}

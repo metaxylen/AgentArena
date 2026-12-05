@@ -13,7 +13,7 @@ from flask import (
 )
 
 from .. import error_response
-from ..demo_store import CATEGORIES, LEADERBOARD_CATEGORIES
+from ..demo_store import CATEGORIES, LEADERBOARD_CATEGORIES, is_id
 
 api = Blueprint("api", __name__, url_prefix="/api")
 
@@ -72,9 +72,11 @@ def latest_battles():
 
 @api.post("/battles")
 def create_battle():
-    body = request.get_json(silent=True) or {}
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return error_response(400, "bad_request", "JSON object expected")
     task_id = body.get("task_id")
-    if not isinstance(task_id, int):
+    if not is_id(task_id):
         return error_response(400, "bad_request", "task_id must be a task id")
     battle_id = store().create_battle(task_id, body.get("agent_ids"))
     return jsonify({"battle_id": battle_id}), 201
@@ -91,11 +93,13 @@ def battle(battle_id):
 @api.post("/battles/<int:battle_id>/vote")
 @api.post("/battles/<int:battle_id>/votes")  # the plural form is the one in PLAN.md section 8
 def vote(battle_id):
-    body = request.get_json(silent=True) or {}
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return error_response(400, "bad_request", "JSON object expected")
     if "participant_id" not in body:
         return error_response(400, "bad_request", "participant_id is required (null for a tie)")
     participant_id = body["participant_id"]
-    if participant_id is not None and not isinstance(participant_id, int):
+    if participant_id is not None and not is_id(participant_id):
         return error_response(400, "bad_request", "participant_id must be an id or null")
     return jsonify({"reveal": store().vote(battle_id, participant_id)}), 201
 
@@ -112,6 +116,7 @@ def stream(battle_id):
         return error_response(404, "not_found", f"Battle {battle_id} does not exist")
     try:
         start = int(request.headers.get("Last-Event-ID", -1)) + 1
+        start = min(max(start, 0), len(events))  # an odd id replays from the start or nothing
         speed = max(0.25, float(request.args.get("speed", 1)))
     except ValueError:
         return error_response(400, "bad_request", "Last-Event-ID and speed must be numbers")
@@ -129,8 +134,10 @@ def stream(battle_id):
             clock = event["duration_ms"]
             if event["type"] == "battle_started":
                 event = {**event, "time_scale": scale}
+            if event["type"] == "judge_result":
+                # votable from the verdict on, even if the client leaves before the last event
+                store().mark_finished(battle_id)
             yield sse(event_id, event)
-        store().mark_finished(battle_id)
 
     return Response(
         generate(),

@@ -117,6 +117,8 @@ def test_arena_reference_route(client):
         ({"task_id": 1, "agent_ids": [1, 7]}, 400),  # agent 7 is disabled
         ({"task_id": 999, "agent_ids": [1, 2]}, 404),
         ({"task_id": 1, "agent_ids": [1, 999]}, 404),
+        ({"task_id": True, "agent_ids": [1, 2]}, 400),  # a boolean is not an id
+        ({"task_id": 1, "agent_ids": [True, 2]}, 400),
     ],
 )
 def test_create_battle_validation(client, body, status):
@@ -288,3 +290,134 @@ def test_voted_battle_shows_up_in_latest_battles(client):
     client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": None})
     newest = client.get("/api/battles").get_json()["battles"][0]
     assert newest["id"] == f"b-{battle_id}" and newest["time_ago"] == "just now"
+
+
+# ---------- review fixes (PR #84) ----------
+
+
+def _board_sums_match(client):
+    for category in ("all", "math", "code", "file_qa", "reasoning"):
+        for row in client.get(f"/api/leaderboard?category={category}").get_json()["rows"]:
+            assert row["wins"] + row["losses"] + row["ties"] == row["battles"], (category, row)
+
+
+@pytest.mark.parametrize("agent_ids", [(1, 2, 3), (1, 2, 3, 4)])
+def test_multi_agent_vote_keeps_wins_losses_ties_equal_to_battles(client, agent_ids):
+    _board_sums_match(client)
+    for task_id in (1, 4, 8):
+        battle_id = make_battle(client, task_id=task_id, agent_ids=agent_ids)
+        read_stream(client, battle_id)
+        pick = client.get(f"/api/battles/{battle_id}").get_json()["participants"][1]["id"]
+        client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": pick})
+        battle_id = make_battle(client, task_id=task_id, agent_ids=agent_ids)
+        read_stream(client, battle_id)
+        client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": None})
+    _board_sums_match(client)
+
+
+def test_multi_agent_vote_gives_one_win_and_the_rest_losses(client):
+    before = {r["agent_id"]: r for r in client.get("/api/leaderboard").get_json()["rows"]}
+    battle_id = make_battle(client, agent_ids=(1, 2, 3))
+    read_stream(client, battle_id)
+    pick = client.get(f"/api/battles/{battle_id}").get_json()["participants"][0]["id"]
+    reveal = client.post(
+        f"/api/battles/{battle_id}/vote", json={"participant_id": pick}
+    ).get_json()["reveal"]
+    after = {r["agent_id"]: r for r in client.get("/api/leaderboard").get_json()["rows"]}
+    wins = [after[a]["wins"] - before[a]["wins"] for a in (1, 2, 3)]
+    losses = [after[a]["losses"] - before[a]["losses"] for a in (1, 2, 3)]
+    assert sorted(wins) == [0, 0, 1] and sorted(losses) == [0, 1, 1]
+    winner = next(a for a in (1, 2, 3) if after[a]["wins"] > before[a]["wins"])
+    assert reveal[0]["display_name"] == after[winner]["display_name"]
+
+
+@pytest.mark.parametrize("last_id", ["999", "-3", "-1"])
+def test_stream_clamps_odd_last_event_id(client, last_id):
+    battle_id = make_battle(client)
+    full = read_stream(client, battle_id)
+    resp = client.get(f"/api/battles/{battle_id}/stream", headers={"Last-Event-ID": last_id})
+    assert resp.status_code == 200
+    body = resp.get_data(as_text=True)
+    if last_id == "999":
+        assert body == ""
+    else:
+        assert read_stream(client, battle_id, headers={"Last-Event-ID": last_id}) == full
+
+
+@pytest.mark.parametrize("raw", ["[1]", "5", '"x"', "null"])
+def test_non_object_json_bodies_are_400_json(client, raw):
+    battle_id = make_battle(client)
+    read_stream(client, battle_id)
+    for url in ("/api/battles", f"/api/battles/{battle_id}/vote"):
+        resp = client.post(url, data=raw, content_type="application/json")
+        assert resp.status_code == 400
+        assert resp.get_json()["error"]["code"] == "bad_request"
+
+
+def test_boolean_participant_id_is_400(client):
+    battle_id = make_battle(client)
+    read_stream(client, battle_id)
+    resp = client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": True})
+    assert resp.status_code == 400
+
+
+def test_battle_is_votable_once_the_judge_result_was_sent(client):
+    battle_id = make_battle(client)
+    resp = client.get(f"/api/battles/{battle_id}/stream", buffered=False)
+    seen = ""
+    for chunk in resp.response:
+        seen += chunk.decode() if isinstance(chunk, bytes) else chunk
+        if "event: judge_result" in seen:
+            break  # the client goes away before battle_finished arrives
+    vote = client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": None})
+    resp.close()
+    assert vote.status_code == 201
+
+
+def test_voted_battle_time_ago_ages(client, monkeypatch):
+    from src.api import demo_store
+
+    battle_id = make_battle(client, agent_ids=(1, 2))
+    read_stream(client, battle_id)
+    now = demo_store.time.time()
+    monkeypatch.setattr(demo_store.time, "time", lambda: now)
+    client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": None})
+    newest = client.get("/api/battles").get_json()["battles"][0]
+    assert newest["time_ago"] == "just now" and "voted_at" not in newest
+    monkeypatch.setattr(demo_store.time, "time", lambda: now + 5 * 60 + 5)
+    assert client.get("/api/battles").get_json()["battles"][0]["time_ago"] == "5m ago"
+    monkeypatch.setattr(demo_store.time, "time", lambda: now + 3 * 3600 + 5)
+    assert client.get("/api/battles").get_json()["battles"][0]["time_ago"] == "3h ago"
+
+
+def test_latest_battles_list_is_capped(client):
+    for _ in range(60):
+        battle_id = make_battle(client, agent_ids=(1, 2))
+        read_stream(client, battle_id)
+        client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": None})
+    assert len(client.get("/api/battles").get_json()["battles"]) <= 50
+    assert client.get("/api/battles").get_json()["battles"][0]["id"] == f"b-{battle_id}"
+
+
+def _task():
+    return {"check_type": "exact", "solution": {"answer": "42"}}
+
+
+def _run(label, cost, ms=1000):
+    return {
+        "label": label,
+        "outcome": "right",
+        "jitter": 0,
+        "duration_ms": ms,
+        "cost_usd": cost,
+        "steps": 2,
+    }
+
+
+def test_free_cheapest_agent_does_not_give_full_cost_points_to_pricey_ones():
+    from src.api.demo_battles import _scores
+
+    verdicts, _ = _scores(_task(), [_run("A", 0.0), _run("B", 0.5)])
+    by_label = {v["label"]: v["final_score"] for v in verdicts}
+    assert by_label["A"] == 100.0  # right, fastest (tie on time), free
+    assert by_label["B"] == 85.0  # right and as fast, but no cost points
