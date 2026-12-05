@@ -530,7 +530,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: a test PR touching `src/api/` auto-requests Doruk and Alparslan.
   - Verify: `gh api repos/metaxylen/AgentArena/branches/main/protection/required_pull_request_reviews --jq .require_code_owner_reviews` prints `true`.
 
-- [ ] **T-003** Project config: pinned requirements, dev requirements, pyproject · owner: ALP · deps: none · M0 · issue: #5
+- [x] **T-003** Project config: pinned requirements, dev requirements, pyproject · owner: ALP · deps: none · M0 · issue: #5 done by @metaxylen (#78)
   - Files: `requirements.txt`, `requirements-dev.txt`, `pyproject.toml`, `.gitignore`
   - Steps:
     1. In a fresh Python 3.12 venv install `Flask`, `python-dotenv`, `openai`; pin with `~=` to the installed minor versions in `requirements.txt`.
