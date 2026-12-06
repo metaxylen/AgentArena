@@ -558,7 +558,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Verify: `python scripts/check_frontend.py && python -m pytest tests/test_check_frontend.py -q`
 
 - [ ] **T-006-ALP** Onboarding and first commit · owner: ALP · deps: T-003 · M0 · issue: #8
-- [ ] **T-006-DORUK** Onboarding and first commit · owner: DORUK · deps: T-001, T-003 · M0 · issue: #9
+- [x] **T-006-DORUK** Onboarding and first commit · owner: DORUK · deps: T-001, T-003 · M0 · issue: #9 done by @DorukSanchezz (#86)
 - [ ] **T-006-YIGIT** Onboarding and first commit · owner: YIGIT · deps: T-001, T-003 · M0 · issue: #10
   - Same steps for all three (each person does their own):
     1. Install Python 3.12, git and the GitHub CLI; run `gh auth login`.
