@@ -580,7 +580,7 @@ Shared rules for every code task (not repeated below): write the test first and 
 
 ### Phase 1: Foundations and contracts (M1, W1)
 
-- [ ] **T-101** Flask app factory, config, health endpoint, test fixtures · owner: DORUK · deps: T-003 · M1 · issue: #11
+- [x] **T-101** Flask app factory, config, health endpoint, test fixtures · owner: DORUK · deps: T-003 · M1 · issue: #11 done by @DorukSanchezz (#99)
   - Files: `src/api/__init__.py`, `src/api/config.py`, `run.py`, `tests/conftest.py`, `tests/test_app.py`
   - Steps:
     1. `create_app(config_object=None)`: `Flask(__name__, instance_relative_config=True, template_folder="../frontend/templates", static_folder="../frontend/static")`; load `Config` then the override; `os.makedirs(app.instance_path, exist_ok=True)`.
