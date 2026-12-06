@@ -98,7 +98,7 @@ A task owned by someone else stays theirs. To help, agree in the team chat first
 | `file_qa` | "Using `sales.csv`, which month had the highest revenue?" | `file_reader`, `python_exec` | exact or contains match |
 | `reasoning` | "Explain why a hash map lookup is O(1) on average." | none | LLM judge only |
 
-**In scope (v1.3, demo first).** Task catalog, battles with 2 to 4 agents that are scripted by `src/api/demo_battles.py` (no model is called, no key is needed), live streaming over SSE, blind votes per visitor, Elo leaderboard, the scoring rules of section 10, votes and battles saved to a JSON file, dark mode, an About page, a result card. Login and register exist only as demo pages (UI, no real accounts); a visitor is a random id in the Flask session.
+**In scope (v1.3, demo first).** Running today: task catalog, battles with 2 to 4 agents that are scripted by `src/api/demo_battles.py` (no model is called, no key is needed), live streaming over SSE, blind votes, the Elo leaderboard. Planned in section 13: one blind vote per visitor, the scoring rules of section 10 as their own module, votes and battles saved to a JSON file, dark mode, an About page, a result card. Login and register exist only as demo pages (UI, no real accounts); a visitor is a random id in the Flask session.
 
 **Stretch (v1.3).** Real model calls, the calculator, file reader and sandboxed Python tools, the LLM judge and a real battle runner. They are listed at the end of section 13 and replace `demo_battles.py` when they are built.
 
@@ -123,7 +123,7 @@ Course constraints (from `AGENTS.md`): the project solves a problem with AI; bac
 | LLM access | `openai` Python SDK against OpenAI-compatible endpoints, plus our own `MockModel` | One client covers several free providers (Google Gemini, Groq, OpenRouter, local Ollama) by changing `base_url`. Mock mode costs $0 and makes tests deterministic. | https://github.com/openai/openai-python |
 | Visitor identity | Flask `session` holding a random `session_id` | Needed only for blind votes (one vote per visitor per battle) and the rate limit. There are no accounts, passwords or CSRF tokens; the cookie is `HttpOnly` and `SameSite=Lax`, which is enough for a localhost demo. | https://flask.palletsprojects.com/en/stable/api/#sessions |
 | Config | `python-dotenv` + `.env` | Keys stay out of git. | https://pypi.org/project/python-dotenv/ |
-| Frontend | HTML5, CSS3, plain JavaScript (ES2020+, `fetch`, `EventSource`), Bootstrap 5.3 from the jsDelivr CDN | Course rule. Charts are hand-drawn SVG. | https://getbootstrap.com/docs/5.3/getting-started/introduction/ |
+| Frontend | HTML5, CSS3, plain JavaScript (ES2020+, `fetch`, `EventSource`), Bootstrap 5.3 vendored in `src/frontend/static/vendor/` | Course rule. Charts are hand-drawn SVG. | https://getbootstrap.com/docs/5.3/getting-started/introduction/ |
 | Tests | pytest + Flask test client, `pytest-cov` | Standard for Flask, the docs show this pattern. | https://flask.palletsprojects.com/en/stable/testing/ |
 | Lint and format | Ruff | One fast tool for both, config in `pyproject.toml`. | https://docs.astral.sh/ruff/ |
 | CI | GitHub Actions | Runs lint + tests + frontend rule check on every PR; `main` only accepts green PRs. | https://docs.github.com/en/actions |
@@ -234,9 +234,11 @@ src/
     config.py                   Config, TestConfig (T-101)
     store.py                    in-memory Store: dicts, Lock, JSON seed, save/load (T-102)
     queries.py                  store access functions (T-206)
-    errors.py                   JSON error handlers (T-502)
+    persistence.py              save and load battles and votes as JSON (T-211, new)
+    errors.py                   JSON error handlers (T-502, new)
     routes/                     one blueprint per file
       pages.py (YIGIT)  tasks.py  arena.py  votes.py  leaderboard.py (DORUK)
+      stats.py                  GET /api/stats (T-311, new)
     services/
       battles.py                create + validate battles, guards (T-208)
       streaming.py              SSE generator (T-302)
@@ -251,9 +253,9 @@ src/
     tools/
       __init__.py (registry)  calculator.py  python_exec.py  file_reader.py  web_search.py (stretch)
   frontend/
-    templates/  base.html index.html arena.html battle.html leaderboard.html login.html register.html tasks.html 404.html
-    static/css/ main.css arena.css battle.css leaderboard.css
-    static/js/  main.js arena.js stream.js battle.js leaderboard.js
+    templates/  base.html index.html arena.html battle.html leaderboard.html login.html register.html tasks.html 404.html about.html (T-312-a)
+    static/css/ main.css arena.css battle.css leaderboard.css about.css (T-312-a)
+    static/js/  main.js arena.js stream.js battle.js leaderboard.js theme.js (T-213-a) share.js (T-419)
     static/img/
 tests/
   conftest.py                   app, client, fresh-store fixtures (T-101)
@@ -297,9 +299,9 @@ All JSON. Errors always look like `{"error": {"code": "not_found", "message": "B
 | POST | `/api/battles/<id>/votes` | DORUK | `{"participant_id":15}` or `{"participant_id":null}` | `201 {"reveal":[{label,display_name,model}]}` | `400`, `404`, `409` already voted or not finished |
 | GET | `/api/leaderboard` | DORUK | `?category=all` | `200 {"rows":[{agent_id,display_name,elo,battles,wins,losses,ties,win_rate,avg_score,avg_duration_ms,avg_cost_usd,vote_win_rate}]}` | `400` |
 
-Routes the demo has that the table does not list: `GET /api/battles` (latest battles for the home page), `GET /api/arena-reference` (public Arena data, `data/arena/`), `POST /api/battles/<id>/vote` (alias of `/votes`), `GET /api/stats` (T-311, `{"stats": {tasks, categories, agents, enabled_agents, tools, battles, votes}}`), and, from T-208, `429 rate_limited` on `POST /api/battles`.
+Routes the demo has that the table does not list: `GET /api/battles` (latest battles for the home page), `GET /api/arena-reference` (public Arena data, `data/arena/`) and `POST /api/battles/<id>/vote` (alias of `/votes`). Planned, not built yet: `GET /api/stats` (T-311, `{"stats": {tasks, categories, agents, enabled_agents, tools, battles, votes}}`) and, from T-208, `429 rate_limited` on `POST /api/battles`.
 
-Page routes (`routes/pages.py`): `/` home, `/arena`, `/battle/<id>`, `/leaderboard`, `/tasks`, `/about` (T-312), and the demo-only `/login` and `/register` (the forms submit nowhere real and show a "demo only" toast).
+Page routes (`routes/pages.py`): `/` home, `/arena`, `/battle/<id>`, `/leaderboard`, `/tasks`, `/about` (planned, T-312-a), and the demo-only `/login` and `/register` (the forms submit nowhere real and show a "demo only" toast).
 
 `GET /api/battles/<id>` shape:
 
@@ -489,13 +491,13 @@ Work per person per week (task IDs):
 |---|---|---|---|
 | W0 | T-000, T-001, T-002, T-003, T-004, T-005, T-006-ALP, T-007 | T-006-DORUK | T-006-YIGIT |
 | W1 | T-103, T-109, T-010 | T-006-DORUK | T-006-YIGIT |
-| W2 | reviews | T-101, T-211, R-01 | T-106, T-213, T-212 |
-| W3 | T-306 | T-208, T-311 | T-312, T-305, R-02 |
+| W2 | reviews | T-101, T-211, R-01 | T-106, T-213-a, T-213-b, T-212 |
+| W3 | T-306 | T-208, T-311 | T-312-a, T-312-b, T-305-a, T-305-b, R-02 |
 | W4 | R-03 | T-402, T-418 | T-410, T-419 |
 | W5 | R-04 | T-502, T-504, T-507 | T-503, T-506 |
-| W6 | T-601, T-603 | rehearsal, bug fixes from T-603 | T-602 |
+| W6 | T-601, T-603 | T-605 | T-602 |
 
-Order inside a week follows `deps`: T-211 before T-212, T-311 before T-312, T-402 and T-410 before T-418. Everything under "Stretch" waits until M6 is safe.
+Order inside a week follows `deps`: T-211 before T-212, T-213-a before T-213-b, T-311 before T-312-b, T-402 and T-410 before T-418, T-605 before T-602. Everything under "Stretch" waits until M6 is safe.
 
 ---
 
@@ -513,9 +515,9 @@ Format of every task:
 
 **Version 1.3 note.** T-109 (#84) already serves every prototype page from Flask with scripted battles, so the old port tasks and most backend tasks are marked `[x] ... covered by T-109 (#84)` with the files that cover them. The open tasks below build on those files: the backend is small and finished early, the rest of the time goes into polish the professor sees. Real model calls, the tool sandbox and the LLM judge sit in the stretch lists at the end.
 
-**Shared files** (`AGENTS.md`): `src/api/__init__.py`, `src/api/config.py` and `run.py` are edited only by tasks owned by DORUK; `base.html`, `main.css` and `main.js` only by tasks owned by YIGIT; `src/api/routes/pages.py` (backend folder, frontend content) only by T-312. Announce each such edit in the team chat as `AGENTS.md` says. Within a week the tasks of the two people touch different files, and a task that must come first for the other person is listed in `deps`.
+**Shared files** (`AGENTS.md`): `src/api/__init__.py`, `src/api/config.py` and `run.py` are edited only by tasks owned by DORUK; `base.html`, `main.css` and `main.js` only by tasks owned by YIGIT; `src/api/routes/pages.py` (backend folder, frontend content) only by T-312-a and, if it is ever built, stretch task T-417; DORUK reviews that hunk. Announce each such edit in the team chat as `AGENTS.md` says. Within a week the tasks of the two people touch different files, and a task that must come first for the other person is listed in `deps`.
 
-Shared rules for every code task (not repeated below): write the test first and watch it fail, then implement until it passes; keep `ruff check .` and `python -m pytest` green; touch only the files listed unless the PR explains why; add any new library to `requirements.txt` (runtime) or `requirements-dev.txt` (tests, lint) in the same PR.
+Shared rules for every code task (not repeated below): write the test first and watch it fail, then implement until it passes, and commit in that order, so a task PR holds two or three commits (test, code, docs or polish); keep `ruff check .` and `python -m pytest` green; touch only the files listed unless the PR explains why; add any new library to `requirements.txt` (runtime) or `requirements-dev.txt` (tests, lint) in the same PR.
 
 ### Phase 0: Setup and guardrails (M0, W0)
 
@@ -637,12 +639,12 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Why: `create_app` in `src/api/__init__.py` reads settings in place, `src/api/config.py` is an empty file, and `tests/conftest.py` does not exist. Later tasks (T-208, T-211, T-502) read their settings from the config this task creates.
   - Files: `src/api/config.py`, `src/api/__init__.py` (shared file), `run.py` (shared file), `.env.example`, `tests/conftest.py` (new), `tests/demo_helpers.py`, `tests/test_config.py` (new)
   - Steps:
-    1. `config.py`: class `Config` reads the environment once: `SECRET_KEY` (keep today's dev default), `PORT=5000`, `STREAM_TIME_SCALE=2.2`, `DATA_DIR` (repo `data/`), `BATTLES_FILE` (`instance/battles.json`, used by T-211), `BATTLES_PER_HOUR=10` (used by T-208), `MAX_CONTENT_LENGTH=16384` (used by T-502), `SESSION_COOKIE_HTTPONLY=True`, `SESSION_COOKIE_SAMESITE="Lax"`. Class `TestConfig(Config)` sets `TESTING=True`, `STREAM_TIME_SCALE=0`, `BATTLES_FILE=None`.
+    1. `config.py`: class `Config` reads the environment once: `SECRET_KEY` (keep today's dev default), `PORT=5000`, `STREAM_TIME_SCALE=2.2`, `DATA_DIR` (repo `data/`), `BATTLES_FILE` (`instance/battles.json`, used by T-211), `BATTLES_PER_HOUR=10` (used by T-208), `MAX_CONTENT_LENGTH=16384` (used by T-502), `SESSION_COOKIE_HTTPONLY=True`, `SESSION_COOKIE_SAMESITE="Lax"`. Class `TestConfig(Config)` sets `TESTING=True`, `STREAM_TIME_SCALE=0`, `BATTLES_FILE=None`. `config.py` calls `load_dotenv()` first (`python-dotenv` is already in `requirements.txt` but nothing calls it today), so a `.env` file really changes these values.
     2. `create_app(config=None)` accepts a config class or a dict (the old tests pass dicts) and keeps today's `app.config` keys. `run.py` takes the port from `Config.PORT`.
     3. `tests/conftest.py`: fixtures `app` and `client` built with `TestConfig`. `tests/demo_helpers.make_client` builds its app with `TestConfig` too, so no test writes to `instance/`.
     4. `.env.example`: add `PORT`, `STREAM_TIME_SCALE`, `BATTLES_FILE` with their defaults.
-  - Done when: `os.environ` is read in `config.py` only, `TestConfig` makes the stream instant and turns saving off, and the existing tests pass unchanged.
-  - Verify: `grep -rn "os.environ" src/ run.py` lists only `config.py` and `run.py`'s port line, `python -m pytest -q`, `PORT=5057 python run.py` answers at `http://127.0.0.1:5057/api/health`
+  - Done when: `os.environ` is read in `config.py` only (`run.py` reads `Config.PORT`), a `.env` file with `PORT=5057` changes the port, `TestConfig` makes the stream instant and turns saving off, and the existing tests pass unchanged.
+  - Verify: `grep -rn "os.environ" src/ run.py` prints only lines of `config.py`, `python -m pytest -q`, `PORT=5057 python run.py` answers at `http://127.0.0.1:5057/api/health`, and the same with `PORT=5057` written in a `.env` file instead of the command line
 
 - [ ] **T-211** Persist battles and votes, reset command, warm start · owner: DORUK · deps: T-101 · M2 · issue: #88
   - Why: a server restart today empties every battle and vote, so the leaderboard resets and old `/battle/<id>` links give 404. The demo must survive a restart.
@@ -650,9 +652,9 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Steps:
     1. Battles are deterministic (`build_battle` depends only on the battle id, task and agents), so save only the inputs. `persistence.py` writes `BATTLES_FILE` as `{"version": 1, "next_id": 7, "battles": [{"id": 6, "task_id": 3, "agent_ids": [1, 2, 3], "finished": true, "votes": [{"visitor": "demo", "participant_id": 61, "at": 1765000000.0}]}]}` through a temp file and `os.replace`.
     2. `DemoStore` saves after `create_battle` and after `vote` (inside the lock). At startup `create_app` loads the file: rebuild each battle with `build_battle`, replay its votes through `_apply_vote` and `_latest_entry` so the leaderboard rows, the home page's latest-battles list and the id counter continue where they stopped. A missing file starts clean; a corrupt file logs a warning and starts clean.
-    3. Warm start: when `BATTLES_FILE` does not exist and `data/demo_battles.json` does, load that list instead, in the shape `[{"task_slug": "math-compound-loan", "agent_slugs": ["gemini-flash", "mock-guesser"], "vote_slug": "gemini-flash"}]` (`vote_slug` null means a tie, no `vote_slug` key means no vote). The file itself comes from T-212; the loader works without it.
+    3. Warm start: only when `BATTLES_FILE` is set and the file is missing, and `data/demo_battles.json` exists, load that list instead, in the shape `[{"task_slug": "math-compound-loan", "agent_slugs": ["gemini-flash", "mock-guesser"], "vote_slug": "gemini-flash"}]` (`vote_slug` null means a tie, no `vote_slug` key means no vote). With `BATTLES_FILE=None` (`TestConfig`) nothing is loaded, warm or saved, so test apps start empty. The file itself comes from T-212; the loader works without it.
     4. Flask CLI command `demo-reset` (`@app.cli.command("demo-reset")`): deletes `BATTLES_FILE` and prints `reset`. Seeds from `data/` are untouched.
-  - Done when: a test creates a battle and a vote, builds a second app on the same file, and sees the same battle, the same leaderboard rows and the next battle id continuing after the saved one; a corrupt file starts clean; `demo-reset` removes the file; `TestConfig` (no file) never writes to disk.
+  - Done when: a test creates a battle and a vote, builds a second app on the same file, and sees the same battle, the same leaderboard rows and the next battle id continuing after the saved one; a corrupt file starts clean; `demo-reset` removes the file; `TestConfig` (no file) never writes to disk, and a `TestConfig` app has an empty battle list and its first battle gets id 1.
   - Verify: `python -m pytest tests/test_persistence.py -q`, then run `python run.py`, vote on a battle, stop and start the server, and check `/leaderboard` keeps the vote; `flask --app run demo-reset` prints `reset`
 
 - [ ] **T-106** Task catalog guide and seed-data test · owner: YIGIT · deps: none · M2 · issue: #16
@@ -664,29 +666,38 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: the test passes today and fails when a `solution` key is removed (try it once locally and say so in the PR).
   - Verify: `python -m pytest tests/test_seed_data.py -q`
 
-- [ ] **T-213** Dark mode with Bootstrap color modes · owner: YIGIT · deps: none · M2 · issue: #63
-  - Why: the lead wants a visible, polished UI for the demo. Bootstrap 5.3 supports `data-bs-theme="dark"`, and `src/frontend/static/css/main.css` already keeps its palette in CSS variables (`--bg`, `--ink`, `--surface`, `--border`, `--muted`, `--accent`, lane and status colours), so dark mode is a second set of values. This task replaces stretch task S-05.
-  - Files: `src/frontend/templates/base.html` (shared file), `static/css/main.css` (shared file), `static/js/theme.js` (new), the per-page CSS files for hard-coded colours (`battle.css`, `leaderboard.css`, `home.css`, `arena.css`, `auth.css`)
+- [ ] **T-213-a** Dark mode tokens, theme switch and toggle · owner: YIGIT · deps: none · M2 · issue: #63
+  - Why: the lead wants a visible, polished UI for the demo. Bootstrap 5.3 supports `data-bs-theme="dark"`, and `src/frontend/static/css/main.css` already keeps its palette in CSS variables (`--bg`, `--ink`, `--surface`, `--border`, `--muted`, `--accent`, lane and status colours), so dark mode is a second set of values. This task replaces stretch task S-05 and is the shared-file half: the per-page work is T-213-b.
+  - Files: `src/frontend/templates/base.html` (shared file), `static/css/main.css` (shared file), `static/js/theme.js` (new). Announce it in the team chat.
   - Steps:
     1. `theme.js`, loaded in `<head>` without `defer`: sets `data-bs-theme` on `<html>` from `localStorage["aa-theme"]`, else from `prefers-color-scheme`, before the page paints. A navbar button (moon and sun from Bootstrap Icons) toggles it, saves the choice and sets `aria-pressed`. Set `<meta name="color-scheme" content="light dark">` and update `theme-color` on toggle.
     2. In `main.css` add a `[data-bs-theme="dark"]` block with dark values for every variable of `:root` (surfaces, ink, border, muted, soft lane colours, status colours) and keep the `--bs-*` mappings pointing at them.
-    3. Replace every hard-coded colour in the per-page CSS with a variable, or give it a dark override. SVG chart parts use `currentColor` or CSS variables.
-    4. Palette rule from the lead: no green and no teal in either mode. Reword the CSS comment in `main.css` that names the colour, so a text search finds nothing.
-  - Done when: all seven pages are readable in both modes at 390 px and 1440 px (AA contrast for text), the choice survives a reload, the first paint has no light flash in dark mode, and screenshots of the home, arena, battle and leaderboard pages in both modes are in the PR.
-  - Verify: `python scripts/check_frontend.py` and `grep -rniE "green|teal|emerald" src/frontend/static/css src/frontend/templates` prints nothing
+    3. Palette rule from the lead: no green and no teal in either mode. Reword the CSS comment in `main.css` that names the colour, so a text search finds nothing.
+  - Done when: the toggle works on every page, the choice survives a reload, the first paint has no light flash in dark mode, the pages that only use `main.css` tokens (navbar, footer, cards, forms) are readable in both modes, and a screenshot of the home page in both modes is in the PR. Colours hard-coded in per-page files are T-213-b.
+  - Verify: `python scripts/check_frontend.py` and `grep -rniE "green|teal|emerald" src/frontend/static/css/main.css src/frontend/templates` prints nothing
+
+- [ ] **T-213-b** Dark mode for every page: per-page CSS, chart fills, agent colours · owner: YIGIT · deps: T-213-a · M2 · issue: #95
+  - Why: about 75 colour literals sit outside the tokens (`battle.css` 16, `home.css` 6, `leaderboard.css` 4, `arena.css` 3, `auth.css` 1, and more in `main.css`), `leaderboard.js` sets SVG fills to `#14171F` and `#EEF0F4` (lines 182, 194, 214), which put dark chart labels on a dark surface, and the agent colours from `data/agents.json` are used inline on lane chips; `#B0B6C2` (mock-slow) fails 4.5:1 on a dark surface.
+  - Files: `static/css/battle.css`, `leaderboard.css`, `home.css`, `arena.css`, `auth.css`, `static/js/leaderboard.js`, `static/js/battle.js` and `home.js` only where they set a colour inline
+  - Steps:
+    1. Replace every hard-coded colour in the per-page CSS with a variable from T-213-a, or give it a dark override.
+    2. `leaderboard.js`: SVG fills and strokes use `currentColor` or `var(--...)` instead of hex values.
+    3. Agent colours: a lane chip or table cell uses `var(--ink)` for its text and the agent colour only as a border or dot, so no agent colour has to pass contrast as text.
+  - Done when: all seven pages are readable in both modes at 390 px and 1440 px (AA contrast for text), and screenshots of the arena, battle and leaderboard pages in both modes are in the PR.
+  - Verify: `python scripts/check_frontend.py`, `grep -rniE "green|teal|emerald" src/frontend/static/css src/frontend/static/js src/frontend/templates` prints nothing (the vendored Bootstrap files are not searched), and `grep -rn "#[0-9A-Fa-f]\{6\}" src/frontend/static/js` prints nothing
 
 - [ ] **T-212** Four more tasks and a warm-start demo battles file · owner: YIGIT · deps: T-106, T-211 · M2 · issue: #89
   - Why: 18 tasks with three per core category repeat quickly in a 10-minute click-through, and a fresh checkout starts with an empty battle history. T-211 reads `data/demo_battles.json` when no saved file exists.
-  - Files: `data/tasks.json`, `data/demo_battles.json` (new), `tests/test_demo_api.py` (the task count line), `tests/test_demo_battles_file.py` (new), `src/frontend/templates/index.html` and `tasks.html` (hard-coded "18 tasks" text)
+  - Files: `data/tasks.json`, `data/demo_battles.json` (new), `tests/test_demo_api.py` (the task count line), `tests/test_demo_battles_file.py` (new), `src/frontend/templates/index.html` and `tasks.html` (sentences that name the task count)
   - Steps:
     1. Add one task to each core category (`math`, `code`, `file_qa`, `reasoning`), ids 19 to 22, written as `docs/tasks.md` describes. Compute each `answer` with Python; give every `wrong` and `guess` a believable look.
-    2. Replace the hard-coded `18` in `index.html` and `tasks.html` with a number filled in by the page script from `GET /api/tasks`, and update the count in `tests/test_demo_api.py`.
+    2. Reword the two sentences that carry the count so they hold no number and cannot go stale: `tasks.html` line 10 ("18 tasks grouped by category: 12 with an automatic check or a judge rubric, plus 6 prompts borrowed from Arena-Hard that only the judge scores") and `index.html` line 82 ("Choose one of 18 tasks in math, ..."), for example "Tasks grouped by category, plus prompts borrowed from Arena-Hard that only the judge scores" and "Choose a task in math, ...". Update `assert len(tasks) == 18` in `tests/test_demo_api.py`.
     3. `data/demo_battles.json`: 12 entries in the T-211 shape, at least 2 per core category, at least one tie (`vote_slug` null), at least one battle without a vote, agent counts from 2 to 4, and `mock-guesser` losing in at least one.
     4. `tests/test_demo_battles_file.py`: every task slug and agent slug exists, agent counts are 2 to 4, `vote_slug` (when present) is one of the entry's agents.
-  - Done when: the catalog shows 22 tasks on `/tasks` and the home page, a clean start (`flask --app run demo-reset`, then `python run.py`) shows a populated leaderboard and latest-battles list, and the new test passes.
+  - Done when: the task list on `/tasks` shows 22 tasks, no page text names a task count, a clean start (`flask --app run demo-reset`, then `python run.py`) shows a populated leaderboard and latest-battles list, and the new test passes.
   - Verify: `python -m pytest tests/test_seed_data.py tests/test_demo_battles_file.py tests/test_demo_api.py -q`
 
-- [ ] **R-01** Release `v0.2.0` · owner: DORUK · deps: T-101, T-211, T-106, T-213, T-212 · M2 · issue: #19
+- [ ] **R-01** Release `v0.2.0` · owner: DORUK · deps: T-101, T-211, T-106, T-213-a, T-213-b, T-212 · M2 · issue: #19
   - Steps: add a `CHANGELOG.md` entry (demo app from T-109, config, persistence, dark mode, 22 tasks), `git tag -a v0.2.0 -m "Release 0.2.0"` on `main`, push the tag, `gh release create v0.2.0 --title "v0.2.0" --notes-file <notes>` (see `AGENTS.md` Releases).
   - Done when: the release is visible on GitHub with its notes.
   - Verify: `gh release view v0.2.0`
@@ -718,33 +729,48 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: the test checks every number against the seed files, and that creating a battle and voting raises `battles` and `votes` by one.
   - Verify: `python -m pytest tests/test_stats.py -q` and `curl -s 127.0.0.1:5000/api/stats`
 
-- [ ] **T-312** About page and live home page facts · owner: YIGIT · deps: T-311, T-213 · M3 · issue: #91
-  - Why: the professor needs one page that explains the product, the architecture and the scoring without reading the code, and the home facts should come from the new stats endpoint.
-  - Files: `src/api/routes/pages.py` (shared with the backend area, announce it), `src/frontend/templates/about.html` (new), `static/css/about.css` (new), `base.html` (navbar link, shared file), `static/js/home.js`, `tests/test_about_page.py` (new)
+- [ ] **T-312-a** About page · owner: YIGIT · deps: T-213-b · M3 · issue: #91
+  - Why: the professor needs one page that explains the product, the architecture and the scoring without reading the code.
+  - Files: `src/api/routes/pages.py` (backend folder: DORUK reviews that hunk, announce it), `src/frontend/templates/about.html` (new), `static/css/about.css` (new), `base.html` (navbar link, shared file), `tests/test_about_page.py` (new)
   - Steps:
     1. `GET /about` renders `about.html`: the problem in two sentences, "How a battle works" in the five steps of section 3, an inline SVG diagram of browser, Flask, store and stream, the scoring formula of section 10 (70 / 15 / 15) with one worked example, the tech stack, the team and a link to the GitHub repository. Plain HTML, CSS and SVG; no green or teal; works in dark mode.
     2. Add "About" to the navbar.
-    3. `home.js` fills the four hero facts from `GET /api/stats` and falls back to today's local computation when the request fails.
-  - Done when: `/about` is readable at 390 px and desktop in both color modes with screenshots in the PR, and the home facts equal `/api/stats`.
+  - Done when: `/about` is readable at 390 px and desktop in both color modes with screenshots in the PR.
   - Verify: `python -m pytest tests/test_about_page.py tests/test_demo_pages.py -q` and `python scripts/check_frontend.py`
 
-- [ ] **T-305** Accessibility and keyboard pass · owner: YIGIT · deps: T-213 · M3 · issue: #34
-  - Why: the pages already have `aria-live` on the battle announcer, `prefers-reduced-motion` rules and a skip link; what is missing is a measured pass over every page, in both color modes.
-  - Files: templates and CSS/JS of the seven pages (`base.html`, `static/css/*.css`, `static/js/*.js`)
+- [ ] **T-312-b** Home page facts from /api/stats · owner: YIGIT · deps: T-311, T-312-a · M3 · issue: #96
+  - Why: the home facts should come from the new stats endpoint instead of three separate calls.
+  - Files: `static/js/home.js`
+  - Steps: `home.js` fills the four hero facts from `GET /api/stats` and falls back to today's local computation when the request fails.
+  - Done when: the four home facts equal the numbers of `/api/stats`, and with the endpoint blocked (DevTools) the page shows the old numbers; screenshots of both in the PR.
+  - Verify: `python scripts/check_frontend.py` and `curl -s 127.0.0.1:5000/api/stats` next to the home page
+
+- [ ] **T-305-a** Accessibility and keyboard pass: home, arena, tasks, login, register · owner: YIGIT · deps: T-213-b · M3 · issue: #34
+  - Why: the pages already have `aria-live` on the battle announcer, `prefers-reduced-motion` rules and a skip link; what is missing is a measured pass over every page, in both color modes. This half covers five pages, T-305-b the battle and leaderboard pages.
+  - Files: `base.html`, `index.html`, `arena.html`, `tasks.html`, `login.html`, `register.html`, `static/css/main.css`, `home.css`, `arena.css`, `auth.css`, `static/js/home.js`, `arena.js`, `tasks.js`, `auth.js` (only the lines the pass needs)
   - Steps:
-    1. Use each page with the keyboard only: pick a task and agents, start a battle, vote, switch leaderboard tabs, open and close the menu and the theme button. Every control reachable in a sensible order, focus always visible.
-    2. Give every form field a label, every icon-only button an `aria-label`, the leaderboard chart a text alternative (a visually hidden table or `aria-label` with the top rows), and live regions a polite announcement of "agent X finished".
+    1. Use each page with the keyboard only: pick a task and agents, start a battle, open and close the menu and the theme button, submit the demo forms. Every control reachable in a sensible order, focus always visible.
+    2. Give every form field a label and every icon-only button an `aria-label`.
     3. Check contrast (4.5:1 text, 3:1 controls) in light and dark mode and fix the failures.
     4. Run Lighthouse accessibility (Chrome DevTools, no install) on each page at 390 px and desktop; fix everything below 90 and list the final scores in the PR.
-  - Done when: every page scores 90 or more in both modes and the PR lists the numbers and what was changed.
+  - Done when: each of the five pages scores 90 or more in both modes and the PR lists the numbers and what was changed.
   - Verify: `python scripts/check_frontend.py` and the Lighthouse numbers in the PR
 
-- [ ] **T-306** Integration day and demo checklist · owner: ALP · deps: T-208, T-311, T-312, T-305 · M3 · issue: #35
+- [ ] **T-305-b** Accessibility and keyboard pass: battle and leaderboard · owner: YIGIT · deps: T-213-b · M3 · issue: #97
+  - Files: `battle.html`, `leaderboard.html`, `static/css/battle.css`, `leaderboard.css`, `static/js/battle.js`, `leaderboard.js`, `arena-reference.js` (only the lines the pass needs)
+  - Steps:
+    1. Keyboard only: watch a battle, vote, switch lane tabs on a phone width, switch leaderboard tabs and sort the table. Focus always visible.
+    2. The leaderboard chart gets a text alternative (a visually hidden table or an `aria-label` with the top rows); live regions announce "agent X finished" politely.
+    3. Contrast in both color modes, then Lighthouse accessibility at 390 px and desktop; fix everything below 90 and list the scores in the PR.
+  - Done when: both pages score 90 or more in both modes and the PR lists the numbers and what was changed.
+  - Verify: `python scripts/check_frontend.py` and the Lighthouse numbers in the PR
+
+- [ ] **T-306** Integration day and demo checklist · owner: ALP · deps: T-208, T-311, T-312-a, T-312-b, T-305-a, T-305-b · M3 · issue: #35
   - Steps: all three run the full demo flow on their own machines from a fresh clone, following a written checklist (home, arena with 2 and 4 agents, watch a battle, refresh mid-battle, open it in two tabs, vote, vote from a second browser, leaderboard changes, restart the server and check the leaderboard kept the votes, `flask --app run demo-reset`, dark mode, About page, 390 px phone view); every problem becomes an issue labelled `bug` with steps to reproduce and an owner; fixes are new `T-3xx` lines.
   - Done when: no open `bug` issue blocks the M3 goal.
   - Verify: `gh issue list --label bug --milestone "M3 Live battle"`
 
-- [ ] **R-02** Release `v0.3.0` · owner: YIGIT · deps: T-208, T-311, T-312, T-305, T-306 · M3 · issue: #36
+- [ ] **R-02** Release `v0.3.0` · owner: YIGIT · deps: T-208, T-311, T-312-a, T-312-b, T-305-a, T-305-b, T-306 · M3 · issue: #36
   - Steps and verify: as R-01 with `v0.3.0`; the notes include a screenshot of a live battle in each color mode.
 
 ### Phase 4: Scoring, generator and vote polish (M4, W4)
@@ -771,13 +797,13 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: `grep -n "def _scores\|def _rate" src/api/*.py` prints nothing, every old test passes, and the new tests cover each case above.
   - Verify: `python -m pytest tests/test_scoring.py tests/test_demo_api.py -q`
 
-- [ ] **T-410** Vote shortcuts, judge agreement and the step-limit state · owner: YIGIT · deps: T-305 · M4 · issue: #69
+- [ ] **T-410** Vote shortcuts, judge agreement and the step-limit state · owner: YIGIT · deps: T-305-b, T-213-b · M4 · issue: #69
   - Why: the vote box is the moment of the demo the professor interacts with. The battle page lets a visitor vote with the mouse only and never says whether the judge agreed. The generator will start sending agents that stop at the step limit (T-418), which the page must show.
-  - Files: `src/frontend/templates/battle.html`, `static/js/battle.js`, `static/css/battle.css`
+  - Files: `src/frontend/templates/battle.html`, `static/js/battle.js` (exposes one debug hook), `static/css/battle.css`
   - Steps:
     1. Keyboard: `1` to `4` vote for lane A to D, `0` or `T` votes a tie, only while the vote box is visible and no text field has focus. Show `<kbd>` hints on the buttons and set `aria-keyshortcuts`.
     2. After the vote, one line under the reveal: "Your vote: Agent B · Judge's pick: Agent A · You disagreed with the judge" (or "agreed", or "Tie"), announced through the existing live region. The judge's pick comes from `winner_label` of the `judge_result` event.
-    3. Render `agent_finished` with `status: "limit"` (shape in `docs/contracts.md`): a "Step limit" badge, the text "No final answer", column marked finished. Test it by calling the page's `agent_finished` handler from the browser console with a limit payload and attach the screenshot.
+    3. Render `agent_finished` with `status: "limit"` (shape in `docs/contracts.md`): a "Step limit" badge, the text "No final answer", column marked finished. `battle.js` is one closed function, so expose one hook at the end of it: `window.AgentArena.battleDebug = { handleEvent: handleEvent }` (the function the `EventSource` listeners call). Test the limit state in the browser console with `AgentArena.battleDebug.handleEvent({type: "agent_finished", participant_label: "A", status: "limit", final_answer: null, steps: 8, duration_ms: 9000, cost_usd: 0})` and attach the screenshot; the generator sends real limit endings only after T-418.
   - Done when: a full vote by keyboard works, the agreement line matches the judge's winner for A-wins, tie and disagreement cases, and the limit column renders; 390 px and desktop screenshots in the PR.
   - Verify: `python scripts/check_frontend.py` and `python -m pytest tests/test_demo_pages.py -q`
 
@@ -785,10 +811,11 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Why: every scripted battle uses the same wording and only two endings (an answer, or a sandbox timeout), so repeated battles feel canned. The contract (section 9.3) already allows `agent_finished` with `status: "limit"`.
   - Files: `src/api/demo_battles.py`, `tests/test_demo_battles.py` (new)
   - Steps:
-    1. Third ending `limit`: the agent keeps calling tools until step 8 and ends with `agent_finished` `status: "limit"`, no `final_answer`, correctness 0, verdict reason "Stopped at the 8-step limit without a final answer." It replaces about half of today's `error` rolls, so no new field in `data/agents.json` is needed.
+    1. Third ending `limit`: the agent keeps calling tools until step 8 and ends with `agent_finished` `status: "limit"`, no `final_answer`, correctness 0, verdict reason "Stopped at the 8-step limit without a final answer." It replaces about half of today's `error` rolls, so no new field in `data/agents.json` is needed. `_scores` indexes `{"right", "wrong", "error"}[outcome]`, so add a `limit` key there (judge score 0), or the first limit ending crashes it.
     2. Three error kinds, picked by the agent's random stream: the sandbox timeout (today's), bad tool arguments, and a provider rate limit (the text in `docs/contracts.md`).
     3. Phrasing: a few opening lines per category (`PLAN_OPENERS`) and wrap-up lines (`WRAP_UPS`) chosen the same way, so two battles on the same task read differently.
     4. The same battle id still produces the same events. If an existing test pins the outcome of one battle id, update its expectation and say so in the PR.
+    5. Saved battles (T-211) store only inputs and are rebuilt by the generator, so a battle saved before this task replays with the new events. Add to the PR checklist: after merging, run `flask --app run demo-reset` so no old saved vote points at an agent whose result changed.
   - Done when: 200 generated battles contain every ending (right, wrong, error, limit) at least once, every ending's event order follows `docs/contracts.md` (an agent ends with exactly one `agent_finished` or `agent_error`), and determinism per battle id holds.
   - Verify: `python -m pytest tests/test_demo_battles.py tests/test_demo_api.py -q`
 
@@ -825,14 +852,15 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Verify: `python -m pytest --cov=src --cov-fail-under=90`
 
 - [ ] **T-507** API reference and backend notes · owner: DORUK · deps: T-502, T-311, T-211, T-208 · M5 · issue: #53
-  - Files: `docs/api.md` (new)
+  - Files: `docs/api.md` (new), `tests/test_api_docs.py` (new)
   - Steps:
+    0. `tests/test_api_docs.py`: loop over the `app.url_map` rules whose path starts with `/api` and assert each path (with `<id>` as written in the rule) appears in `docs/api.md`.
     1. Every endpoint of section 8 (including `/api/stats`, `/api/battles` list, `/api/arena-reference`, the `/vote` alias) with request, response and error examples as `curl` commands that work against `python run.py` (use `-c jar -b jar` for the session cookie; `curl -N` for the stream).
     2. A one-page "How the backend works" in the same file: `DemoStore` and its lock, why a battle is deterministic from its id, the event list and SSE resume with `Last-Event-ID`, the persistence file and `demo-reset`, scoring in `services/scoring.py`. This is the page the demo points at when the professor asks about the backend.
-  - Done when: the reviewer runs three of the `curl` examples and gets the documented output.
-  - Verify: the reviewer's note in the PR
+  - Done when: `tests/test_api_docs.py` passes, and the reviewer runs three of the `curl` examples and gets the documented output.
+  - Verify: `python -m pytest tests/test_api_docs.py -q`
 
-- [ ] **T-503** Loading, empty and error states on every page · owner: YIGIT · deps: T-418, T-419, T-305 · M5 · issue: #49
+- [ ] **T-503** Loading, empty and error states on every page · owner: YIGIT · deps: T-418, T-419, T-305-a, T-305-b · M5 · issue: #49
   - Why: a page that stays blank while the server is slow or down looks broken in a demo. Several pages only show a toast when a request fails (`home.js` has the one inline fallback).
   - Files: templates, `static/js/*.js` and `static/css/*.css` of the pages, `404.html`
   - Steps:
@@ -843,11 +871,11 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: before and after screenshots at 390 px for each fix are in the PR, and every item of step 3 was tried by hand.
   - Verify: `python scripts/check_frontend.py` and `python -m pytest tests/test_demo_pages.py -q`
 
-- [ ] **T-506** README with screenshots and run steps · owner: YIGIT · deps: T-503, T-312 · M5 · issue: #52
+- [ ] **T-506** README with screenshots and run steps · owner: YIGIT · deps: T-503, T-312-a · M5 · issue: #52
   - Files: `README.md`, `docs/screenshots/` (replace the old `demo-*.jpg` with current ones)
   - Steps: purpose and the demo-first scope in two sentences; features with four screenshots (home, battle in progress, voted battle, leaderboard) and one in dark mode; a Mermaid architecture diagram that matches the demo (browser, Flask routes, `DemoStore`, scripted battle generator, SSE stream, `instance/battles.json`); setup for macOS, Windows and Linux (the commands already in the README, checked again); how to run tests and `ruff`; `flask --app run demo-reset`; the real structure of `src/`; team and roles; links to `docs/api.md`, `docs/tasks.md` and `docs/plan/PLAN.md`; a short "Stretch: real agents" note; remove the "Status: demo mode" blockquote once the rest says it.
   - Done when: a teammate who did not write it follows it on a fresh clone and the app runs.
-  - Verify: the reviewer does a fresh-clone run and says so in the review
+  - Verify: a README cannot be tested by a command, so the reviewer follows it on a fresh clone and pastes the commands they ran and the page they reached into the review
 
 - [ ] **R-04** Release `v0.9.0` (release candidate) · owner: ALP · deps: T-502, T-504, T-507, T-503, T-506, R-03 · M5 · issue: #54
 
@@ -857,10 +885,17 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Steps: final CHANGELOG (new features, bug fixes, breaking changes since 0.1.0), tag, GitHub Release with screenshots; check that `main` installs and runs from a fresh clone on one teammate's machine.
   - Verify: `gh release view v1.0.0`
 
-- [ ] **T-602** Demo script and slides · owner: YIGIT · deps: R-04 · M6 · issue: #56
-  - Files: `docs/demo-script.md` (new), slides (new, PDF in `docs/`)
+- [ ] **T-602** Demo script and slides · owner: YIGIT · deps: R-04, T-605 · M6 · issue: #56
+  - Files: `docs/demo-script.md` (new), slides (new, PDF in `docs/`); takes the backend part from `docs/demo-backend.md` (T-605)
   - Steps: a 7-10 minute demo order (problem, start a battle and watch it stream, judge and vote, leaderboard moves, dark mode, About page and architecture, git workflow evidence: PR list, per-person commit graph, releases, the plan's version history), who says what, and a fallback plan (the app needs no network or key, so the fallback is a second browser tab on `/battle/<id>` of a saved battle, plus a screen recording); say openly that battles are scripted and the real engine is a stretch goal. Slides: problem, solution, architecture, tech stack, team roles, git process, numbers from the repo (tasks, agents, tests, coverage, PRs, releases), lessons learned.
   - Verify: rehearsal in T-603
+
+- [ ] **T-605** Backend section of the demo script and the numbers slide · owner: DORUK · deps: R-04 · M6 · issue: #98
+  - Why: DORUK presents the backend, and the numbers must come from the real repo at the release candidate, not from memory.
+  - Files: `docs/demo-backend.md` (new, about 60 lines)
+  - Steps: (1) the route table printed from `app.url_map` with the one-line purpose of each route; (2) test count and coverage from `python -m pytest --cov=src -q`, the number of PRs, issues and releases from `gh`; (3) a two-minute talk for the backend: `DemoStore` and its lock, a battle built from its id, SSE with `Last-Event-ID`, the persistence file and `demo-reset`, the scoring module; (4) three questions the professor may ask about the backend with answers.
+  - Done when: every number in the file was produced by the command written beside it, and T-602 can paste the section into the script and the numbers slide.
+  - Verify: `python -c "from src.api import create_app; print(sorted(r.rule for r in create_app().url_map.iter_rules()))"` matches the route table in the file
 
 - [ ] **T-603** Rehearsal · owner: ALP · deps: T-602 · M6 · issue: #57
   - Steps: full run with all three, timed; each person presents their own area; fix what goes wrong; a second run in mock mode with Wi-Fi off.
@@ -982,7 +1017,7 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
 
 #### Ranking and UI extras
 
-Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai feature study) and the open Arena data in `data/arena/` (T-009). Each frontend task first adds the feature to the prototype page in `docs/prototype/`, then ports it with the rest of the page. The Arena reference view that T-413 mentions already exists (`arena-reference.js`); only the interval whiskers and the rank spread remain.
+Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai feature study) and the open Arena data in `data/arena/` (issue #68). Each frontend task first adds the feature to the prototype page in `docs/prototype/`, then ports it with the rest of the page. The Arena reference view that T-413 mentions already exists (`arena-reference.js`); only the interval whiskers and the rank spread remain.
 
 - [ ] **T-411** Blind and side-by-side battle modes · owner: YIGIT · deps: T-209, T-304 · stretch · issue: #70
   - Files: `arena.html`, `static/js/arena.js`, `battle.html`, `static/js/battle.js`
@@ -1015,10 +1050,10 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
   - Steps: `GET /api/battles?status=finished&category=&limit=&offset=` (task, category, agents with labels, winner, created_at, the visitor's own vote if any); `GET /api/agents/<id>` (profile, averages, Elo with interval, win rate per opponent, last 5 battles).
   - Done when: tests cover filters, paging, unknown id 404, and that blind names stay hidden for battles the visitor has not voted on.
 
-- [ ] **T-417** Battle history page and shareable battle links · owner: YIGIT · deps: T-416, T-210 · stretch · issue: #76
-  - Files: `templates/history.html`, `static/js/history.js`, navbar in `base.html`, `battle.html`
-  - Steps: history page listing finished battles with category and result filters, each row opening the replay; "Copy link" button on the battle page (`navigator.clipboard`, toast, fallback for older browsers).
-  - Done when: screenshots; a copied link opens the same battle in a new tab.
+- [ ] **T-417** Battle history page · owner: YIGIT · deps: T-416, T-210 · stretch · issue: #76
+  - Files: `src/api/routes/pages.py` (the `/history` route; the one allowed edit besides T-312-a, DORUK reviews it), `templates/history.html`, `static/js/history.js`, navbar in `base.html`
+  - Steps: history page listing finished battles with category and result filters, each row opening the replay. The "Copy link" button lives in T-419.
+  - Done when: screenshots; a row of the history page opens the replay of that battle.
 
 - [ ] **S-02** Bradley-Terry ranking next to Elo (idea from LMArena's `arena-rank`) · owner: DORUK · issue: #60
 
@@ -1026,7 +1061,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
 
 - [ ] **S-04** Battle replay page with a speed slider · owner: YIGIT · issue: #62
 
-- [x] **S-05** Dark theme with Bootstrap color modes · owner: YIGIT · promoted to the active plan as T-213 (issue #63)
+- [x] **S-05** Dark theme with Bootstrap color modes · owner: YIGIT · promoted to the active plan as T-213-a and T-213-b (issues #63 and #95)
 
 - [ ] **S-06** Real accounts: register, login, logout with hashed passwords and CSRF protection (was T-408; adds Flask-WTF and `werkzeug.security`, a users store, `created_by` on battles) · owner: DORUK · issue: #44
 
@@ -1051,7 +1086,7 @@ A task is done only when all of these hold:
 
 | Risk | Effect | What we do |
 |---|---|---|
-| Deadline earlier than 2027-01-08 | Late features cut | The demo app already runs every page, so any week's merge state is presentable. Cut the stretch lists first, then T-419, T-312 and T-503. |
+| Deadline earlier than 2027-01-08 | Late features cut | The demo app already runs every page, so any week's merge state is presentable. Cut the stretch lists first, then T-419, T-312-a and T-503. |
 | A teammate falls behind | Their area blocks others | Contracts + fakes mean nobody waits on another's code. A task with no commit for 3 days gets `status:blocked` and the team decides in chat whether to reassign it. |
 | Free-tier limits or model changes | Real battles fail | Real models are stretch. The demo needs no key and no network; its warm start data (T-212) works offline. |
 | An agent runs harmful code in `python_exec` | Damage on the laptop | Localhost only, temp dir, empty env, timeout, resource limits, clear warning; tasks are ours, not user-written (S-03 is judge-only). |
