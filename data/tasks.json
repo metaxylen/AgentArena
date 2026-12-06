@@ -1,0 +1,460 @@
+[
+ {
+  "id": 1,
+  "slug": "math-compound-loan",
+  "title": "Compound Interest & Early Payoff",
+  "category": "math",
+  "difficulty": "medium",
+  "check_type": "numeric",
+  "prompt": "A $24,000 loan has an annual nominal rate of 6.6% compounded monthly with fixed monthly payments of $520. After exactly 24 payments, what is the remaining principal balance rounded to the nearest cent?",
+  "solution": {
+   "plan": "Let me compute the exact amortization schedule in Python: monthly rate r = 0.066 / 12 = 0.0055, iterate 24 payments of $520.",
+   "steps": [
+    {
+     "tool": "python_exec",
+     "arguments": "bal = 24000.0\nr = 0.066 / 12\nfor _ in range(24):\n    bal = bal * (1 + r) - 520.0\nprint(f'{bal:.2f}')",
+     "output": "14074.56"
+    }
+   ],
+   "wrap": "The loop gives {out} after 24 monthly compounding cycles. Ready to submit the final answer.",
+   "answer": "$14,074.56",
+   "wrong": "$14,688.00",
+   "guess": "Monthly rate is 6.6% / 12 = 0.55%. Roughly $132 interest per month on $24,000, dropping over time. Average interest is about $86/mo, so 24 payments reduce principal by ~$9,312. Estimating balance at $14,688.00."
+  }
+ },
+ {
+  "id": 2,
+  "slug": "math-prime-sum",
+  "title": "Sum of Twin Primes Under 5,000",
+  "category": "math",
+  "difficulty": "easy",
+  "check_type": "exact",
+  "prompt": "Find the sum of all prime numbers p < 5000 such that p + 2 is also prime (count each qualifying lower prime p once). Return only the integer.",
+  "solution": {
+   "plan": "I will test every p below 5000 with trial division and add p whenever p + 2 is prime as well.",
+   "steps": [
+    {
+     "tool": "python_exec",
+     "arguments": "def is_prime(n):\n    if n < 2:\n        return False\n    i = 2\n    while i * i <= n:\n        if n % i == 0:\n            return False\n        i += 1\n    return True\nprint(sum(p for p in range(2, 5000) if is_prime(p) and is_prime(p + 2)))",
+     "output": "277144"
+    }
+   ],
+   "wrap": "The sum of the lower twin primes below 5000 is {out}.",
+   "answer": "277144",
+   "wrong": "70000",
+   "guess": "There are about 35 twin prime pairs below 5000 and the average lower prime is near 2000, so the sum is roughly 70,000. I will answer 70000."
+  }
+ },
+ {
+  "id": 3,
+  "slug": "math-markov-steps",
+  "title": "Expected Steps in a 4-State Chain",
+  "category": "math",
+  "difficulty": "hard",
+  "check_type": "numeric",
+  "prompt": "A walker starts at state 0 on a line 0-1-2-3. From 0 it moves to 1 with probability 1. From 1 or 2 it moves left with probability 0.4 and right with probability 0.6. State 3 is absorbing. Compute the expected number of steps to reach state 3, rounded to 4 decimal places.",
+  "solution": {
+   "plan": "Set up the expected-steps equations for states 0, 1 and 2, then solve the linear system exactly with fractions.",
+   "steps": [
+    {
+     "tool": "python_exec",
+     "arguments": "from fractions import Fraction as F\n# E0 = 1 + E1; E1 = 1 + 0.4*E0 + 0.6*E2; E2 = 1 + 0.4*E1 (state 3 is absorbing)\n# substitute E0 and E2 into the E1 equation and solve for E1\na, b = F(2, 5), F(3, 5)\nE1 = (1 + a * 1 + b * 1) / (1 - a - b * a)\nE0 = 1 + E1\nE2 = 1 + a * E1\nprint(f'{float(E0):.4f}')",
+     "output": "6.5556"
+    }
+   ],
+   "wrap": "Solving the three equations gives E0 = {out} steps.",
+   "answer": "6.5556",
+   "wrong": "9.2500",
+   "guess": "It takes about 3 steps to climb the line if every move goes right, but the 0.4 chance of moving left roughly triples that. I will estimate 9.25."
+  }
+ },
+ {
+  "id": 4,
+  "slug": "code-interval-merge",
+  "title": "Merge Overlapping Maintenance Windows",
+  "category": "code",
+  "difficulty": "easy",
+  "check_type": "exact",
+  "prompt": "Given intervals [[1,4],[2,6],[8,10],[10,12],[15,18]], write and run a Python function that merges overlapping or touching intervals and returns the total covered duration.",
+  "solution": {
+   "plan": "Sort the intervals by start, merge any that overlap or touch, then add up the lengths of the merged windows.",
+   "steps": [
+    {
+     "tool": "python_exec",
+     "arguments": "def merge(intervals):\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n            out[-1][1] = max(out[-1][1], e)\n        else:\n            out.append([s, e])\n    return out\n\nmerged = merge([[1, 4], [2, 6], [8, 10], [10, 12], [15, 18]])\nprint(merged, sum(e - s for s, e in merged))",
+     "output": "[[1, 6], [8, 12], [15, 18]] 12"
+    }
+   ],
+   "wrap": "The script printed {out}: three merged windows that cover 12 time units.",
+   "answer": "12",
+   "wrong": "13",
+   "guess": "Without merging the lengths add up to 3 + 4 + 2 + 2 + 3 = 14, and the overlap between the first two windows is about 1, so the answer is 13."
+  }
+ },
+ {
+  "id": 5,
+  "slug": "code-lru-trace",
+  "title": "LRU Cache Eviction Order",
+  "category": "code",
+  "difficulty": "medium",
+  "check_type": "regex",
+  "prompt": "Simulate an LRU cache of capacity 3 on operations: put(A,1), put(B,2), put(C,3), get(A), put(D,4), get(C), put(E,5). List the evicted keys in exact order separated by commas.",
+  "solution": {
+   "plan": "Simulate the cache with an OrderedDict: a get moves the key to the end, and a put beyond capacity evicts the oldest key.",
+   "steps": [
+    {
+     "tool": "python_exec",
+     "arguments": "from collections import OrderedDict\ncache, evicted = OrderedDict(), []\ncap = 3\ndef put(k, v):\n    if k in cache:\n        cache.move_to_end(k)\n    cache[k] = v\n    if len(cache) > cap:\n        evicted.append(cache.popitem(last=False)[0])\ndef get(k):\n    cache.move_to_end(k)\n\nput('A', 1); put('B', 2); put('C', 3); get('A'); put('D', 4); get('C'); put('E', 5)\nprint(','.join(evicted))",
+     "output": "B,A"
+    }
+   ],
+   "wrap": "The simulation evicted {out} in that order.",
+   "answer": "B,A",
+   "wrong": "A,B",
+   "guess": "The oldest entries are A and B, so those are probably the ones that leave first. I will answer A,B."
+  }
+ },
+ {
+  "id": 6,
+  "slug": "code-topo-cycles",
+  "title": "Detect Shortest Cycle in Directed Graph",
+  "category": "code",
+  "difficulty": "hard",
+  "check_type": "numeric",
+  "prompt": "Given directed edges [(0,1),(1,2),(2,0),(2,3),(3,4),(4,1),(4,5),(5,3)], find the length of the shortest directed cycle using Python.",
+  "solution": {
+   "plan": "Run a breadth-first search from every node and keep the shortest walk that returns to its start.",
+   "steps": [
+    {
+     "tool": "python_exec",
+     "arguments": "from collections import deque\nedges = [(0,1),(1,2),(2,0),(2,3),(3,4),(4,1),(4,5),(5,3)]\nadj = {}\nfor u, v in edges:\n    adj.setdefault(u, []).append(v)\n\ndef cycle_through(s):\n    dist, q = {s: 0}, deque([s])\n    while q:\n        u = q.popleft()\n        for v in adj.get(u, []):\n            if v == s:\n                return dist[u] + 1\n            if v not in dist:\n                dist[v] = dist[u] + 1\n                q.append(v)\n    return None\n\nprint(min(c for c in map(cycle_through, range(6)) if c))",
+     "output": "3"
+    }
+   ],
+   "wrap": "The shortest directed cycle has length {out}.",
+   "answer": "3",
+   "wrong": "4",
+   "guess": "The edges 0 to 1 to 2 and back to 0 look like the first cycle I can see, but I will assume the graph needs a longer loop and answer 4."
+  }
+ },
+ {
+  "id": 7,
+  "slug": "fileqa-sales-csv",
+  "title": "Q3 Regional Revenue Anomaly",
+  "category": "file_qa",
+  "difficulty": "easy",
+  "check_type": "contains",
+  "prompt": "Inspect data/q3_sales.csv and identify which region had the highest month-over-month revenue drop between August and September, along with the exact dollar drop.",
+  "solution": {
+   "plan": "Open data/q3_sales.csv first to see its columns, then compare August with September per region.",
+   "steps": [
+    {
+     "tool": "file_read",
+     "arguments": "data/q3_sales.csv",
+     "output": "region,month,revenue\nNorth,Aug,412300\nNorth,Sep,405100\nSouth,Aug,388900\nSouth,Sep,391200\n... (10 data rows)"
+    },
+    {
+     "tool": "python_exec",
+     "arguments": "import pandas as pd\ndf = pd.read_csv('data/q3_sales.csv')\npiv = df.pivot(index='region', columns='month', values='revenue')\ndrop = (piv['Aug'] - piv['Sep']).sort_values(ascending=False)\nprint(drop.head(1).to_string())",
+     "output": "region\nEast    52800"
+    }
+   ],
+   "wrap": "East fell from 455,600 in August to 402,800 in September.",
+   "answer": "East, $52,800",
+   "wrong": "South, $2,300",
+   "guess": "East usually has the biggest swings, so East probably dropped the most in September, around $2,300."
+  }
+ },
+ {
+  "id": 8,
+  "slug": "fileqa-nginx-logs",
+  "title": "5xx Spike Root Endpoint",
+  "category": "file_qa",
+  "difficulty": "medium",
+  "check_type": "exact",
+  "prompt": "Read logs/access_2026_11.log and report the single API route that generated the most HTTP 502 responses between 14:00 and 15:00 UTC.",
+  "solution": {
+   "plan": "Look at the log format, then count the 502 responses per route between 14:00 and 15:00.",
+   "steps": [
+    {
+     "tool": "file_read",
+     "arguments": "logs/access_2026_11.log",
+     "output": "10.0.4.17 - - [12/Nov/2026:14:02:11 +0000] \"GET /api/v2/checkout HTTP/1.1\" 502 187\n10.0.4.22 - - [12/Nov/2026:14:02:14 +0000] \"POST /api/v2/cart HTTP/1.1\" 200 912\n... (48,310 lines)"
+    },
+    {
+     "tool": "python_exec",
+     "arguments": "import re, collections\nc = collections.Counter()\nfor line in open('logs/access_2026_11.log'):\n    m = re.search(r'\\[\\d+/Nov/2026:(14):\\d\\d:\\d\\d .*?\"\\w+ (\\S+) .*?\" 502', line)\n    if m:\n        c[m.group(2)] += 1\nprint(c.most_common(2))",
+     "output": "[('/api/v2/checkout', 412), ('/api/v2/cart', 57)]"
+    }
+   ],
+   "wrap": "/api/v2/checkout produced 412 of the 502 responses in that hour, far ahead of /api/v2/cart.",
+   "answer": "/api/v2/checkout",
+   "wrong": "/api/v2/cart",
+   "guess": "The cart endpoint is the busiest in most shops, so it most likely produced the most 502 responses."
+  }
+ },
+ {
+  "id": 9,
+  "slug": "fileqa-contract-clauses",
+  "title": "SLA Credit Cap Comparison",
+  "category": "file_qa",
+  "difficulty": "hard",
+  "check_type": "judge_only",
+  "prompt": "Compare docs/vendor_a_sla.txt and docs/vendor_b_sla.txt. Summarize which vendor offers better uptime credit protection for a 4-hour outage and cite the exact clause numbers.",
+  "solution": {
+   "plan": "Read both SLA files, find the credit tables and compare what a 4-hour outage earns under each.",
+   "steps": [
+    {
+     "tool": "file_read",
+     "arguments": "docs/vendor_a_sla.txt",
+     "output": "3.1 Availability credit. Monthly uptime below 99.9% earns a 10% credit, capped at 10% of the monthly fee.\n3.4 Credits are the sole remedy."
+    },
+    {
+     "tool": "file_read",
+     "arguments": "docs/vendor_b_sla.txt",
+     "output": "4.2 Service credit. Any single outage over 2 hours earns a 25% credit; 4.5 the credit cap is 50% of the monthly fee.\n4.7 Credits are applied automatically."
+    }
+   ],
+   "wrap": "Vendor B's clause 4.2 pays 25% for a 4-hour outage, Vendor A's clause 3.1 only 10%.",
+   "answer": "Vendor B protects better: clause 4.2 gives a 25% credit for a 4-hour outage (cap 50%, clause 4.5), while Vendor A's clause 3.1 gives 10% (cap 10%).",
+   "wrong": "Vendor A is better because clause 3.4 makes credits the sole remedy.",
+   "guess": "Vendor A is a larger company, so its SLA is probably the stronger one."
+  }
+ },
+ {
+  "id": 10,
+  "slug": "reason-schedule-puzzle",
+  "title": "Lab Bench Scheduling Constraints",
+  "category": "reasoning",
+  "difficulty": "medium",
+  "check_type": "exact",
+  "prompt": "Five students (Ali, Bora, Cem, Deniz, Ece) book 1-hour slots from 09:00 to 14:00. Ali is before Cem but not first, Deniz is immediately after Bora, Ece cannot take 09:00 or 10:00, and Cem is at 12:00. Who is at 10:00?",
+  "solution": {
+   "plan": "Brute-force all 120 orderings of the five students and keep the ones that satisfy every constraint.",
+   "steps": [
+    {
+     "tool": "python_exec",
+     "arguments": "from itertools import permutations\nslots = [9, 10, 11, 12, 13]\nfor p in permutations(['Ali', 'Bora', 'Cem', 'Deniz', 'Ece']):\n    t = dict(zip(p, slots))\n    if t['Ali'] < t['Cem'] and t['Ali'] != 9 and t['Deniz'] == t['Bora'] + 1 and t['Ece'] not in (9, 10) and t['Cem'] == 12:\n        print({v: k for k, v in t.items()}[10])",
+     "output": "Deniz"
+    }
+   ],
+   "wrap": "Only one ordering satisfies all four constraints, and it puts {out} at 10:00.",
+   "answer": "Deniz",
+   "wrong": "Ece",
+   "guess": "Ece cannot take the first or the last slot, so she must be somewhere in the middle, and 10:00 looks like the most natural place for her."
+  }
+ },
+ {
+  "id": 11,
+  "slug": "reason-bayes-sensor",
+  "title": "Sensor False-Positive Posterior",
+  "category": "reasoning",
+  "difficulty": "easy",
+  "check_type": "numeric",
+  "prompt": "A factory sensor detects a real defect with 98% sensitivity and has a 3% false-positive rate. Only 1.5% of parts are actually defective. If the sensor alarms, what is the probability (in percent, 2 decimals) that the part is truly defective?",
+  "solution": {
+   "plan": "Apply Bayes' theorem with the prior of 1.5% defective parts, 98% sensitivity and a 3% false-positive rate.",
+   "steps": [
+    {
+     "tool": "calculator",
+     "arguments": "0.98*0.015 / (0.98*0.015 + 0.03*0.985) * 100",
+     "output": "33.22"
+    }
+   ],
+   "wrap": "The posterior probability is {out}%, much lower than the sensor's 98% sensitivity suggests.",
+   "answer": "33.22%",
+   "wrong": "98.00%",
+   "guess": "The sensor catches 98% of real defects, so an alarm means a defect with about 98% probability."
+  }
+ },
+ {
+  "id": 12,
+  "slug": "reason-ab-test-paradox",
+  "title": "Simpson's Paradox in Checkout Funnel",
+  "category": "reasoning",
+  "difficulty": "hard",
+  "check_type": "judge_only",
+  "prompt": "Variant B has a higher conversion rate on both mobile and desktop separately, yet Variant A has a higher overall conversion rate. Explain concisely how traffic split causes this and what metric the team should report.",
+  "solution": {
+   "plan": "Build a small table of mobile and desktop traffic that reproduces the reversal, then explain which weights cause it.",
+   "steps": [
+    {
+     "tool": "python_exec",
+     "arguments": "A = {'mobile': (20, 200), 'desktop': (900, 1800)}\nB = {'mobile': (170, 1000), 'desktop': (110, 200)}\nfor n, v in (('A', A), ('B', B)):\n    print(n, {k: round(c / t, 3) for k, (c, t) in v.items()}, round(sum(c for c, _ in v.values()) / sum(t for _, t in v.values()), 3))",
+     "output": "A {'mobile': 0.1, 'desktop': 0.5} 0.46\nB {'mobile': 0.17, 'desktop': 0.55} 0.233"
+    }
+   ],
+   "wrap": "The table shows B ahead in both segments while A leads overall, because A got mostly high-converting desktop traffic.",
+   "answer": "Traffic mix: A received mostly desktop visitors, who convert far better, while B received mostly mobile. Compare variants within each segment (or reweight to a common traffic mix) and report the segment-adjusted conversion rate.",
+   "wrong": "Variant A is simply better overall, so the team should report the overall rate and ship A.",
+   "guess": "If B wins in both groups it must win overall, so the overall numbers are probably a measurement error."
+  }
+ },
+ {
+  "id": 13,
+  "slug": "arenahard-b73a766a",
+  "title": "Wait Time After 1 AM",
+  "category": "arena_hard",
+  "difficulty": "easy",
+  "check_type": "judge_only",
+  "prompt": "It is 1.00 o clock at night and I have to wait for 1.65 hours what time is it going to be after the wait is over?",
+  "solution": {
+   "plan": "1.65 hours is 1 hour and 39 minutes, so I add that to 1:00 AM.",
+   "steps": [
+    {
+     "tool": "calculator",
+     "arguments": "1 + 1.65",
+     "output": "2.65"
+    },
+    {
+     "tool": "calculator",
+     "arguments": "0.65 * 60",
+     "output": "39"
+    }
+   ],
+   "wrap": "1:00 AM plus 1 hour 39 minutes is 2:39 AM.",
+   "answer": "2:39 AM",
+   "wrong": "2:65 AM",
+   "guess": "1.00 plus 1.65 is 2.65, so it will be 2:65 in the night."
+  },
+  "source": {
+   "label": "from Arena-Hard (Apache-2.0)",
+   "url": "https://huggingface.co/datasets/lmarena-ai/arena-hard-auto-v0.1"
+  }
+ },
+ {
+  "id": 14,
+  "slug": "arenahard-1d725bee",
+  "title": "Steps to Reach 40k",
+  "category": "arena_hard",
+  "difficulty": "easy",
+  "check_type": "judge_only",
+  "prompt": "If I can walk 1700 steps every 15 min, how long would it take me to hit 40k steps?",
+  "solution": {
+   "plan": "Compute the number of 15-minute blocks needed for 40,000 steps, then convert to hours.",
+   "steps": [
+    {
+     "tool": "python_exec",
+     "arguments": "blocks = 40000 / 1700\nminutes = blocks * 15\nprint(round(minutes, 1), divmod(round(minutes), 60))",
+     "output": "352.9 (5, 53)"
+    }
+   ],
+   "wrap": "That is about 353 minutes.",
+   "answer": "About 353 minutes, which is 5 hours 53 minutes.",
+   "wrong": "About 4 hours.",
+   "guess": "1700 steps per 15 minutes is roughly 7000 an hour, so around 4 hours."
+  },
+  "source": {
+   "label": "from Arena-Hard (Apache-2.0)",
+   "url": "https://huggingface.co/datasets/lmarena-ai/arena-hard-auto-v0.1"
+  }
+ },
+ {
+  "id": 15,
+  "slug": "arenahard-bd1d9d01",
+  "title": "Solar Panels for an EV",
+  "category": "arena_hard",
+  "difficulty": "medium",
+  "check_type": "judge_only",
+  "prompt": "How many 400 watt solar panels would it take in Michigan to produce the same amount of power in a day as a EV car which drives 40 miles a day? Assume 4 peak sun hours per day in Michigan on average and that the car uses 0.3 kWh/mile",
+  "solution": {
+   "plan": "Work out the car's daily energy, the energy of one panel in a day, and divide.",
+   "steps": [
+    {
+     "tool": "python_exec",
+     "arguments": "ev_kwh = 40 * 0.3\npanel_kwh = 0.4 * 4\nprint(ev_kwh, panel_kwh, ev_kwh / panel_kwh)",
+     "output": "12.0 1.6 7.5"
+    }
+   ],
+   "wrap": "The car needs 12 kWh a day and one panel makes 1.6 kWh, so 7.5 panels, rounded up to 8.",
+   "answer": "8 panels (12 kWh per day / 1.6 kWh per panel = 7.5, rounded up).",
+   "wrong": "6 panels.",
+   "guess": "A 400 watt panel feels like it covers a lot of driving, maybe 6 panels in total."
+  },
+  "source": {
+   "label": "from Arena-Hard (Apache-2.0)",
+   "url": "https://huggingface.co/datasets/lmarena-ai/arena-hard-auto-v0.1"
+  }
+ },
+ {
+  "id": 16,
+  "slug": "arenahard-3f6cb811",
+  "title": "Longest Run of Zeros",
+  "category": "arena_hard",
+  "difficulty": "medium",
+  "check_type": "judge_only",
+  "prompt": "write a python program to calculate max number of continuous zeroes surrounded by 1s in a binary string",
+  "solution": {
+   "plan": "Walk the string once, count zeros after the first 1 and only keep a run when the next 1 closes it.",
+   "steps": [
+    {
+     "tool": "python_exec",
+     "arguments": "def max_zeros_between_ones(s):\n    best = run = 0\n    seen_one = False\n    for ch in s:\n        if ch == '1':\n            if seen_one:\n                best = max(best, run)\n            seen_one, run = True, 0\n        elif seen_one:\n            run += 1\n    return best\n\nprint(max_zeros_between_ones('1001101000110'))",
+     "output": "3"
+    }
+   ],
+   "wrap": "The function returns {out} for the test string.",
+   "answer": "max_zeros_between_ones(s) scans once and returns the longest run of zeros closed by a 1 on both sides (3 for '1001101000110').",
+   "wrong": "max(len(z) for z in s.split('1')) counts trailing zeros that are not surrounded by 1s.",
+   "guess": "Splitting the string on '1' and taking the longest piece is probably enough."
+  },
+  "source": {
+   "label": "from Arena-Hard (Apache-2.0)",
+   "url": "https://huggingface.co/datasets/lmarena-ai/arena-hard-auto-v0.1"
+  }
+ },
+ {
+  "id": 17,
+  "slug": "arenahard-4519accc",
+  "title": "Insect Between Two Trains",
+  "category": "arena_hard",
+  "difficulty": "medium",
+  "check_type": "judge_only",
+  "prompt": "Two trains, train A and train B, are driving toward each other. They start 10 km from each other. Train A runs at 10 m/s and train B at 5 km/h. An insect flies back and forth between both trains at 50 km/h. What distance will the insect fly before both trains touch each other?",
+  "solution": {
+   "plan": "The insect flies for exactly as long as the trains need to meet, so I compute that time and multiply by its speed.",
+   "steps": [
+    {
+     "tool": "python_exec",
+     "arguments": "va, vb = 10 * 3.6, 5   # km/h\nt = 10 / (va + vb)\nprint(round(t, 4), round(50 * t, 3))",
+     "output": "0.2439 12.195"
+    }
+   ],
+   "wrap": "The trains meet after 10/41 hours, and in that time the insect covers about 12.2 km.",
+   "answer": "About 12.2 km (10 km / 41 km/h of closing speed = 0.244 h at 50 km/h).",
+   "wrong": "50 km.",
+   "guess": "The insect flies at 50 km/h and the trains take about an hour, so it flies about 50 km."
+  },
+  "source": {
+   "label": "from Arena-Hard (Apache-2.0)",
+   "url": "https://huggingface.co/datasets/lmarena-ai/arena-hard-auto-v0.1"
+  }
+ },
+ {
+  "id": 18,
+  "slug": "arenahard-9c5e7d46",
+  "title": "Biggest Shippable Package",
+  "category": "arena_hard",
+  "difficulty": "hard",
+  "check_type": "judge_only",
+  "prompt": "A package delivery Service will charge 3€ for shipping packages where the sum of the shortest and the longest side of the package must be below 50cm. What is the package with the biggest volume that can be shipped with this?",
+  "solution": {
+   "plan": "Let the shortest side be x and the longest z with x + z = 50; the middle side is best equal to z, so maximise x * z * z.",
+   "steps": [
+    {
+     "tool": "python_exec",
+     "arguments": "best = max(((50 - z) * z * z, 50 - z, z) for z in [i / 100 for i in range(2500, 5000)])\nprint([round(v, 2) for v in best])",
+     "output": "[18518.52, 16.67, 33.33]"
+    }
+   ],
+   "wrap": "The maximum is at z = 33.33 cm and x = 16.67 cm.",
+   "answer": "About 16.67 cm x 33.33 cm x 33.33 cm, a volume of roughly 18,519 cm3.",
+   "wrong": "25 cm x 25 cm x 25 cm, 15,625 cm3.",
+   "guess": "A cube is usually the largest box for a given size limit, so 25 cm on every side."
+  },
+  "source": {
+   "label": "from Arena-Hard (Apache-2.0)",
+   "url": "https://huggingface.co/datasets/lmarena-ai/arena-hard-auto-v0.1"
+  }
+ }
+]

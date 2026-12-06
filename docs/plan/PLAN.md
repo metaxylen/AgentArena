@@ -649,6 +649,11 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: T-102's seed loads it without errors.
   - Verify: `python -m json.tool data/agents.json > /dev/null`
 
+- [x] **T-109** Runnable demo app: the prototype served by Flask · owner: ALP · deps: none · M1 · issue: #82 · done by @metaxylen (#84)
+  - Added by the team lead's decision of 2026-12-05 (backend stays minimal for the demo). Files: `src/api/` (app factory, `demo_store.py`, `demo_battles.py`, `routes/`), `src/frontend/`, `data/*.json`, `run.py`, `tests/test_demo_*.py`.
+  - Done when: `python run.py` serves every prototype page, a battle started from `/arena` streams live over SSE with the 9.3 events, and a vote moves the leaderboard.
+  - Verify: `python -m pytest`
+
 - [ ] **R-01** Release `v0.2.0` · owner: DORUK · deps: T-101..T-108 · M1 · issue: #19
   - Steps: add a `CHANGELOG.md` entry, `git tag -a v0.2.0 -m "Release 0.2.0"` on `main`, push the tag, `gh release create v0.2.0 --title "v0.2.0" --notes-file <notes>` (see `AGENTS.md` Releases).
   - Done when: the release is visible on GitHub with its notes.

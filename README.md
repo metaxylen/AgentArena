@@ -31,7 +31,7 @@ docs/           documents
 
 ## Setup
 
-> Status: project skeleton. The app is not runnable yet.
+> Status: demo mode. `python run.py` serves the whole UI with in-memory data and scripted battles (no database, no model calls, no keys needed). Real agents come with the engine tasks in `docs/plan/PLAN.md`.
 
 ```bash
 git clone https://github.com/metaxylen/AgentArena.git
@@ -39,8 +39,7 @@ cd AgentArena
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env             # then fill in your own keys
-python run.py
+python run.py                     # open http://127.0.0.1:5000 (PORT=5057 python run.py for another port)
 ```
 
 ## Contributing
