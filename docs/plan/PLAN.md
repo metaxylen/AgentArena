@@ -601,7 +601,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: tests show seeding twice keeps counts equal, a missing key disables the profile, 8 threads creating 100 battles each give 800 unique ids, and save then load into a new store returns the same finished battles and continues ids after the highest saved one.
   - Verify: `python -m pytest tests/test_store.py -q`
 
-- [ ] **T-103** Contracts: types, protocols, events, sample stream · owner: ALP · deps: T-003 · M1 · issue: #13
+- [x] **T-103** Contracts: types, protocols, events, sample stream · owner: ALP · deps: T-003 · M1 · issue: #13 done by @metaxylen (#81)
   - Files: `src/agents/types.py`, `docs/contracts.md`, `tests/test_types.py`
   - Steps:
     1. Write every dataclass and protocol of section 9.1 and the event type constants of 9.3 (`EVENT_TYPES` tuple).
