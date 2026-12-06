@@ -614,7 +614,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: `python run.py` serves every prototype page, a battle started from `/arena` streams live over SSE with the 9.3 events, and a vote moves the leaderboard.
   - Verify: `python -m pytest`
 
-- [ ] **T-010** Plan v1.3: re-split work on top of the demo app · owner: ALP · deps: T-109 · M1 · issue: #87
+- [x] **T-010** Plan v1.3: re-split work on top of the demo app · owner: ALP · deps: T-109 · M1 · issue: #87 done by @metaxylen (#94)
   - Files: `docs/plan/PLAN.md`
   - Done when: PLAN.md is version 1.3, every open Doruk and Yigit task points at real files, and every issue number in it exists on GitHub.
   - Verify: the script in the PR description that checks each `issue: #N` with `gh issue view`
