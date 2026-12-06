@@ -1,28 +1,34 @@
 """AgentArena Flask app (demo mode: in-memory data, scripted battles, no database)."""
 
 import os
-from pathlib import Path
+from collections.abc import Mapping
 
 from flask import Flask, jsonify, render_template, request
 
+from .config import MODES, ROOT, Config
 from .demo_store import DemoStore, DemoStoreError
 
-ROOT = Path(__file__).resolve().parents[2]
+__all__ = ["ROOT", "create_app", "error_response"]
 
 
-def create_app(config=None):
+def create_app(config_object=None):
+    """Build the app: `Config` first, then `config_object` (a dict or a class) on top."""
     app = Flask(
         __name__,
+        instance_relative_config=True,
         template_folder="../frontend/templates",
         static_folder="../frontend/static",
     )
-    app.config.update(
-        SECRET_KEY=os.environ.get("SECRET_KEY", "dev-only-not-a-secret"),
-        DATA_DIR=ROOT / "data",
-        # real milliseconds the stream waits per millisecond of agent time; 0 = no waiting (tests)
-        STREAM_TIME_SCALE=2.2,
-    )
-    app.config.update(config or {})
+    app.config.from_object(Config)
+    if isinstance(config_object, Mapping):
+        app.config.update(config_object)
+    elif config_object is not None:
+        app.config.from_object(config_object)
+    if app.config["AGENTARENA_MODE"] not in MODES:
+        raise ValueError(
+            f"AGENTARENA_MODE must be one of {MODES}, got {app.config['AGENTARENA_MODE']!r}"
+        )
+    os.makedirs(app.instance_path, exist_ok=True)
     app.config["STORE"] = DemoStore(app.config["DATA_DIR"], app.config["STREAM_TIME_SCALE"])
 
     from .routes.api import api
