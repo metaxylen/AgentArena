@@ -1,0 +1,182 @@
+[
+  {
+    "id": 0,
+    "type": "battle_started",
+    "created_at": "2026-12-05T10:00:00.000Z",
+    "payload": {
+      "participant_label": null,
+      "task_title": "Compound Interest & Early Payoff",
+      "labels": [
+        "A",
+        "B"
+      ]
+    }
+  },
+  {
+    "id": 1,
+    "type": "agent_started",
+    "created_at": "2026-12-05T10:00:00.120Z",
+    "payload": {
+      "participant_label": "A"
+    }
+  },
+  {
+    "id": 2,
+    "type": "agent_started",
+    "created_at": "2026-12-05T10:00:00.140Z",
+    "payload": {
+      "participant_label": "B"
+    }
+  },
+  {
+    "id": 3,
+    "type": "model_call",
+    "created_at": "2026-12-05T10:00:00.920Z",
+    "payload": {
+      "participant_label": "A",
+      "step": 1,
+      "input_tokens": 132,
+      "output_tokens": 48,
+      "text": "Let me compute the exact amortization schedule in Python: monthly rate r = 0.066 / 12 = 0.0055, iterate 24 payments of $520."
+    }
+  },
+  {
+    "id": 4,
+    "type": "model_call",
+    "created_at": "2026-12-05T10:00:00.980Z",
+    "payload": {
+      "participant_label": "B",
+      "step": 1,
+      "input_tokens": 140,
+      "output_tokens": 52,
+      "text": null
+    }
+  },
+  {
+    "id": 5,
+    "type": "tool_call",
+    "created_at": "2026-12-05T10:00:01.150Z",
+    "payload": {
+      "participant_label": "A",
+      "step": 2,
+      "tool": "python_exec",
+      "arguments": {
+        "code": "bal = 24000.0\nr = 0.066 / 12\nfor _ in range(24):\n    bal = bal * (1 + r) - 520.0\nprint(f'{bal:.2f}')"
+      }
+    }
+  },
+  {
+    "id": 6,
+    "type": "tool_call",
+    "created_at": "2026-12-05T10:00:01.200Z",
+    "payload": {
+      "participant_label": "B",
+      "step": 2,
+      "tool": "calculator",
+      "arguments": {
+        "expression": "24000 * (1 + 0.0055) ^ 24 - 520 * ((1 + 0.0055) ^ 24 - 1) / 0.0055"
+      }
+    }
+  },
+  {
+    "id": 7,
+    "type": "tool_result",
+    "created_at": "2026-12-05T10:00:01.310Z",
+    "payload": {
+      "participant_label": "B",
+      "step": 2,
+      "tool": "calculator",
+      "ok": false,
+      "output": "Error: '^' is not allowed. Use '**' for powers."
+    }
+  },
+  {
+    "id": 8,
+    "type": "tool_result",
+    "created_at": "2026-12-05T10:00:01.710Z",
+    "payload": {
+      "participant_label": "A",
+      "step": 2,
+      "tool": "python_exec",
+      "ok": true,
+      "output": "14074.56"
+    }
+  },
+  {
+    "id": 9,
+    "type": "model_call",
+    "created_at": "2026-12-05T10:00:02.310Z",
+    "payload": {
+      "participant_label": "A",
+      "step": 3,
+      "input_tokens": 196,
+      "output_tokens": 34,
+      "text": "The loop gives 14074.56 after 24 monthly compounding cycles. FINAL ANSWER: $14,074.56"
+    }
+  },
+  {
+    "id": 10,
+    "type": "agent_finished",
+    "created_at": "2026-12-05T10:00:02.680Z",
+    "payload": {
+      "participant_label": "A",
+      "status": "done",
+      "final_answer": "$14,074.56",
+      "steps": 3,
+      "duration_ms": 2560,
+      "cost_usd": 0.0006
+    }
+  },
+  {
+    "id": 11,
+    "type": "agent_error",
+    "created_at": "2026-12-05T10:00:03.050Z",
+    "payload": {
+      "participant_label": "B",
+      "error": "Model call failed: provider returned HTTP 429 (rate limit). The agent stopped without an answer."
+    }
+  },
+  {
+    "id": 12,
+    "type": "judging_started",
+    "created_at": "2026-12-05T10:00:03.400Z",
+    "payload": {
+      "participant_label": null
+    }
+  },
+  {
+    "id": 13,
+    "type": "judge_result",
+    "created_at": "2026-12-05T10:00:04.200Z",
+    "payload": {
+      "participant_label": null,
+      "verdicts": [
+        {
+          "label": "A",
+          "check_passed": true,
+          "judge_score": 10.0,
+          "reason": "Exact numeric match (14074.56). Verified with python_exec in 3 steps.",
+          "final_score": 100.0
+        },
+        {
+          "label": "B",
+          "check_passed": false,
+          "judge_score": null,
+          "reason": "No answer: the agent stopped on a model error.",
+          "final_score": 0.0
+        }
+      ],
+      "winner_label": "A"
+    }
+  },
+  {
+    "id": 14,
+    "type": "battle_finished",
+    "created_at": "2026-12-05T10:00:04.300Z",
+    "payload": {
+      "participant_label": null,
+      "status": "finished",
+      "winner_label": "A"
+    }
+  }
+]
