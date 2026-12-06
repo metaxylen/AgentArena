@@ -559,7 +559,7 @@ Shared rules for every code task (not repeated below): write the test first and 
 
 - [ ] **T-006-ALP** Onboarding and first commit · owner: ALP · deps: T-003 · M0 · issue: #8
 - [ ] **T-006-DORUK** Onboarding and first commit · owner: DORUK · deps: T-001, T-003 · M0 · issue: #9
-- [ ] **T-006-YIGIT** Onboarding and first commit · owner: YIGIT · deps: T-001, T-003 · M0 · issue: #10
+- [x] **T-006-YIGIT** Onboarding and first commit · owner: YIGIT · deps: T-001, T-003 · M0 · issue: #10 done by @yigitbc (#85)
   - Same steps for all three (each person does their own):
     1. Install Python 3.12, git and the GitHub CLI; run `gh auth login`.
     2. Clone, create `.venv`, `pip install -r requirements-dev.txt`, `cp .env.example .env`.
