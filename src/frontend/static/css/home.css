@@ -1,0 +1,280 @@
+/* ---------- Landing (index.html) ---------- */
+.hero-section {
+  padding-top: var(--sp-12);
+  padding-bottom: var(--sp-12);
+  border-bottom: 1px solid var(--border);
+  background-color: var(--surface);
+}
+
+.hero-title {
+  font-size: clamp(2rem, 4.2vw, 3rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  color: var(--ink);
+}
+
+.hero-sub {
+  font-size: 1.0625rem;
+  color: var(--muted);
+  max-width: 54ch;
+}
+
+.hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-6);
+  margin: var(--sp-6) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.hero-facts strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mini replay widget: a small copy of the battle page */
+.mini-replay {
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: var(--sp-4);
+}
+
+.mini-replay-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+  font-size: 0.8125rem;
+}
+
+.mini-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.mini-title span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--success);
+  flex-shrink: 0;
+  animation: pulseDot 1.6s ease-in-out infinite;
+}
+
+.mini-replay.is-paused .mini-live-dot {
+  animation: none;
+  background-color: var(--muted);
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+.mini-pause {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-1);
+  background-color: var(--surface);
+  color: var(--ink);
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, transform 0.16s var(--ease-out);
+}
+
+/* 44px hit area around a 32px control */
+.mini-pause::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.mini-pause:active {
+  transform: scale(0.95);
+}
+
+.mini-body {
+  transition: opacity 0.35s ease;
+}
+
+.mini-body.is-fading {
+  opacity: 0;
+}
+
+.mini-lanes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.mini-lane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  height: 188px;
+  padding: var(--sp-3);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--lane-a);
+  border-radius: var(--r-1);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.mini-lane.lane-b {
+  border-top-color: var(--lane-b);
+}
+
+.mini-lane.is-winner {
+  border-color: var(--lane-a);
+  border-top-color: var(--lane-a);
+  box-shadow: 0 0 0 1px var(--lane-a);
+}
+
+.mini-lane-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.mini-chips {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.mini-chip {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  padding: 6px 8px;
+  border-radius: var(--r-1);
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  animation: chipSlideIn 0.25s var(--ease-out) both;
+}
+
+.mini-chip.is-final {
+  background-color: var(--success-soft);
+  border-color: #BFCDF2;
+  color: #1E40AF;
+  font-weight: 600;
+}
+
+.mini-chip.is-wrong {
+  background-color: var(--danger-soft);
+  border-color: #F5C2C2;
+  color: #9E2A2A;
+  font-weight: 600;
+}
+
+@keyframes chipSlideIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.mini-lane-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.mini-track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.mini-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-pill);
+  background-color: var(--lane-a);
+  clip-path: inset(0 100% 0 0 round 999px);
+  transition: clip-path 0.4s var(--ease-out);
+}
+
+.lane-b .mini-fill {
+  background-color: var(--lane-b);
+}
+
+.mini-score {
+  min-width: 3.4em;
+  text-align: right;
+  font-weight: 700;
+  color: var(--ink);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.mini-score.is-shown {
+  opacity: 1;
+}
+
+.mini-judge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r-1);
+  font-size: 0.8125rem;
+  color: var(--muted);
+  transition: border-color 0.3s ease, background-color 0.3s ease;
+}
+
+.mini-judge.is-done {
+  border-style: solid;
+  border-color: #BFCDF2;
+  background-color: var(--success-soft);
+  color: #1E40AF;
+  font-weight: 600;
+}
+
+/* How it works */
+.step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: var(--lane-a-soft);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.875rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+

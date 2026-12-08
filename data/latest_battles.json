@@ -1,0 +1,52 @@
+[
+ {
+  "id": "b-1042",
+  "task_title": "Compound Interest & Early Payoff",
+  "category": "math",
+  "agents": [
+   "Gemini Flash",
+   "Mock Guesser",
+   "Qwen Coder"
+  ],
+  "winner": "Gemini Flash",
+  "time_ago": "4m ago",
+  "task_id": 1
+ },
+ {
+  "id": "b-1041",
+  "task_title": "LRU Cache Eviction Order",
+  "category": "code",
+  "agents": [
+   "Qwen Coder",
+   "Gemini Flash"
+  ],
+  "winner": "Qwen Coder",
+  "time_ago": "19m ago",
+  "task_id": 5
+ },
+ {
+  "id": "b-1040",
+  "task_title": "5xx Spike Root Endpoint",
+  "category": "file_qa",
+  "agents": [
+   "Gemini Flash",
+   "Llama 3.3 70B",
+   "Mock Solver"
+  ],
+  "winner": "Gemini Flash",
+  "time_ago": "42m ago",
+  "task_id": 8
+ },
+ {
+  "id": "b-1039",
+  "task_title": "Sensor False-Positive Posterior",
+  "category": "reasoning",
+  "agents": [
+   "Llama 3.3 70B",
+   "Qwen Coder"
+  ],
+  "winner": "Tie",
+  "time_ago": "1h ago",
+  "task_id": 11
+ }
+]

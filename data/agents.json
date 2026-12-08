@@ -1,0 +1,129 @@
+[
+ {
+  "id": 1,
+  "slug": "gemini-flash",
+  "display_name": "Gemini Flash",
+  "provider": "gemini",
+  "model": "gemini-2.5-flash",
+  "enabled": true,
+  "disabled_reason": null,
+  "color": "#2F6BFF",
+  "tools": [
+   "python_exec",
+   "calculator",
+   "file_read"
+  ],
+  "skill": 0.93,
+  "speed": 1.0,
+  "usd_per_1k_tokens": 0.0021,
+  "error_rate": 0.03
+ },
+ {
+  "id": 2,
+  "slug": "llama-33-70b",
+  "display_name": "Llama 3.3 70B",
+  "provider": "groq",
+  "model": "llama-3.3-70b-versatile",
+  "enabled": true,
+  "disabled_reason": null,
+  "color": "#F26B1D",
+  "tools": [
+   "python_exec",
+   "calculator"
+  ],
+  "skill": 0.82,
+  "speed": 0.75,
+  "usd_per_1k_tokens": 0.0017,
+  "error_rate": 0.06
+ },
+ {
+  "id": 3,
+  "slug": "qwen-coder",
+  "display_name": "Qwen Coder",
+  "provider": "openrouter",
+  "model": "qwen/qwen-2.5-coder-32b-instruct",
+  "enabled": true,
+  "disabled_reason": null,
+  "color": "#9A6700",
+  "tools": [
+   "python_exec",
+   "calculator",
+   "file_read"
+  ],
+  "skill": 0.9,
+  "speed": 1.35,
+  "usd_per_1k_tokens": 0.0028,
+  "error_rate": 0.04
+ },
+ {
+  "id": 4,
+  "slug": "mock-solver",
+  "display_name": "Mock Solver",
+  "provider": "mock",
+  "model": "mock-solver-v1",
+  "enabled": true,
+  "disabled_reason": null,
+  "color": "#5B6270",
+  "tools": [
+   "python_exec",
+   "calculator",
+   "file_read"
+  ],
+  "skill": 0.97,
+  "speed": 0.45,
+  "usd_per_1k_tokens": 0.0003,
+  "error_rate": 0.0
+ },
+ {
+  "id": 5,
+  "slug": "mock-guesser",
+  "display_name": "Mock Guesser",
+  "provider": "mock",
+  "model": "mock-guesser-v1",
+  "enabled": true,
+  "disabled_reason": null,
+  "color": "#8A91A0",
+  "tools": [
+   "calculator"
+  ],
+  "skill": 0.06,
+  "speed": 0.3,
+  "usd_per_1k_tokens": 0.0002,
+  "error_rate": 0.0
+ },
+ {
+  "id": 6,
+  "slug": "mock-slow",
+  "display_name": "Mock Slow",
+  "provider": "mock",
+  "model": "mock-slow-v1",
+  "enabled": true,
+  "disabled_reason": null,
+  "color": "#B0B6C2",
+  "tools": [
+   "calculator",
+   "python_exec"
+  ],
+  "skill": 0.8,
+  "speed": 3.0,
+  "usd_per_1k_tokens": 0.0003,
+  "error_rate": 0.0
+ },
+ {
+  "id": 7,
+  "slug": "llama-local",
+  "display_name": "Llama local",
+  "provider": "ollama",
+  "model": "llama3.1:8b",
+  "enabled": false,
+  "disabled_reason": "Ollama is not running on localhost:11434",
+  "color": "#D1346B",
+  "tools": [
+   "python_exec"
+  ],
+  "skill": 0.75,
+  "speed": 2.2,
+  "usd_per_1k_tokens": 0.0,
+  "error_rate": 0.1
+ }
+]
