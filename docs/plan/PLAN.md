@@ -635,7 +635,7 @@ Shared rules for every code task (not repeated below): write the test first and 
 - [x] **T-210** Page routes, tasks, login and register pages · owner: YIGIT · deps: T-109 · M2 · issue: #29 · covered by T-109 (#84)
   - Covered by: `src/api/routes/pages.py` (all pages, 404 for an unknown battle), `tasks.html` with `tasks.js`, `login.html`, `register.html` and `auth.js` (demo-only toast); tests in `tests/test_demo_pages.py`.
 
-- [ ] **T-101** Config object and shared test fixtures · owner: DORUK · deps: none · M2 · issue: #11
+- [x] **T-101** Config object and shared test fixtures · owner: DORUK · deps: none · M2 · issue: #11 done by @DorukSanchezz (#99)
   - Why: `create_app` in `src/api/__init__.py` reads settings in place, `src/api/config.py` is an empty file, and `tests/conftest.py` does not exist. Later tasks (T-208, T-211, T-502) read their settings from the config this task creates.
   - Files: `src/api/config.py`, `src/api/__init__.py` (shared file), `run.py` (shared file), `.env.example`, `tests/conftest.py` (new), `tests/demo_helpers.py`, `tests/test_config.py` (new)
   - Steps:
