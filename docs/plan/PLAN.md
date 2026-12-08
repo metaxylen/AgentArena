@@ -788,6 +788,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Covered by: `leaderboard.html`, `leaderboard.js`, `leaderboard.css`: category tabs, sortable table, SVG Elo chart, and the Arena reference view (`arena-reference.js`).
 
 - [ ] **T-402** Extract scoring and Elo into services/scoring.py · owner: DORUK · deps: T-208 · M4 · issue: #38
+  - Progress: #100 (@DorukSanchezz) added the pure functions `final_scores`, `pick_winner` and `elo_table` with tests in `services/scoring.py`. Still open: move `_scores`, `_rate` and `_apply_vote` there and switch the demo callers to these functions.
   - Why: the scoring rules of section 10 live inside the generator (`_scores` in `src/api/demo_battles.py`) and the store (`_rate`, `_apply_vote` in `src/api/demo_store.py`), and `src/api/services/scoring.py` and `tests/test_scoring.py` are empty. Pure functions in their own module are easy to test and easy to explain in the demo.
   - Files: `src/api/services/scoring.py`, `src/api/demo_battles.py`, `src/api/demo_store.py`, `tests/test_scoring.py`, `tests/test_demo_api.py` (the one `_scores` import)
   - Steps:
