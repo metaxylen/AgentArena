@@ -1,0 +1,146 @@
+"""JSON routes and the Server-Sent-Events battle stream (PLAN.md sections 8 and 9.3)."""
+
+import json
+import time
+
+from flask import (
+    Blueprint,
+    Response,
+    current_app,
+    jsonify,
+    request,
+    stream_with_context,
+)
+
+from .. import error_response
+from ..demo_store import CATEGORIES, LEADERBOARD_CATEGORIES, is_id
+
+api = Blueprint("api", __name__, url_prefix="/api")
+
+
+def store():
+    return current_app.config["STORE"]
+
+
+@api.get("/health")
+def health():
+    return jsonify({"status": "ok"})
+
+
+@api.get("/tasks")
+def tasks():
+    category = request.args.get("category")
+    if category is not None and category not in CATEGORIES:
+        return error_response(
+            400, "bad_request", f"category must be one of {', '.join(CATEGORIES)}"
+        )
+    return jsonify({"tasks": store().tasks(category)})
+
+
+@api.get("/tasks/<int:task_id>")
+def task(task_id):
+    found = store().task(task_id)
+    if found is None:
+        return error_response(404, "not_found", f"Task {task_id} does not exist")
+    return jsonify({"task": found})
+
+
+@api.get("/agents")
+def agents():
+    return jsonify({"agents": store().agents()})
+
+
+@api.get("/leaderboard")
+def leaderboard():
+    category = request.args.get("category", "all")
+    if category not in LEADERBOARD_CATEGORIES:
+        return error_response(
+            400, "bad_request", f"category must be one of {', '.join(LEADERBOARD_CATEGORIES)}"
+        )
+    return jsonify({"rows": store().leaderboard(category)})
+
+
+@api.get("/arena-reference")
+def arena_reference():
+    return jsonify(store().arena_reference)
+
+
+@api.get("/battles")
+def latest_battles():
+    return jsonify({"battles": store().latest()})
+
+
+@api.post("/battles")
+def create_battle():
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return error_response(400, "bad_request", "JSON object expected")
+    task_id = body.get("task_id")
+    if not is_id(task_id):
+        return error_response(400, "bad_request", "task_id must be a task id")
+    battle_id = store().create_battle(task_id, body.get("agent_ids"))
+    return jsonify({"battle_id": battle_id}), 201
+
+
+@api.get("/battles/<int:battle_id>")
+def battle(battle_id):
+    state = store().battle(battle_id)
+    if state is None:
+        return error_response(404, "not_found", f"Battle {battle_id} does not exist")
+    return jsonify(state)
+
+
+@api.post("/battles/<int:battle_id>/vote")
+@api.post("/battles/<int:battle_id>/votes")  # the plural form is the one in PLAN.md section 8
+def vote(battle_id):
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return error_response(400, "bad_request", "JSON object expected")
+    if "participant_id" not in body:
+        return error_response(400, "bad_request", "participant_id is required (null for a tie)")
+    participant_id = body["participant_id"]
+    if participant_id is not None and not is_id(participant_id):
+        return error_response(400, "bad_request", "participant_id must be an id or null")
+    return jsonify({"reveal": store().vote(battle_id, participant_id)}), 201
+
+
+def sse(event_id, event):
+    payload = {k: v for k, v in event.items() if k != "type"}
+    return f"id: {event_id}\nevent: {event['type']}\ndata: {json.dumps(payload)}\n\n"
+
+
+@api.get("/battles/<int:battle_id>/stream")
+def stream(battle_id):
+    events = store().events(battle_id)
+    if events is None:
+        return error_response(404, "not_found", f"Battle {battle_id} does not exist")
+    try:
+        start = int(request.headers.get("Last-Event-ID", -1)) + 1
+        start = min(max(start, 0), len(events))  # an odd id replays from the start or nothing
+        speed = max(0.25, float(request.args.get("speed", 1)))
+    except ValueError:
+        return error_response(400, "bad_request", "Last-Event-ID and speed must be numbers")
+    scale = store().time_scale / speed
+
+    @stream_with_context
+    def generate():
+        # the agent clock (`duration_ms`) paces the replay, stretched so a reader can follow
+        clock = events[start - 1]["duration_ms"] if start > 0 else 0
+        for event_id in range(start, len(events)):
+            event = events[event_id]
+            wait = (event["duration_ms"] - clock) * scale / 1000
+            if wait > 0:
+                time.sleep(wait)
+            clock = event["duration_ms"]
+            if event["type"] == "battle_started":
+                event = {**event, "time_scale": scale}
+            if event["type"] == "judge_result":
+                # votable from the verdict on, even if the client leaves before the last event
+                store().mark_finished(battle_id)
+            yield sse(event_id, event)
+
+    return Response(
+        generate(),
+        mimetype="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Task Catalog — AgentArena{% endblock %}
+{% block page_css %}
+{% endblock %}
+{% block main_class %}py-4 py-md-5{% endblock %}
+{% block content %}
+    <div class="container">
+      <div class="mb-4">
+        <h1 class="h3 fw-bold mb-1">Task catalog</h1>
+        <p class="text-muted-custom mb-0">18 tasks grouped by category: 12 with an automatic check or a judge rubric, plus 6 prompts borrowed from Arena-Hard that only the judge scores.</p>
+      </div>
+
+      <div id="tasksCatalogWrap" class="d-flex flex-column gap-4 gap-md-5"></div>
+    </div>
+{% endblock %}
+{% block page_js %}
+  <script src="{{ url_for('static', filename='js/tasks.js') }}"></script>
+{% endblock %}

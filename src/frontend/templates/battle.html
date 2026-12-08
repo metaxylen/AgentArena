@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Live Battle — AgentArena{% endblock %}
+{% block page_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/battle.css') }}">
+{% endblock %}
+{% block main_class %}py-4{% endblock %}
+{% block content %}
+<div id="battlePage" data-battle-id="{{ battle_id }}" hidden></div>
+<div id="liveAnnouncer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+    <div class="container">
+      <!-- Battle header -->
+      <section class="battle-header mb-3" aria-labelledby="battleTaskTitle">
+        <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+          <div class="flex-grow-1" style="min-width: 0;">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+              <span id="battleTaskCategory" class="aa-badge aa-badge-math">Math</span>
+              <span id="battleTaskDifficulty" class="aa-badge aa-badge-medium">Medium</span>
+              <span id="battleStatusPill" class="status-pill status-running">Running</span>
+              
+            </div>
+            <h1 id="battleTaskTitle" class="battle-title mb-0">Compound Interest &amp; Early Payoff</h1>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="battle-clock" aria-hidden="true">Elapsed <strong id="battleClockVal" class="font-mono tabular-nums">0.00s</strong></span>
+            <button id="speedToggleBtn" type="button" class="btn btn-outline-secondary btn-sm" aria-pressed="false">2x speed</button>
+            <button id="replayBtn" type="button" class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Replay
+            </button>
+            <a id="verdictLink" href="#resultsPanel" class="btn btn-primary btn-sm d-none">See verdict<i class="bi bi-arrow-down ms-1" aria-hidden="true"></i></a>
+          </div>
+        </div>
+        <p id="battleTaskPrompt" class="battle-prompt"></p>
+        <button id="promptToggle" type="button" class="step-more" aria-expanded="false">Show full prompt</button>
+      </section>
+
+      <!-- Race bar -->
+      <section class="race-bar-card mb-3" aria-labelledby="raceHeading">
+        <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+          <h2 id="raceHeading" class="h6 fw-bold mb-0">Race track</h2>
+          <span id="raceMax" class="small text-muted-custom">Steps used, max 8</span>
+        </div>
+        <div id="raceBarTracks"></div>
+      </section>
+
+      <!-- Lane switcher (below 992px, one lane at a time) -->
+      <ul id="laneMobileTabs" class="lane-mobile-tabs" aria-label="Show agent lane"></ul>
+
+      <!-- Live lanes -->
+      <div id="battleLanesGrid" class="battle-lanes-grid mb-4"></div>
+
+      <!-- Judge results and blind vote -->
+      <section id="resultsPanel" class="aa-card d-none" aria-labelledby="verdictHeading" style="scroll-margin-top: 16px;">
+        <h2 id="verdictHeading" class="h5 fw-bold mb-3">Judge verdict</h2>
+        <div id="judgeScoresWrap" class="verdict-grid"></div>
+
+        <div class="vote-panel">
+          <div>
+            <h2 id="voteHeading" class="h5 fw-bold mb-1">Which answer is better?</h2>
+            <p class="small text-muted-custom mb-0">Vote blind. The real model behind each lane is revealed after you vote.</p>
+          </div>
+          <div id="voteButtons" class="vote-grid" role="group" aria-labelledby="voteHeading"></div>
+          <div id="voteFeedback" class="vote-feedback d-none" role="status"></div>
+        </div>
+
+        <div class="vote-foot">
+          <a href="{{ url_for('pages.arena') }}" class="link-arrow">Start another battle &rarr;</a>
+          <a href="{{ url_for('pages.leaderboard') }}" class="link-arrow">View leaderboard &rarr;</a>
+        </div>
+      </section>
+    </div>
+{% endblock %}
+{% block page_js %}
+  <script src="{{ url_for('static', filename='js/battle.js') }}"></script>
+{% endblock %}
