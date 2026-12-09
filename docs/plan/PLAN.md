@@ -657,7 +657,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: a test creates a battle and a vote, builds a second app on the same file, and sees the same battle, the same leaderboard rows and the next battle id continuing after the saved one; a corrupt file starts clean; `demo-reset` removes the file; `TestConfig` (no file) never writes to disk, and a `TestConfig` app has an empty battle list and its first battle gets id 1.
   - Verify: `python -m pytest tests/test_persistence.py -q`, then run `python run.py`, vote on a battle, stop and start the server, and check `/leaderboard` keeps the vote; `flask --app run demo-reset` prints `reset`
 
-- [ ] **T-106** Task catalog guide and seed-data test · owner: YIGIT · deps: none · M2 · issue: #16
+- [x] **T-106** Task catalog guide and seed-data test · owner: YIGIT · deps: none · M2 · issue: #16 done by @yigitbc (#102)
   - Why: `data/tasks.json` (18 tasks) and `data/agents.json` (7 agents) already drive the demo, but nothing explains the format or fails when someone breaks it. A broken `solution` block only shows up as a crashed battle.
   - Files: `docs/tasks.md` (new), `tests/test_seed_data.py` (new)
   - Steps:
