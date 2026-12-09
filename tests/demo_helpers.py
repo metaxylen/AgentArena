@@ -3,11 +3,12 @@
 import json
 
 from src.api import create_app
+from src.api.config import TestConfig
 
 
 def make_client():
-    """A test client whose SSE stream does not sleep (STREAM_TIME_SCALE=0)."""
-    return create_app({"TESTING": True, "STREAM_TIME_SCALE": 0}).test_client()
+    """A test client whose SSE stream does not sleep and that never saves to `instance/`."""
+    return create_app(TestConfig).test_client()
 
 
 def make_battle(client, task_id=1, agent_ids=(1, 2, 3)):
