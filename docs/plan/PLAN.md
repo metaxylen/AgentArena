@@ -666,7 +666,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: the test passes today and fails when a `solution` key is removed (try it once locally and say so in the PR).
   - Verify: `python -m pytest tests/test_seed_data.py -q`
 
-- [ ] **T-213-a** Dark mode tokens, theme switch and toggle · owner: YIGIT · deps: none · M2 · issue: #63
+- [x] **T-213-a** Dark mode tokens, theme switch and toggle · owner: YIGIT · deps: none · M2 · issue: #63 done by @yigitbc (#103)
   - Why: the lead wants a visible, polished UI for the demo. Bootstrap 5.3 supports `data-bs-theme="dark"`, and `src/frontend/static/css/main.css` already keeps its palette in CSS variables (`--bg`, `--ink`, `--surface`, `--border`, `--muted`, `--accent`, lane and status colours), so dark mode is a second set of values. This task replaces stretch task S-05 and is the shared-file half: the per-page work is T-213-b.
   - Files: `src/frontend/templates/base.html` (shared file), `static/css/main.css` (shared file), `static/js/theme.js` (new). Announce it in the team chat.
   - Steps:
