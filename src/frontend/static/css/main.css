@@ -774,7 +774,7 @@ a.aa-row:active {
   }
 }
 
-/* ---------- Bootstrap's success colour is green; the team lead wants no green or teal ---------- */
+/* ---------- Bootstrap's success colour becomes our blue status colour (lead's palette rule) ---------- */
 :root {
   --bs-success: #1E40AF;
   --bs-success-rgb: 30, 64, 175;
@@ -786,4 +786,140 @@ a.aa-row:active {
 .form-control.is-valid {
   background-image: none;
   padding-right: 0.75rem;
+}
+
+/* ---------- Dark mode (T-213-a) ----------
+   theme.js sets data-bs-theme on <html>. Every token of :root gets a dark value here;
+   the --bs-* mappings above keep pointing at the tokens, so Bootstrap follows.
+   Text colours pass 4.5:1 on --surface and --bg. Colours written into per-page files
+   are T-213-b. */
+[data-bs-theme="dark"] {
+  --bg: #0E1117;
+  --surface: #161A22;
+  --ink: #E8EAEF;
+  --muted: #A0A7B4;
+  --border: #2A303B;
+  --border-strong: #3A4150;
+
+  /* Lighter so it reads as text on a dark surface; .btn-primary keeps its own fill below */
+  --accent: #7FA6FF;
+  --accent-hover: #A3BFFF;
+
+  --lane-a: #4D82FF;
+  --lane-b: #FF7D33;
+  --lane-c: #D19A1F;
+  --lane-d: #F0568A;
+
+  --lane-a-soft: #18233F;
+  --lane-b-soft: #2E1E14;
+  --lane-c-soft: #2A2312;
+  --lane-d-soft: #2E1722;
+
+  --success: #8AA9F5;
+  --success-soft: #17213A;
+  --danger: #F07070;
+  --danger-soft: #331A1C;
+  --warning: #E5A823;
+  --warning-soft: #2E2410;
+
+  --shadow-lift: 0 8px 24px rgba(0, 0, 0, 0.45);
+
+  --bs-link-color-rgb: 127, 166, 255;
+  --bs-link-hover-color-rgb: 163, 191, 255;
+  --bs-success: #8AA9F5;
+  --bs-success-rgb: 138, 169, 245;
+  --bs-form-valid-color: #8AA9F5;
+  color-scheme: dark;
+}
+
+/* White text needs the darker blue fill (5.8:1), not the lighter text accent */
+[data-bs-theme="dark"] .btn-primary {
+  --bs-btn-color: #FFFFFF;
+  --bs-btn-bg: #2358E6;
+  --bs-btn-border-color: #2358E6;
+  --bs-btn-hover-color: #FFFFFF;
+  --bs-btn-hover-bg: #1B47BD;
+  --bs-btn-hover-border-color: #1B47BD;
+  --bs-btn-active-color: #FFFFFF;
+  --bs-btn-active-bg: #1B47BD;
+  --bs-btn-active-border-color: #1B47BD;
+  --bs-btn-disabled-bg: #2358E6;
+  --bs-btn-disabled-border-color: #2358E6;
+}
+
+[data-bs-theme="dark"] .btn-outline-secondary {
+  --bs-btn-hover-border-color: #4A5262;
+  --bs-btn-active-bg: #222833;
+  --bs-btn-active-border-color: #4A5262;
+}
+
+[data-bs-theme="dark"] .aa-badge-math {
+  color: #A3BFFF;
+  border-color: #2A3B66;
+}
+
+[data-bs-theme="dark"] .aa-badge-code {
+  background-color: #222833;
+  color: #C9CFDA;
+  border-color: #343B48;
+}
+
+[data-bs-theme="dark"] .aa-badge-fileqa {
+  color: #E8B84A;
+  border-color: #4A3B17;
+}
+
+[data-bs-theme="dark"] .aa-badge-reasoning {
+  color: #FF9A5C;
+  border-color: #4D2E1A;
+}
+
+[data-bs-theme="dark"] .aa-badge-arenahard {
+  color: #F58AB0;
+  border-color: #4D2233;
+}
+
+[data-bs-theme="dark"] .aa-badge-easy {
+  color: #A3BFFF;
+}
+
+[data-bs-theme="dark"] .aa-badge-medium {
+  color: #E8B84A;
+}
+
+[data-bs-theme="dark"] .aa-badge-hard {
+  color: #F58A8A;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-bs-theme="dark"] .task-select-card:hover:not(.is-selected),
+  [data-bs-theme="dark"] .agent-option:hover:not(.is-disabled):not(.is-locked) {
+    border-color: #4A5262;
+  }
+}
+
+/* Theme toggle in the navbar: a 44 px icon button */
+.aa-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  background-color: transparent;
+  transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+.aa-theme-toggle:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .aa-theme-toggle:hover {
+    color: var(--ink);
+    background-color: var(--bg);
+  }
 }
