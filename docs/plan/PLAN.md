@@ -646,7 +646,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: `os.environ` is read in `config.py` only (`run.py` reads `Config.PORT`), a `.env` file with `PORT=5057` changes the port, `TestConfig` makes the stream instant and turns saving off, and the existing tests pass unchanged.
   - Verify: `grep -rn "os.environ" src/ run.py` prints only lines of `config.py`, `python -m pytest -q`, `PORT=5057 python run.py` answers at `http://127.0.0.1:5057/api/health`, and the same with `PORT=5057` written in a `.env` file instead of the command line
 
-- [ ] **T-211** Persist battles and votes, reset command, warm start · owner: DORUK · deps: T-101 · M2 · issue: #88
+- [x] **T-211** Persist battles and votes, reset command, warm start · owner: DORUK · deps: T-101 · M2 · issue: #88 done by @DorukSanchezz (#101)
   - Why: a server restart today empties every battle and vote, so the leaderboard resets and old `/battle/<id>` links give 404. The demo must survive a restart.
   - Files: `src/api/persistence.py` (new), `src/api/demo_store.py`, `src/api/__init__.py` (shared file), `tests/test_persistence.py` (new)
   - Steps:
