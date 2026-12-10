@@ -721,7 +721,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: tests with two test clients show visitor A's vote does not reveal names to B, B can vote on the same battle, A's second vote is `409`, the eleventh battle in an hour is `429`, and the saved file round-trips two visitors' votes.
   - Verify: `python -m pytest tests/test_visitors.py tests/test_demo_api.py tests/test_persistence.py -q`
 
-- [x] **T-311** Stats endpoint for the home page facts · owner: DORUK · deps: T-211 · M3 · issue: #90 · done by @DorukSanchezz (#107)
+- [x] **T-311** Stats endpoint for the home page facts · owner: DORUK · deps: T-211 · M3 · issue: #90 done by @DorukSanchezz (#107)
   - Why: the home page computes its four facts in the browser from three separate API calls (`home.js`). One endpoint is simpler, and the numbers also show how many battles and votes the visitors have produced.
   - Files: `src/api/routes/stats.py` (new blueprint), `src/api/demo_store.py`, `src/api/__init__.py` (shared file, register the blueprint), `tests/test_stats.py` (new)
   - Steps:
