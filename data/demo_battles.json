@@ -1,0 +1,105 @@
+[
+ {
+  "task_slug": "math-compound-loan",
+  "agent_slugs": [
+   "gemini-flash",
+   "mock-guesser"
+  ],
+  "vote_slug": "gemini-flash"
+ },
+ {
+  "task_slug": "code-lru-trace",
+  "agent_slugs": [
+   "qwen-coder",
+   "llama-33-70b",
+   "mock-solver"
+  ],
+  "vote_slug": "qwen-coder"
+ },
+ {
+  "task_slug": "fileqa-sales-csv",
+  "agent_slugs": [
+   "gemini-flash",
+   "qwen-coder",
+   "llama-33-70b",
+   "mock-slow"
+  ],
+  "vote_slug": "qwen-coder"
+ },
+ {
+  "task_slug": "reason-schedule-puzzle",
+  "agent_slugs": [
+   "llama-33-70b",
+   "mock-guesser"
+  ],
+  "vote_slug": null
+ },
+ {
+  "task_slug": "math-savings-goal",
+  "agent_slugs": [
+   "qwen-coder",
+   "mock-solver",
+   "mock-guesser"
+  ],
+  "vote_slug": "qwen-coder"
+ },
+ {
+  "task_slug": "code-digit-sum-count",
+  "agent_slugs": [
+   "gemini-flash",
+   "qwen-coder"
+  ],
+  "vote_slug": "gemini-flash"
+ },
+ {
+  "task_slug": "fileqa-urgent-tickets",
+  "agent_slugs": [
+   "gemini-flash",
+   "mock-solver",
+   "llama-33-70b"
+  ],
+  "vote_slug": "gemini-flash"
+ },
+ {
+  "task_slug": "reason-talk-order",
+  "agent_slugs": [
+   "qwen-coder",
+   "gemini-flash",
+   "mock-slow",
+   "mock-guesser"
+  ]
+ },
+ {
+  "task_slug": "math-prime-sum",
+  "agent_slugs": [
+   "mock-solver",
+   "mock-slow"
+  ],
+  "vote_slug": "mock-solver"
+ },
+ {
+  "task_slug": "code-topo-cycles",
+  "agent_slugs": [
+   "llama-33-70b",
+   "gemini-flash",
+   "mock-guesser"
+  ],
+  "vote_slug": "llama-33-70b"
+ },
+ {
+  "task_slug": "reason-bayes-sensor",
+  "agent_slugs": [
+   "gemini-flash",
+   "llama-33-70b"
+  ],
+  "vote_slug": "gemini-flash"
+ },
+ {
+  "task_slug": "fileqa-nginx-logs",
+  "agent_slugs": [
+   "qwen-coder",
+   "mock-solver"
+  ],
+  "vote_slug": "qwen-coder"
+ }
+]

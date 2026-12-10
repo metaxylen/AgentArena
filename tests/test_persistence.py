@@ -1,8 +1,12 @@
 """Saved battles and votes survive a restart; reset and warm start (T-211)."""
 
+import atexit
+import functools
 import json
 import logging
 import shutil
+import tempfile
+from pathlib import Path
 
 import pytest
 
@@ -11,11 +15,25 @@ from src.api.config import ROOT, TestConfig
 from tests.demo_helpers import make_battle, read_stream
 
 
+@functools.cache
+def cold_data():
+    """A copy of data/ without demo_battles.json, so a missing battles file starts empty.
+
+    data/demo_battles.json (T-212) would otherwise warm-start every app below; the warm-start
+    tests pass their own folder.
+    """
+    data = Path(tempfile.mkdtemp()) / "data"
+    shutil.copytree(ROOT / "data", data, ignore=shutil.ignore_patterns("demo_battles.json"))
+    atexit.register(shutil.rmtree, data.parent, ignore_errors=True)
+    return data
+
+
 def app_on(battles_file, data_dir=None):
     """A test app (instant stream) that saves to `battles_file`; a second call is a restart."""
-    overrides = {"BATTLES_FILE": str(battles_file) if battles_file else None}
-    if data_dir is not None:
-        overrides["DATA_DIR"] = data_dir
+    overrides = {
+        "BATTLES_FILE": str(battles_file) if battles_file else None,
+        "DATA_DIR": data_dir if data_dir is not None else cold_data(),
+    }
     return create_app(type("SavingConfig", (TestConfig,), overrides))
 
 
