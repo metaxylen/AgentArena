@@ -1,13 +1,15 @@
-"""Saved battles and votes survive a restart; reset and warm start (T-211)."""
+"""Saved battles and votes survive a restart; reset and warm start (T-211, T-208)."""
 
 import json
 import logging
+import re
 import shutil
 
 import pytest
 
 from src.api import create_app, persistence
 from src.api.config import ROOT, TestConfig
+from src.api.demo_store import DEMO_VISITOR
 from tests.demo_helpers import make_battle, read_stream
 
 
@@ -32,6 +34,12 @@ def vote(client, battle_id, pick=0):
     resp = client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": participant_id})
     assert resp.status_code == 201
     return participant_id
+
+
+def same_visitor(old, new):
+    """Give `new` the session cookie of `old`: the same browser after a server restart."""
+    new.set_cookie("session", old.get_cookie("session").value)
+    return new
 
 
 def leaderboard(client, category="all"):
@@ -68,7 +76,7 @@ def test_restart_keeps_battles_votes_leaderboard_and_next_id(battles_file):
         "latest": latest_ids(client),
     }
 
-    restarted = app_on(battles_file).test_client()
+    restarted = same_visitor(client, app_on(battles_file).test_client())
     assert restarted.get(f"/api/battles/{first}").get_json() == before["first"]
     assert restarted.get(f"/api/battles/{second}").get_json() == before["second"]
     assert leaderboard(restarted) == before["all"]
@@ -115,9 +123,9 @@ def test_the_file_holds_only_inputs_and_votes(battles_file):
     assert entry["task_id"] == 3
     assert entry["agent_ids"] == [3, 1]  # pick order: the rebuild shuffles from it
     assert entry["finished"] is True
-    assert [{k: v for k, v in entry["votes"][0].items() if k != "at"}] == [
-        {"visitor": "demo", "participant_id": participant_id}
-    ]
+    [saved_vote] = entry["votes"]
+    assert saved_vote["participant_id"] == participant_id
+    assert re.fullmatch(r"[0-9a-f]{16}", saved_vote["visitor"])  # the session id (T-208)
     # written through a temp file, which is gone afterwards
     assert sorted(p.name for p in battles_file.parent.iterdir()) == ["battles.json"]
 
@@ -208,7 +216,13 @@ def test_warm_start_loads_the_demo_battles_when_nothing_was_saved(battles_file, 
 
     battles = [client.get(f"/api/battles/{i}").get_json()["battle"] for i in (1, 2, 3)]
     assert [b["status"] for b in battles] == ["finished"] * 3
-    assert [b["voted"] for b in battles] == [True, True, False]
+    assert [b["voted"] for b in battles] == [False] * 3  # a new visitor has not voted yet
+    store = client.application.config["STORE"]
+    assert [store.battle(i, DEMO_VISITOR)["battle"]["voted"] for i in (1, 2, 3)] == [
+        True,
+        True,
+        False,
+    ]
     assert client.get("/api/battles/4").status_code == 404
     assert latest_ids(client)[:2] == ["b-2", "b-1"]  # newest vote first
 

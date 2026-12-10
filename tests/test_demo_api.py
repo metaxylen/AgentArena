@@ -5,6 +5,8 @@ The stream normally sleeps between events; STREAM_TIME_SCALE=0 makes it instant 
 
 import pytest
 
+from src.api import create_app
+from src.api.config import TestConfig
 from tests.demo_helpers import make_battle, make_client, read_stream
 
 # PLAN.md section 9.3, the only event types the stream may use.
@@ -390,7 +392,10 @@ def test_voted_battle_time_ago_ages(client, monkeypatch):
     assert client.get("/api/battles").get_json()["battles"][0]["time_ago"] == "3h ago"
 
 
-def test_latest_battles_list_is_capped(client):
+def test_latest_battles_list_is_capped():
+    # 60 battles from one visitor: switch the per-visitor rate limit (T-208) off for this test
+    config = type("NoLimitConfig", (TestConfig,), {"BATTLES_PER_SESSION_PER_HOUR": None})
+    client = create_app(config).test_client()
     for _ in range(60):
         battle_id = make_battle(client, agent_ids=(1, 2))
         read_stream(client, battle_id)
