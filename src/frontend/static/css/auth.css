@@ -72,3 +72,7 @@
   box-shadow: 0 0 0 3px rgba(35, 88, 230, 0.2);
 }
 
+/* Dark mode (T-213-b): the colours written above get a dark value here */
+[data-bs-theme="dark"] .form-control:focus {
+  box-shadow: 0 0 0 3px rgba(127, 166, 255, 0.35);
+}

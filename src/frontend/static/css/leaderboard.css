@@ -235,3 +235,35 @@
     animation: none;
   }
 }
+
+/* Dark mode (T-213-b): the colours written above get a dark value here */
+[data-bs-theme="dark"] .lb-table {
+  --bs-table-hover-bg: #1D222C;
+}
+
+[data-bs-theme="dark"] .lb-rank-1 {
+  color: #E8B84A;
+}
+
+[data-bs-theme="dark"] .lb-rank-2 {
+  background-color: #222833;
+  color: #C9CFDA;
+}
+
+[data-bs-theme="dark"] .lb-rank-3 {
+  color: #FF9A5C;
+}
+
+/* Elo chart (leaderboard.js): labels and values follow the text colour */
+.elo-chart-svg .elo-label,
+.elo-chart-svg .elo-value {
+  fill: var(--ink);
+}
+
+.elo-chart-svg .elo-track {
+  fill: #EEF0F4;
+}
+
+[data-bs-theme="dark"] .elo-chart-svg .elo-track {
+  fill: #222833;
+}
