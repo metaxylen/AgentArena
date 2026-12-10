@@ -119,6 +119,26 @@ class DemoStore:
         )
         return {k: agent[k] for k in keys}
 
+    # ---------- stats ----------
+
+    def stats(self):
+        """Counts behind the home page facts (T-311).
+
+        Catalog numbers come from the seed files; `tools` is the number of distinct tools over
+        all agents. `battles` and `votes` count what visitors created, restored and warm-started
+        battles included.
+        """
+        with self._lock:
+            return {
+                "tasks": len(self._tasks),
+                "categories": len({t["category"] for t in self._tasks}),
+                "agents": len(self._agents),
+                "enabled_agents": sum(1 for a in self._agents if a["enabled"]),
+                "tools": len({tool for a in self._agents for tool in a["tools"]}),
+                "battles": len(self._battles),
+                "votes": sum(1 for b in self._battles.values() if b["vote"] is not None),
+            }
+
     # ---------- battles ----------
 
     def create_battle(self, task_id, agent_ids):

@@ -298,8 +298,9 @@ All JSON. Errors always look like `{"error": {"code": "not_found", "message": "B
 | GET | `/api/battles/<id>/stream` | DORUK | header `Last-Event-ID` optional | `200 text/event-stream` | `404` |
 | POST | `/api/battles/<id>/votes` | DORUK | `{"participant_id":15}` or `{"participant_id":null}` | `201 {"reveal":[{label,display_name,model}]}` | `400`, `404`, `409` already voted or not finished |
 | GET | `/api/leaderboard` | DORUK | `?category=all` | `200 {"rows":[{agent_id,display_name,elo,battles,wins,losses,ties,win_rate,avg_score,avg_duration_ms,avg_cost_usd,vote_win_rate}]}` | `400` |
+| GET | `/api/stats` | DORUK | | `200 {"stats":{tasks,categories,agents,enabled_agents,tools,battles,votes}}` (`battles` and `votes` count what visitors created, saved ones included) | |
 
-Routes the demo has that the table does not list: `GET /api/battles` (latest battles for the home page), `GET /api/arena-reference` (public Arena data, `data/arena/`) and `POST /api/battles/<id>/vote` (alias of `/votes`). Planned, not built yet: `GET /api/stats` (T-311, `{"stats": {tasks, categories, agents, enabled_agents, tools, battles, votes}}`) and, from T-208, `429 rate_limited` on `POST /api/battles`.
+Routes the demo has that the table does not list: `GET /api/battles` (latest battles for the home page), `GET /api/arena-reference` (public Arena data, `data/arena/`) and `POST /api/battles/<id>/vote` (alias of `/votes`). Planned, not built yet: from T-208, `429 rate_limited` on `POST /api/battles`.
 
 Page routes (`routes/pages.py`): `/` home, `/arena`, `/battle/<id>`, `/leaderboard`, `/tasks`, `/about` (planned, T-312-a), and the demo-only `/login` and `/register` (the forms submit nowhere real and show a "demo only" toast).
 
