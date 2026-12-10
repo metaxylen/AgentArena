@@ -13,7 +13,7 @@ python -m pytest tests/test_seed_data.py -q
 | Field | Type | Rule |
 |---|---|---|
 | `id` | integer | Position in the list: ids run `1, 2, 3, ...` with no gaps. A new task gets the next number. |
-| `slug` | text | Unique, lowercase words joined by `-`, starting with the category (`math-compound-loan`). Used in URLs and in `data/demo_battles.json`. |
+| `slug` | text | Unique, lowercase words joined by `-`, starting with the category's prefix: `math-`, `code-`, `fileqa-`, `reason-` or `arenahard-` (`math-compound-loan`). Used in URLs and in `data/demo_battles.json`. |
 | `title` | text | Short title shown on the task card. |
 | `category` | text | One of the five categories below. |
 | `difficulty` | text | `easy`, `medium` or `hard`. |
@@ -39,10 +39,12 @@ Each category matches a value of `CATEGORIES` in `src/api/demo_store.py`. Every 
 | `check_type` | What `answer` is | Tasks today |
 |---|---|---|
 | `exact` | the one right answer, word for word | 4 |
-| `numeric` | a number; units and formatting (`$`, `,`, `%`) are not part of the check | 4 |
+| `numeric` | a number, written the way a reader expects it (`$14,074.56`, `33.22%`); stripped of `$`, `,` and `%` it must parse as a number | 4 |
 | `contains` | text that a right answer must contain | 1 |
 | `regex` | a pattern a right answer must match | 1 |
 | `judge_only` | a model answer for the judge to compare against; there is no automatic check | 8 |
+
+The scripted demo does not check answers itself: each battle decides which runs are right. The real checks (`exact`, `numeric`, `contains`, `regex`) come with the judge in T-401, following PLAN.md section 10; for `numeric` it compares the number, so the `$`, `,` and `%` around it do not matter.
 
 Scoring (PLAN.md section 10): for the first four types correctness is 1 when the check passes and 0 otherwise; for `judge_only` it is the judge's score divided by 10. In the scripted demo the battle decides whether a run is right, and `_scores` in `demo_battles.py` applies the same two rules.
 
