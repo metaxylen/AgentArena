@@ -2,9 +2,11 @@
 
 import os
 from collections.abc import Mapping
+from pathlib import Path
 
 from flask import Flask, jsonify, render_template, request
 
+from . import persistence
 from .config import MODES, ROOT, Config
 from .demo_store import DemoStore, DemoStoreError
 
@@ -29,7 +31,21 @@ def create_app(config_object=None):
             f"AGENTARENA_MODE must be one of {MODES}, got {app.config['AGENTARENA_MODE']!r}"
         )
     os.makedirs(app.instance_path, exist_ok=True)
-    app.config["STORE"] = DemoStore(app.config["DATA_DIR"], app.config["STREAM_TIME_SCALE"])
+    store = DemoStore(
+        app.config["DATA_DIR"],
+        app.config["STREAM_TIME_SCALE"],
+        battles_file=app.config["BATTLES_FILE"],
+    )
+    # saved battles survive a restart (T-211); a fresh checkout warm-starts from the T-212 file
+    store.load(warm_file=Path(app.config["DATA_DIR"]) / "demo_battles.json")
+    app.config["STORE"] = store
+
+    @app.cli.command("demo-reset")
+    def demo_reset():
+        """Delete the saved battles and votes; the next start begins clean (or warm)."""
+        if app.config["BATTLES_FILE"]:
+            persistence.delete_battles(app.config["BATTLES_FILE"])
+        print("reset")
 
     from .routes.api import api
     from .routes.pages import pages

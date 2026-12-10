@@ -1,22 +1,31 @@
 """In-memory data for the demo: fixtures from data/*.json, battles and votes.
 
-Nothing is written to disk. Every method takes the lock, so request threads (the SSE stream
-runs in its own thread per connection) never see a half-updated battle.
+Battles and votes are also saved to `battles_file` (T-211, see `persistence.py`) when one is
+given, and `load()` brings them back after a restart. Every method takes the lock, so request
+threads (the SSE stream runs in its own thread per connection) never see a half-updated battle.
 """
 
 import itertools
 import json
+import logging
 import threading
 import time
 from pathlib import Path
 
+from . import persistence
 from .demo_battles import build_battle
+
+log = logging.getLogger(__name__)
 
 CATEGORIES = ("math", "code", "file_qa", "reasoning", "arena_hard")
 LEADERBOARD_CATEGORIES = ("all", "math", "code", "file_qa", "reasoning")
 MIN_AGENTS, MAX_AGENTS = 2, 4
 ELO_K = 16
 MAX_LATEST = 50
+# Warm-start votes get timestamps this far apart, so the latest-battles list reads naturally.
+WARM_VOTE_SPACING_S = 900
+# The visitor recorded with each vote until visitor sessions exist (T-208).
+DEMO_VISITOR = "demo"
 
 # fields of the seed tuples in data/leaderboard_seed.json
 SEED_FIELDS = (
@@ -59,15 +68,16 @@ class DemoStoreError(Exception):
 
 
 class DemoStore:
-    def __init__(self, data_dir, time_scale=2.2):
+    def __init__(self, data_dir, time_scale=2.2, battles_file=None):
         data_dir = Path(data_dir)
+        self._battles_file = battles_file
         self._lock = threading.RLock()
         self.time_scale = time_scale
         self._tasks = _load(data_dir / "tasks.json")
         self._agents = _load(data_dir / "agents.json")
         self._latest = _load(data_dir / "latest_battles.json")
         self.arena_reference = _load(data_dir / "arena" / "reference.json")
-        self._ids = itertools.count(1)
+        self._next_id = 1
         self._battles = {}
         self._rows = self._seed_rows(_load(data_dir / "leaderboard_seed.json"))
 
@@ -130,20 +140,30 @@ class DemoStore:
                 raise DemoStoreError(
                     400, "bad_request", f"{', '.join(disabled)} is not available right now"
                 )
-            battle_id = next(self._ids)
-            participants, events, winner = build_battle(battle_id, task, agents, self.time_scale)
-            for number, participant in enumerate(participants, 1):
-                participant["id"] = battle_id * 10 + number
-            self._battles[battle_id] = {
-                "id": battle_id,
-                "task": task,
-                "participants": participants,
-                "events": events,
-                "winner_label": winner,
-                "finished": False,
-                "vote": None,
-            }
+            battle_id = self._next_id
+            self._next_id += 1
+            self._build(battle_id, task, agents)
+            self._save()
             return battle_id
+
+    def _build(self, battle_id, task, agents):
+        """Run the scripted battle and keep it; the same inputs always give the same battle."""
+        participants, events, winner = build_battle(battle_id, task, agents, self.time_scale)
+        for number, participant in enumerate(participants, 1):
+            participant["id"] = battle_id * 10 + number
+        battle = {
+            "id": battle_id,
+            "task": task,
+            # in the visitor's pick order: build_battle shuffles from it, so a rebuild needs it
+            "agent_ids": [a["id"] for a in agents],
+            "participants": participants,
+            "events": events,
+            "winner_label": winner,
+            "finished": False,
+            "vote": None,
+        }
+        self._battles[battle_id] = battle
+        return battle
 
     def battle(self, battle_id):
         """Battle state for the visitor, names hidden until the visitor voted."""
@@ -194,7 +214,10 @@ class DemoStore:
     def mark_finished(self, battle_id):
         """Called when the judge's verdict goes out: from then on the battle can be voted."""
         with self._lock:
-            self._battles[battle_id]["finished"] = True
+            battle = self._battles[battle_id]
+            if not battle["finished"]:  # the stream sends the verdict again on every replay
+                battle["finished"] = True
+                self._save()
 
     def latest(self):
         with self._lock:
@@ -228,10 +251,8 @@ class DemoStore:
                 raise DemoStoreError(
                     400, "bad_request", "participant_id is not part of this battle"
                 )
-            battle["vote"] = {"participant_id": participant_id}
-            self._apply_vote(battle, participant_id)
-            self._latest.insert(0, self._latest_entry(battle, participant_id))
-            del self._latest[MAX_LATEST:]
+            self._record_vote(battle, participant_id, DEMO_VISITOR, time.time())
+            self._save()
             return [
                 {
                     "label": p["label"],
@@ -242,7 +263,14 @@ class DemoStore:
                 for p in battle["participants"]
             ]
 
-    def _latest_entry(self, battle, participant_id):
+    def _record_vote(self, battle, participant_id, visitor, at):
+        """Count a vote everywhere it shows: the battle, the leaderboard rows, the latest list."""
+        battle["vote"] = {"visitor": visitor, "participant_id": participant_id, "at": at}
+        self._apply_vote(battle, participant_id)
+        self._latest.insert(0, self._latest_entry(battle, participant_id, at))
+        del self._latest[MAX_LATEST:]
+
+    def _latest_entry(self, battle, participant_id, voted_at):
         winner = next((p for p in battle["participants"] if p["id"] == participant_id), None)
         return {
             "id": f"b-{battle['id']}",
@@ -251,7 +279,7 @@ class DemoStore:
             "category": battle["task"]["category"],
             "agents": [p["agent"]["display_name"] for p in battle["participants"]],
             "winner": winner["agent"]["display_name"] if winner else "Tie",
-            "voted_at": time.time(),
+            "voted_at": voted_at,
         }
 
     def _apply_vote(self, battle, participant_id):
@@ -298,6 +326,93 @@ class DemoStore:
         delta = ELO_K * (result_a - expected_a)
         row_a["elo"] += delta
         row_b["elo"] -= delta
+
+    # ---------- saving and loading (T-211) ----------
+
+    def _save(self):
+        """Write every battle's inputs and votes; the caller holds the lock."""
+        if not self._battles_file:
+            return
+        battles = [
+            {
+                "id": b["id"],
+                "task_id": b["task"]["id"],
+                "agent_ids": b["agent_ids"],
+                "finished": b["finished"],
+                "votes": [b["vote"]] if b["vote"] else [],
+            }
+            for b in self._battles.values()
+        ]
+        try:
+            persistence.write_battles(self._battles_file, self._next_id, battles)
+        except OSError as err:
+            # the battle still works in memory; only a restart would lose it
+            log.error("Could not save battles to %s: %s", self._battles_file, err)
+
+    def load(self, warm_file=None):
+        """Bring back the saved battles, or warm-start from `warm_file` when nothing was saved.
+
+        Only runs with a `battles_file`. A corrupt file starts clean (and is not warm-started,
+        so a reset is always explicit). Loading never writes: the next battle or vote does.
+        """
+        if not self._battles_file:
+            return
+        saved = persistence.read_battles(self._battles_file)
+        with self._lock:
+            if saved is not None:
+                self._restore(saved)
+            elif warm_file is not None and not Path(self._battles_file).exists():
+                self._warm_start(persistence.read_warm_start(warm_file) or [])
+
+    def _restore(self, saved):
+        votes = []
+        for entry in saved["battles"]:
+            try:
+                task = self._find(self._tasks, entry["task_id"])
+                agents = [self._find(self._agents, i) for i in entry["agent_ids"]]
+                if not is_id(entry["id"]) or task is None or None in agents:
+                    raise ValueError("unknown battle, task or agent id")
+                battle = self._build(entry["id"], task, agents)
+                battle["finished"] = entry["finished"] is True
+                ids = {p["id"] for p in battle["participants"]}
+                for vote in entry["votes"][:1]:  # one vote per battle until T-208
+                    if vote["participant_id"] is not None and vote["participant_id"] not in ids:
+                        raise ValueError("vote for a participant outside the battle")
+                    votes.append((float(vote["at"]), battle, vote))
+            except (KeyError, TypeError, ValueError) as err:
+                log.warning("Skipping saved battle %r: %s", entry, err)
+                if isinstance(entry, dict) and is_id(entry.get("id")):
+                    self._battles.pop(entry["id"], None)  # built before its vote turned out bad
+        # Elo depends on the order of votes, so replay them in the order they were cast.
+        for at, battle, vote in sorted(votes, key=lambda v: v[0]):
+            self._record_vote(battle, vote["participant_id"], vote.get("visitor"), at)
+        self._next_id = max(saved["next_id"], max(self._battles, default=0) + 1)
+
+    def _warm_start(self, entries):
+        by_task = {t["slug"]: t for t in self._tasks}
+        by_agent = {a["slug"]: a for a in self._agents}
+        first_vote_at = time.time() - WARM_VOTE_SPACING_S * len(entries)
+        for number, entry in enumerate(entries):
+            try:
+                task = by_task[entry["task_slug"]]
+                agents = [by_agent[slug] for slug in entry["agent_slugs"]]
+            except (KeyError, TypeError) as err:
+                log.warning("Skipping warm-start battle %r: unknown %s", entry, err)
+                continue
+            battle = self._build(self._next_id, task, agents)
+            self._next_id += 1
+            battle["finished"] = True
+            if "vote_slug" not in entry:
+                continue  # left without a vote on purpose
+            pick = next(
+                (p for p in battle["participants"] if p["agent"]["slug"] == entry["vote_slug"]),
+                None,
+            )
+            if entry["vote_slug"] is not None and pick is None:
+                log.warning("Warm-start battle %r: vote_slug is not one of its agents", entry)
+                continue
+            at = first_vote_at + WARM_VOTE_SPACING_S * number
+            self._record_vote(battle, pick["id"] if pick else None, DEMO_VISITOR, at)
 
     def _seed_rows(self, seed):
         boards = {}
