@@ -711,7 +711,7 @@ Shared rules for every code task (not repeated below): write the test first and 
 - [x] **T-304** Live battle page · owner: YIGIT · deps: T-109 · M3 · issue: #33 · covered by T-109 (#84)
   - Covered by: `battle.html` and `static/js/battle.js` (one column per agent, `EventSource`, replay and 2x buttons, model text inserted with `textContent`); `stream.js` stays an empty placeholder.
 
-- [ ] **T-208** Visitor sessions, one vote per visitor, rate limit · owner: DORUK · deps: T-211 · M3 · issue: #27
+- [x] **T-208** Visitor sessions, one vote per visitor, rate limit · owner: DORUK · deps: T-211 · M3 · issue: #27 done by @DorukSanchezz (#108)
   - Why: `DemoStore` keeps one vote per battle for the whole server, so the first visitor's vote reveals the names to everyone and blocks everyone else, and nothing limits battle creation. The demo is localhost, but a classmate opening the link on a second device should get their own blind vote.
   - Files: `src/api/routes/api.py`, `src/api/demo_store.py`, `src/api/persistence.py`, `src/api/__init__.py` (shared file), `tests/test_visitors.py` (new)
   - Steps:
