@@ -179,7 +179,7 @@
       const label = document.createElementNS(ns, "text");
       label.setAttribute("x", "0");
       label.setAttribute("y", String(stacked ? y + 14 : y + rowHeight / 2 + 4.5));
-      label.setAttribute("fill", "#14171F");
+      label.setAttribute("class", "elo-label");
       label.setAttribute("font-size", "13");
       label.setAttribute("font-weight", "600");
       label.textContent = row.name;
@@ -191,7 +191,7 @@
       bgBar.setAttribute("width", String(chartWidth));
       bgBar.setAttribute("height", String(barH));
       bgBar.setAttribute("rx", "4");
-      bgBar.setAttribute("fill", "#EEF0F4");
+      bgBar.setAttribute("class", "elo-track");
       svg.appendChild(bgBar);
 
       const ratio = Math.max(0.06, (row.elo - minElo) / (maxElo - minElo));
@@ -211,7 +211,7 @@
       const val = document.createElementNS(ns, "text");
       val.setAttribute("x", String(barX + chartWidth + 8));
       val.setAttribute("y", String(barY + barH / 2 + 4.5));
-      val.setAttribute("fill", "#14171F");
+      val.setAttribute("class", "elo-value");
       val.setAttribute("font-size", "13");
       val.setAttribute("font-weight", "700");
       val.setAttribute("font-family", "ui-monospace, SFMono-Regular, Menlo, monospace");
