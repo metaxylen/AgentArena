@@ -686,7 +686,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: all seven pages are readable in both modes at 390 px and 1440 px (AA contrast for text), and screenshots of the arena, battle and leaderboard pages in both modes are in the PR.
   - Verify: `python scripts/check_frontend.py`, `grep -rniE "green|teal|emerald" src/frontend/static/css src/frontend/static/js src/frontend/templates` prints nothing (the vendored Bootstrap files are not searched), and `grep -rn "#[0-9A-Fa-f]\{6\}" src/frontend/static/js` prints nothing
 
-- [ ] **T-212** Four more tasks and a warm-start demo battles file · owner: YIGIT · deps: T-106, T-211 · M2 · issue: #89
+- [x] **T-212** Four more tasks and a warm-start demo battles file · owner: YIGIT · deps: T-106, T-211 · M2 · issue: #89 done by @yigitbc (#105)
   - Why: 18 tasks with three per core category repeat quickly in a 10-minute click-through, and a fresh checkout starts with an empty battle history. T-211 reads `data/demo_battles.json` when no saved file exists.
   - Files: `data/tasks.json`, `data/demo_battles.json` (new), `tests/test_demo_api.py` (the task count line), `tests/test_demo_battles_file.py` (new), `src/frontend/templates/index.html` and `tasks.html` (sentences that name the task count)
   - Steps:
