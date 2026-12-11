@@ -739,6 +739,8 @@
       st.status = "Done";
       st.running = false;
       st.durationMs = ev.duration_ms || st.durationMs;
+      /* polite, so a screen reader hears each finish without the lanes being read out (T-305-b) */
+      announce("Agent " + label + " finished in " + seconds(st.durationMs) + ".");
     } else if (ev.type === "agent_error") {
       st.status = "Error";
       st.running = false;
