@@ -730,7 +730,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: the test checks every number against the seed files, and that creating a battle and voting raises `battles` and `votes` by one.
   - Verify: `python -m pytest tests/test_stats.py -q` and `curl -s 127.0.0.1:5000/api/stats`
 
-- [ ] **T-312-a** About page · owner: YIGIT · deps: T-213-b · M3 · issue: #91
+- [x] **T-312-a** About page · owner: YIGIT · deps: T-213-b · M3 · issue: #91 done by @yigitbc (#110)
   - Why: the professor needs one page that explains the product, the architecture and the scoring without reading the code.
   - Files: `src/api/routes/pages.py` (backend folder: DORUK reviews that hunk, announce it), `src/frontend/templates/about.html` (new), `static/css/about.css` (new), `base.html` (navbar link, shared file), `tests/test_about_page.py` (new)
   - Steps:
