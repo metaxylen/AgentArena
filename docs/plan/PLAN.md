@@ -745,7 +745,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: the four home facts equal the numbers of `/api/stats`, and with the endpoint blocked (DevTools) the page shows the old numbers; screenshots of both in the PR.
   - Verify: `python scripts/check_frontend.py` and `curl -s 127.0.0.1:5000/api/stats` next to the home page
 
-- [ ] **T-305-a** Accessibility and keyboard pass: home, arena, tasks, login, register · owner: YIGIT · deps: T-213-b · M3 · issue: #34
+- [x] **T-305-a** Accessibility and keyboard pass: home, arena, tasks, login, register · owner: YIGIT · deps: T-213-b · M3 · issue: #34 done by @yigitbc (#111)
   - Why: the pages already have `aria-live` on the battle announcer, `prefers-reduced-motion` rules and a skip link; what is missing is a measured pass over every page, in both color modes. This half covers five pages, T-305-b the battle and leaderboard pages.
   - Files: `base.html`, `index.html`, `arena.html`, `tasks.html`, `login.html`, `register.html`, `static/css/main.css`, `home.css`, `arena.css`, `auth.css`, `static/js/home.js`, `arena.js`, `tasks.js`, `auth.js` (only the lines the pass needs)
   - Steps:
