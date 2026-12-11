@@ -28,19 +28,19 @@ Each category matches a value of `CATEGORIES` in `src/api/demo_store.py`. Every 
 
 | Category | Tasks today | What it tests |
 |---|---|---|
-| `math` | 3 | A calculation with one checkable number |
-| `code` | 3 | An algorithm the agent runs in `python_exec`; the answer is the program's result |
-| `file_qa` | 3 | Questions about a file the agent has to open with `file_read` |
-| `reasoning` | 3 | Constraints, probability and data interpretation |
+| `math` | 4 | A calculation with one checkable number |
+| `code` | 4 | An algorithm the agent runs in `python_exec`; the answer is the program's result |
+| `file_qa` | 4 | Questions about a file the agent has to open with `file_read` |
+| `reasoning` | 4 | Constraints, probability and data interpretation |
 | `arena_hard` | 6 | Open questions from Arena-Hard, scored by the judge |
 
 ### Check types
 
 | `check_type` | What `answer` is | Tasks today |
 |---|---|---|
-| `exact` | the one right answer, word for word | 4 |
+| `exact` | the one right answer, word for word | 7 |
 | `numeric` | a number; units and formatting (`$`, `,`, `%`) are not part of the check | 4 |
-| `contains` | text that a right answer must contain | 1 |
+| `contains` | text that a right answer must contain | 2 |
 | `regex` | a pattern a right answer must match | 1 |
 | `judge_only` | a model answer for the judge to compare against; there is no automatic check | 8 |
 
