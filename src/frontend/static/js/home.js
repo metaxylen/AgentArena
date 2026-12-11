@@ -50,7 +50,7 @@
       main.appendChild(el("div", "aa-row-sub", b.agents.join(" vs ")));
 
       var side = el("div", "aa-row-side");
-      side.appendChild(el("div", "fw-semibold text-dark", b.winner === "Tie" ? "Tie" : "Won: " + b.winner));
+      side.appendChild(el("div", "fw-semibold text-body", b.winner === "Tie" ? "Tie" : "Won: " + b.winner));
       side.appendChild(el("div", "tabular-nums", b.time_ago));
 
       a.appendChild(main);
@@ -82,7 +82,7 @@
       left.appendChild(info);
 
       var side = el("div", "aa-row-side");
-      side.appendChild(el("div", "fw-bold font-mono tabular-nums text-dark", new Intl.NumberFormat("en-US").format(row.elo)));
+      side.appendChild(el("div", "fw-bold font-mono tabular-nums text-body", new Intl.NumberFormat("en-US").format(row.elo)));
       side.appendChild(el("div", null, "Elo"));
 
       wrap.appendChild(left);

@@ -278,3 +278,14 @@
   flex-shrink: 0;
 }
 
+/* Dark mode (T-213-b): the colours written above get a dark value here */
+[data-bs-theme="dark"] .mini-chip.is-final,
+[data-bs-theme="dark"] .mini-judge.is-done {
+  border-color: #2A3B66;
+  color: #A3BFFF;
+}
+
+[data-bs-theme="dark"] .mini-chip.is-wrong {
+  border-color: #5A2A2E;
+  color: #F58A8A;
+}
