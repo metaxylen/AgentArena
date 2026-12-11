@@ -49,9 +49,11 @@ def create_app(config_object=None):
 
     from .routes.api import api
     from .routes.pages import pages
+    from .routes.stats import stats
 
     app.register_blueprint(pages)
     app.register_blueprint(api)
+    app.register_blueprint(stats)
 
     @app.errorhandler(DemoStoreError)
     def store_error(err):

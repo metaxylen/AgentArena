@@ -298,8 +298,9 @@ All JSON. Errors always look like `{"error": {"code": "not_found", "message": "B
 | GET | `/api/battles/<id>/stream` | DORUK | header `Last-Event-ID` optional | `200 text/event-stream` | `404` |
 | POST | `/api/battles/<id>/votes` | DORUK | `{"participant_id":15}` or `{"participant_id":null}` | `201 {"reveal":[{label,display_name,model}]}` | `400`, `404`, `409` already voted or not finished |
 | GET | `/api/leaderboard` | DORUK | `?category=all` | `200 {"rows":[{agent_id,display_name,elo,battles,wins,losses,ties,win_rate,avg_score,avg_duration_ms,avg_cost_usd,vote_win_rate}]}` | `400` |
+| GET | `/api/stats` | DORUK | | `200 {"stats":{tasks,categories,agents,enabled_agents,tools,battles,votes}}` (`battles` and `votes` count what visitors created, saved ones included) | |
 
-Routes the demo has that the table does not list: `GET /api/battles` (latest battles for the home page), `GET /api/arena-reference` (public Arena data, `data/arena/`) and `POST /api/battles/<id>/vote` (alias of `/votes`). Planned, not built yet: `GET /api/stats` (T-311, `{"stats": {tasks, categories, agents, enabled_agents, tools, battles, votes}}`) and, from T-208, `429 rate_limited` on `POST /api/battles`.
+Routes the demo has that the table does not list: `GET /api/battles` (latest battles for the home page), `GET /api/arena-reference` (public Arena data, `data/arena/`) and `POST /api/battles/<id>/vote` (alias of `/votes`). Planned, not built yet: from T-208, `429 rate_limited` on `POST /api/battles`.
 
 Page routes (`routes/pages.py`): `/` home, `/arena`, `/battle/<id>`, `/leaderboard`, `/tasks`, `/about` (planned, T-312-a), and the demo-only `/login` and `/register` (the forms submit nowhere real and show a "demo only" toast).
 
@@ -720,7 +721,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: tests with two test clients show visitor A's vote does not reveal names to B, B can vote on the same battle, A's second vote is `409`, the eleventh battle in an hour is `429`, and the saved file round-trips two visitors' votes.
   - Verify: `python -m pytest tests/test_visitors.py tests/test_demo_api.py tests/test_persistence.py -q`
 
-- [ ] **T-311** Stats endpoint for the home page facts · owner: DORUK · deps: T-211 · M3 · issue: #90
+- [x] **T-311** Stats endpoint for the home page facts · owner: DORUK · deps: T-211 · M3 · issue: #90 done by @DorukSanchezz (#107)
   - Why: the home page computes its four facts in the browser from three separate API calls (`home.js`). One endpoint is simpler, and the numbers also show how many battles and votes the visitors have produced.
   - Files: `src/api/routes/stats.py` (new blueprint), `src/api/demo_store.py`, `src/api/__init__.py` (shared file, register the blueprint), `tests/test_stats.py` (new)
   - Steps:
