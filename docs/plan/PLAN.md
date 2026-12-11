@@ -697,7 +697,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: the task list on `/tasks` shows 22 tasks, no page text names a task count, a clean start (`flask --app run demo-reset`, then `python run.py`) shows a populated leaderboard and latest-battles list, and the new test passes.
   - Verify: `python -m pytest tests/test_seed_data.py tests/test_demo_battles_file.py tests/test_demo_api.py -q`
 
-- [ ] **R-01** Release `v0.2.0` · owner: DORUK · deps: T-101, T-211, T-106, T-213-a, T-213-b, T-212 · M2 · issue: #19
+- [x] **R-01** Release `v0.2.0` · owner: DORUK · deps: T-101, T-211, T-106, T-213-a, T-213-b, T-212 · M2 · issue: #19 done by @DorukSanchezz (#109)
   - Steps: add a `CHANGELOG.md` entry (demo app from T-109, config, persistence, dark mode, 22 tasks), `git tag -a v0.2.0 -m "Release 0.2.0"` on `main`, push the tag, `gh release create v0.2.0 --title "v0.2.0" --notes-file <notes>` (see `AGENTS.md` Releases).
   - Done when: the release is visible on GitHub with its notes.
   - Verify: `gh release view v0.2.0`
