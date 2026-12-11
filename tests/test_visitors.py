@@ -118,7 +118,8 @@ def test_the_saved_file_round_trips_two_visitors_votes(tmp_path):
     assert vote(b, battle_id).status_code == 201
     expected = rows(a)
 
-    [entry] = json.loads(battles_file.read_text(encoding="utf-8"))["battles"]
+    saved = json.loads(battles_file.read_text(encoding="utf-8"))["battles"]
+    [entry] = [e for e in saved if e["id"] == battle_id]  # the file also holds warm-start battles
     assert len(entry["votes"]) == 2
     assert len({v["visitor"] for v in entry["votes"]}) == 2
 
