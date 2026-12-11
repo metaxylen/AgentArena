@@ -40,6 +40,7 @@
           <li class="nav-item"><a class="nav-link{% if ep == 'pages.arena' or ep == 'pages.battle' %} active{% endif %}"{% if ep == 'pages.arena' or ep == 'pages.battle' %} aria-current="page"{% endif %} href="{{ url_for('pages.arena') }}">Arena</a></li>
           <li class="nav-item"><a class="nav-link{% if ep == 'pages.tasks' %} active{% endif %}"{% if ep == 'pages.tasks' %} aria-current="page"{% endif %} href="{{ url_for('pages.tasks') }}">Tasks</a></li>
           <li class="nav-item"><a class="nav-link{% if ep == 'pages.leaderboard' %} active{% endif %}"{% if ep == 'pages.leaderboard' %} aria-current="page"{% endif %} href="{{ url_for('pages.leaderboard') }}">Leaderboard</a></li>
+          <li class="nav-item"><a class="nav-link{% if ep == 'pages.about' %} active{% endif %}"{% if ep == 'pages.about' %} aria-current="page"{% endif %} href="{{ url_for('pages.about') }}">About</a></li>
           <li class="nav-item"><a class="nav-link{% if ep == 'pages.login' %} active{% endif %}"{% if ep == 'pages.login' %} aria-current="page"{% endif %} href="{{ url_for('pages.login') }}">Login</a></li>
         </ul>
       </div>

@@ -40,3 +40,8 @@ def login():
 @pages.get("/register")
 def register():
     return render_template("register.html")
+
+
+@pages.get("/about")
+def about():
+    return render_template("about.html")
