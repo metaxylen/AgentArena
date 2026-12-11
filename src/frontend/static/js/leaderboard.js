@@ -169,8 +169,11 @@
     svg.setAttribute("height", String(height));
     svg.setAttribute("class", "elo-chart-svg" + (animate ? " is-animating" : ""));
     svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", "Horizontal bar chart of Elo ratings, " + (window.AgentArena.categoryLabels[state.category] || "All") + " category: " +
-      rows.map(function (r) { return r.name + " " + r.elo; }).join(", "));
+    /* The bars follow the table's sort, but the text alternative always gives the ranking,
+       highest Elo first, so "sort by time" does not make a screen reader start with the last place */
+    const byElo = rows.slice().sort(function (a, b) { return b.elo - a.elo; });
+    svg.setAttribute("aria-label", "Horizontal bar chart of Elo ratings, " + (window.AgentArena.categoryLabels[state.category] || "All") +
+      " category, highest first: " + byElo.map(function (r) { return r.name + " " + r.elo; }).join(", "));
 
     rows.forEach(function (row, idx) {
       const y = idx * rowHeight;
