@@ -26,14 +26,14 @@
               <input type="text" class="form-control" id="loginUsername" name="username" required minlength="3" maxlength="30"
                 pattern="[a-z0-9_]{3,30}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"
                 placeholder="e.g. alparslan_k&hellip;">
-              <div class="invalid-feedback">Use 3&ndash;30 lowercase letters, digits or underscores, for example alparslan_k.</div>
+              <div class="invalid-feedback" id="loginUsernameError">Use 3&ndash;30 lowercase letters, digits or underscores, for example alparslan_k.</div>
             </div>
 
             <div class="mb-4">
               <label for="loginPassword" class="form-label fw-semibold small">Password</label>
               <input type="password" class="form-control" id="loginPassword" name="password" required minlength="8"
                 autocomplete="current-password" placeholder="At least 8 characters&hellip;">
-              <div class="invalid-feedback">Enter the password you registered with (at least 8 characters).</div>
+              <div class="invalid-feedback" id="loginPasswordError">Enter the password you registered with (at least 8 characters).</div>
             </div>
 
             <button type="submit" class="btn btn-primary w-100">Sign in</button>
