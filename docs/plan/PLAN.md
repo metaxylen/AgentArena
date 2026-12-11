@@ -756,7 +756,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: each of the five pages scores 90 or more in both modes and the PR lists the numbers and what was changed.
   - Verify: `python scripts/check_frontend.py` and the Lighthouse numbers in the PR
 
-- [ ] **T-305-b** Accessibility and keyboard pass: battle and leaderboard · owner: YIGIT · deps: T-213-b · M3 · issue: #97
+- [x] **T-305-b** Accessibility and keyboard pass: battle and leaderboard · owner: YIGIT · deps: T-213-b · M3 · issue: #97 done by @yigitbc (#112)
   - Files: `battle.html`, `leaderboard.html`, `static/css/battle.css`, `leaderboard.css`, `static/js/battle.js`, `leaderboard.js`, `arena-reference.js` (only the lines the pass needs)
   - Steps:
     1. Keyboard only: watch a battle, vote, switch lane tabs on a phone width, switch leaderboard tabs and sort the table. Focus always visible.
