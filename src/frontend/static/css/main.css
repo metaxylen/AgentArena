@@ -917,6 +917,14 @@ a.aa-row:active {
   transform: scale(0.97);
 }
 
+/* Bootstrap's .btn:focus-visible drops the outline and this button has no shadow colour,
+   so without this rule keyboard focus on it was invisible (T-305-a) */
+.aa-theme-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .aa-theme-toggle:hover {
     color: var(--ink);

@@ -26,21 +26,21 @@
               <input type="text" class="form-control" id="regUsername" name="username" required minlength="3" maxlength="30"
                 pattern="[a-z0-9_]{3,30}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"
                 placeholder="lowercase letters, digits, underscore&hellip;">
-              <div class="invalid-feedback">Username must be 3&ndash;30 characters: lowercase letters, digits and underscores only.</div>
+              <div class="invalid-feedback" id="regUsernameError">Username must be 3&ndash;30 characters: lowercase letters, digits and underscores only.</div>
             </div>
 
             <div class="mb-3">
               <label for="regPassword" class="form-label fw-semibold small">Password</label>
               <input type="password" class="form-control" id="regPassword" name="password" required minlength="8"
                 autocomplete="new-password" placeholder="At least 8 characters&hellip;">
-              <div class="invalid-feedback">Choose a password with at least 8 characters.</div>
+              <div class="invalid-feedback" id="regPasswordError">Choose a password with at least 8 characters.</div>
             </div>
 
             <div class="mb-4">
               <label for="regPasswordConfirm" class="form-label fw-semibold small">Confirm password</label>
               <input type="password" class="form-control" id="regPasswordConfirm" name="password_confirm" required minlength="8"
                 autocomplete="new-password" placeholder="Repeat the password&hellip;">
-              <div class="invalid-feedback">Repeat the same password (at least 8 characters).</div>
+              <div class="invalid-feedback" id="regPasswordConfirmError">Repeat the same password (at least 8 characters).</div>
             </div>
 
             <button type="submit" class="btn btn-primary w-100">Create account</button>
