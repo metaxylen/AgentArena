@@ -456,5 +456,102 @@
    "label": "from Arena-Hard (Apache-2.0)",
    "url": "https://huggingface.co/datasets/lmarena-ai/arena-hard-auto-v0.1"
   }
+ },
+ {
+  "id": 19,
+  "slug": "math-savings-goal",
+  "title": "Months to a $10,000 Savings Goal",
+  "category": "math",
+  "difficulty": "easy",
+  "check_type": "exact",
+  "prompt": "You deposit $300 at the end of every month into an account that pays 4.8% a year, compounded monthly. After how many deposits does the balance first reach $10,000? Return only the integer.",
+  "solution": {
+   "plan": "Simulate the account month by month: add one month of interest (0.048 / 12), then the $300 deposit, and count until the balance reaches $10,000.",
+   "steps": [
+    {
+     "tool": "python_exec",
+     "arguments": "balance, months = 0.0, 0\nrate = 0.048 / 12\nwhile balance < 10000:\n    balance = balance * (1 + rate) + 300\n    months += 1\nprint(months, f'{balance:.2f}')",
+     "output": "32 10219.71"
+    }
+   ],
+   "wrap": "The loop crosses $10,000 after 32 deposits, with a balance of $10,219.71.",
+   "answer": "32",
+   "wrong": "34",
+   "guess": "Without interest it takes 10,000 / 300 = 33.3 deposits, so 34. The interest is small at 4.8%, so it should still be 34."
+  }
+ },
+ {
+  "id": 20,
+  "slug": "code-digit-sum-count",
+  "title": "Numbers Whose Digits Sum to 20",
+  "category": "code",
+  "difficulty": "medium",
+  "check_type": "exact",
+  "prompt": "How many integers from 1 to 10,000 have digits that add up to exactly 20? Return only the integer.",
+  "solution": {
+   "plan": "A brute-force count over 10,000 numbers is fast and avoids the digit-limit trap of a formula, so I will just run it.",
+   "steps": [
+    {
+     "tool": "python_exec",
+     "arguments": "print(sum(1 for n in range(1, 10001) if sum(map(int, str(n))) == 20))",
+     "output": "633"
+    }
+   ],
+   "wrap": "The brute-force count gives {out}.",
+   "answer": "633",
+   "wrong": "1771",
+   "guess": "Four digits that sum to 20 is stars and bars: C(23, 3) = 1771 ways, so the answer is 1771."
+  }
+ },
+ {
+  "id": 21,
+  "slug": "fileqa-urgent-tickets",
+  "title": "Product With the Most Urgent Tickets",
+  "category": "file_qa",
+  "difficulty": "easy",
+  "check_type": "contains",
+  "prompt": "Read data/support_tickets.csv and find which product has the most tickets with priority 'urgent', and how many it has.",
+  "solution": {
+   "plan": "Open data/support_tickets.csv to see its columns, then count the urgent tickets per product.",
+   "steps": [
+    {
+     "tool": "file_read",
+     "arguments": "data/support_tickets.csv",
+     "output": "ticket_id,product,priority\nT-1041,Billing,normal\nT-1042,Mobile App,urgent\nT-1043,Billing,normal\nT-1044,API,urgent\n... (14 data rows)"
+    },
+    {
+     "tool": "python_exec",
+     "arguments": "import csv\nfrom collections import Counter\nwith open('data/support_tickets.csv', newline='') as f:\n    rows = list(csv.DictReader(f))\nurgent = Counter(r['product'] for r in rows if r['priority'] == 'urgent')\ntotal = Counter(r['product'] for r in rows)\nprint(urgent.most_common(2))\nprint(total.most_common(1))",
+     "output": "[('Mobile App', 4), ('API', 2)]\n[('Billing', 5)]"
+    }
+   ],
+   "wrap": "Mobile App has 4 urgent tickets, more than any other product, although Billing has the most tickets overall.",
+   "answer": "Mobile App, 4",
+   "wrong": "Billing, 5",
+   "guess": "Billing usually gets the most complaints, so it probably has the most urgent tickets too, about 5."
+  }
+ },
+ {
+  "id": 22,
+  "slug": "reason-talk-order",
+  "title": "Conference Talk Order",
+  "category": "reasoning",
+  "difficulty": "medium",
+  "check_type": "exact",
+  "prompt": "Four talks A, B, C and D fill slots 1 to 4. B is earlier than D, A is in neither the first nor the last slot, C comes immediately after A, and D is not last. Give the order as four letters separated by commas, slot 1 first.",
+  "solution": {
+   "plan": "There are only 24 orders, so I will check every permutation against the four rules.",
+   "steps": [
+    {
+     "tool": "python_exec",
+     "arguments": "from itertools import permutations\nfor order in permutations('ABCD'):\n    slot = {talk: i + 1 for i, talk in enumerate(order)}\n    if slot['B'] < slot['D'] and slot['A'] not in (1, 4) and slot['C'] == slot['A'] + 1 and slot['D'] != 4:\n        print(','.join(order))",
+     "output": "B,D,A,C"
+    }
+   ],
+   "wrap": "Exactly one order passes all four rules: {out}.",
+   "answer": "B,D,A,C",
+   "wrong": "A,C,B,D",
+   "guess": "C must follow A, and B comes before D, so the simplest order is A,C,B,D."
+  }
  }
 ]

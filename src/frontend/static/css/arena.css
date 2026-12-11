@@ -133,3 +133,12 @@
   }
 }
 
+/* Dark mode (T-213-b): the colours written above get a dark value here */
+[data-bs-theme="dark"] .task-select-card.is-selected {
+  background-color: var(--lane-a-soft);
+  box-shadow: 0 0 0 2px rgba(127, 166, 255, 0.3);
+}
+
+[data-bs-theme="dark"] .agent-reason {
+  color: #F58A8A;
+}
