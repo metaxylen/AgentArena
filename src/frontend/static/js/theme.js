@@ -6,7 +6,6 @@
   "use strict";
 
   var KEY = "aa-theme";
-  var BAR_COLOURS = { light: "#FFFFFF", dark: "#161A22" }; // the navbar surface of each mode
   var root = document.documentElement;
   var system = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
@@ -35,8 +34,11 @@
   /** Put `theme` ("light" or "dark") on <html>, the browser bar colour and the toggle. */
   function apply(theme) {
     root.setAttribute("data-bs-theme", theme);
+    // The browser bar takes the navbar colour. Before main.css has loaded --surface is
+    // empty, so the first call keeps the meta tag's value and the DOMContentLoaded call sets it.
     var bar = document.querySelector('meta[name="theme-color"]');
-    if (bar) bar.setAttribute("content", BAR_COLOURS[theme]);
+    var surface = getComputedStyle(root).getPropertyValue("--surface").trim();
+    if (bar && surface) bar.setAttribute("content", surface);
 
     var button = document.getElementById("themeToggle");
     if (!button) return;

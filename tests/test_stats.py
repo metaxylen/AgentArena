@@ -52,6 +52,7 @@ def test_saved_battles_and_votes_count_after_a_restart(tmp_path):
 
     config = type("SavingConfig", (TestConfig,), {"BATTLES_FILE": str(tmp_path / "battles.json")})
     first = create_app(config).test_client()
+    before = _stats(first)  # includes the warm-start battles of data/demo_battles.json (T-212)
     for _ in range(2):
         battle_id = make_battle(first)
     read_stream(first, battle_id)
@@ -60,4 +61,4 @@ def test_saved_battles_and_votes_count_after_a_restart(tmp_path):
 
     restarted = create_app(config).test_client()
     stats = _stats(restarted)
-    assert (stats["battles"], stats["votes"]) == (2, 1)
+    assert (stats["battles"], stats["votes"]) == (before["battles"] + 2, before["votes"] + 1)

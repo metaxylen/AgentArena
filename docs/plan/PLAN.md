@@ -677,7 +677,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: the toggle works on every page, the choice survives a reload, the first paint has no light flash in dark mode, the pages that only use `main.css` tokens (navbar, footer, cards, forms) are readable in both modes, and a screenshot of the home page in both modes is in the PR. Colours hard-coded in per-page files are T-213-b.
   - Verify: `python scripts/check_frontend.py` and `grep -rniE "green|teal|emerald" src/frontend/static/css/main.css src/frontend/templates` prints nothing
 
-- [ ] **T-213-b** Dark mode for every page: per-page CSS, chart fills, agent colours · owner: YIGIT · deps: T-213-a · M2 · issue: #95
+- [x] **T-213-b** Dark mode for every page: per-page CSS, chart fills, agent colours · owner: YIGIT · deps: T-213-a · M2 · issue: #95 done by @yigitbc (#104)
   - Why: about 75 colour literals sit outside the tokens (`battle.css` 16, `home.css` 6, `leaderboard.css` 4, `arena.css` 3, `auth.css` 1, and more in `main.css`), `leaderboard.js` sets SVG fills to `#14171F` and `#EEF0F4` (lines 182, 194, 214), which put dark chart labels on a dark surface, and the agent colours from `data/agents.json` are used inline on lane chips; `#B0B6C2` (mock-slow) fails 4.5:1 on a dark surface.
   - Files: `static/css/battle.css`, `leaderboard.css`, `home.css`, `arena.css`, `auth.css`, `static/js/leaderboard.js`, `static/js/battle.js` and `home.js` only where they set a colour inline
   - Steps:
@@ -687,7 +687,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: all seven pages are readable in both modes at 390 px and 1440 px (AA contrast for text), and screenshots of the arena, battle and leaderboard pages in both modes are in the PR.
   - Verify: `python scripts/check_frontend.py`, `grep -rniE "green|teal|emerald" src/frontend/static/css src/frontend/static/js src/frontend/templates` prints nothing (the vendored Bootstrap files are not searched), and `grep -rn "#[0-9A-Fa-f]\{6\}" src/frontend/static/js` prints nothing
 
-- [ ] **T-212** Four more tasks and a warm-start demo battles file · owner: YIGIT · deps: T-106, T-211 · M2 · issue: #89
+- [x] **T-212** Four more tasks and a warm-start demo battles file · owner: YIGIT · deps: T-106, T-211 · M2 · issue: #89 done by @yigitbc (#105)
   - Why: 18 tasks with three per core category repeat quickly in a 10-minute click-through, and a fresh checkout starts with an empty battle history. T-211 reads `data/demo_battles.json` when no saved file exists.
   - Files: `data/tasks.json`, `data/demo_battles.json` (new), `tests/test_demo_api.py` (the task count line), `tests/test_demo_battles_file.py` (new), `src/frontend/templates/index.html` and `tasks.html` (sentences that name the task count)
   - Steps:

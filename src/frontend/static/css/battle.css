@@ -729,7 +729,7 @@
   .lane-tab[aria-pressed="true"] {
     background-color: var(--ink);
     border-color: var(--ink);
-    color: #fff;
+    color: var(--surface);
   }
 
   .lane-tab .tab-word {
@@ -810,5 +810,54 @@
 
   .lane-identity.is-flipping .lane-name-wrap {
     animation: none;
+  }
+}
+
+/* Dark mode (T-213-b): the colours written above get a dark value here */
+[data-bs-theme="dark"] .status-running,
+[data-bs-theme="dark"] .status-finished,
+[data-bs-theme="dark"] .step-card-final .step-card-head,
+[data-bs-theme="dark"] .vote-feedback {
+  color: #A3BFFF;
+}
+
+[data-bs-theme="dark"] .status-judging {
+  color: #E8B84A;
+}
+
+[data-bs-theme="dark"] .status-error,
+[data-bs-theme="dark"] .step-card-error,
+[data-bs-theme="dark"] .step-card-error .step-card-head {
+  color: #F58A8A;
+}
+
+[data-bs-theme="dark"] .step-card-thinking {
+  background-color: #1B2029;
+}
+
+/* Code output stays a dark block, set apart from the dark card by a border */
+[data-bs-theme="dark"] .step-pre {
+  background-color: #0B0D12;
+  border: 1px solid var(--border);
+}
+
+[data-bs-theme="dark"] .step-card-result .step-pre {
+  background-color: var(--bg);
+}
+
+[data-bs-theme="dark"] .step-card-result.is-error .step-pre {
+  border-color: #5A2A2E;
+  color: #F58A8A;
+}
+
+/* White text needs the darker blue fill, as on .btn-primary in main.css */
+[data-bs-theme="dark"] .vote-btn.is-picked {
+  background-color: #2358E6;
+  border-color: #2358E6;
+}
+
+@media (max-width: 991.98px) {
+  [data-bs-theme="dark"] .lane-tab[aria-pressed="true"] .tab-status {
+    color: #4A5262;
   }
 }

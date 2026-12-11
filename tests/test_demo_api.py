@@ -34,7 +34,7 @@ def client():
 
 def test_tasks_shape_and_no_answers(client):
     tasks = client.get("/api/tasks").get_json()["tasks"]
-    assert len(tasks) == 18
+    assert len(tasks) == 22
     for task in tasks:
         assert {
             "id",
