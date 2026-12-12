@@ -420,9 +420,9 @@ def _run(label, cost, ms=1000):
 
 
 def test_free_cheapest_agent_does_not_give_full_cost_points_to_pricey_ones():
-    from src.api.demo_battles import _scores
+    from src.api.services.scoring import score_scripted_runs
 
-    verdicts, _ = _scores(_task(), [_run("A", 0.0), _run("B", 0.5)])
+    verdicts, _ = score_scripted_runs(_task(), [_run("A", 0.0), _run("B", 0.5)])
     by_label = {v["label"]: v["final_score"] for v in verdicts}
     assert by_label["A"] == 100.0  # right, fastest (tie on time), free
     assert by_label["B"] == 85.0  # right and as fast, but no cost points
