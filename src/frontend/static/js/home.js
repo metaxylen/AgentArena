@@ -69,10 +69,12 @@
       title.appendChild(el("span", null, b.task_title));
       title.appendChild(el("span", "aa-badge " + api.getCategoryBadgeClass(category), category));
       main.appendChild(title);
-      main.appendChild(el("div", "aa-row-sub", b.agents.join(" vs ")));
+      /* the vote is blind: a battle this visitor has not voted on comes without names */
+      main.appendChild(el("div", "aa-row-sub", b.hidden ? "Agents hidden until you vote" : b.agents.join(" vs ")));
 
       var side = el("div", "aa-row-side");
-      side.appendChild(el("div", "fw-semibold text-body", b.winner === "Tie" ? "Tie" : "Won: " + b.winner));
+      var result = b.hidden ? "Vote to reveal" : b.winner === "Tie" ? "Tie" : "Won: " + b.winner;
+      side.appendChild(el("div", "fw-semibold text-body", result));
       side.appendChild(el("div", "tabular-nums", b.time_ago));
 
       a.appendChild(main);

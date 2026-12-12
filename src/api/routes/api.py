@@ -9,6 +9,7 @@ from flask import (
     current_app,
     jsonify,
     request,
+    session,
     stream_with_context,
 )
 
@@ -20,6 +21,11 @@ api = Blueprint("api", __name__, url_prefix="/api")
 
 def store():
     return current_app.config["STORE"]
+
+
+def visitor():
+    """The visitor id that `before_request` put in the session cookie (T-208)."""
+    return session["sid"]
 
 
 @api.get("/health")
@@ -67,7 +73,7 @@ def arena_reference():
 
 @api.get("/battles")
 def latest_battles():
-    return jsonify({"battles": store().latest()})
+    return jsonify({"battles": store().latest(visitor())})
 
 
 @api.post("/battles")
@@ -78,13 +84,13 @@ def create_battle():
     task_id = body.get("task_id")
     if not is_id(task_id):
         return error_response(400, "bad_request", "task_id must be a task id")
-    battle_id = store().create_battle(task_id, body.get("agent_ids"))
+    battle_id = store().create_battle(task_id, body.get("agent_ids"), visitor())
     return jsonify({"battle_id": battle_id}), 201
 
 
 @api.get("/battles/<int:battle_id>")
 def battle(battle_id):
-    state = store().battle(battle_id)
+    state = store().battle(battle_id, visitor())
     if state is None:
         return error_response(404, "not_found", f"Battle {battle_id} does not exist")
     return jsonify(state)
@@ -101,7 +107,7 @@ def vote(battle_id):
     participant_id = body["participant_id"]
     if participant_id is not None and not is_id(participant_id):
         return error_response(400, "bad_request", "participant_id must be an id or null")
-    return jsonify({"reveal": store().vote(battle_id, participant_id)}), 201
+    return jsonify({"reveal": store().vote(battle_id, participant_id, visitor())}), 201
 
 
 def sse(event_id, event):

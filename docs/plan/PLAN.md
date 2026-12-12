@@ -300,7 +300,7 @@ All JSON. Errors always look like `{"error": {"code": "not_found", "message": "B
 | GET | `/api/leaderboard` | DORUK | `?category=all` | `200 {"rows":[{agent_id,display_name,elo,battles,wins,losses,ties,win_rate,avg_score,avg_duration_ms,avg_cost_usd,vote_win_rate}]}` | `400` |
 | GET | `/api/stats` | DORUK | | `200 {"stats":{tasks,categories,agents,enabled_agents,tools,battles,votes}}` (`battles` and `votes` count what visitors created, saved ones included) | |
 
-Routes the demo has that the table does not list: `GET /api/battles` (latest battles for the home page), `GET /api/arena-reference` (public Arena data, `data/arena/`) and `POST /api/battles/<id>/vote` (alias of `/votes`). Planned, not built yet: from T-208, `429 rate_limited` on `POST /api/battles`.
+Routes the demo has that the table does not list: `GET /api/battles` (latest battles for the home page), `GET /api/arena-reference` (public Arena data, `data/arena/`) and `POST /api/battles/<id>/vote` (alias of `/votes`). Visitors (T-208): every visitor gets a random id in the session cookie; `voted` and the revealed names in `GET /api/battles/<id>` are per visitor, a second vote by the same visitor is `409`, and `POST /api/battles` answers `429 rate_limited` with a `Retry-After` header after `BATTLES_PER_SESSION_PER_HOUR` (10) battles by one visitor in the last hour (`0` or less means no limit). `GET /api/battles` lists each battle once (the newest vote first) and keeps it blind: until this visitor voted on it, `agents` and `winner` are `null` and `hidden` is `true`; afterwards it shows the names and this visitor's own pick. A visitor is one browser session: a client without the cookie is a new visitor on every request.
 
 Page routes (`routes/pages.py`): `/` home, `/arena`, `/battle/<id>`, `/leaderboard`, `/tasks`, `/about` (planned, T-312-a), and the demo-only `/login` and `/register` (the forms submit nowhere real and show a "demo only" toast).
 
@@ -447,7 +447,7 @@ Speed and cost only reward agents that got it right, so a fast wrong answer cann
 
 **Elo (per category and overall).** Every finished battle is split into pairs. For each pair, the higher final score wins (tie if within 0.5). Standard Elo, start 1000, K = 32, expected score `1 / (1 + 10 ** ((Rb - Ra) / 400))`. The leaderboard recomputes by replaying finished battles in `finished_at` order, so there is no stored rating to drift out of sync.
 
-**Demo behaviour (v1.3).** The running app updates ratings one vote at a time: every human vote is one Elo step with K = 16 between each pair of agents in the battle (`_apply_vote`, moved to `services/scoring.py` by T-402), and the per-agent wins, losses and ties count the human votes. The judge's scores decide only the winner shown on the results panel. The replay-based Elo above is the stretch design.
+**Demo behaviour (v1.3).** The running app updates ratings one vote at a time: every human vote is one Elo step with K = 16 between each pair of agents in the battle (`apply_vote` in `services/scoring.py`, T-402), and the per-agent wins, losses and ties count the human votes. The judge's scores decide only the winner shown on the results panel. The replay-based Elo above is the stretch design.
 
 **Human votes** feed a separate `vote_win_rate` column (votes won / votes cast on battles the agent was in). They do not change Elo. Reason: few votes, easy to game; keeping them separate makes both numbers honest.
 
@@ -640,7 +640,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Why: `create_app` in `src/api/__init__.py` reads settings in place, `src/api/config.py` is an empty file, and `tests/conftest.py` does not exist. Later tasks (T-208, T-211, T-502) read their settings from the config this task creates.
   - Files: `src/api/config.py`, `src/api/__init__.py` (shared file), `run.py` (shared file), `.env.example`, `tests/conftest.py` (new), `tests/demo_helpers.py`, `tests/test_config.py` (new)
   - Steps:
-    1. `config.py`: class `Config` reads the environment once: `SECRET_KEY` (keep today's dev default), `PORT=5000`, `STREAM_TIME_SCALE=2.2`, `DATA_DIR` (repo `data/`), `BATTLES_FILE` (`instance/battles.json`, used by T-211), `BATTLES_PER_HOUR=10` (used by T-208), `MAX_CONTENT_LENGTH=16384` (used by T-502), `SESSION_COOKIE_HTTPONLY=True`, `SESSION_COOKIE_SAMESITE="Lax"`. Class `TestConfig(Config)` sets `TESTING=True`, `STREAM_TIME_SCALE=0`, `BATTLES_FILE=None`. `config.py` calls `load_dotenv()` first (`python-dotenv` is already in `requirements.txt` but nothing calls it today), so a `.env` file really changes these values.
+    1. `config.py`: class `Config` reads the environment once: `SECRET_KEY` (keep today's dev default), `PORT=5000`, `STREAM_TIME_SCALE=2.2`, `DATA_DIR` (repo `data/`), `BATTLES_FILE` (`instance/battles.json`, used by T-211), `BATTLES_PER_SESSION_PER_HOUR=10` (used by T-208), `MAX_CONTENT_LENGTH=16384` (used by T-502), `SESSION_COOKIE_HTTPONLY=True`, `SESSION_COOKIE_SAMESITE="Lax"`. Class `TestConfig(Config)` sets `TESTING=True`, `STREAM_TIME_SCALE=0`, `BATTLES_FILE=None`. `config.py` calls `load_dotenv()` first (`python-dotenv` is already in `requirements.txt` but nothing calls it today), so a `.env` file really changes these values.
     2. `create_app(config=None)` accepts a config class or a dict (the old tests pass dicts) and keeps today's `app.config` keys. `run.py` takes the port from `Config.PORT`.
     3. `tests/conftest.py`: fixtures `app` and `client` built with `TestConfig`. `tests/demo_helpers.make_client` builds its app with `TestConfig` too, so no test writes to `instance/`.
     4. `.env.example`: add `PORT`, `STREAM_TIME_SCALE`, `BATTLES_FILE` with their defaults.
@@ -711,13 +711,13 @@ Shared rules for every code task (not repeated below): write the test first and 
 - [x] **T-304** Live battle page · owner: YIGIT · deps: T-109 · M3 · issue: #33 · covered by T-109 (#84)
   - Covered by: `battle.html` and `static/js/battle.js` (one column per agent, `EventSource`, replay and 2x buttons, model text inserted with `textContent`); `stream.js` stays an empty placeholder.
 
-- [ ] **T-208** Visitor sessions, one vote per visitor, rate limit · owner: DORUK · deps: T-211 · M3 · issue: #27
+- [x] **T-208** Visitor sessions, one vote per visitor, rate limit · owner: DORUK · deps: T-211 · M3 · issue: #27 done by @DorukSanchezz (#108)
   - Why: `DemoStore` keeps one vote per battle for the whole server, so the first visitor's vote reveals the names to everyone and blocks everyone else, and nothing limits battle creation. The demo is localhost, but a classmate opening the link on a second device should get their own blind vote.
   - Files: `src/api/routes/api.py`, `src/api/demo_store.py`, `src/api/persistence.py`, `src/api/__init__.py` (shared file), `tests/test_visitors.py` (new)
   - Steps:
     1. `before_request` gives every visitor a random `session["sid"]` (`secrets.token_hex(8)`); the cookie settings come from `Config` (T-101).
     2. A battle's votes are keyed by `(battle_id, sid)`: `vote()` and `battle()` take the visitor id, `voted` and the revealed names depend on that visitor only, a second vote by the same visitor is `409`, a different visitor can vote. Every vote still moves the leaderboard once. T-211's file stores the visitor id in each vote record.
-    3. `POST /api/battles`: at most `BATTLES_PER_HOUR` per visitor, kept in memory; the next one is `429` with the standard error body (`code` `rate_limited`) and a `Retry-After` header. `DemoStoreError` already carries status and code.
+    3. `POST /api/battles`: at most `BATTLES_PER_SESSION_PER_HOUR` per visitor, kept in memory; the next one is `429` with the standard error body (`code` `rate_limited`) and a `Retry-After` header. `DemoStoreError` already carries status and code.
   - Done when: tests with two test clients show visitor A's vote does not reveal names to B, B can vote on the same battle, A's second vote is `409`, the eleventh battle in an hour is `429`, and the saved file round-trips two visitors' votes.
   - Verify: `python -m pytest tests/test_visitors.py tests/test_demo_api.py tests/test_persistence.py -q`
 
@@ -788,7 +788,7 @@ Shared rules for every code task (not repeated below): write the test first and 
 - [x] **T-407** Leaderboard page with SVG chart · owner: YIGIT · deps: T-109 · M4 · issue: #43 · covered by T-109 (#84)
   - Covered by: `leaderboard.html`, `leaderboard.js`, `leaderboard.css`: category tabs, sortable table, SVG Elo chart, and the Arena reference view (`arena-reference.js`).
 
-- [ ] **T-402** Extract scoring and Elo into services/scoring.py · owner: DORUK · deps: T-208 · M4 · issue: #38
+- [x] **T-402** Extract scoring and Elo into services/scoring.py · owner: DORUK · deps: T-208 · M4 · issue: #38 done by @DorukSanchezz (#100, #115)
   - Progress: #100 (@DorukSanchezz) added the pure functions `final_scores`, `pick_winner` and `elo_table` with tests in `services/scoring.py`. Still open: move `_scores`, `_rate` and `_apply_vote` there and switch the demo callers to these functions.
   - Why: the scoring rules of section 10 live inside the generator (`_scores` in `src/api/demo_battles.py`) and the store (`_rate`, `_apply_vote` in `src/api/demo_store.py`), and `src/api/services/scoring.py` and `tests/test_scoring.py` are empty. Pure functions in their own module are easy to test and easy to explain in the demo.
   - Files: `src/api/services/scoring.py`, `src/api/demo_battles.py`, `src/api/demo_store.py`, `tests/test_scoring.py`, `tests/test_demo_api.py` (the one `_scores` import)
