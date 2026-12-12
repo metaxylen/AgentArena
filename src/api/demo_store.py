@@ -5,7 +5,6 @@ given, and `load()` brings them back after a restart. Every method takes the loc
 threads (the SSE stream runs in its own thread per connection) never see a half-updated battle.
 """
 
-import itertools
 import json
 import logging
 import math
@@ -16,13 +15,13 @@ from pathlib import Path
 
 from . import persistence
 from .demo_battles import build_battle
+from .services import scoring
 
 log = logging.getLogger(__name__)
 
 CATEGORIES = ("math", "code", "file_qa", "reasoning", "arena_hard")
 LEADERBOARD_CATEGORIES = ("all", "math", "code", "file_qa", "reasoning")
 MIN_AGENTS, MAX_AGENTS = 2, 4
-ELO_K = 16
 MAX_LATEST = 50
 # Warm-start votes get timestamps this far apart, so the latest-battles list reads naturally.
 WARM_VOTE_SPACING_S = 900
@@ -351,49 +350,10 @@ class DemoStore:
         del self._latest[MAX_LATEST:]
 
     def _apply_vote(self, battle, participant_id):
-        """Elo (per pair), W-L-T (once per agent per battle) and vote stats for each board."""
-        boards = ["all"] + (
-            [battle["task"]["category"]] if battle["task"]["category"] in self._rows else []
-        )
-        parts = battle["participants"]
-        for board in boards:
-            rows = self._rows[board]
-            for p in parts:
-                row = rows[p["agent"]["slug"]]
-                row["battles"] += 1
-                row["votes_cast"] += 1
-                # one result per agent per battle, so wins + losses + ties == battles
-                if participant_id is None:
-                    row["ties"] += 1
-                elif p["id"] == participant_id:
-                    row["wins"] += 1
-                else:
-                    row["losses"] += 1
-            for a, b in itertools.combinations(parts, 2):
-                if participant_id is None:
-                    result_a = 0.5
-                else:
-                    result_a = (
-                        1.0
-                        if a["id"] == participant_id
-                        else 0.0
-                        if b["id"] == participant_id
-                        else None
-                    )
-                if result_a is None:
-                    continue  # neither of the pair was the pick: no information about this pair
-                self._rate(rows[a["agent"]["slug"]], rows[b["agent"]["slug"]], result_a)
-            if participant_id is not None:
-                rows[next(p for p in parts if p["id"] == participant_id)["agent"]["slug"]][
-                    "votes_won"
-                ] += 1
-
-    @staticmethod
-    def _rate(row_a, row_b, result_a):
-        expected_a = 1 / (1 + 10 ** ((row_b["elo"] - row_a["elo"]) / 400))
-        delta = ELO_K * (result_a - expected_a)
-        row_a["elo"] += delta
-        row_b["elo"] -= delta
+        """Count the vote on the "all" board and on the battle's category board (T-402)."""
+        category = battle["task"]["category"]
+        for board in ["all"] + ([category] if category in self._rows else []):
+            scoring.apply_vote(self._rows[board], battle["participants"], participant_id)
 
     # ---------- saving and loading (T-211) ----------
 
