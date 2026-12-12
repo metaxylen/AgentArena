@@ -739,7 +739,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: `/about` is readable at 390 px and desktop in both color modes with screenshots in the PR.
   - Verify: `python -m pytest tests/test_about_page.py tests/test_demo_pages.py -q` and `python scripts/check_frontend.py`
 
-- [ ] **T-312-b** Home page facts from /api/stats · owner: YIGIT · deps: T-311, T-312-a · M3 · issue: #96
+- [x] **T-312-b** Home page facts from /api/stats · owner: YIGIT · deps: T-311, T-312-a · M3 · issue: #96 done by @yigitbc (#113)
   - Why: the home facts should come from the new stats endpoint instead of three separate calls.
   - Files: `static/js/home.js`
   - Steps: `home.js` fills the four hero facts from `GET /api/stats` and falls back to today's local computation when the request fails.
