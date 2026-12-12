@@ -11,19 +11,16 @@
     return node;
   }
 
-  /* ---------- hero facts, counted from the server data ---------- */
-  function renderFacts(tasks, agents) {
+  /* ---------- hero facts: from GET /api/stats (T-312-b) ---------- */
+  function renderFacts(facts) {
     var factsEl = document.getElementById("heroFacts");
     if (!factsEl) return;
-    var cats = {};
-    var tools = {};
-    tasks.forEach(function (t) { cats[t.category] = true; });
-    agents.forEach(function (a) { (a.tools || []).forEach(function (t) { tools[t] = true; }); });
+    factsEl.textContent = "";
     [
-      [tasks.length, "tasks"],
-      [Object.keys(cats).length, "categories"],
-      [agents.length, "agents"],
-      [Object.keys(tools).length, "tools"]
+      [facts.tasks, "tasks"],
+      [facts.categories, "categories"],
+      [facts.agents, "agents"],
+      [facts.tools, "tools"]
     ].forEach(function (f) {
       var li = el("li");
       li.appendChild(el("strong", null, String(f[0])));
@@ -31,6 +28,31 @@
       factsEl.appendChild(li);
     });
   }
+
+  /* The old way, kept as the fallback: count the same four numbers from the catalog lists */
+  function countFacts(tasks, agents) {
+    var cats = {};
+    var tools = {};
+    tasks.forEach(function (t) { cats[t.category] = true; });
+    agents.forEach(function (a) { (a.tools || []).forEach(function (t) { tools[t] = true; }); });
+    return {
+      tasks: tasks.length,
+      categories: Object.keys(cats).length,
+      agents: agents.length,
+      tools: Object.keys(tools).length
+    };
+  }
+
+  /* One request instead of two; if /api/stats fails the page still shows the numbers */
+  api.fetchJson("/api/stats").then(function (body) {
+    renderFacts(body.stats);
+  }).catch(function () {
+    return Promise.all([api.loadTasks(), api.loadAgents()]).then(function (d) {
+      renderFacts(countFacts(d[0], d[1]));
+    });
+  }).catch(function () {
+    /* both failed: leave the facts out, the lists below already show the error */
+  });
 
   /* ---------- latest battles: each row opens the arena with that task selected ---------- */
   function renderLatest(battles) {
@@ -47,10 +69,12 @@
       title.appendChild(el("span", null, b.task_title));
       title.appendChild(el("span", "aa-badge " + api.getCategoryBadgeClass(category), category));
       main.appendChild(title);
-      main.appendChild(el("div", "aa-row-sub", b.agents.join(" vs ")));
+      /* the vote is blind: a battle this visitor has not voted on comes without names */
+      main.appendChild(el("div", "aa-row-sub", b.hidden ? "Agents hidden until you vote" : b.agents.join(" vs ")));
 
       var side = el("div", "aa-row-side");
-      side.appendChild(el("div", "fw-semibold text-body", b.winner === "Tie" ? "Tie" : "Won: " + b.winner));
+      var result = b.hidden ? "Vote to reveal" : b.winner === "Tie" ? "Tie" : "Won: " + b.winner;
+      side.appendChild(el("div", "fw-semibold text-body", result));
       side.appendChild(el("div", "tabular-nums", b.time_ago));
 
       a.appendChild(main);
@@ -92,10 +116,9 @@
     });
   }
 
-  Promise.all([api.loadTasks(), api.loadAgents(), api.loadLeaderboard("all"), api.fetchJson("/api/battles")]).then(function (d) {
-    renderFacts(d[0], d[1]);
-    renderTop(d[2]);
-    renderLatest(d[3].battles);
+  Promise.all([api.loadLeaderboard("all"), api.fetchJson("/api/battles")]).then(function (d) {
+    renderTop(d[0]);
+    renderLatest(d[1].battles);
   }).catch(function () {
     /* one failed request must not leave the lists silently empty */
     ["topThreeList", "latestBattlesList"].forEach(function (id) {

@@ -5,7 +5,13 @@ agents), so the file holds only the inputs and the votes; the store rebuilds the
 
     {"version": 1, "next_id": 7,
      "battles": [{"id": 6, "task_id": 3, "agent_ids": [1, 2, 3], "finished": true,
-                  "votes": [{"visitor": "demo", "participant_id": 61, "at": 1765000000.0}]}]}
+                  "votes": [
+                      {"visitor": "3f9a0c1b7e2d4a65", "participant_id": 61, "at": 1765000000.0},
+                      {"visitor": "c04e8b2f19d7a3e0", "participant_id": null, "at": 1765000060.0}
+                  ]}]}
+
+`visitor` is the session id of the visitor who voted (T-208): one vote per visitor and battle.
+Warm-start votes, and votes saved before T-208, use the visitor "demo".
 
 This module only reads and writes files; `DemoStore` decides what goes in them.
 """

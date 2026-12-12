@@ -1,9 +1,11 @@
 """Final scores, the battle winner and Elo ratings (PLAN.md section 10).
 
-Pure functions: they take plain dicts and `Verdict`s and touch no store, so the runner
-(T-403) and the leaderboard (T-405) can call them and the tests need no app.
+Functions that touch no store, so the runner (T-403) and the leaderboard (T-405) can call
+them and the tests need no app. The demo uses `score_scripted_runs` for its scripted
+battles and `apply_vote` / `elo_update` for one human vote at a time (T-402).
 """
 
+import itertools
 from collections.abc import Iterable
 
 from src.agents.types import Verdict
@@ -12,6 +14,7 @@ W_CORRECT, W_SPEED, W_COST = 70, 15, 15
 TIE_MARGIN = 0.5
 ELO_START = 1000
 ELO_K = 32
+DEMO_ELO_K = 16  # the running demo: one Elo step per human vote (section 10, "Demo behaviour")
 
 
 def _correctness(participant: dict, verdict: Verdict) -> float:
@@ -71,6 +74,95 @@ def final_scores(participants: list[dict], verdicts: Iterable[Verdict]) -> list[
     return scored
 
 
+def score_scripted_runs(task: dict, runs: list[dict]) -> tuple[list[dict], str | None]:
+    """Verdicts and winner for the demo's scripted runs: (verdicts, winner_label).
+
+    Each run has `label`, `outcome` ("right", "wrong" or "error"), `jitter` (0 to 2, the
+    judge's spread), `duration_ms`, `cost_usd` and optionally `reason`, the judge's text.
+    final = 70 * correctness + 15 * speed + 15 * cost, rounded to 0.1. Unlike
+    `final_scores`, speed and cost points go only to runs whose outcome is "right", also
+    on judge_only tasks, where a wrong answer still gets judge_score / 10 correctness.
+    """
+    judge_only = task["check_type"] == "judge_only"
+    correct = [r for r in runs if r["outcome"] == "right"]
+    fastest = min((r["duration_ms"] for r in correct), default=None)
+    cheapest = min((r["cost_usd"] for r in correct), default=None)
+    verdicts = []
+    for run in runs:
+        outcome = run["outcome"]
+        judge_score = {"right": run["jitter"] + 8, "wrong": run["jitter"] + 2, "error": 0}[outcome]
+        correctness = judge_score / 10 if judge_only else (1.0 if outcome == "right" else 0.0)
+        if outcome == "error":
+            correctness = 0.0
+        speed = (fastest / run["duration_ms"]) if outcome == "right" and run["duration_ms"] else 0.0
+        cost = 0.0
+        if outcome == "right":
+            if run["cost_usd"] == cheapest:
+                cost = 1.0
+            else:
+                cost = cheapest / run["cost_usd"] if cheapest else 0.0
+        verdicts.append(
+            {
+                "label": run["label"],
+                "check_passed": None if judge_only else outcome == "right",
+                "judge_score": judge_score,
+                "reason": run.get("reason"),
+                "final_score": round(W_CORRECT * correctness + W_SPEED * speed + W_COST * cost, 1),
+            }
+        )
+    return verdicts, pick_winner(verdicts)
+
+
+def elo_update(
+    rating_a: float, rating_b: float, result_a: float, k: float = DEMO_ELO_K
+) -> tuple[float, float]:
+    """One Elo step for a pair: `result_a` is 1 (a wins), 0 (b wins) or 0.5 (tie).
+
+    Returns (new_a, new_b); what a gains, b loses. Expected score of a:
+    1 / (1 + 10 ** ((rating_b - rating_a) / 400)).
+    """
+    expected_a = 1 / (1 + 10 ** ((rating_b - rating_a) / 400))
+    delta = k * (result_a - expected_a)
+    return rating_a + delta, rating_b - delta
+
+
+def apply_vote(
+    rows: dict, participants: list[dict], participant_id: int | None, k: float = DEMO_ELO_K
+) -> None:
+    """Count one human vote on one leaderboard, in place (section 10, "Demo behaviour").
+
+    `rows` maps an agent slug to its row (`elo`, `battles`, `wins`, `losses`, `ties`,
+    `votes_cast`, `votes_won`); each participant has `id` and `agent["slug"]`.
+    `participant_id` is the pick, None for a tie. Every agent in the battle gets one
+    battle and one result, so wins + losses + ties == battles. Elo moves one step per pair:
+    a tie is 0.5 for every pair, and a pair without the pick tells nothing, so it is skipped.
+    """
+    for p in participants:
+        row = rows[p["agent"]["slug"]]
+        row["battles"] += 1
+        row["votes_cast"] += 1
+        if participant_id is None:
+            row["ties"] += 1
+        elif p["id"] == participant_id:
+            row["wins"] += 1
+        else:
+            row["losses"] += 1
+    for a, b in itertools.combinations(participants, 2):
+        if participant_id is None:
+            result_a = 0.5
+        elif a["id"] == participant_id:
+            result_a = 1.0
+        elif b["id"] == participant_id:
+            result_a = 0.0
+        else:
+            continue
+        row_a, row_b = rows[a["agent"]["slug"]], rows[b["agent"]["slug"]]
+        row_a["elo"], row_b["elo"] = elo_update(row_a["elo"], row_b["elo"], result_a, k)
+    if participant_id is not None:
+        pick = next(p for p in participants if p["id"] == participant_id)
+        rows[pick["agent"]["slug"]]["votes_won"] += 1
+
+
 def _outcome(score_a: float, score_b: float) -> float:
     """1 if a wins, 0 if b wins, 0.5 when they are within TIE_MARGIN of each other."""
     if abs(score_a - score_b) <= TIE_MARGIN:
@@ -103,9 +195,8 @@ def elo_table(battles: Iterable[dict]) -> dict[int, float]:
             for b_ in players[i + 1 :]:
                 ra = ratings.setdefault(a["agent_id"], float(ELO_START))
                 rb = ratings.setdefault(b_["agent_id"], float(ELO_START))
-                expected_a = 1 / (1 + 10 ** ((rb - ra) / 400))
                 result_a = _outcome(a["score"]["final_score"], b_["score"]["final_score"])
-                delta = ELO_K * (result_a - expected_a)
-                ratings[a["agent_id"]] = ra + delta
-                ratings[b_["agent_id"]] = rb - delta
+                ratings[a["agent_id"]], ratings[b_["agent_id"]] = elo_update(
+                    ra, rb, result_a, ELO_K
+                )
     return ratings

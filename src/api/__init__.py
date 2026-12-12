@@ -1,10 +1,11 @@
 """AgentArena Flask app (demo mode: in-memory data, scripted battles, no database)."""
 
 import os
+import secrets
 from collections.abc import Mapping
 from pathlib import Path
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, session
 
 from . import persistence
 from .config import MODES, ROOT, Config
@@ -35,6 +36,7 @@ def create_app(config_object=None):
         app.config["DATA_DIR"],
         app.config["STREAM_TIME_SCALE"],
         battles_file=app.config["BATTLES_FILE"],
+        battles_per_hour=app.config["BATTLES_PER_SESSION_PER_HOUR"],
     )
     # saved battles survive a restart (T-211); a fresh checkout warm-starts from the T-212 file
     store.load(warm_file=Path(app.config["DATA_DIR"]) / "demo_battles.json")
@@ -55,9 +57,19 @@ def create_app(config_object=None):
     app.register_blueprint(api)
     app.register_blueprint(stats)
 
+    @app.before_request
+    def visitor_session():
+        """Every visitor gets a random id in the signed session cookie (T-208): votes and the
+        battle rate limit are per visitor, so a second device gets its own blind vote."""
+        if "sid" not in session:
+            session["sid"] = secrets.token_hex(8)
+
     @app.errorhandler(DemoStoreError)
     def store_error(err):
-        return error_response(err.status, err.code, err.message)
+        response = error_response(err.status, err.code, err.message)
+        if err.retry_after is not None:
+            response[0].headers["Retry-After"] = str(err.retry_after)
+        return response
 
     @app.errorhandler(404)
     def not_found(_err):

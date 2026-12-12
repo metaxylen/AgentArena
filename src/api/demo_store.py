@@ -5,27 +5,30 @@ given, and `load()` brings them back after a restart. Every method takes the loc
 threads (the SSE stream runs in its own thread per connection) never see a half-updated battle.
 """
 
-import itertools
 import json
 import logging
+import math
 import threading
 import time
+from collections import deque
 from pathlib import Path
 
 from . import persistence
 from .demo_battles import build_battle
+from .services import scoring
 
 log = logging.getLogger(__name__)
 
 CATEGORIES = ("math", "code", "file_qa", "reasoning", "arena_hard")
 LEADERBOARD_CATEGORIES = ("all", "math", "code", "file_qa", "reasoning")
 MIN_AGENTS, MAX_AGENTS = 2, 4
-ELO_K = 16
 MAX_LATEST = 50
 # Warm-start votes get timestamps this far apart, so the latest-battles list reads naturally.
 WARM_VOTE_SPACING_S = 900
-# The visitor recorded with each vote until visitor sessions exist (T-208).
+# The visitor recorded with warm-start votes and with saved votes from before T-208; a real
+# visitor id is 16 hex digits (`secrets.token_hex(8)`), so it can never be "demo".
 DEMO_VISITOR = "demo"
+RATE_WINDOW_S = 3600  # battles per visitor are counted over the last hour (T-208)
 
 # fields of the seed tuples in data/leaderboard_seed.json
 SEED_FIELDS = (
@@ -62,15 +65,22 @@ def time_ago(seconds):
 class DemoStoreError(Exception):
     """A request the store refuses: carries the HTTP status and the API error code."""
 
-    def __init__(self, status, code, message):
+    def __init__(self, status, code, message, retry_after=None):
         super().__init__(message)
         self.status, self.code, self.message = status, code, message
+        self.retry_after = retry_after  # seconds, sent as the Retry-After header of a 429
 
 
 class DemoStore:
-    def __init__(self, data_dir, time_scale=2.2, battles_file=None):
+    def __init__(self, data_dir, time_scale=2.2, battles_file=None, battles_per_hour=None):
         data_dir = Path(data_dir)
         self._battles_file = battles_file
+        # None, 0 or a negative number = no limit
+        self._battles_per_hour = (
+            battles_per_hour if battles_per_hour and battles_per_hour > 0 else None
+        )
+        self._created = {}  # visitor -> deque of creation times (memory only, T-208)
+        self._clock = time.monotonic  # tests replace it to move the rate window
         self._lock = threading.RLock()
         self.time_scale = time_scale
         self._tasks = _load(data_dir / "tasks.json")
@@ -136,12 +146,13 @@ class DemoStore:
                 "enabled_agents": sum(1 for a in self._agents if a["enabled"]),
                 "tools": len({tool for a in self._agents for tool in a["tools"]}),
                 "battles": len(self._battles),
-                "votes": sum(1 for b in self._battles.values() if b["vote"] is not None),
+                "votes": sum(len(b["votes"]) for b in self._battles.values()),
             }
 
     # ---------- battles ----------
 
-    def create_battle(self, task_id, agent_ids):
+    def create_battle(self, task_id, agent_ids, visitor=None):
+        """Create and keep a battle; at most `battles_per_hour` per visitor, else 429."""
         if not isinstance(agent_ids, list) or not all(is_id(i) for i in agent_ids):
             raise DemoStoreError(400, "bad_request", "agent_ids must be a list of agent ids")
         if len(set(agent_ids)) != len(agent_ids):
@@ -160,11 +171,31 @@ class DemoStore:
                 raise DemoStoreError(
                     400, "bad_request", f"{', '.join(disabled)} is not available right now"
                 )
+            self._count_creation(visitor)
             battle_id = self._next_id
             self._next_id += 1
             self._build(battle_id, task, agents)
             self._save()
             return battle_id
+
+    def _count_creation(self, visitor):
+        """Sliding one-hour window per visitor; raises 429 when the visitor is at the limit."""
+        if self._battles_per_hour is None or visitor is None:
+            return
+        now = self._clock()
+        times = self._created.setdefault(visitor, deque())
+        while times and times[0] <= now - RATE_WINDOW_S:
+            times.popleft()
+        if len(times) >= self._battles_per_hour:
+            # subtract the elapsed time first: `times[0] + window - now` can round above the window
+            wait = min(RATE_WINDOW_S, max(1, math.ceil(RATE_WINDOW_S - (now - times[0]))))
+            raise DemoStoreError(
+                429,
+                "rate_limited",
+                f"At most {self._battles_per_hour} battles per hour, try again in {wait} s",
+                retry_after=wait,
+            )
+        times.append(now)
 
     def _build(self, battle_id, task, agents):
         """Run the scripted battle and keep it; the same inputs always give the same battle."""
@@ -180,18 +211,18 @@ class DemoStore:
             "events": events,
             "winner_label": winner,
             "finished": False,
-            "vote": None,
+            "votes": {},  # visitor -> vote record: one blind vote per visitor (T-208)
         }
         self._battles[battle_id] = battle
         return battle
 
-    def battle(self, battle_id):
-        """Battle state for the visitor, names hidden until the visitor voted."""
+    def battle(self, battle_id, visitor=None):
+        """Battle state for `visitor`, names hidden until this visitor voted."""
         with self._lock:
             battle = self._battles.get(battle_id)
             if battle is None:
                 return None
-            voted = battle["vote"] is not None
+            voted = visitor is not None and visitor in battle["votes"]
             task = battle["task"]
             return {
                 "battle": {
@@ -239,23 +270,48 @@ class DemoStore:
                 battle["finished"] = True
                 self._save()
 
-    def latest(self):
+    def latest(self, visitor=None):
+        """The home page list for `visitor`: one entry per battle, newest vote first.
+
+        A battle the visitor has not voted on keeps the vote blind: `agents` and `winner` are
+        None and `hidden` is True. After their own vote they see the names and their own pick.
+        The seed entries from data/latest_battles.json are not battles anyone can vote on, so
+        they always show.
+        """
         with self._lock:
             now = time.time()
-            return [
-                {
-                    **{k: v for k, v in entry.items() if k != "voted_at"},
-                    "time_ago": time_ago(now - entry["voted_at"])
-                    if "voted_at" in entry
-                    else entry["time_ago"],
-                }
-                for entry in self._latest
-            ]
+            return [self._public_latest(entry, visitor, now) for entry in self._latest]
+
+    def _public_latest(self, entry, visitor, now):
+        if "battle_id" not in entry:  # a seed entry
+            return {**entry, "hidden": False}
+        battle = self._battles[entry["battle_id"]]
+        vote = battle["votes"].get(visitor) if visitor is not None else None
+        public = {
+            "id": f"b-{battle['id']}",
+            "task_id": battle["task"]["id"],
+            "task_title": battle["task"]["title"],
+            "category": battle["task"]["category"],
+            "agents": None,
+            "winner": None,
+            "hidden": vote is None,
+            "time_ago": time_ago(now - entry["voted_at"]),
+        }
+        if vote is not None:
+            parts = battle["participants"]
+            pick = next((p for p in parts if p["id"] == vote["participant_id"]), None)
+            public["agents"] = [p["agent"]["display_name"] for p in parts]
+            public["winner"] = pick["agent"]["display_name"] if pick else "Tie"
+        return public
 
     # ---------- votes and leaderboard ----------
 
-    def vote(self, battle_id, participant_id):
-        """Record the visitor's vote (participant id, None = tie); returns the reveal list."""
+    def vote(self, battle_id, participant_id, visitor=DEMO_VISITOR):
+        """Record `visitor`'s vote (participant id, None = tie); returns the reveal list.
+
+        Each visitor votes once per battle (a second vote is 409); every vote counts once on
+        the leaderboard.
+        """
         with self._lock:
             battle = self._battles.get(battle_id)
             if battle is None:
@@ -264,14 +320,14 @@ class DemoStore:
                 raise DemoStoreError(
                     409, "conflict", "The battle is still running, vote after the judge's verdict"
                 )
-            if battle["vote"] is not None:
+            if visitor in battle["votes"]:
                 raise DemoStoreError(409, "conflict", "You already voted on this battle")
             ids = {p["id"] for p in battle["participants"]}
             if participant_id is not None and participant_id not in ids:
                 raise DemoStoreError(
                     400, "bad_request", "participant_id is not part of this battle"
                 )
-            self._record_vote(battle, participant_id, DEMO_VISITOR, time.time())
+            self._record_vote(battle, participant_id, visitor, time.time())
             self._save()
             return [
                 {
@@ -285,67 +341,19 @@ class DemoStore:
 
     def _record_vote(self, battle, participant_id, visitor, at):
         """Count a vote everywhere it shows: the battle, the leaderboard rows, the latest list."""
-        battle["vote"] = {"visitor": visitor, "participant_id": participant_id, "at": at}
+        battle["votes"][visitor] = {"visitor": visitor, "participant_id": participant_id, "at": at}
         self._apply_vote(battle, participant_id)
-        self._latest.insert(0, self._latest_entry(battle, participant_id, at))
+        # one entry per battle: the newest vote moves it to the top (names are added per
+        # visitor in `latest`, so nothing here can leak them)
+        self._latest = [e for e in self._latest if e.get("battle_id") != battle["id"]]
+        self._latest.insert(0, {"battle_id": battle["id"], "voted_at": at})
         del self._latest[MAX_LATEST:]
 
-    def _latest_entry(self, battle, participant_id, voted_at):
-        winner = next((p for p in battle["participants"] if p["id"] == participant_id), None)
-        return {
-            "id": f"b-{battle['id']}",
-            "task_id": battle["task"]["id"],
-            "task_title": battle["task"]["title"],
-            "category": battle["task"]["category"],
-            "agents": [p["agent"]["display_name"] for p in battle["participants"]],
-            "winner": winner["agent"]["display_name"] if winner else "Tie",
-            "voted_at": voted_at,
-        }
-
     def _apply_vote(self, battle, participant_id):
-        """Elo (per pair), W-L-T (once per agent per battle) and vote stats for each board."""
-        boards = ["all"] + (
-            [battle["task"]["category"]] if battle["task"]["category"] in self._rows else []
-        )
-        parts = battle["participants"]
-        for board in boards:
-            rows = self._rows[board]
-            for p in parts:
-                row = rows[p["agent"]["slug"]]
-                row["battles"] += 1
-                row["votes_cast"] += 1
-                # one result per agent per battle, so wins + losses + ties == battles
-                if participant_id is None:
-                    row["ties"] += 1
-                elif p["id"] == participant_id:
-                    row["wins"] += 1
-                else:
-                    row["losses"] += 1
-            for a, b in itertools.combinations(parts, 2):
-                if participant_id is None:
-                    result_a = 0.5
-                else:
-                    result_a = (
-                        1.0
-                        if a["id"] == participant_id
-                        else 0.0
-                        if b["id"] == participant_id
-                        else None
-                    )
-                if result_a is None:
-                    continue  # neither of the pair was the pick: no information about this pair
-                self._rate(rows[a["agent"]["slug"]], rows[b["agent"]["slug"]], result_a)
-            if participant_id is not None:
-                rows[next(p for p in parts if p["id"] == participant_id)["agent"]["slug"]][
-                    "votes_won"
-                ] += 1
-
-    @staticmethod
-    def _rate(row_a, row_b, result_a):
-        expected_a = 1 / (1 + 10 ** ((row_b["elo"] - row_a["elo"]) / 400))
-        delta = ELO_K * (result_a - expected_a)
-        row_a["elo"] += delta
-        row_b["elo"] -= delta
+        """Count the vote on the "all" board and on the battle's category board (T-402)."""
+        category = battle["task"]["category"]
+        for board in ["all"] + ([category] if category in self._rows else []):
+            scoring.apply_vote(self._rows[board], battle["participants"], participant_id)
 
     # ---------- saving and loading (T-211) ----------
 
@@ -359,7 +367,7 @@ class DemoStore:
                 "task_id": b["task"]["id"],
                 "agent_ids": b["agent_ids"],
                 "finished": b["finished"],
-                "votes": [b["vote"]] if b["vote"] else [],
+                "votes": list(b["votes"].values()),
             }
             for b in self._battles.values()
         ]
@@ -395,17 +403,22 @@ class DemoStore:
                 battle = self._build(entry["id"], task, agents)
                 battle["finished"] = entry["finished"] is True
                 ids = {p["id"] for p in battle["participants"]}
-                for vote in entry["votes"][:1]:  # one vote per battle until T-208
+                visitors = set()
+                for vote in entry["votes"]:
                     if vote["participant_id"] is not None and vote["participant_id"] not in ids:
                         raise ValueError("vote for a participant outside the battle")
-                    votes.append((float(vote["at"]), battle, vote))
+                    visitor = vote.get("visitor") or DEMO_VISITOR
+                    if visitor in visitors:
+                        continue  # one vote per visitor: keep the first one in the file
+                    visitors.add(visitor)
+                    votes.append((float(vote["at"]), battle, visitor, vote))
             except (KeyError, TypeError, ValueError) as err:
                 log.warning("Skipping saved battle %r: %s", entry, err)
                 if isinstance(entry, dict) and is_id(entry.get("id")):
                     self._battles.pop(entry["id"], None)  # built before its vote turned out bad
         # Elo depends on the order of votes, so replay them in the order they were cast.
-        for at, battle, vote in sorted(votes, key=lambda v: v[0]):
-            self._record_vote(battle, vote["participant_id"], vote.get("visitor"), at)
+        for at, battle, visitor, vote in sorted(votes, key=lambda v: v[0]):
+            self._record_vote(battle, vote["participant_id"], visitor, at)
         self._next_id = max(saved["next_id"], max(self._battles, default=0) + 1)
 
     def _warm_start(self, entries):

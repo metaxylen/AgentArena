@@ -5,6 +5,8 @@ The stream normally sleeps between events; STREAM_TIME_SCALE=0 makes it instant 
 
 import pytest
 
+from src.api import create_app
+from src.api.config import TestConfig
 from tests.demo_helpers import make_battle, make_client, read_stream
 
 # PLAN.md section 9.3, the only event types the stream may use.
@@ -390,7 +392,10 @@ def test_voted_battle_time_ago_ages(client, monkeypatch):
     assert client.get("/api/battles").get_json()["battles"][0]["time_ago"] == "3h ago"
 
 
-def test_latest_battles_list_is_capped(client):
+def test_latest_battles_list_is_capped():
+    # 60 battles from one visitor: switch the per-visitor rate limit (T-208) off for this test
+    config = type("NoLimitConfig", (TestConfig,), {"BATTLES_PER_SESSION_PER_HOUR": None})
+    client = create_app(config).test_client()
     for _ in range(60):
         battle_id = make_battle(client, agent_ids=(1, 2))
         read_stream(client, battle_id)
@@ -415,9 +420,9 @@ def _run(label, cost, ms=1000):
 
 
 def test_free_cheapest_agent_does_not_give_full_cost_points_to_pricey_ones():
-    from src.api.demo_battles import _scores
+    from src.api.services.scoring import score_scripted_runs
 
-    verdicts, _ = _scores(_task(), [_run("A", 0.0), _run("B", 0.5)])
+    verdicts, _ = score_scripted_runs(_task(), [_run("A", 0.0), _run("B", 0.5)])
     by_label = {v["label"]: v["final_score"] for v in verdicts}
     assert by_label["A"] == 100.0  # right, fastest (tie on time), free
     assert by_label["B"] == 85.0  # right and as fast, but no cost points

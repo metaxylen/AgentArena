@@ -7,6 +7,8 @@ so a replay or a reconnect shows exactly what the first run showed.
 
 import random
 
+from .services.scoring import score_scripted_runs
+
 LABELS = "ABCD"
 MAX_STEPS = 8
 ERROR_OUTPUT = (
@@ -128,41 +130,6 @@ def _verdict_reason(outcome, task, run_ms, steps):
     return "No answer: the run stopped with an error before a final answer."
 
 
-def _scores(task, runs):
-    """Section 10 of the plan: final = 70 * correctness + 15 * speed + 15 * cost."""
-    judge_only = task["check_type"] == "judge_only"
-    correct = [r for r in runs if r["outcome"] == "right"]
-    fastest = min((r["duration_ms"] for r in correct), default=None)
-    cheapest = min((r["cost_usd"] for r in correct), default=None)
-    verdicts = []
-    for run in runs:
-        outcome = run["outcome"]
-        judge_score = {"right": run["jitter"] + 8, "wrong": run["jitter"] + 2, "error": 0}[outcome]
-        correctness = judge_score / 10 if judge_only else (1.0 if outcome == "right" else 0.0)
-        if outcome == "error":
-            correctness = 0.0
-        speed = (fastest / run["duration_ms"]) if outcome == "right" and run["duration_ms"] else 0.0
-        cost = 0.0
-        if outcome == "right":
-            if run["cost_usd"] == cheapest:
-                cost = 1.0
-            else:
-                cost = cheapest / run["cost_usd"] if cheapest else 0.0
-        final = round(70 * correctness + 15 * speed + 15 * cost, 1)
-        verdicts.append(
-            {
-                "label": run["label"],
-                "check_passed": None if judge_only else outcome == "right",
-                "judge_score": judge_score,
-                "reason": _verdict_reason(outcome, task, run["duration_ms"], run["steps"]),
-                "final_score": final,
-            }
-        )
-    best = max(v["final_score"] for v in verdicts)
-    leaders = [v for v in verdicts if best - v["final_score"] <= 0.5]
-    return verdicts, (leaders[0]["label"] if len(leaders) == 1 else None)
-
-
 def build_battle(battle_id, task, agents, time_scale):
     """Return (participants, events, winner_label).
 
@@ -192,6 +159,7 @@ def build_battle(battle_id, task, agents, time_scale):
                 "cost_usd": cost,
                 "steps": steps,
                 "jitter": agent_rng.randint(0, 2),
+                "reason": _verdict_reason(outcome, task, int(clock), steps),
             }
         )
         participant.update(
@@ -202,7 +170,7 @@ def build_battle(battle_id, task, agents, time_scale):
             final_answer=events[-1].get("final_answer"),
         )
 
-    verdicts, winner = _scores(task, runs)
+    verdicts, winner = score_scripted_runs(task, runs)
     for participant, verdict in zip(participants, verdicts, strict=True):
         participant["score"] = verdict
 
