@@ -698,7 +698,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: the task list on `/tasks` shows 22 tasks, no page text names a task count, a clean start (`flask --app run demo-reset`, then `python run.py`) shows a populated leaderboard and latest-battles list, and the new test passes.
   - Verify: `python -m pytest tests/test_seed_data.py tests/test_demo_battles_file.py tests/test_demo_api.py -q`
 
-- [ ] **R-01** Release `v0.2.0` · owner: DORUK · deps: T-101, T-211, T-106, T-213-a, T-213-b, T-212 · M2 · issue: #19
+- [x] **R-01** Release `v0.2.0` · owner: DORUK · deps: T-101, T-211, T-106, T-213-a, T-213-b, T-212 · M2 · issue: #19 done by @DorukSanchezz (#109)
   - Steps: add a `CHANGELOG.md` entry (demo app from T-109, config, persistence, dark mode, 22 tasks), `git tag -a v0.2.0 -m "Release 0.2.0"` on `main`, push the tag, `gh release create v0.2.0 --title "v0.2.0" --notes-file <notes>` (see `AGENTS.md` Releases).
   - Done when: the release is visible on GitHub with its notes.
   - Verify: `gh release view v0.2.0`
@@ -730,7 +730,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: the test checks every number against the seed files, and that creating a battle and voting raises `battles` and `votes` by one.
   - Verify: `python -m pytest tests/test_stats.py -q` and `curl -s 127.0.0.1:5000/api/stats`
 
-- [ ] **T-312-a** About page · owner: YIGIT · deps: T-213-b · M3 · issue: #91
+- [x] **T-312-a** About page · owner: YIGIT · deps: T-213-b · M3 · issue: #91 done by @yigitbc (#110)
   - Why: the professor needs one page that explains the product, the architecture and the scoring without reading the code.
   - Files: `src/api/routes/pages.py` (backend folder: DORUK reviews that hunk, announce it), `src/frontend/templates/about.html` (new), `static/css/about.css` (new), `base.html` (navbar link, shared file), `tests/test_about_page.py` (new)
   - Steps:
@@ -746,7 +746,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: the four home facts equal the numbers of `/api/stats`, and with the endpoint blocked (DevTools) the page shows the old numbers; screenshots of both in the PR.
   - Verify: `python scripts/check_frontend.py` and `curl -s 127.0.0.1:5000/api/stats` next to the home page
 
-- [ ] **T-305-a** Accessibility and keyboard pass: home, arena, tasks, login, register · owner: YIGIT · deps: T-213-b · M3 · issue: #34
+- [x] **T-305-a** Accessibility and keyboard pass: home, arena, tasks, login, register · owner: YIGIT · deps: T-213-b · M3 · issue: #34 done by @yigitbc (#111)
   - Why: the pages already have `aria-live` on the battle announcer, `prefers-reduced-motion` rules and a skip link; what is missing is a measured pass over every page, in both color modes. This half covers five pages, T-305-b the battle and leaderboard pages.
   - Files: `base.html`, `index.html`, `arena.html`, `tasks.html`, `login.html`, `register.html`, `static/css/main.css`, `home.css`, `arena.css`, `auth.css`, `static/js/home.js`, `arena.js`, `tasks.js`, `auth.js` (only the lines the pass needs)
   - Steps:
@@ -757,7 +757,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: each of the five pages scores 90 or more in both modes and the PR lists the numbers and what was changed.
   - Verify: `python scripts/check_frontend.py` and the Lighthouse numbers in the PR
 
-- [ ] **T-305-b** Accessibility and keyboard pass: battle and leaderboard · owner: YIGIT · deps: T-213-b · M3 · issue: #97
+- [x] **T-305-b** Accessibility and keyboard pass: battle and leaderboard · owner: YIGIT · deps: T-213-b · M3 · issue: #97 done by @yigitbc (#112)
   - Files: `battle.html`, `leaderboard.html`, `static/css/battle.css`, `leaderboard.css`, `static/js/battle.js`, `leaderboard.js`, `arena-reference.js` (only the lines the pass needs)
   - Steps:
     1. Keyboard only: watch a battle, vote, switch lane tabs on a phone width, switch leaderboard tabs and sort the table. Focus always visible.

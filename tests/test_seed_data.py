@@ -22,6 +22,14 @@ PROVIDERS = {"mock", "gemini", "groq", "openrouter", "ollama"}
 TASK_KEYS = {"id", "slug", "title", "category", "difficulty", "check_type", "prompt", "solution"}
 SOLUTION_KEYS = {"plan", "steps", "wrap", "answer", "wrong", "guess"}
 STEP_KEYS = {"tool", "arguments", "output"}
+# The slug starts with its category's prefix (docs/tasks.md), so a slug tells the category.
+SLUG_PREFIXES = {
+    "math": "math-",
+    "code": "code-",
+    "file_qa": "fileqa-",
+    "reasoning": "reason-",
+    "arena_hard": "arenahard-",
+}
 
 
 def load(name):
@@ -29,8 +37,19 @@ def load(name):
         return json.load(handle)
 
 
+def as_number(text):
+    """The number in a numeric answer such as `$14,074.56` or `33.22%`, or None."""
+    try:
+        return float(str(text).replace("$", "").replace(",", "").replace("%", "").strip())
+    except ValueError:
+        return None
+
+
 def task_problems(tasks, agents):
-    """Everything wrong with a task list, as sentences; an empty list means it is fine."""
+    """Everything wrong with a task list, as sentences; an empty list means it is fine.
+
+    A field of the wrong type is reported too, so a hand-edited file never crashes the check.
+    """
     problems = []
     ids = [t.get("id") for t in tasks]
     if ids != list(range(1, len(tasks) + 1)):
@@ -49,6 +68,11 @@ def task_problems(tasks, agents):
             continue
         if task["category"] not in CATEGORIES:
             problems.append(f"{where}: unknown category {task['category']!r}")
+        elif not str(task["slug"]).startswith(SLUG_PREFIXES[task["category"]]):
+            problems.append(
+                f"{where}: slug must start with {SLUG_PREFIXES[task['category']]!r} "
+                f"for category {task['category']!r}"
+            )
         if task["difficulty"] not in DIFFICULTIES:
             problems.append(f"{where}: unknown difficulty {task['difficulty']!r}")
         if task["check_type"] not in CHECK_TYPES:
@@ -57,20 +81,31 @@ def task_problems(tasks, agents):
             problems.append(f"{where}: empty prompt")
 
         solution = task["solution"]
+        if not isinstance(solution, dict):
+            problems.append(f"{where}: solution must be an object")
+            continue
         missing = SOLUTION_KEYS - solution.keys()
         if missing:
             problems.append(f"{where}: solution is missing {sorted(missing)}")
             continue
         if solution["answer"] == solution["wrong"]:
             problems.append(f"{where}: answer and wrong are the same text")
-        if not solution["steps"]:
-            problems.append(f"{where}: solution has no steps")
+        if task["check_type"] == "numeric" and as_number(solution["answer"]) is None:
+            problems.append(f"{where}: numeric answer {solution['answer']!r} is not a number")
+        if not isinstance(solution["steps"], list) or not solution["steps"]:
+            problems.append(f"{where}: solution steps must be a non-empty list")
+            continue
         for n, step in enumerate(solution["steps"], start=1):
-            if STEP_KEYS - step.keys():
+            if not isinstance(step, dict):
+                problems.append(f"{where}: step {n} must be an object")
+            elif STEP_KEYS - step.keys():
                 problems.append(f"{where}: step {n} is missing {sorted(STEP_KEYS - step.keys())}")
             elif step["tool"] not in offered:
                 problems.append(f"{where}: step {n} uses {step['tool']!r}, no enabled agent has it")
         # demo_battles.py fills `{out}` in `wrap` with str.format, so any other brace crashes it.
+        if not isinstance(solution["wrap"], str):
+            problems.append(f"{where}: wrap must be text")
+            continue
         try:
             solution["wrap"].format(out="42")
         except (KeyError, IndexError, ValueError) as err:
@@ -158,6 +193,14 @@ def test_a_missing_solution_key_is_caught(tasks, agents, key):
         (lambda t: t[0]["solution"].update(wrong=t[0]["solution"]["answer"]), "are the same"),
         (lambda t: t[0]["solution"]["steps"][0].update(tool="web_search"), "no enabled agent"),
         (lambda t: t[0]["solution"].update(wrap="Total {total}"), "wrap cannot be formatted"),
+        (lambda t: t[0].update(slug="loan-compound"), "slug must start with 'math-'"),
+        (lambda t: t[0]["solution"].update(answer="about 14k"), "is not a number"),
+        # Wrong types are reported instead of crashing the check.
+        (lambda t: t[0]["solution"].update(wrap=None), "wrap must be text"),
+        (lambda t: t[0]["solution"].update(wrap=42), "wrap must be text"),
+        (lambda t: t[0]["solution"]["steps"].append("python_exec"), "step 2 must be an object"),
+        (lambda t: t[0]["solution"].update(steps={}), "steps must be a non-empty list"),
+        (lambda t: t[0].update(solution=[]), "solution must be an object"),
     ],
 )
 def test_other_mistakes_are_caught(tasks, agents, change, expected):
