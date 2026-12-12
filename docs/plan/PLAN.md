@@ -799,7 +799,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: `grep -n "def _scores\|def _rate" src/api/*.py` prints nothing, every old test passes, and the new tests cover each case above.
   - Verify: `python -m pytest tests/test_scoring.py tests/test_demo_api.py -q`
 
-- [ ] **T-410** Vote shortcuts, judge agreement and the step-limit state · owner: YIGIT · deps: T-305-b, T-213-b · M4 · issue: #69
+- [x] **T-410** Vote shortcuts, judge agreement and the step-limit state · owner: YIGIT · deps: T-305-b, T-213-b · M4 · issue: #69 done by @yigitbc (#114)
   - Why: the vote box is the moment of the demo the professor interacts with. The battle page lets a visitor vote with the mouse only and never says whether the judge agreed. The generator will start sending agents that stop at the step limit (T-418), which the page must show.
   - Files: `src/frontend/templates/battle.html`, `static/js/battle.js` (exposes one debug hook), `static/css/battle.css`
   - Steps:

@@ -129,6 +129,7 @@
   function pillClassFor(status) {
     if (status === "Done") return "status-finished";
     if (status === "Error") return "status-error";
+    if (status === "Step limit") return "status-limit";
     if (status === "Running") return "status-running";
     return "aa-badge-neutral";
   }
@@ -207,6 +208,8 @@
         }
       } else if (st.status === "Error") {
         setRest(label, "bi bi-exclamation-circle", "Stopped after " + seconds(st.durationMs));
+      } else if (st.status === "Step limit") {
+        setRest(label, "bi bi-sign-stop", "Stopped at the step limit after " + seconds(st.durationMs));
       }
     });
   }
@@ -271,6 +274,16 @@
         (failed ? "Failed: " : "Result: ") + ev.tool, size, true);
       card.appendChild(head);
       card.appendChild(codeBlock(out || "(no output)", "Output of " + ev.tool));
+      return card;
+    }
+
+    if (ev.type === "agent_finished" && ev.status === "limit") {
+      /* T-410: the agent used every step without a final answer (docs/contracts.md) */
+      card.className = "step-card step-card-limit";
+      var limitHead = cardHead("bi bi-sign-stop", "Step limit", seconds(ev.duration_ms || 0), true);
+      card.appendChild(limitHead);
+      card.appendChild(el("p", "step-final-answer is-empty", "No final answer"));
+      card.appendChild(el("p", "step-text mb-0", "Stopped after " + (ev.steps || meta.maxSteps) + " of " + meta.maxSteps + " steps."));
       return card;
     }
 
@@ -477,8 +490,27 @@
       feedback.appendChild(el("span", null, text));
       feedback.classList.remove("d-none");
     }
-    /* No toast and no announce() here: the role="status" feedback line above is the single
-       announcement, so a screen reader does not hear the vote three times. */
+    /* No toast here: the role="status" feedback line above announces the vote itself */
+    if (!already) showAgreement(choice);
+  }
+
+  /* T-410: one line under the reveal comparing the vote with the judge's pick (winner_label of
+     judge_result; null means the judge found no clear winner, which counts as a tie) */
+  function agreementText(choice, judgeLabel) {
+    var yours = choice === "tie" ? "Tie" : "Agent " + choice;
+    var judges = judgeLabel ? "Agent " + judgeLabel : "Tie";
+    var agreed = choice === "tie" ? !judgeLabel : choice === judgeLabel;
+    return "Your vote: " + yours + " \u00b7 Judge's pick: " + judges + " \u00b7 You " +
+      (agreed ? "agreed" : "disagreed") + " with the judge";
+  }
+
+  function showAgreement(choice) {
+    var line = $("voteAgreement");
+    if (!line) return;
+    var text = agreementText(choice, winnerLabel);
+    line.textContent = text;
+    line.classList.remove("d-none");
+    announce(text + ".");
   }
 
   function castVote(choice) {
@@ -506,20 +538,49 @@
       voteFeedback.classList.add("d-none");
       voteFeedback.textContent = "";
     }
+    var agreement = $("voteAgreement");
+    if (agreement) {
+      agreement.classList.add("d-none");
+      agreement.textContent = "";
+    }
 
     var choices = labels.map(function (l) { return { value: l, text: "Agent " + l, dot: "lane-dot-" + l.toLowerCase() }; });
     choices.push({ value: "tie", text: "Tie", dot: null });
 
-    choices.forEach(function (choice) {
+    choices.forEach(function (choice, idx) {
       var btn = el("button", "btn btn-outline-secondary vote-btn");
       btn.type = "button";
       btn.dataset.value = choice.value;
+      /* T-410: 1-4 vote for lane A-D, 0 or T for a tie; the hint is visual, aria-keyshortcuts tells screen readers */
+      var keys = choice.value === "tie" ? "0 T" : String(idx + 1);
+      btn.setAttribute("aria-keyshortcuts", keys);
       if (choice.dot) btn.appendChild(el("span", "lane-dot " + choice.dot));
       btn.appendChild(document.createTextNode(choice.text));
+      var kbd = el("kbd", "vote-kbd", choice.value === "tie" ? "0" : String(idx + 1));
+      kbd.setAttribute("aria-hidden", "true");
+      btn.appendChild(kbd);
       btn.addEventListener("click", function () { castVote(choice.value); });
       voteButtons.appendChild(btn);
     });
   }
+
+  /* Vote shortcuts: only while the vote box is on screen, before voting, and never while the
+     visitor types in a field or holds a modifier (Ctrl+1 switches browser tabs) */
+  document.addEventListener("keydown", function (e) {
+    if (hasVoted || voting || e.ctrlKey || e.metaKey || e.altKey) return;
+    var panel = $("resultsPanel");
+    if (!panel || panel.classList.contains("d-none")) return;
+    var t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    var choice = null;
+    if (e.key === "0" || e.key === "t" || e.key === "T") choice = "tie";
+    else if (/^[1-4]$/.test(e.key) && labels[Number(e.key) - 1]) choice = labels[Number(e.key) - 1];
+    if (!choice) return;
+    e.preventDefault();
+    var btn = $("voteButtons").querySelector('button[data-value="' + choice + '"]');
+    if (btn) btn.focus();
+    castVote(choice);
+  });
 
   /* ---------- layout ---------- */
 
@@ -735,6 +796,12 @@
       st.status = "Running";
       st.running = true;
       st.durationMs = ev.duration_ms || 0;
+    } else if (ev.type === "agent_finished" && ev.status === "limit") {
+      st.status = "Step limit";
+      st.running = false;
+      st.durationMs = ev.duration_ms || st.durationMs;
+      st.steps = Math.max(st.steps, ev.steps || 0);
+      announce("Agent " + label + " stopped at the step limit without a final answer.");
     } else if (ev.type === "agent_finished") {
       st.status = "Done";
       st.running = false;
@@ -854,4 +921,7 @@
   }).catch(function (err) {
     window.AgentArena.showToast(err.message, "danger");
   });
+
+  /* T-410: lets the console feed one event, e.g. a step-limit ending before the generator sends one */
+  window.AgentArena.battleDebug = { handleEvent: handleEvent };
 })();
