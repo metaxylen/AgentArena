@@ -861,3 +861,47 @@
     color: #4A5262;
   }
 }
+
+/* ---------- T-410: vote shortcuts, judge agreement, step-limit ending ---------- */
+.vote-kbd {
+  margin-left: auto;
+  padding: 0 var(--sp-1);
+  min-width: 1.5em;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background-color: var(--bg);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.vote-btn.is-picked .vote-kbd,
+.vote-btn[aria-disabled="true"] .vote-kbd {
+  display: none;
+}
+
+.vote-agreement {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.status-limit { background-color: var(--warning-soft); color: #946500; }
+
+.step-card-limit {
+  border-color: var(--warning);
+  background-color: var(--warning-soft);
+}
+
+.step-card-limit .step-card-head {
+  color: #946500;
+}
+
+[data-bs-theme="dark"] .status-limit,
+[data-bs-theme="dark"] .step-card-limit .step-card-head {
+  color: #E8B84A;
+}
