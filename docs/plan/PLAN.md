@@ -447,7 +447,7 @@ Speed and cost only reward agents that got it right, so a fast wrong answer cann
 
 **Elo (per category and overall).** Every finished battle is split into pairs. For each pair, the higher final score wins (tie if within 0.5). Standard Elo, start 1000, K = 32, expected score `1 / (1 + 10 ** ((Rb - Ra) / 400))`. The leaderboard recomputes by replaying finished battles in `finished_at` order, so there is no stored rating to drift out of sync.
 
-**Demo behaviour (v1.3).** The running app updates ratings one vote at a time: every human vote is one Elo step with K = 16 between each pair of agents in the battle (`_apply_vote`, moved to `services/scoring.py` by T-402), and the per-agent wins, losses and ties count the human votes. The judge's scores decide only the winner shown on the results panel. The replay-based Elo above is the stretch design.
+**Demo behaviour (v1.3).** The running app updates ratings one vote at a time: every human vote is one Elo step with K = 16 between each pair of agents in the battle (`apply_vote` in `services/scoring.py`, T-402), and the per-agent wins, losses and ties count the human votes. The judge's scores decide only the winner shown on the results panel. The replay-based Elo above is the stretch design.
 
 **Human votes** feed a separate `vote_win_rate` column (votes won / votes cast on battles the agent was in). They do not change Elo. Reason: few votes, easy to game; keeping them separate makes both numbers honest.
 
@@ -788,7 +788,7 @@ Shared rules for every code task (not repeated below): write the test first and 
 - [x] **T-407** Leaderboard page with SVG chart · owner: YIGIT · deps: T-109 · M4 · issue: #43 · covered by T-109 (#84)
   - Covered by: `leaderboard.html`, `leaderboard.js`, `leaderboard.css`: category tabs, sortable table, SVG Elo chart, and the Arena reference view (`arena-reference.js`).
 
-- [ ] **T-402** Extract scoring and Elo into services/scoring.py · owner: DORUK · deps: T-208 · M4 · issue: #38
+- [x] **T-402** Extract scoring and Elo into services/scoring.py · owner: DORUK · deps: T-208 · M4 · issue: #38 done by @DorukSanchezz (#100, #115)
   - Progress: #100 (@DorukSanchezz) added the pure functions `final_scores`, `pick_winner` and `elo_table` with tests in `services/scoring.py`. Still open: move `_scores`, `_rate` and `_apply_vote` there and switch the demo callers to these functions.
   - Why: the scoring rules of section 10 live inside the generator (`_scores` in `src/api/demo_battles.py`) and the store (`_rate`, `_apply_vote` in `src/api/demo_store.py`), and `src/api/services/scoring.py` and `tests/test_scoring.py` are empty. Pure functions in their own module are easy to test and easy to explain in the demo.
   - Files: `src/api/services/scoring.py`, `src/api/demo_battles.py`, `src/api/demo_store.py`, `tests/test_scoring.py`, `tests/test_demo_api.py` (the one `_scores` import)
