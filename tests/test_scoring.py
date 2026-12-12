@@ -278,6 +278,14 @@ SCRIPTED = {
     # 1000 / 1005 * 15 = 14.93: 99.9 against 100.0 is within 0.5, so nobody wins
     "tie within 0.5": (CHECKED, [run("A"), run("B", ms=1005)], {"A": 100.0, "B": 99.9}, None),
     "error participant": (CHECKED, [run("A", "error"), run("B")], {"A": 0.0, "B": 100.0}, "B"),
+    # T-418: a run stopped at the step limit has no answer, so it scores like an error
+    "limit participant": (CHECKED, [run("A", "limit"), run("B")], {"A": 0.0, "B": 100.0}, "B"),
+    "limit on judge_only": (
+        JUDGE_ONLY,
+        [run("A", "limit", jitter=2), run("B", "wrong", jitter=0)],
+        {"A": 0.0, "B": 14.0},
+        "B",
+    ),
     # judge_only: correctness = judge_score / 10, but speed and cost only for right answers
     "judge_only": (
         JUDGE_ONLY,
