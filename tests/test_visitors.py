@@ -132,3 +132,66 @@ def test_the_saved_file_round_trips_two_visitors_votes(tmp_path):
     assert vote(a_again, battle_id).status_code == 409
     assert state(stranger, battle_id)["battle"]["voted"] is False
     assert vote(stranger, battle_id).status_code == 201
+
+
+# ---------- the latest list on the home page (review of #108) ----------
+
+
+def latest_entry(client, battle_id):
+    entries = [
+        e for e in client.get("/api/battles").get_json()["battles"] if e["id"] == f"b-{battle_id}"
+    ]
+    assert len(entries) == 1  # one entry per battle, however many visitors voted
+    return entries[0]
+
+
+def test_the_latest_list_stays_blind_until_this_visitor_votes():
+    _app, a, b = two_visitors()
+    battle_id = finished_battle(a)
+    pick = state(a, battle_id)["participants"][0]
+    assert vote(a, battle_id, pick["id"]).status_code == 201
+    names = [p["display_name"] for p in state(a, battle_id)["participants"]]
+
+    seen_by_a = latest_entry(a, battle_id)
+    assert seen_by_a["hidden"] is False
+    assert seen_by_a["agents"] == names
+    assert seen_by_a["winner"] == names[0]
+
+    seen_by_b = latest_entry(b, battle_id)
+    assert seen_by_b["hidden"] is True
+    assert seen_by_b["agents"] is None and seen_by_b["winner"] is None
+    assert seen_by_b["task_title"] and seen_by_b["time_ago"]  # the rest still shows
+
+    assert vote(b, battle_id).status_code == 201  # b votes a tie
+    seen_by_b = latest_entry(b, battle_id)
+    assert seen_by_b["hidden"] is False
+    assert seen_by_b["agents"] == names
+    assert seen_by_b["winner"] == "Tie"  # each visitor sees their own pick
+    assert latest_entry(a, battle_id)["winner"] == names[0]
+
+
+def test_a_battle_voted_by_two_visitors_is_listed_once():
+    _app, a, b = two_visitors()
+    first = finished_battle(a, agent_ids=(1, 2))
+    second = finished_battle(a, agent_ids=(2, 3))
+    assert vote(a, first).status_code == 201
+    assert vote(a, second).status_code == 201
+    assert vote(b, first).status_code == 201  # the newest vote moves its battle to the top
+
+    ids = [e["id"] for e in a.get("/api/battles").get_json()["battles"]]
+    assert len(ids) == len(set(ids))
+    assert ids[:2] == [f"b-{first}", f"b-{second}"]
+
+
+def test_seed_entries_of_the_latest_list_stay_visible():
+    _app, a, _b = two_visitors()
+    entries = a.get("/api/battles").get_json()["battles"]
+    assert entries and all(e["hidden"] is False and e["agents"] and e["winner"] for e in entries)
+
+
+def test_a_limit_of_zero_or_less_means_no_limit():
+    for limit in (0, -1):
+        config = type("NoLimitConfig", (TestConfig,), {"BATTLES_PER_SESSION_PER_HOUR": limit})
+        _app, a, _b = two_visitors(config)
+        for _ in range(12):
+            assert make_battle(a)

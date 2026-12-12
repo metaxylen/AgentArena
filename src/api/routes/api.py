@@ -73,7 +73,7 @@ def arena_reference():
 
 @api.get("/battles")
 def latest_battles():
-    return jsonify({"battles": store().latest()})
+    return jsonify({"battles": store().latest(visitor())})
 
 
 @api.post("/battles")
