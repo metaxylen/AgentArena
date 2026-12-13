@@ -507,7 +507,7 @@
   function dataTable(agents, seedRounds, focus) {
     var details = el("details", "eh-data");
     details.appendChild(el("summary", null, "Show the chart as a table"));
-    var table = el("table", "table lb-table eh-data-table");
+    var table = el("table", "table aa-table lb-table eh-data-table");
     var caption = el("caption", "visually-hidden", "Elo of each agent at the season start, at the first vote, now, and its peak");
     table.appendChild(caption);
     var thead = el("thead");

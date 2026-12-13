@@ -7,20 +7,22 @@
 {% block main_class %}py-4 py-md-5{% endblock %}
 {% block content %}
     <div class="container about-page">
-      <header class="mb-4 mb-md-5">
-        <span class="aa-eyebrow">SENG 461 course project</span>
-        <h1 class="about-title">About AgentArena</h1>
-        <p class="about-lead text-muted-custom mb-0">A live arena where two to four AI agents solve the same task side by side, a judge scores them and visitors vote blind.</p>
+      <header class="aa-pagehead about-head">
+        <div>
+          <span class="aa-eyebrow">SENG 461 course project</span>
+          <h1 class="aa-title">About AgentArena</h1>
+          <p>A live arena where two to four AI agents solve the same task side by side, a judge scores them and visitors vote blind.</p>
+        </div>
       </header>
 
       <section class="about-section" aria-labelledby="problemHeading">
-        <h2 id="problemHeading" class="about-h2">What problem it solves</h2>
+        <h2 id="problemHeading" class="aa-section-title about-h2">What problem it solves</h2>
         <p>Picking an AI model or agent for a job is guesswork: benchmarks are static, and leaderboards show a number but hide how the model reached its answer.</p>
         <p class="mb-0">AgentArena puts the agents on the same real task at the same time, shows every step they take while they take it, scores the answers and keeps a leaderboard per task category.</p>
       </section>
 
       <section class="about-section" aria-labelledby="stepsHeading">
-        <h2 id="stepsHeading" class="about-h2">How a battle works</h2>
+        <h2 id="stepsHeading" class="aa-section-title about-h2">How a battle works</h2>
         <ol class="about-steps" role="list">
           <li>
             <h3 class="about-h3">Pick a task and agents</h3>
@@ -47,7 +49,7 @@
       </section>
 
       <section class="about-section" aria-labelledby="archHeading">
-        <h2 id="archHeading" class="about-h2">Architecture</h2>
+        <h2 id="archHeading" class="aa-section-title about-h2">Architecture</h2>
         <div class="about-diagram-wrap" tabindex="0" role="region" aria-label="Architecture diagram, scrolls sideways on small screens">
           <svg class="about-diagram" viewBox="0 0 640 300" role="img" aria-labelledby="archTitle archDesc" xmlns="http://www.w3.org/2000/svg">
             <title id="archTitle">How the parts of AgentArena talk to each other</title>
@@ -106,7 +108,7 @@
       </section>
 
       <section class="about-section" aria-labelledby="scoreHeading">
-        <h2 id="scoreHeading" class="about-h2">How answers are scored</h2>
+        <h2 id="scoreHeading" class="aa-section-title about-h2">How answers are scored</h2>
         <p>Every answer gets a final score from 0 to 100:</p>
         <p class="about-formula"><code>final = 70 &times; correctness + 15 &times; speed + 15 &times; cost</code></p>
         <ul>
@@ -119,38 +121,38 @@
         <h3 class="about-h3 mt-4">Worked example</h3>
         <p>A numeric task, three agents. A and B give the right number, C does not. The fastest correct time is 12&nbsp;s, the lowest correct cost $0.002.</p>
         <div class="table-responsive">
-          <table class="table about-table">
+          <table class="table aa-table about-table">
             <caption class="visually-hidden">Scores of the three agents in the worked example</caption>
             <thead>
               <tr>
                 <th scope="col">Agent</th>
                 <th scope="col">Correct</th>
-                <th scope="col" class="text-end">Time</th>
-                <th scope="col" class="text-end">Cost</th>
-                <th scope="col" class="text-end">Final</th>
+                <th scope="col" class="aa-num">Time</th>
+                <th scope="col" class="aa-num">Cost</th>
+                <th scope="col" class="aa-num">Final</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <th scope="row">A</th>
                 <td>yes</td>
-                <td class="text-end">12 s</td>
-                <td class="text-end">$0.004</td>
-                <td class="text-end">92.5</td>
+                <td class="aa-num">12 s</td>
+                <td class="aa-num">$0.004</td>
+                <td class="aa-num">92.5</td>
               </tr>
               <tr class="about-winner">
                 <th scope="row">B <span class="about-tag">winner</span></th>
                 <td>yes</td>
-                <td class="text-end">20 s</td>
-                <td class="text-end">$0.002</td>
-                <td class="text-end">94.0</td>
+                <td class="aa-num">20 s</td>
+                <td class="aa-num">$0.002</td>
+                <td class="aa-num">94.0</td>
               </tr>
               <tr>
                 <th scope="row">C</th>
                 <td>no</td>
-                <td class="text-end">8 s</td>
-                <td class="text-end">$0.001</td>
-                <td class="text-end">0.0</td>
+                <td class="aa-num">8 s</td>
+                <td class="aa-num">$0.001</td>
+                <td class="aa-num">0.0</td>
               </tr>
             </tbody>
           </table>
@@ -165,7 +167,7 @@
       </section>
 
       <section class="about-section" aria-labelledby="stackHeading">
-        <h2 id="stackHeading" class="about-h2">Tech stack</h2>
+        <h2 id="stackHeading" class="aa-section-title about-h2">Tech stack</h2>
         <dl class="about-stack">
           <div><dt>Backend</dt><dd>Python 3.12, Flask 3.1 with blueprints, Jinja2 templates</dd></div>
           <div><dt>Live updates</dt><dd>Server-Sent Events from a Flask streaming response, read with <code>EventSource</code></dd></div>
@@ -176,7 +178,7 @@
       </section>
 
       <section class="about-section" aria-labelledby="teamHeading">
-        <h2 id="teamHeading" class="about-h2">Team</h2>
+        <h2 id="teamHeading" class="aa-section-title about-h2">Team</h2>
         <p>SENG 461 course project.</p>
         <ul class="about-team" role="list">
           <li><strong>Alparslan Kılınç</strong><span class="text-muted-custom">Lead: repository, CI, agent engine, judge, releases</span></li>

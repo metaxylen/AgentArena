@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Agent card — AgentArena{% endblock %}
+{% block title %}{{ agent.display_name }} — Agent card — AgentArena{% endblock %}
 {% block description %}Profile, Elo with its 95% interval, record per opponent and recent battles of one agent.{% endblock %}
 {% block page_css %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/leaderboard.css') }}">
@@ -12,25 +12,36 @@
     <div class="container">
       <a class="link-arrow ag-back" href="{{ url_for('pages.leaderboard') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i>Leaderboard</a>
 
-      <header class="aa-pagehead ag-head" id="agentHead">
+      {%- set providers = {"gemini": "Gemini", "groq": "Groq", "openrouter": "OpenRouter", "ollama": "Ollama", "mock": "Mock"} %}
+      {%- set tools = {"python_exec": "Python", "calculator": "Calculator", "file_read": "File reader"} %}
+      <header class="aa-pagehead ag-head" id="agentHead" style="--chip: {{ agent.color }}">
         <div class="ag-id">
           <span class="aa-eyebrow">Agent card</span>
-          <h1 id="agentName" class="aa-title">Loading&hellip;</h1>
-          <p id="agentModel" class="ag-model font-mono"></p>
-          <div id="agentTags" class="ag-tags"></div>
+          <h1 id="agentName" class="aa-title">{{ agent.display_name }}</h1>
+          <p id="agentModel" class="ag-model font-mono">{{ providers.get(agent.provider, agent.provider) }} &middot; {{ agent.model }}</p>
+          <div id="agentTags" class="ag-tags">
+            <span class="aa-badge {{ 'ag-on' if agent.enabled else 'ag-off' }}"{% if not agent.enabled and agent.disabled_reason %} title="{{ agent.disabled_reason }}"{% endif %}>{{ "Enabled" if agent.enabled else "Off" }}</span>
+            {%- for t in agent.tools %}
+            <span class="aa-badge aa-badge-neutral"><i class="bi bi-wrench" aria-hidden="true"></i>{{ tools.get(t, t) }}</span>
+            {%- endfor %}
+            {%- if not agent.enabled and agent.disabled_reason %}
+            <span class="ag-off-reason">{{ agent.disabled_reason }}</span>
+            {%- endif %}
+          </div>
         </div>
         <div class="ag-pos" aria-live="polite">
           <span class="aa-label">Elo position</span>
           <strong id="agentPos" class="ag-pos-num tabular-nums">&ndash;</strong>
-          <span id="agentPosOf" class="aa-label"></span>
+          <span id="agentPosOf" class="aa-label">&nbsp;</span>
         </div>
       </header>
 
       <div id="agentState" class="mb-3" hidden></div>
 
+      <!-- R-05: the strip holds its height and the loading line until the figures arrive -->
       <ul id="agentFigures" class="ag-figures" aria-label="Key figures"></ul>
 
-      <section class="aa-panel mb-4 eh-panel" aria-labelledby="eloHistoryHeading">
+      <section class="aa-panel aa-stack-gap eh-panel" aria-labelledby="eloHistoryHeading">
         <div class="aa-panel-head">
           <h2 id="eloHistoryHeading">Elo over time</h2>
           <span id="agentEloNote" class="eh-story"></span>
@@ -55,7 +66,7 @@
               <span class="aa-label">Elo &middot; 95% interval</span>
             </div>
             <div class="table-responsive position-relative">
-              <table class="table lb-table ag-table">
+              <table class="table aa-table lb-table ag-table">
                 <thead>
                   <tr>
                     <th scope="col">Category</th>
@@ -98,6 +109,7 @@
     </div>
 {% endblock %}
 {% block page_js %}
+  <script src="{{ url_for('static', filename='js/chips.js') }}"></script>
   <script src="{{ url_for('static', filename='js/elo-history.js') }}"></script>
   <script src="{{ url_for('static', filename='js/agent.js') }}"></script>
 {% endblock %}

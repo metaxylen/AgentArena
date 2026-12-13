@@ -35,19 +35,6 @@
   font-size: 0.8125rem;
 }
 
-.form-select {
-  background-color: var(--surface);
-  min-height: 44px;
-  font-size: 1rem;
-  border-color: var(--border-strong);
-  color: var(--ink);
-}
-
-.form-select:focus {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
-}
-
 /* the API's answer: main.js's error box, only when there is one */
 .task-alert {
   margin-bottom: var(--sp-4);

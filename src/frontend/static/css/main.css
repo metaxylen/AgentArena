@@ -1,6 +1,6 @@
 /* AgentArena — "race control" design system (T-508)
-   Shared by every page: fonts, tokens, base type, navbar, footer, buttons, chips,
-   the timing tower rows, lists and the loading / error / empty states.
+   Shared by every page: fonts, tokens (colour, type scale, spacing), base type, the page
+   header, navbar, footer, buttons, chips, forms, lists and the loading / error / empty states.
 
    Rules:
    - colour means data: the four lane colours, green for correct or best, amber for
@@ -109,6 +109,16 @@
   --sp-6: 24px;
   --sp-8: 32px;
   --sp-12: 48px;
+
+  /* type scale and rhythm: pages read sizes from here instead of their own numbers */
+  --fs-label: 0.6875rem;                  /* eyebrows, panel heads, chips, table heads */
+  --fs-xs: 0.75rem;                       /* metadata, footer */
+  --fs-sm: 0.8125rem;                     /* secondary lines */
+  --fs-body: 0.9375rem;                   /* body copy and ledes */
+  --fs-card-title: 1.25rem;               /* condensed titles of steps and cards */
+  --fs-section: 1.5rem;                   /* condensed section titles inside a page */
+  --fs-title: clamp(2rem, 3.4vw, 2.75rem); /* the page's h1 */
+  --gap-panel: var(--sp-4);               /* between panels, down a page and across a row */
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --shadow-pop: 0 6px 20px rgba(22, 23, 26, 0.12);
@@ -263,7 +273,7 @@ code {
 .aa-title {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(2rem, 3.4vw, 2.75rem);
+  font-size: var(--fs-title);
   line-height: 0.95;
   text-transform: uppercase;
   letter-spacing: 0.005em;
@@ -273,7 +283,7 @@ code {
 /* small tracked caps for metadata */
 .aa-label {
   display: inline-block;
-  font-size: 0.6875rem;
+  font-size: var(--fs-label);
   font-weight: 600;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -286,7 +296,7 @@ code {
   align-items: center;
   gap: var(--sp-2);
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--fs-label);
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -306,17 +316,30 @@ code {
 
 .aa-pagehead p {
   margin: var(--sp-2) 0 0;
+  font-size: var(--fs-body);
   color: var(--muted);
   max-width: 62ch;
+}
+
+/* a section title inside a page: condensed caps, one size on every page */
+.aa-section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-section);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+/* stacked panels keep one gap (rows of panels use the same token as their grid gap) */
+.aa-stack-gap {
+  margin-bottom: var(--gap-panel);
 }
 
 .text-muted-custom {
   color: var(--muted) !important;
 }
-
-.text-good { color: var(--good) !important; }
-.text-live { color: var(--live) !important; }
-.text-bad { color: var(--bad) !important; }
 
 .wrap-anywhere {
   overflow-wrap: anywhere;
@@ -359,6 +382,12 @@ code {
 
 .aa-state-error .btn {
   margin-left: auto;
+}
+
+/* inside a panel the state sits one step in from the panel's own border */
+.aa-panel .aa-state-empty,
+.aa-panel .aa-state-error {
+  margin: var(--sp-4);
 }
 
 .btn-outline-danger {
@@ -557,23 +586,6 @@ button,
 }
 
 /* ---------- Panels ---------- */
-.aa-card,
-.aa-card-sm {
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-2);
-  padding: var(--sp-5);
-}
-
-.aa-card-sm {
-  padding: var(--sp-4);
-}
-
-.aa-card-flush {
-  padding: 0;
-  overflow: hidden;
-}
-
 /* a panel with a header strip: label left, meta right */
 .aa-panel {
   background-color: var(--surface);
@@ -595,7 +607,7 @@ button,
 .aa-panel-head h2,
 .aa-panel-head h3 {
   margin: 0;
-  font-size: 0.6875rem;
+  font-size: var(--fs-label);
   font-weight: 600;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -606,16 +618,6 @@ button,
   padding: var(--sp-4);
 }
 
-.aa-link-card {
-  display: block;
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-2);
-  padding: var(--sp-4);
-  color: var(--ink);
-  text-decoration: none;
-  transition: border-color 0.15s ease;
-}
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -868,80 +870,6 @@ button,
   50% { opacity: 0.25; }
 }
 
-/* ---------- Timing tower (home top 5, leaderboard) ---------- */
-.tower {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tower-row {
-  display: grid;
-  grid-template-columns: 3px 30px minmax(0, 1fr) auto auto;
-  align-items: center;
-  column-gap: var(--sp-3);
-  min-height: 46px;
-  padding-right: var(--sp-4);
-  border-top: 1px solid var(--border);
-  font-variant-numeric: tabular-nums;
-}
-
-.tower > li:first-child > .tower-row {
-  border-top: 0;
-}
-
-.tower-chip {
-  align-self: stretch;
-  background: var(--chip, var(--muted));
-}
-
-.tower-pos {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.375rem;
-  line-height: 1;
-  text-align: right;
-}
-
-.tower-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-  font-size: 0.875rem;
-}
-
-.tower-sub {
-  display: block;
-  font-family: var(--font-mono);
-  font-weight: 400;
-  font-size: 0.6875rem;
-  color: var(--muted);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.tower-gap {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--muted);
-  text-align: right;
-  min-width: 5ch;
-}
-
-.tower-val {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  font-size: 0.9375rem;
-  text-align: right;
-  min-width: 5ch;
-}
-
-.tower-leader .tower-gap {
-  color: var(--good);
-}
-
 /* movement since the last visit: a small up / down caret */
 .move {
   display: inline-flex;
@@ -961,7 +889,7 @@ button,
   padding: var(--sp-3) 0;
   padding-bottom: calc(var(--sp-3) + env(safe-area-inset-bottom, 0px));
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   margin-top: var(--sp-12);
 }
 
@@ -983,6 +911,19 @@ button,
 
 .aa-footer-sep {
   color: var(--faint);
+}
+
+/* phones: one fact per line, no slash left alone on a line */
+@media (max-width: 575.98px) {
+  .aa-footer-line {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .aa-footer-sep {
+    display: none;
+  }
 }
 
 /* ---------- Source line on borrowed tasks (Arena Hard) ---------- */
@@ -1054,12 +995,21 @@ button,
   border-radius: var(--r-1);
 }
 
+/* full-size fields are a 44 px target; the compact search fields keep their size */
+.form-control:not(.form-control-sm),
+.form-select {
+  min-height: 44px;
+}
+
+/* a focused field takes the same 2 px ring as every other control */
 .form-control:focus,
 .form-select:focus {
   background-color: var(--surface);
   color: var(--ink);
   border-color: var(--focus);
-  box-shadow: 0 0 0 1px var(--focus);
+  box-shadow: none;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .form-control::placeholder {
@@ -1085,6 +1035,33 @@ button,
 .form-control.is-valid {
   background-image: none;
   padding-right: 0.75rem;
+}
+
+/* ---------- Data tables: small-caps head, numbers right-aligned in the mono face ---------- */
+.aa-table {
+  margin-bottom: 0;
+  font-size: 0.875rem;
+  --bs-table-bg: var(--surface);
+  --bs-table-color: var(--ink);
+}
+
+.aa-table thead th {
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  padding: 6px 12px;
+  vertical-align: middle;
+}
+
+.aa-table .aa-num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Lists (latest battles) ---------- */
@@ -1130,27 +1107,11 @@ button,
   overflow-wrap: anywhere;
 }
 
-.aa-row-side {
-  flex-shrink: 0;
-  text-align: right;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
 
 .aa-row:focus-visible {
   outline-offset: -2px;
 }
 
-.rank-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.125rem;
-  flex-shrink: 0;
-}
 
 kbd {
   display: inline-block;
@@ -1178,9 +1139,6 @@ kbd {
     border-color: var(--border-strong);
   }
 
-  .aa-link-card:hover {
-    border-color: var(--border-strong);
-  }
 
   a.aa-row:hover {
     background-color: var(--row-hover);
@@ -1241,10 +1199,6 @@ kbd {
     width: 2px;
     height: auto;
   }
-
-  .aa-card {
-    padding: var(--sp-4);
-  }
 }
 
 @media (max-width: 575.98px) {
@@ -1257,13 +1211,6 @@ kbd {
     flex: 1 1 100%;
   }
 
-  .aa-row-side {
-    display: flex;
-    flex: 1 1 100%;
-    justify-content: space-between;
-    gap: var(--sp-2);
-    text-align: left;
-  }
 }
 
 /* ---------- Reduced motion: no pulses, no slides; opacity changes stay ---------- */
@@ -1277,8 +1224,7 @@ kbd {
   .step-card,
   .lane-identity.is-flipping,
   .score-bar-fill,
-  .elo-bar,
-  .lb-row-moved {
+  .elo-bar {
     animation: none !important;
   }
 
@@ -1287,31 +1233,21 @@ kbd {
   }
 
   .race-fill,
-  .score-bar-fill,
-  .pv-fill {
+  .score-bar-fill {
     transition: none !important;
   }
 }
 
-/* ---------- 404 ---------- */
+/* ---------- 404: the shared page header, the status code as a chip in the eyebrow ---------- */
 .nf-wrap {
-  max-width: 40rem;
-  padding-top: var(--sp-8);
-  padding-bottom: var(--sp-8);
+  max-width: 44rem;
 }
 
 .nf-code {
-  margin: 0 0 var(--sp-4);
-  display: inline-block;
-  padding: 2px 8px;
+  padding: 1px 6px;
   border: 1px solid var(--border-strong);
   border-radius: var(--r-1);
-  font-size: 0.8125rem;
-  color: var(--muted);
-}
-
-.nf-title {
-  margin: var(--sp-1) 0 var(--sp-3);
+  color: var(--ink);
 }
 
 /* phones: a segmented filter scrolls sideways instead of wrapping one button onto a new row */

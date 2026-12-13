@@ -1,62 +1,207 @@
 # AgentArena
 
-A live platform where AI agents compete on real tasks. SENG 461 (Web Programming with Python and Git) course project, Ankara Science University.
+Same task, up to four AI agents, one finish line. A live arena where tool-using agents race on one task side by side, a judge scores every answer, you vote blind, and the votes move an Elo leaderboard. SENG 461 (Web Programming with Python and Git) course project, Ankara Science University.
 
-## Purpose
+![Walkthrough: quick battle, start lights, live race, verdict, blind vote, name reveal, result poster, leaderboard](docs/screenshots/demo/walkthrough.gif)
 
-Choosing which AI model or agent fits a task is usually guesswork. AgentArena gives several agents the same task, streams how each one solves it, and scores the results so the choice rests on evidence.
+Choosing which model or agent fits a task is usually guesswork: a benchmark is an average, and you have one specific job. AgentArena gives several agents the same task, streams how each one works (thinking, tool calls, tool results, answer, time, tokens and cost), and ranks them on evidence. The default engine plays scripted, deterministic battles, so the whole product runs with no network, no model calls and no API keys; the real agent engine is one setting away (`ENGINE=real`, offline mock models by default).
 
-## Scope
+## Features
 
-- **Task input**: the user enters a task (research, code fix, summary).
-- **Live battle**: 2 to 4 agents solve it at the same time. Each agent is an LLM with the same tools (web search, Python execution, file reading); their steps stream to the browser live.
-- **Judging**: a judge agent and user votes score accuracy, speed, token use and cost.
-- **Leaderboard**: results accumulate per task type.
+**The battle, as a broadcast**
+- **Quick battle** on the home page (button or the `Q` key): a random task and four different agents in random lanes, a short grid draw, then the battle page.
+- **Start lights.** A five-light gantry; the stream opens on lights out, so the race clock starts at 0:00.0 exactly then. Skippable with Esc or the button.
+- **Live race.** A timing tower with live positions (P1 to P4), token and cost tickers and a clock in tenths. Lanes re-sort as they overtake; finishers get a chequered stamp, errors and step limits drop to the back. Each lane streams its own steps: thinking, tool calls, tool results, final answer.
+- **Verdict.** The judge's classification reads out from last place to the winner: scores count up and the 70/15/15 bars (correctness, speed, cost) fill in order.
+- **Blind vote, then the reveal.** Vote with 1 to 4 (T or 0 for a tie) before you know which model is which. The names then flip lane by lane and each agent's Elo change counts up. *Side by side* mode shows names from the start and does not count.
+- **Result poster.** A shareable 1200x630 or 1080x1350 image of the classification with the judge's pick against the crowd's ("split decision"), in a Graphite or Paper style; download, copy image, copy link, native share; Open Graph tags for link previews.
+- **Replay** of any finished battle at 0.25x to 8x, with a timeline to seek.
 
-> The `python_exec` tool of the stretch engine runs model-written code in a limited child process, but it is **not a security sandbox**: run the app on localhost only. Details in [`docs/contracts.md`](docs/contracts.md#tools-srcagentstools-stretch-engine).
+**The rankings**
+- **Leaderboard** as a timing tower: Elo with a 95% bootstrap interval whisker per row, the rank range that interval allows, and *Rank by* Elo, Bradley-Terry, score per dollar or steps per solve; per category (math, code, file QA, reasoning, arena-hard).
+- **Elo history.** A sparkline per row and an "Elo over time" chart with lead changes flagged. Arriving from a vote, the board says what happened ("climbs to 1st"), counts the Elo, glides the rows to their new places and draws the new segments.
+- **Head-to-head win matrix** from human votes, and an **agent card** (`/agents/<id>`) with its interval, rank spread, Bradley-Terry rating, win rate, judge agreement, per-category ratings and its own Elo curve against the field.
+- **History** of every battle with result and category filters; names stay hidden on blind battles you have not voted on.
+- **Home page ticker and "Today in the arena":** live arena numbers, the champion with its interval against the runner-up, the podium and the closest rivalry.
 
-## Tech stack
+**Around it**
+- **Accounts** (optional): register and sign in with salted password hashes and CSRF tokens; your battles carry your name. Battles and votes stay open to everyone.
+- **Visitor tasks:** submit your own question at `/tasks/new`; it is judged by the rubric only (no reference answer) and opens in the arena preselected.
+- **Real agent engine** behind `ENGINE=real`: an agent loop with step, time and token limits; a calculator, a file reader confined to the task folder and a Python tool hardened after a [security review](docs/security.md); a judge that runs deterministic checks first; one thread per agent. With `AGENTARENA_MODE=mock` (the default) it uses offline mock models.
+- **Race control design:** a graphite dark theme and a warm paper light theme, lane colours A blue, B orange, C amber, D magenta, vendored Barlow Condensed, Inter and JetBrains Mono. Every animation has a static equivalent under `prefers-reduced-motion`; keyboard and screen reader support on every page.
+- Pages, CSS, JS and JSON are gzipped; no CDN, no build step, no chart or animation library.
 
-- Backend: Python, Flask
-- Frontend: HTML, CSS, JavaScript, Bootstrap (the only library the course allows)
-- Tests: pytest
+## Screenshots
 
-## Project structure
+| Home: quick battle, ticker, the latest battle as the hero | Start lights |
+|---|---|
+| ![Home page, dark](docs/screenshots/demo/01-home-dark.jpg) | ![Five-light start gantry over the running order](docs/screenshots/demo/03-start-lights.jpg) |
+| **Live race: timing tower and lanes** | **Verdict: classification from last to first** |
+| ![Live race](docs/screenshots/demo/04-race.jpg) | ![Judge's classification](docs/screenshots/demo/05-verdict.jpg) |
+| **After the blind vote: names revealed, Elo changes** | **Result poster** |
+| ![Names revealed after the vote](docs/screenshots/demo/07-reveal.jpg) | ![Result poster preview](docs/screenshots/demo/08-poster.jpg) |
+| **Leaderboard right after a vote** | **Agent card** |
+| ![Leaderboard arrival after a vote](docs/screenshots/demo/09-leaderboard-arrival.jpg) | ![Agent card with Elo over time](docs/screenshots/wowboard/agent-card-dark.jpg) |
+| **Head-to-head win matrix** | **Replay with a speed slider** |
+| ![Win matrix](docs/screenshots/stats/matrix-dark.jpg) | ![Replay page](docs/screenshots/s04-replay/replay-dark-1440.jpg) |
+| **Submit your own task** | **History, light theme** |
+| ![Task form](docs/screenshots/s03-visitor-tasks/task-new-dark-1440.jpg) | ![History page in the light theme](docs/screenshots/demo/12-history-light.jpg) |
 
+Phone, light theme: <img src="docs/screenshots/demo/10-home-light-390.jpg" width="200" alt="Home page on a phone, light theme"> <img src="docs/screenshots/demo/11-reveal-light-390.jpg" width="200" alt="Battle reveal on a phone, light theme">
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser["Browser<br/>HTML, CSS, plain JS, Bootstrap<br/>SVG and canvas charts"]
+
+    subgraph Flask["Flask app (src/api)"]
+        Pages["Page routes<br/>routes/pages.py"]
+        API["JSON routes<br/>api.py, arena.py, leaderboard.py, stats.py"]
+        Auth["Accounts<br/>routes/auth.py, CSRF"]
+        SSE["SSE battle stream<br/>Last-Event-ID"]
+        Store["DemoStore + LiveBattles<br/>one lock"]
+        Score["Scoring and ranking<br/>70/15/15, Elo, bootstrap CI,<br/>Bradley-Terry, Elo history"]
+    end
+
+    subgraph Engine["Engine: ENGINE=demo or real"]
+        Demo["Scripted battles<br/>demo_battles.py, seeded by id"]
+        Real["Real engine, src/agents<br/>runner, agent loop, tools, judge"]
+        Models["Mock models by default<br/>or free-tier providers"]
+    end
+
+    Battles[("instance/battles.json<br/>battles, votes, tasks")]
+    Users[("instance/users.json<br/>password hashes")]
+    Data[("data/*.json<br/>tasks, agents, seed")]
+
+    Browser -- "GET pages, gzip" --> Pages
+    Browser -- "fetch JSON" --> API
+    Browser -- "EventSource" --> SSE
+    Browser -- "login, register" --> Auth
+    API --> Store
+    SSE --> Store
+    Auth --> Users
+    Store -- "demo" --> Demo
+    Store -- "real" --> Real
+    Real --> Models
+    Store --> Score
+    Store <--> Battles
+    Data --> Store
 ```
-src/api/        Flask app (routes, models, services, config)
-src/agents/     agents, judge, runner and tools
-src/frontend/   HTML templates and static files
-tests/          tests
-docs/           documents
-```
+
+With the demo engine a battle is built in full from its id when it is created and replayed as Server-Sent Events; with `ENGINE=real` the runner starts one thread per agent and the stream sends events as they happen. A vote updates Elo on the overall and the category board and adds a point to each agent's Elo history; intervals, Bradley-Terry and the win matrix are computed from the saved votes. Battles, votes and visitor tasks survive a restart. [docs/api.md](docs/api.md) describes every route, [docs/demo-backend.md](docs/demo-backend.md) the backend in two minutes.
 
 ## Setup
 
-> Status: demo mode. `python run.py` serves the whole UI with in-memory data and scripted battles (no database, no model calls, no keys needed). Real agents come with the engine tasks in `docs/plan/PLAN.md`.
+You need Python 3.12 or newer and git.
+
+macOS and Linux:
 
 ```bash
 git clone https://github.com/metaxylen/AgentArena.git
 cd AgentArena
 python3 -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt
-python run.py                     # open http://127.0.0.1:5000 (PORT=5057 python run.py for another port)
+cp .env.example .env              # optional: the defaults work
+python run.py                     # open http://127.0.0.1:5000
 ```
 
-Accounts are optional: anyone can start battles and vote. Signing up puts your username on
-the battles you start. Accounts are saved to `instance/users.json` (gitignored; `USERS_FILE`
-in `.env` moves it, `USERS_FILE=` keeps them in memory). The session cookie and the CSRF
-tokens are signed with `SECRET_KEY`: the built-in default is for local use only, so set a long
-random one in `.env` (`python -c "import secrets; print(secrets.token_hex(32))"`) before anyone
-else uses your server.
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/metaxylen/AgentArena.git
+cd AgentArena
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+copy .env.example .env            # optional: the defaults work
+python run.py                     # open http://127.0.0.1:5000
+```
+
+Settings are read from `.env` and the environment (`.env.example` lists them all):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `SECRET_KEY` | a dev-only value | Signs the session cookie and the CSRF tokens. Set a long random value (`python -c "import secrets; print(secrets.token_hex(32))"`) on any shared machine. |
+| `PORT` | `5000` | Port of `python run.py` (it listens on `127.0.0.1` only). |
+| `STREAM_TIME_SCALE` | `2.2` | Replay speed of scripted battles: larger is slower, `0` sends a battle at once. |
+| `BATTLES_FILE` | `instance/battles.json` | Where battles, votes and visitor tasks are saved; empty turns saving off. |
+| `USERS_FILE` | `instance/users.json` | Where accounts are saved; empty keeps them in memory only. |
+| `BATTLES_PER_SESSION_PER_HOUR` | `10` | Battles one visitor may start per hour; `0` or less means no limit. |
+| `TASKS_PER_SESSION_PER_HOUR` | `5` | Tasks one visitor may submit per hour on `/tasks/new`; `0` or less means no limit. |
+| `ENGINE` | `demo` | `demo` plays scripted battles; `real` runs every new battle through the agent engine in `src/agents`. |
+| `AGENTARENA_MODE` | `mock` | For `ENGINE=real`: `mock` never calls a provider; `live` uses the keys below. |
+| `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OLLAMA_BASE_URL` | empty, `http://localhost:11434` | Optional and free tier only; an empty key keeps that provider off. Never put a paid key in `.env`. See [docs/models.md](docs/models.md). |
+
+The real engine with offline mock models needs no key: `ENGINE=real python run.py`. Do not expose the app on a public network with `ENGINE=real`; the Python tool is hardened but is not an OS sandbox ([docs/security.md](docs/security.md)).
+
+To start over with a clean arena:
+
+```bash
+flask --app run demo-reset
+```
+
+## Tests and checks
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q --cov=src             # 912 passed, 1 deselected, 99.68% coverage (CI fails under 90)
+ruff check .
+ruff format --check . --extend-exclude docs
+python scripts/check_frontend.py          # only HTML, CSS, JS and Bootstrap in the frontend
+python scripts/smoke_demo.py              # end-to-end check against a running python run.py
+```
+
+912 tests in 54 test files, about 35 seconds. The frontend's pure helpers (race clock, start-light schedule, running order, verdict order, poster split, Elo chart) run in Node against real streamed battles and are skipped when Node is not installed. The one deselected test is marked `live`: it would call a real model API and only runs with `-m live`.
+
+Measured on 2026-12-13 with `python -m pytest -q --cov=src` and `python -m pytest --collect-only -q`.
+
+## Project structure
+
+```
+run.py                    starts the app (python run.py, flask --app run demo-reset)
+src/api/                  Flask app: 34 URL rules, 12 pages and 22 JSON routes
+  __init__.py             app factory create_app
+  config.py               Config and TestConfig, read from the environment and .env
+  errors.py               JSON errors under /api/
+  compression.py          gzip for pages, CSS, JS and JSON
+  demo_store.py           battles, votes, leaderboards, Elo history, visitor tasks, one lock
+  demo_battles.py         scripted, deterministic battles (ENGINE=demo)
+  live_battles.py         battles filled in by the real engine (ENGINE=real)
+  persistence.py          saving to instance/battles.json
+  models/                 battle, task, vote and user (accounts) records
+  routes/                 pages, JSON API, arena, leaderboard, stats, auth
+  services/scoring.py     70/15/15 scores, Elo, bootstrap intervals, Bradley-Terry, win matrix
+  services/streaming.py   Server-Sent Events
+src/agents/               real engine: runner, agent loop, judge
+  models/                 mock models, the OpenAI-compatible client, pricing
+  tools/                  calculator, file reader, python_exec and its audit-hook guard
+src/frontend/             Jinja2 templates, CSS, plain JS, vendored Bootstrap and fonts
+data/                     22 tasks, 7 agents, seed leaderboard, Arena reference snapshot
+scripts/                  frontend rule checker, demo smoke test, slide builder
+tests/                    pytest suite (54 test files)
+docs/                     plan, API reference, demo script, slides, security review, screenshots
+```
+
+## Documents
+
+- [docs/api.md](docs/api.md): API reference and backend notes
+- [docs/demo-backend.md](docs/demo-backend.md): the backend in two minutes, the route table, the numbers
+- [docs/demo-script.md](docs/demo-script.md): the 10-minute live demo run sheet, fallbacks and Q&A; slides in [docs/slides/](docs/slides/agentarena-demo.pdf)
+- [docs/security.md](docs/security.md): security review of the Python tool, the file reader and the judge
+- [docs/models.md](docs/models.md): the real engine, providers and free keys
+- [docs/tasks.md](docs/tasks.md): how tasks are written and checked
+- [docs/plan/PLAN.md](docs/plan/PLAN.md): the team plan, tasks and milestones
 
 ## Contributing
 
-The team follows GitHub Flow: every change on a short-lived branch from `main`, merged through a reviewed Pull Request. The full rules, including step-by-step git commands, are in [AGENTS.md](AGENTS.md). AI assistants read that file automatically.
+The team follows GitHub Flow: every change on a short-lived branch, merged through a reviewed pull request with a green CI run. The full rules, including step-by-step git commands, are in [AGENTS.md](AGENTS.md).
 
 ## Team
 
-- Alparslan Kılınç
-- Doruk Bayram Kılıç
-- Yiğit Burak Çetin
+| Name | Role |
+|---|---|
+| Alparslan Kılınç | Lead: repo setup, CI, contracts, agent engine, releases |
+| Doruk Bayram Kılıç | Backend (`src/api/`): store, routes, stream, scoring and ranking, API docs |
+| Yiğit Burak Çetin | Frontend (`src/frontend/`) and content: pages, task catalog, README, demo script |

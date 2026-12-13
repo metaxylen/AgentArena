@@ -890,7 +890,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: before and after screenshots at 390 px for each fix are in the PR, and every item of step 3 was tried by hand.
   - Verify: `python scripts/check_frontend.py` and `python -m pytest tests/test_demo_pages.py -q`
 
-- [ ] **T-506** README with screenshots and run steps · owner: YIGIT · deps: T-503, T-312-a · M5 · issue: #52
+- [x] **T-506** README with screenshots and run steps · owner: YIGIT · deps: T-503, T-312-a · M5 · issue: #52 · done by @metaxylen (#130)
   - Files: `README.md`, `docs/screenshots/` (replace the old `demo-*.jpg` with current ones)
   - Steps: purpose and the demo-first scope in two sentences; features with four screenshots (home, battle in progress, voted battle, leaderboard) and one in dark mode; a Mermaid architecture diagram that matches the demo (browser, Flask routes, `DemoStore`, scripted battle generator, SSE stream, `instance/battles.json`); setup for macOS, Windows and Linux (the commands already in the README, checked again); how to run tests and `ruff`; `flask --app run demo-reset`; the real structure of `src/`; team and roles; links to `docs/api.md`, `docs/tasks.md` and `docs/plan/PLAN.md`; a short "Stretch: real agents" note; remove the "Status: demo mode" blockquote once the rest says it.
   - Done when: a teammate who did not write it follows it on a fresh clone and the app runs.
@@ -911,7 +911,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Steps: final CHANGELOG (new features, bug fixes, breaking changes since 0.1.0), tag, GitHub Release with screenshots; check that `main` installs and runs from a fresh clone on one teammate's machine.
   - Verify: `gh release view v1.0.0`
 
-- [ ] **T-602** Demo script and slides · owner: YIGIT · deps: R-04, T-605 · M6 · issue: #56
+- [x] **T-602** Demo script and slides · owner: YIGIT · deps: R-04, T-605 · M6 · issue: #56 · done by @metaxylen (#133)
   - Files: `docs/demo-script.md` (new), slides (new, PDF in `docs/`); takes the backend part from `docs/demo-backend.md` (T-605)
   - Steps: a 7-10 minute demo order (problem, start a battle and watch it stream, judge and vote, leaderboard moves, dark mode, About page and architecture, git workflow evidence: PR list, per-person commit graph, releases, the plan's version history), who says what, and a fallback plan (the app needs no network or key, so the fallback is a second browser tab on `/battle/<id>` of a saved battle, plus a screen recording); say openly that battles are scripted and the real engine is a stretch goal. Slides: problem, solution, architecture, tech stack, team roles, git process, numbers from the repo (tasks, agents, tests, coverage, PRs, releases), lessons learned.
   - Verify: rehearsal in T-603
@@ -1106,6 +1106,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
 - [x] **S-10** Battle page as a live broadcast: start lights, live race with position changes, staged judge verdict and name reveal · owner: ALP · issue: #161 · done by @metaxylen (#164)
 - [x] **S-08** Home page first ten seconds: one-click quick battle, run-this-task on latest rows, the replay preview as the hero with a race strip and clock, a broadcast ticker of real arena stats, today's champion and podium · owner: ALP · issue: #158 · done by @metaxylen (#165)
 - [x] **S-11** Arena TV: a self-running full-screen presentation mode at `/tv` (side-by-side battles on a loop, results card, standings with the Elo history, head to head from the win matrix, broadcast wipes, corner bug and stats ticker) · owner: ALP · deps: S-08, S-09, S-10 · issue: #171 · done by @metaxylen (#172)
+- [x] **T-602-B** Refresh the demo docs and slides for the redesign: README, run sheet with Q&A, slides in the product look with measured numbers, an [Unreleased] changelog section for R-05 · owner: ALP · deps: T-602, R-05 · stretch · issue: #168 · done by @metaxylen (#169)
 
 ---
 

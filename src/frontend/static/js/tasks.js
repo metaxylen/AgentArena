@@ -1,7 +1,9 @@
 /* AgentArena — task catalog grouped by category (tasks.html)
 
    One panel per category, one dense row per task: id, title with the start of the prompt,
-   difficulty, how the answer is checked, and a link that opens the arena with the task picked. */
+   difficulty, how the answer is checked, and a link that opens the arena with the task picked.
+   The category chips (chips.js, the same row as on the arena, history and leaderboard) show one
+   category or all of them; the choice lives in the address as ?category=. */
 (function () {
   "use strict";
 
@@ -52,10 +54,15 @@
     return li;
   }
 
+  var KEYS = { Math: "math", Code: "code", "File QA": "file_qa", Reasoning: "reasoning", "Arena Hard": "arena_hard" };
+  var filter = "all";
+  var allTasks = null;
+
   function render(tasks) {
-    var jump = document.getElementById("taskJump");
-    if (jump) jump.textContent = "";
+    wrap.textContent = "";
+    var shown = 0;
     categories.forEach(function (cat) {
+      if (filter !== "all" && KEYS[cat] !== filter) return;
       var items = tasks.filter(function (t) { return t.category === cat; });
       if (!items.length) return;
 
@@ -75,14 +82,32 @@
       items.forEach(function (task) { list.appendChild(taskRow(task)); });
       section.appendChild(list);
       wrap.appendChild(section);
-
-      if (jump) {
-        var a = el("a", "btn btn-outline-secondary btn-sm", cat);
-        a.href = "#" + headingId;
-        jump.appendChild(a);
-      }
+      shown += items.length;
     });
+    var label = filter === "all" ? "all categories" : window.AgentArena.categoryLabels[filter];
+    if (!shown) {
+      window.AgentArena.showEmpty(wrap, "No " + label + " tasks yet. Submit one, or pick another category.");
+    }
+    var meta = document.getElementById("taskFilterMeta");
+    if (meta) meta.textContent = shown + (shown === 1 ? " task" : " tasks") + " in " + label;
   }
+
+  /* ?category= keeps the filter in the address, as on the history and leaderboard pages */
+  function syncUrl() {
+    var q = new URLSearchParams(window.location.search);
+    if (filter === "all") q.delete("category"); else q.set("category", filter);
+    var s = q.toString();
+    history.replaceState(null, "", window.location.pathname + (s ? "?" + s : ""));
+  }
+
+  var group = document.getElementById("taskFilterGroup");
+  var start = new URLSearchParams(window.location.search).get("category");
+  if (start && window.AgentArena.chips.press(group, "data-category", start)) filter = start;
+  window.AgentArena.chips.bind(group, "data-category", function (value) {
+    filter = value;
+    syncUrl();
+    if (allTasks) render(allTasks);
+  });
 
   var api = window.AgentArena;
 
@@ -94,6 +119,7 @@
         api.showEmpty(wrap, "There are no tasks yet. Add one to data/tasks.json and restart the server.");
         return;
       }
+      allTasks = tasks;
       render(tasks);
     }).catch(function () {
       api.showError(wrap, "The task list could not be loaded.", load);

@@ -27,7 +27,7 @@
         <div class="hs-filter">
           <span class="aa-label" id="categoryLabel">Category</span>
           <div id="categoryTabs" class="aa-seg" role="group" aria-labelledby="categoryLabel">
-            <button type="button" class="btn btn-outline-secondary btn-sm active" data-category="" aria-pressed="true">All</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm active" data-category="all" aria-pressed="true">All</button>
             <button type="button" class="btn btn-outline-secondary btn-sm" data-category="math" aria-pressed="false">Math</button>
             <button type="button" class="btn btn-outline-secondary btn-sm" data-category="code" aria-pressed="false">Code</button>
             <button type="button" class="btn btn-outline-secondary btn-sm" data-category="file_qa" aria-pressed="false">File QA</button>
@@ -53,5 +53,6 @@
     </div>
 {% endblock %}
 {% block page_js %}
+  <script src="{{ url_for('static', filename='js/chips.js') }}"></script>
   <script src="{{ url_for('static', filename='js/history.js') }}"></script>
 {% endblock %}

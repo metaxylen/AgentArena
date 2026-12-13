@@ -3,7 +3,7 @@
 {% block page_css %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/arena.css') }}">
 {% endblock %}
-{% block main_class %}py-4 py-md-5 arena-main{% endblock %}
+{% block main_class %}py-4 py-md-5{% endblock %}
 {% block content %}
     <div class="container">
       <header class="aa-pagehead">
@@ -99,5 +99,6 @@
     </div>
 {% endblock %}
 {% block page_js %}
+  <script src="{{ url_for('static', filename='js/chips.js') }}"></script>
   <script src="{{ url_for('static', filename='js/arena.js') }}"></script>
 {% endblock %}
