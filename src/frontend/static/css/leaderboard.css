@@ -345,11 +345,6 @@
   text-decoration: none;
 }
 
-.lb-agent-name:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
 @media (hover: hover) {
   .lb-agent-name:hover {
     text-decoration: underline;
@@ -656,7 +651,3 @@
   border-bottom: 0;
 }
 
-.matrix-wrap:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}

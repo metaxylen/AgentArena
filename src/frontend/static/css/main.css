@@ -976,6 +976,12 @@ button,
   border-radius: var(--r-1);
 }
 
+/* full-size fields are a 44 px target; the compact search fields keep their size */
+.form-control:not(.form-control-sm),
+.form-select {
+  min-height: 44px;
+}
+
 .form-control:focus,
 .form-select:focus {
   background-color: var(--surface);
