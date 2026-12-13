@@ -3,12 +3,12 @@
 {% block page_css %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/arena.css') }}">
 {% endblock %}
-{% block main_class %}pt-3 pt-md-4 pb-4 pb-md-5 arena-main{% endblock %}
+{% block main_class %}py-4 py-md-5 arena-main{% endblock %}
 {% block content %}
     <div class="container">
       <header class="aa-pagehead">
         <div>
-          <p class="aa-eyebrow mb-2">New battle</p>
+          <span class="aa-eyebrow">New battle</span>
           <h1 class="aa-title">Set the grid</h1>
           <p>Pick one task, then put two to four agents in lanes A to D. They race on the same prompt at the same time.</p>
         </div>
