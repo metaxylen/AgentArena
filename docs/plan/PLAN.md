@@ -1093,6 +1093,8 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
 
 - [ ] **S-07** Wire the login and register demo pages to S-06 (was T-409) · owner: YIGIT · deps: S-06 · issue: #45
 
+- [ ] **S-10** Battle page as a live broadcast: start lights, live race with position changes, staged judge verdict and name reveal · owner: ALP · issue: #161
+
 ---
 
 ## 14. Definition of done
