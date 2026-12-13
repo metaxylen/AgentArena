@@ -128,3 +128,49 @@ def test_a_vote_moves_the_interval_with_the_rating():
     assert changed
     for slug in changed:
         assert after[slug]["elo_ci_low"] <= after[slug]["elo"] <= after[slug]["elo_ci_high"]
+
+
+# ---------- battle mode (the backend half of T-411, listed under T-412) ----------
+
+
+def start(client, mode=None):
+    body = {"task_id": 1, "agent_ids": [1, 2]}
+    if mode is not None:
+        body["mode"] = mode
+    return client.post("/api/battles", json=body)
+
+
+def test_a_battle_is_blind_by_default():
+    client = make_client()
+    battle_id = start(client).get_json()["battle_id"]
+    state = client.get(f"/api/battles/{battle_id}").get_json()
+    assert state["battle"]["mode"] == "blind"
+    assert all(p["display_name"] is None for p in state["participants"])
+
+
+def test_a_side_by_side_battle_shows_names_and_takes_no_vote():
+    client = make_client()
+    battle_id = start(client, "side").get_json()["battle_id"]
+    state = client.get(f"/api/battles/{battle_id}").get_json()
+    assert state["battle"]["mode"] == "side"
+    assert all(p["display_name"] for p in state["participants"])
+    read_stream(client, battle_id)
+    before = rows(client)
+    pick = state["participants"][0]["id"]
+    resp = client.post(f"/api/battles/{battle_id}/votes", json={"participant_id": pick})
+    assert resp.status_code == 409
+    assert rows(client) == before
+
+
+def test_an_unknown_mode_is_a_bad_request():
+    resp = start(make_client(), "loud")
+    assert resp.status_code == 400
+    assert "mode" in resp.get_json()["error"]["message"]
+
+
+def test_the_mode_survives_a_restart(tmp_path):
+    from tests.test_persistence import app_on
+
+    battle_id = start(app_on(tmp_path / "b.json").test_client(), "side").get_json()["battle_id"]
+    second = app_on(tmp_path / "b.json").test_client()
+    assert second.get(f"/api/battles/{battle_id}").get_json()["battle"]["mode"] == "side"

@@ -22,6 +22,8 @@ log = logging.getLogger(__name__)
 CATEGORIES = ("math", "code", "file_qa", "reasoning", "arena_hard")
 LEADERBOARD_CATEGORIES = ("all", "math", "code", "file_qa", "reasoning")
 MIN_AGENTS, MAX_AGENTS = 2, 4
+# blind: names hidden until the visitor votes; side: names from the start, no vote (T-411)
+MODES = ("blind", "side")
 MAX_LATEST = 50
 # Warm-start votes get timestamps this far apart, so the latest-battles list reads naturally.
 WARM_VOTE_SPACING_S = 900
@@ -172,7 +174,7 @@ class DemoStore:
 
     # ---------- battles ----------
 
-    def create_battle(self, task_id, agent_ids, visitor=None):
+    def create_battle(self, task_id, agent_ids, visitor=None, mode="blind"):
         """Create and keep a battle; at most `battles_per_hour` per visitor, else 429."""
         if not isinstance(agent_ids, list) or not all(is_id(i) for i in agent_ids):
             raise DemoStoreError(400, "bad_request", "agent_ids must be a list of agent ids")
@@ -195,7 +197,7 @@ class DemoStore:
             self._count_creation(visitor)
             battle_id = self._next_id
             self._next_id += 1
-            self._build(battle_id, task, agents)
+            self._build(battle_id, task, agents)["mode"] = mode
             self._save()
             return battle_id
 
@@ -233,6 +235,7 @@ class DemoStore:
             "winner_label": winner,
             "finished": False,
             "votes": {},  # visitor -> vote record: one blind vote per visitor (T-208)
+            "mode": "blind",
         }
         self._battles[battle_id] = battle
         return battle
@@ -244,6 +247,7 @@ class DemoStore:
             if battle is None:
                 return None
             voted = visitor is not None and visitor in battle["votes"]
+            reveal = voted or battle["mode"] == "side"
             task = battle["task"]
             return {
                 "battle": {
@@ -253,11 +257,12 @@ class DemoStore:
                         k: task[k] for k in ("id", "title", "category", "difficulty", "prompt")
                     },
                     "voted": voted,
+                    "mode": battle["mode"],
                     "winner_label": battle["winner_label"] if battle["finished"] else None,
                     "max_steps": 8,
                 },
                 "participants": [
-                    self._public_participant(p, voted, battle["finished"])
+                    self._public_participant(p, reveal, battle["finished"])
                     for p in battle["participants"]
                 ],
                 "last_event_id": len(battle["events"]) - 1,
@@ -344,6 +349,8 @@ class DemoStore:
                 raise DemoStoreError(
                     409, "conflict", "The battle is still running, vote after the judge's verdict"
                 )
+            if battle["mode"] == "side":
+                raise DemoStoreError(409, "conflict", "Side-by-side battles take no votes")
             if visitor in battle["votes"]:
                 raise DemoStoreError(409, "conflict", "You already voted on this battle")
             ids = {p["id"] for p in battle["participants"]}
@@ -394,6 +401,7 @@ class DemoStore:
                 "task_id": b["task"]["id"],
                 "agent_ids": b["agent_ids"],
                 "finished": b["finished"],
+                "mode": b["mode"],
                 "votes": list(b["votes"].values()),
             }
             for b in self._battles.values()
@@ -429,6 +437,7 @@ class DemoStore:
                     raise ValueError("unknown battle, task or agent id")
                 battle = self._build(entry["id"], task, agents)
                 battle["finished"] = entry["finished"] is True
+                battle["mode"] = "side" if entry.get("mode") == "side" else "blind"
                 ids = {p["id"] for p in battle["participants"]}
                 visitors = set()
                 for vote in entry["votes"]:

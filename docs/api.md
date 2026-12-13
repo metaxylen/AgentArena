@@ -154,7 +154,7 @@ curl -s $J -X POST $B/api/battles -H 'Content-Type: application/json' \
 
 curl -s $J $B/api/battles/1
 # {"battle":{"id":1,"max_steps":8,"status":"pending","task":{"category":"math",...},
-#   "voted":false,"winner_label":null},"last_event_id":15,
+#   "mode":"blind","voted":false,"winner_label":null},"last_event_id":15,
 #  "participants":[{"cost_usd":0.000943,"display_name":null,"duration_ms":1863,
 #   "final_answer":null,"id":11,"label":"A","model":null,"provider":null,"score":null,
 #   "steps":3}, ...]}
@@ -190,6 +190,11 @@ curl -s $J $B/api/battles
 
 - `POST /api/battles` takes `task_id` and 2 to 4 distinct enabled `agent_ids`. Ids are
   integers; strings, floats and booleans are `400`.
+- `POST /api/battles` also takes an optional `"mode"`: `"blind"` (default) or `"side"`
+  (side by side, T-411). Anything else is `400`. `GET /api/battles/<int:battle_id>` returns it
+  as `battle.mode`. A side-by-side battle shows `display_name`, `model` and `provider` from the
+  start, and its vote is `409 {"error":{"code":"conflict","message":"Side-by-side battles take
+  no votes"}}`, so it never counts on the leaderboard. The mode is saved with the battle.
 - `GET /api/battles/<int:battle_id>` is blind: `display_name`, `model` and `provider` stay
   `null` until this visitor voted. `final_answer` and `score` stay `null` until the judge's
   verdict was streamed (#121, T-307). `last_event_id` is the index of the newest event.
