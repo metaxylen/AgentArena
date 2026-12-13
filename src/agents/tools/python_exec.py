@@ -47,7 +47,7 @@ def sandbox_env(workdir: str) -> dict[str, str]:
     """The child's whole environment: a minimal PATH and a temp dir, never the app's keys."""
     env = {"PATH": os.defpath, "TMPDIR": workdir, "PYTHONDONTWRITEBYTECODE": "1"}
     if os.name == "nt":  # pragma: no cover - Windows needs it to start Python at all
-        env["SYSTEMROOT"] = os.environ.get("SYSTEMROOT", r"C:\Windows")
+        env["SYSTEMROOT"] = r"C:\Windows"  # only config.py reads the app's environment
     return env
 
 
