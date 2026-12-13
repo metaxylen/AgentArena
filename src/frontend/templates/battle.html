@@ -63,6 +63,18 @@
           <p id="voteAgreement" class="vote-agreement d-none"></p>
         </div>
 
+        <div id="sharePanel" class="share-panel" hidden>
+          <p class="small text-muted-custom mb-0">Keep this result: a card with the scores and the winner, or a link to this battle.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <button id="shareDownloadBtn" type="button" class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-download me-1" aria-hidden="true"></i>Download result card
+            </button>
+            <button id="shareCopyBtn" type="button" class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>Copy link
+            </button>
+          </div>
+        </div>
+
         <div class="vote-foot">
           <a href="{{ url_for('pages.arena') }}" class="link-arrow">Start another battle &rarr;</a>
           <a href="{{ url_for('pages.leaderboard') }}" class="link-arrow">View leaderboard &rarr;</a>
@@ -72,4 +84,5 @@
 {% endblock %}
 {% block page_js %}
   <script src="{{ url_for('static', filename='js/battle.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/share.js') }}"></script>
 {% endblock %}

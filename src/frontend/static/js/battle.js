@@ -29,6 +29,7 @@
   var voting = false;
   var revealed = false;
   var winnerLabel = null;
+  var finalScores = {};  /* lane label -> final score from judge_result, for the share card */
   var judgedShown = false;
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -73,6 +74,8 @@
     battleDone = false;
     judgedShown = false;
     winnerLabel = null;
+    finalScores = {};
+    document.dispatchEvent(new CustomEvent("aa:battle-reset"));
   }
 
   function closeStream() {
@@ -341,6 +344,7 @@
     var verdicts = {};
     ev.verdicts.forEach(function (v) {
       verdicts[v.label] = { score: v.final_score, passed: v.check_passed, reason: v.reason };
+      finalScores[v.label] = v.final_score;
     });
 
     labels.forEach(function (label) {
@@ -492,6 +496,23 @@
     }
     /* No toast here: the role="status" feedback line above announces the vote itself */
     if (!already) showAgreement(choice);
+    publishResult();
+  }
+
+  /* T-419: names are revealed and the verdict is in, so share.js may show the result card */
+  function publishResult() {
+    if (!revealed || !judgedShown) return;
+    document.dispatchEvent(new CustomEvent("aa:battle-result", {
+      detail: {
+        battleId: battleId,
+        task: { title: meta.task.title, category: meta.task.category },
+        winnerLabel: winnerLabel,
+        rows: labels.map(function (label) {
+          var info = meta.participants[label] || {};
+          return { label: label, name: info.realName, score: finalScores[label] };
+        })
+      }
+    }));
   }
 
   /* T-410: one line under the reveal comparing the vote with the judge's pick (winner_label of
