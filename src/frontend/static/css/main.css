@@ -1,6 +1,6 @@
 /* AgentArena — "race control" design system (T-508)
-   Shared by every page: fonts, tokens, base type, navbar, footer, buttons, chips,
-   the timing tower rows, lists and the loading / error / empty states.
+   Shared by every page: fonts, tokens (colour, type scale, spacing), base type, the page
+   header, navbar, footer, buttons, chips, forms, lists and the loading / error / empty states.
 
    Rules:
    - colour means data: the four lane colours, green for correct or best, amber for
@@ -314,10 +314,6 @@ code {
   color: var(--muted) !important;
 }
 
-.text-good { color: var(--good) !important; }
-.text-live { color: var(--live) !important; }
-.text-bad { color: var(--bad) !important; }
-
 .wrap-anywhere {
   overflow-wrap: anywhere;
   min-width: 0;
@@ -557,23 +553,6 @@ button,
 }
 
 /* ---------- Panels ---------- */
-.aa-card,
-.aa-card-sm {
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-2);
-  padding: var(--sp-5);
-}
-
-.aa-card-sm {
-  padding: var(--sp-4);
-}
-
-.aa-card-flush {
-  padding: 0;
-  overflow: hidden;
-}
-
 /* a panel with a header strip: label left, meta right */
 .aa-panel {
   background-color: var(--surface);
@@ -606,16 +585,6 @@ button,
   padding: var(--sp-4);
 }
 
-.aa-link-card {
-  display: block;
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-2);
-  padding: var(--sp-4);
-  color: var(--ink);
-  text-decoration: none;
-  transition: border-color 0.15s ease;
-}
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -868,80 +837,6 @@ button,
   50% { opacity: 0.25; }
 }
 
-/* ---------- Timing tower (home top 5, leaderboard) ---------- */
-.tower {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tower-row {
-  display: grid;
-  grid-template-columns: 3px 30px minmax(0, 1fr) auto auto;
-  align-items: center;
-  column-gap: var(--sp-3);
-  min-height: 46px;
-  padding-right: var(--sp-4);
-  border-top: 1px solid var(--border);
-  font-variant-numeric: tabular-nums;
-}
-
-.tower > li:first-child > .tower-row {
-  border-top: 0;
-}
-
-.tower-chip {
-  align-self: stretch;
-  background: var(--chip, var(--muted));
-}
-
-.tower-pos {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.375rem;
-  line-height: 1;
-  text-align: right;
-}
-
-.tower-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-  font-size: 0.875rem;
-}
-
-.tower-sub {
-  display: block;
-  font-family: var(--font-mono);
-  font-weight: 400;
-  font-size: 0.6875rem;
-  color: var(--muted);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.tower-gap {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--muted);
-  text-align: right;
-  min-width: 5ch;
-}
-
-.tower-val {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  font-size: 0.9375rem;
-  text-align: right;
-  min-width: 5ch;
-}
-
-.tower-leader .tower-gap {
-  color: var(--good);
-}
-
 /* movement since the last visit: a small up / down caret */
 .move {
   display: inline-flex;
@@ -1130,27 +1025,11 @@ button,
   overflow-wrap: anywhere;
 }
 
-.aa-row-side {
-  flex-shrink: 0;
-  text-align: right;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
 
 .aa-row:focus-visible {
   outline-offset: -2px;
 }
 
-.rank-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.125rem;
-  flex-shrink: 0;
-}
 
 kbd {
   display: inline-block;
@@ -1178,9 +1057,6 @@ kbd {
     border-color: var(--border-strong);
   }
 
-  .aa-link-card:hover {
-    border-color: var(--border-strong);
-  }
 
   a.aa-row:hover {
     background-color: var(--row-hover);
@@ -1241,10 +1117,6 @@ kbd {
     width: 2px;
     height: auto;
   }
-
-  .aa-card {
-    padding: var(--sp-4);
-  }
 }
 
 @media (max-width: 575.98px) {
@@ -1257,13 +1129,6 @@ kbd {
     flex: 1 1 100%;
   }
 
-  .aa-row-side {
-    display: flex;
-    flex: 1 1 100%;
-    justify-content: space-between;
-    gap: var(--sp-2);
-    text-align: left;
-  }
 }
 
 /* ---------- Reduced motion: no pulses, no slides; opacity changes stay ---------- */
@@ -1277,8 +1142,7 @@ kbd {
   .step-card,
   .lane-identity.is-flipping,
   .score-bar-fill,
-  .elo-bar,
-  .lb-row-moved {
+  .elo-bar {
     animation: none !important;
   }
 
@@ -1287,8 +1151,7 @@ kbd {
   }
 
   .race-fill,
-  .score-bar-fill,
-  .pv-fill {
+  .score-bar-fill {
     transition: none !important;
   }
 }
