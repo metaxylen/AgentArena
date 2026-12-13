@@ -237,6 +237,10 @@
     li.appendChild(right);
     lane.list.appendChild(li);
     while (lane.list.children.length > 12) lane.list.removeChild(lane.list.firstChild);
+    /* the transcript is top-aligned, so drop the oldest steps while the newest would be cut off */
+    while (lane.list.children.length > 1 && lane.list.scrollHeight > lane.list.clientHeight + 1) {
+      lane.list.removeChild(lane.list.firstChild);
+    }
   }
 
   function setFinal(lane, answer, empty) {
