@@ -763,6 +763,30 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* T-411: blind / side-by-side mode chip in the header and the note in place of the vote */
+.mode-badge {
+  color: var(--muted);
+}
+
+.mode-badge.is-side {
+  color: var(--ink);
+  border-color: var(--ink-2);
+}
+
+.side-note {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.side-note a {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .results-title {
   margin: 0;
   font-family: var(--font-display);

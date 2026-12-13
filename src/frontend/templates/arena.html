@@ -59,10 +59,29 @@
             <div class="aa-panel-body">
               <div class="aa-label mb-1">Task</div>
               <div id="summaryTask" class="arena-summary-task wrap-anywhere">No task selected yet</div>
+              <fieldset class="mode-pick" id="modePick">
+                <legend class="aa-label mb-1">Mode</legend>
+                <label class="mode-opt">
+                  <input type="radio" name="battleMode" value="blind" checked>
+                  <span class="mode-mark" aria-hidden="true"></span>
+                  <span class="mode-text">
+                    <span class="mode-name">Blind battle</span>
+                    <span class="mode-desc">Names stay hidden until you vote. Your vote moves the Elo.</span>
+                  </span>
+                </label>
+                <label class="mode-opt">
+                  <input type="radio" name="battleMode" value="side">
+                  <span class="mode-mark" aria-hidden="true"></span>
+                  <span class="mode-text">
+                    <span class="mode-name">Side by side</span>
+                    <span class="mode-desc">Names show from the start. No vote, so nothing counts on the leaderboard.</span>
+                  </span>
+                </label>
+              </fieldset>
               <button id="startBattleBtn" type="button" class="btn btn-primary btn-lg btn-go w-100" disabled>
                 <i class="bi bi-play-fill me-1" aria-hidden="true"></i>Start battle
               </button>
-              <p class="arena-note">Agents stay anonymous until you vote.</p>
+              <p id="modeNote" class="arena-note">Agents stay anonymous until you vote.</p>
             </div>
           </section>
         </div>

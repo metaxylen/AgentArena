@@ -15,6 +15,7 @@
             <span class="aa-eyebrow">Battle {{ battle_id }}</span>
             <span id="battleTaskCategory" class="aa-badge aa-badge-math">Math</span>
             <span id="battleTaskDifficulty" class="aa-badge aa-badge-medium">Medium</span>
+            <span id="battleMode" class="aa-badge mode-badge" hidden></span>
           </div>
           <h1 id="battleTaskTitle" class="battle-title">Loading the battle&hellip;</h1>
           <p id="battleTaskPrompt" class="battle-prompt"></p>
@@ -73,6 +74,7 @@
           <h2 id="verdictHeading" class="results-title">Classification</h2>
           <span class="aa-label">Final = 70 correctness + 15 speed + 15 cost</span>
         </div>
+        <p id="sideNote" class="side-note" hidden><i class="bi bi-layout-split me-2" aria-hidden="true"></i>Side by side: the names were shown from the start, so this battle takes no vote and does not count on the leaderboard. <a href="{{ url_for('pages.arena') }}">Start a blind battle</a> to vote.</p>
         <div class="verdict-cols aa-label" aria-hidden="true">
           <span>Pos</span><span></span><span>Agent</span><span>Correct /70</span><span>Speed /15</span><span>Cost /15</span><span>Final</span><span>Elo</span>
         </div>

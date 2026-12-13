@@ -17,7 +17,14 @@
     query: "",
     category: "all",
     selectedTaskId: null,
-    selectedAgentIds: []
+    selectedAgentIds: [],
+    mode: "blind"
+  };
+
+  /* T-411: "blind" (default) hides the names until the vote; "side" shows them and takes no vote */
+  var MODE_NOTES = {
+    blind: "Agents stay anonymous until you vote.",
+    side: "Side by side: names are shown, there is no vote and the leaderboard does not change."
   };
 
   function $(id) { return document.getElementById(id); }
@@ -41,7 +48,9 @@
     startBtn: $("startBattleBtn"),
     startBtnBar: $("startBattleBtnBar"),
     barTask: $("barTask"),
-    barAgents: $("barAgents")
+    barAgents: $("barAgents"),
+    modePick: $("modePick"),
+    modeNote: $("modeNote")
   };
 
   function getQueryTaskId() {
@@ -202,8 +211,9 @@
     if (els.barAgents) {
       els.barAgents.textContent = count < MIN_AGENTS
         ? "Pick " + (MIN_AGENTS - count) + " more agent" + (MIN_AGENTS - count === 1 ? "" : "s")
-        : count + " agents";
+        : count + " agents \u00b7 " + (state.mode === "side" ? "side by side" : "blind");
     }
+    if (els.modeNote) els.modeNote.textContent = MODE_NOTES[state.mode];
 
     if (els.summaryAgents) {
       els.summaryAgents.textContent = "";
@@ -254,7 +264,7 @@
     window.AgentArena.fetchJson("/api/battles", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ task_id: state.selectedTaskId, agent_ids: state.selectedAgentIds })
+      body: JSON.stringify({ task_id: state.selectedTaskId, agent_ids: state.selectedAgentIds, mode: state.mode })
     }).then(function (body) {
       window.AgentArena.showToast("Battle created. Connecting to the live lanes…", "success");
       window.location.href = "/battle/" + body.battle_id;
@@ -299,6 +309,14 @@
     [els.startBtn, els.startBtnBar].forEach(function (b) {
       if (b) b.addEventListener("click", function () { startBattle(b); });
     });
+
+    if (els.modePick) {
+      els.modePick.addEventListener("change", function (e) {
+        if (e.target.name !== "battleMode") return;
+        state.mode = e.target.value === "side" ? "side" : "blind";
+        renderSummary();
+      });
+    }
   }
 
   function init(loadedTasks, loadedAgents) {
@@ -307,6 +325,11 @@
     state.selectedAgentIds = DEFAULT_SLUGS.map(function (slug) {
       return agents.find(function (a) { return a.slug === slug && a.enabled; });
     }).filter(Boolean).map(function (a) { return a.id; });
+
+    /* ?mode=side preselects side by side, so a link can open the arena in that mode */
+    if (params.get("mode") === "side") state.mode = "side";
+    var picked = els.modePick && els.modePick.querySelector('input[value="' + state.mode + '"]');
+    if (picked) picked.checked = true;
 
     var preselect = Number(getQueryTaskId());
     if (preselect && tasks.some(function (t) { return t.id === preselect; })) {

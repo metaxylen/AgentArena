@@ -399,7 +399,8 @@
 
     var who = el("div", "verdict-who");
     var nameLine = el("div", "verdict-name-line");
-    var name = el("strong", "verdict-name", "Agent " + label);
+    var known = revealed && meta.participants[label];
+    var name = el("strong", "verdict-name", known ? known.realName + " (Agent " + label + ")" : "Agent " + label);
     name.id = "verdictName-" + label;
     nameLine.appendChild(name);
     if (isWinner) {
@@ -445,9 +446,10 @@
     final.appendChild(track);
     row.appendChild(final);
 
-    var elo = el("span", "verdict-elo font-mono tabular-nums is-pending", "vote");
+    var side = meta.mode === "side";
+    var elo = el("span", "verdict-elo font-mono tabular-nums is-pending", side ? "\u2013" : "vote");
     elo.id = "eloDelta-" + label;
-    elo.title = "The Elo change shows after your vote";
+    elo.title = side ? "Side-by-side battles take no vote and do not change the Elo" : "The Elo change shows after your vote";
     row.appendChild(elo);
     return row;
   }
@@ -533,8 +535,11 @@
     panel.classList.remove("d-none");
     panel.classList.add("results-in");
     var dock = $("voteDock");
-    if (dock) dock.classList.remove("d-none");
-    if (!meta.voted && !hasVoted) {
+    var side = meta.mode === "side";
+    if (dock && !side) dock.classList.remove("d-none");
+    var sideNote = $("sideNote");
+    if (sideNote) sideNote.hidden = !side;
+    if (!side && !meta.voted && !hasVoted) {
       /* castVote waits for this read, so "before" is always read before the vote lands */
       eloReady = eloSnapshot().then(function (map) { eloBefore = map; }).catch(function () { eloBefore = null; });
     }
@@ -543,7 +548,7 @@
     updateRestNotes();
     var winnerName = !winnerLabel ? null : revealed ? meta.participants[winnerLabel].realName : "Agent " + winnerLabel;
     announce("Judging finished. " + (winnerName ? "The judge picked " + winnerName + "." : "The judge found no clear winner.") +
-      (hasVoted ? "" : " Cast your vote below."));
+      (hasVoted || side ? "" : " Cast your vote below."));
     if (!winnerName) {
       var verdictHeading = $("verdictHeading");
       if (verdictHeading) verdictHeading.textContent = "Judge verdict: no clear winner";
@@ -726,6 +731,7 @@
      visitor types in a field or holds a modifier (Ctrl+1 switches browser tabs) */
   document.addEventListener("keydown", function (e) {
     if (hasVoted || voting || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (meta && meta.mode === "side") return;
     var panel = $("resultsPanel");
     if (!panel || panel.classList.contains("d-none")) return;
     var t = e.target;
@@ -941,7 +947,8 @@
     }
     if (ev.type === "judge_result") {
       renderResultsPanel(ev);
-      if (meta.voted) showVoted(null, true);
+      if (meta.mode === "side") publishResult();
+      else if (meta.voted) showVoted(null, true);
       return;
     }
     if (ev.type === "battle_finished") {
@@ -1002,7 +1009,7 @@
     closeStream();
     resetState();
     renderInitialLayout();
-    if (meta.voted) revealAgentIdentities();
+    if (meta.voted || meta.mode === "side") revealAgentIdentities();
     setBattleStatus("Connecting", "status-judging");
     clearStateBox();
 
@@ -1063,6 +1070,14 @@
     diffEl.className = "aa-badge " + window.AgentArena.getDifficultyBadgeClass(difficulty);
     if (promptEl) promptEl.textContent = task.prompt;
     if (maxLabel) maxLabel.textContent = "Steps used, max " + meta.maxSteps;
+    var modeEl = $("battleMode");
+    if (modeEl) {
+      modeEl.hidden = false;
+      modeEl.textContent = meta.mode === "side" ? "Side by side" : "Blind";
+      modeEl.className = "aa-badge mode-badge" + (meta.mode === "side" ? " is-side" : "");
+      modeEl.title = meta.mode === "side" ? "Names shown from the start, no vote, not counted on the leaderboard"
+        : "Names hidden until you vote";
+    }
 
     if (promptToggle && promptEl) {
       var syncToggle = function () {
@@ -1111,7 +1126,11 @@
   function startBattle(state) {
     clearStateBox();
     labels = [];
-    meta = { task: state.battle.task, maxSteps: state.battle.max_steps, voted: state.battle.voted, participants: {} };
+    meta = {
+      task: state.battle.task, maxSteps: state.battle.max_steps, voted: state.battle.voted, participants: {},
+      /* T-411: "side" battles show the names from the start and take no vote */
+      mode: state.battle.mode === "side" ? "side" : "blind"
+    };
     state.participants.forEach(function (p) {
       labels.push(p.label);
       participantIds[p.label] = p.id;
