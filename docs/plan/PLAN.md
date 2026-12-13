@@ -969,7 +969,7 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
   - Done when: tests cover output, exceptions, an infinite loop ending by timeout, `os.environ` containing no API key, output cap, and a task file being readable.
   - Verify: `python -m pytest tests/test_tool_python_exec.py -q`
 
-- [x] **T-204** Agent loop · owner: ALP · deps: T-104, T-201 · stretch · issue: #23 · done by @metaxylen (#PRNUM)
+- [x] **T-204** Agent loop · owner: ALP · deps: T-104, T-201 · stretch · issue: #23 · done by @metaxylen (#141)
   - Files: `src/agents/base.py`, `tests/test_agent_loop.py`
   - Steps:
     1. Build messages (system prompt + task prompt), call `model.complete`, emit `model_call`; for each tool call emit `tool_call`, run the tool (unknown tool or tool exception → `ToolResult(ok=False, ...)`), emit `tool_result`, append the result message; repeat.
