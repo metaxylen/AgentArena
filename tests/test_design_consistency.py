@@ -96,6 +96,8 @@ def test_page_stylesheets_do_not_restyle_form_fields_or_the_focus_ring():
     main = _read("css/main.css")
     assert "outline: 2px solid var(--focus);" in _rule(main, ":focus-visible")
     assert "min-height: 44px;" in _rule(main, ".form-control:not(.form-control-sm),\n.form-select")
+    field_focus = _rule(main, ".form-control:focus,\n.form-select:focus")
+    assert "outline: 2px solid var(--focus);" in field_focus and "box-shadow: none;" in field_focus
 
 
 def test_data_tables_share_the_head_and_number_style(client):

@@ -1001,12 +1001,15 @@ button,
   min-height: 44px;
 }
 
+/* a focused field takes the same 2 px ring as every other control */
 .form-control:focus,
 .form-select:focus {
   background-color: var(--surface);
   color: var(--ink);
   border-color: var(--focus);
-  box-shadow: 0 0 0 1px var(--focus);
+  box-shadow: none;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .form-control::placeholder {
