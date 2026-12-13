@@ -6,7 +6,10 @@ battles and `apply_vote` / `elo_update` for one human vote at a time (T-402).
 """
 
 import itertools
-from collections.abc import Iterable
+import math
+import random
+import statistics
+from collections.abc import Hashable, Iterable, Sequence
 
 from src.agents.types import Verdict
 
@@ -15,6 +18,10 @@ TIE_MARGIN = 0.5
 ELO_START = 1000
 ELO_K = 32
 DEMO_ELO_K = 16  # the running demo: one Elo step per human vote (section 10, "Demo behaviour")
+BOOTSTRAP_RESAMPLES = 200  # T-412: resamples per interval
+BOOTSTRAP_SEED = 461  # fixed, so the same games always give the same interval
+
+Match = tuple[Hashable, Hashable, float]  # (player a, player b, result for a: 1, 0.5 or 0)
 
 
 def _correctness(participant: dict, verdict: Verdict) -> float:
@@ -152,6 +159,20 @@ def apply_vote(
             row["wins"] += 1
         else:
             row["losses"] += 1
+    for slug_a, slug_b, result_a in vote_pairs(participants, participant_id):
+        row_a, row_b = rows[slug_a], rows[slug_b]
+        row_a["elo"], row_b["elo"] = elo_update(row_a["elo"], row_b["elo"], result_a, k)
+    if participant_id is not None:
+        pick = next(p for p in participants if p["id"] == participant_id)
+        rows[pick["agent"]["slug"]]["votes_won"] += 1
+
+
+def vote_pairs(participants: list[dict], participant_id: int | None) -> list[Match]:
+    """The pairwise results one vote stands for, as (slug a, slug b, result for a).
+
+    A tie is 0.5 for every pair; otherwise only the pairs with the pick tell something.
+    """
+    pairs: list[Match] = []
     for a, b in itertools.combinations(participants, 2):
         if participant_id is None:
             result_a = 0.5
@@ -161,11 +182,68 @@ def apply_vote(
             result_a = 0.0
         else:
             continue
-        row_a, row_b = rows[a["agent"]["slug"]], rows[b["agent"]["slug"]]
-        row_a["elo"], row_b["elo"] = elo_update(row_a["elo"], row_b["elo"], result_a, k)
-    if participant_id is not None:
-        pick = next(p for p in participants if p["id"] == participant_id)
-        rows[pick["agent"]["slug"]]["votes_won"] += 1
+        pairs.append((a["agent"]["slug"], b["agent"]["slug"], result_a))
+    return pairs
+
+
+def replay_elo(
+    matches: Sequence[Match], k: float = ELO_K, start: float = ELO_START
+) -> dict[Hashable, float]:
+    """Ratings after playing `matches` in order, every player starting at `start`."""
+    ratings: dict[Hashable, float] = {}
+    for a, b, result_a in matches:
+        ra, rb = ratings.get(a, float(start)), ratings.get(b, float(start))
+        ratings[a], ratings[b] = elo_update(ra, rb, result_a, k)
+    return ratings
+
+
+def elo_intervals(
+    matches: Sequence[Match],
+    k: float = ELO_K,
+    resamples: int = BOOTSTRAP_RESAMPLES,
+    seed: int = BOOTSTRAP_SEED,
+) -> dict[Hashable, tuple[float, float, float]]:
+    """95% bootstrap interval per player: {player: (rating, low, high)} (T-412).
+
+    `rating` is the replay of `matches` as played. Each resample draws len(matches) matches
+    with replacement, keeps them in their played order (Elo depends on the order) and replays
+    them; low and high are the 2.5th and 97.5th percentiles of those ratings, widened to
+    contain `rating` when the resamples all land on one side of it. The seed is fixed, so
+    the same matches always give the same interval.
+    """
+    points = replay_elo(matches, k)
+    if not matches:
+        return {}
+    rng = random.Random(seed)
+    samples: dict[Hashable, list[float]] = {player: [] for player in points}
+    indexes = range(len(matches))
+    for _ in range(resamples):
+        drawn = sorted(rng.choices(indexes, k=len(matches)))
+        ratings = replay_elo([matches[i] for i in drawn], k)
+        for player, values in samples.items():
+            values.append(ratings.get(player, float(ELO_START)))
+    result = {}
+    for player, values in samples.items():
+        cuts = statistics.quantiles(values, n=40, method="inclusive")  # steps of 2.5%
+        point = points[player]
+        result[player] = (point, min(cuts[0], point), max(cuts[-1], point))
+    return result
+
+
+def rank_spread(intervals: dict[Hashable, tuple[float, float]]) -> dict[Hashable, tuple[int, int]]:
+    """Best and worst rank each player can hold given its interval: {player: (best, worst)}.
+
+    `intervals` maps a player to (low, high). Best rank = 1 + the players surely above it
+    (their low is above its high); worst rank = the number of players minus those surely below
+    it. Two players whose intervals overlap can swap places, so their spreads overlap too.
+    """
+    total = len(intervals)
+    spread = {}
+    for player, (low, high) in intervals.items():
+        above = sum(1 for p, (lo, _) in intervals.items() if p != player and lo > high)
+        below = sum(1 for p, (_, hi) in intervals.items() if p != player and hi < low)
+        spread[player] = (1 + above, total - below)
+    return spread
 
 
 def _outcome(score_a: float, score_b: float) -> float:
@@ -205,3 +283,127 @@ def elo_table(battles: Iterable[dict]) -> dict[int, float]:
                     ra, rb, result_a, ELO_K
                 )
     return ratings
+
+
+RANK_KEYS = ("elo", "quality_per_dollar", "steps_per_solve", "bt")  # T-414, S-02
+
+
+def quality_per_dollar(avg_score: float, avg_cost_usd: float) -> float | None:
+    """Average final score per dollar of average cost; None for a free agent (T-414)."""
+    if avg_cost_usd <= 0:
+        return None
+    return round(avg_score / avg_cost_usd, 1)
+
+
+def steps_per_solve(runs: Iterable[dict]) -> float | None:
+    """Average `steps` of the runs whose `outcome` is "right", to 0.1; None without a solve."""
+    steps = [r["steps"] for r in runs if r["outcome"] == "right"]
+    return round(statistics.fmean(steps), 1) if steps else None
+
+
+def judge_agreement(votes: Iterable[tuple[str | None, str | None]]) -> float | None:
+    """Percent of (picked label, judge's winner label) pairs that match; None = tie on either
+    side, so a tie vote agrees with a tied verdict. None when there are no votes."""
+    votes = list(votes)
+    if not votes:
+        return None
+    return round(100 * sum(1 for pick, winner in votes if pick == winner) / len(votes), 1)
+
+
+def sort_rows(rows: list[dict], rank_by: str = "elo") -> list[dict]:
+    """Leaderboard rows ordered by one of RANK_KEYS, ties broken by Elo (T-414).
+
+    quality_per_dollar: free agents first, ordered by `avg_score` alone, then the rest by
+    score per dollar. steps_per_solve: fewest steps first, agents without a solve last.
+    bt: highest Bradley-Terry rating first (S-02).
+    """
+    if rank_by == "quality_per_dollar":
+
+        def key(r: dict) -> tuple:
+            qpd = r["quality_per_dollar"]
+            return (qpd is not None, -(r["avg_score"] if qpd is None else qpd), -r["elo"])
+    elif rank_by == "steps_per_solve":
+
+        def key(r: dict) -> tuple:
+            steps = r["steps_per_solve"]
+            return (steps is None, steps or 0, -r["elo"])
+    elif rank_by == "bt":
+
+        def key(r: dict) -> tuple:
+            return (-r["bt_rating"], -r["elo"])
+    else:
+
+        def key(r: dict) -> tuple:
+            return (-r["elo"],)
+
+    return sorted(rows, key=key)
+
+
+def win_matrix(
+    matches: Iterable[Match], players: Sequence[Hashable]
+) -> dict[Hashable, dict[Hashable, dict | None]]:
+    """Pairwise record of every player against every other: cells[a][b] is a's side (T-414).
+
+    A cell has `wins`, `losses`, `ties`, `games` and `win_rate` (percent, a tie counts half,
+    None without games); the diagonal is None. Matches with an unknown player are skipped.
+    """
+    known = set(players)
+    cells: dict[Hashable, dict[Hashable, dict | None]] = {
+        a: {b: None if a == b else {"wins": 0, "losses": 0, "ties": 0} for b in players}
+        for a in players
+    }
+    for a, b, result_a in matches:
+        if a not in known or b not in known or a == b:
+            continue
+        for me, them, result in ((a, b, result_a), (b, a, 1 - result_a)):
+            cell: dict = cells[me][them]  # type: ignore[assignment]  # never the diagonal
+            cell["wins" if result == 1 else "losses" if result == 0 else "ties"] += 1
+    for row in cells.values():
+        for cell in row.values():
+            if cell is not None:
+                games = cell["wins"] + cell["losses"] + cell["ties"]
+                cell["games"] = games
+                points = cell["wins"] + cell["ties"] / 2
+                cell["win_rate"] = round(100 * points / games, 1) if games else None
+    return cells
+
+
+BT_PRIOR = 1.0  # S-02: virtual draws per player against a fixed anchor, so 4-0 stays finite
+BT_SCALE = 400  # rating points per factor of 10 in strength, as in Elo
+
+
+def bradley_terry(
+    matches: Iterable[Match], prior: float = BT_PRIOR, iterations: int = 1000
+) -> dict[Hashable, float]:
+    """Bradley-Terry ratings fit on all games at once: {player: rating}, mean 1000 (S-02).
+
+    Each player i has a strength p_i with P(i beats j) = p_i / (p_i + p_j); a tie counts half a
+    win for both. The fit is Hunter's MM iteration (2004): p_i = W_i / sum_j n_ij / (p_i + p_j),
+    which climbs to the maximum likelihood. Unlike the Elo replay the order of the games does
+    not matter. `prior` adds that many virtual draws between every player and an anchor of
+    strength 1, so a player who never lost still gets a finite rating. Ratings are
+    1000 + 400 * log10(p_i), shifted so their mean is 1000.
+    """
+    wins: dict[Hashable, float] = {}
+    games: dict[Hashable, dict[Hashable, float]] = {}
+    for a, b, result_a in matches:
+        for me, them, result in ((a, b, result_a), (b, a, 1 - result_a)):
+            wins[me] = wins.get(me, 0.0) + result
+            games.setdefault(me, {})
+            games[me][them] = games[me].get(them, 0.0) + 1
+    if not wins:
+        return {}
+    strength = dict.fromkeys(wins, 1.0)
+    for _ in range(iterations):
+        new = {}
+        for me, opponents in games.items():
+            denominator = sum(n / (strength[me] + strength[o]) for o, n in opponents.items())
+            denominator += prior / (strength[me] + 1.0)  # the anchor's draws
+            new[me] = (wins[me] + prior / 2) / denominator
+        change = max(abs(math.log(new[p] / strength[p])) for p in new)
+        strength = new
+        if change < 1e-12:
+            break
+    ratings = {p: BT_SCALE * math.log10(s) for p, s in strength.items()}
+    mean = statistics.fmean(ratings.values())
+    return {p: ELO_START + r - mean for p, r in ratings.items()}

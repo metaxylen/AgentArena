@@ -36,13 +36,16 @@ Printed from `app.url_map`:
 | `GET /api/tasks` | Tasks, filtered by `?category=` |
 | `GET /api/tasks/<int:task_id>` | One task |
 | `GET /api/agents` | The agents |
+| `GET /api/agents/<int:agent_id>` | Agent card: ratings, record per opponent, recent battles |
 | `POST /api/battles` | Start a battle (rate limited per visitor) |
 | `GET /api/battles` | The latest battles, blind until voted |
+| `GET /api/battles/history` | Battle history with filters and paging, blind until voted |
 | `GET /api/battles/<int:battle_id>` | One battle; answers and scores only after the verdict |
 | `GET /api/battles/<int:battle_id>/stream` | The battle's steps as Server-Sent Events |
 | `POST /api/battles/<int:battle_id>/vote` | One blind vote per visitor |
 | `POST /api/battles/<int:battle_id>/votes` | Same as `/vote` (older name) |
 | `GET /api/leaderboard` | Leaderboard rows, overall or per category |
+| `GET /api/leaderboard/matrix` | Pairwise vote record between agents |
 | `GET /api/arena-reference` | The public Arena leaderboard snapshot |
 | `GET /api/stats` | Facts for the home page |
 

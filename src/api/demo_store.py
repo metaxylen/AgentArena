@@ -8,6 +8,7 @@ threads (the SSE stream runs in its own thread per connection) never see a half-
 import json
 import logging
 import math
+import statistics
 import threading
 import time
 from collections import deque
@@ -22,6 +23,8 @@ log = logging.getLogger(__name__)
 CATEGORIES = ("math", "code", "file_qa", "reasoning", "arena_hard")
 LEADERBOARD_CATEGORIES = ("all", "math", "code", "file_qa", "reasoning")
 MIN_AGENTS, MAX_AGENTS = 2, 4
+# blind: names hidden until the visitor votes; side: names from the start, no vote (T-411)
+MODES = ("blind", "side")
 MAX_LATEST = 50
 # Warm-start votes get timestamps this far apart, so the latest-battles list reads naturally.
 WARM_VOTE_SPACING_S = 900
@@ -29,6 +32,10 @@ WARM_VOTE_SPACING_S = 900
 # visitor id is 16 hex digits (`secrets.token_hex(8)`), so it can never be "demo".
 DEMO_VISITOR = "demo"
 RATE_WINDOW_S = 3600  # battles per visitor are counted over the last hour (T-208)
+
+# T-412: the seed rows carry no match history, so each seeded win, loss and tie counts as one
+# game against this stand-in opponent; real votes add the real pairs on top.
+FIELD = "__field__"
 
 # fields of the seed tuples in data/leaderboard_seed.json
 SEED_FIELDS = (
@@ -62,6 +69,20 @@ def time_ago(seconds):
             return f"{int(seconds // size)}{unit} ago"
 
 
+def _seed_matches(rows):
+    """One game against FIELD per seeded win, loss and tie, spread evenly over the history.
+
+    Each agent's results are interleaved (not all wins first), and agents take turns, so the
+    replay does not drift one way before the other; the order is fixed, so the intervals are.
+    """
+    games = []
+    for slug, row in rows.items():
+        for result, count in ((1.0, row["wins"]), (0.0, row["losses"]), (0.5, row["ties"])):
+            games += [((i + 0.5) / count, slug, result) for i in range(count)]
+    games.sort(key=lambda g: g[0])
+    return [(slug, FIELD, result) for _, slug, result in games]
+
+
 class DemoStoreError(Exception):
     """A request the store refuses: carries the HTTP status and the API error code."""
 
@@ -90,6 +111,10 @@ class DemoStore:
         self._next_id = 1
         self._battles = {}
         self._rows = self._seed_rows(_load(data_dir / "leaderboard_seed.json"))
+        # board -> the games its ratings come from, and the cached intervals (T-412)
+        self._matches = {board: _seed_matches(rows) for board, rows in self._rows.items()}
+        self._intervals = {}
+        self._bt = {}  # board -> {slug: Bradley-Terry rating} (S-02), cached until a vote
 
     # ---------- catalog ----------
 
@@ -151,7 +176,7 @@ class DemoStore:
 
     # ---------- battles ----------
 
-    def create_battle(self, task_id, agent_ids, visitor=None):
+    def create_battle(self, task_id, agent_ids, visitor=None, mode="blind"):
         """Create and keep a battle; at most `battles_per_hour` per visitor, else 429."""
         if not isinstance(agent_ids, list) or not all(is_id(i) for i in agent_ids):
             raise DemoStoreError(400, "bad_request", "agent_ids must be a list of agent ids")
@@ -174,7 +199,7 @@ class DemoStore:
             self._count_creation(visitor)
             battle_id = self._next_id
             self._next_id += 1
-            self._build(battle_id, task, agents)
+            self._build(battle_id, task, agents)["mode"] = mode
             self._save()
             return battle_id
 
@@ -212,6 +237,8 @@ class DemoStore:
             "winner_label": winner,
             "finished": False,
             "votes": {},  # visitor -> vote record: one blind vote per visitor (T-208)
+            "mode": "blind",
+            "created_at": time.time(),
         }
         self._battles[battle_id] = battle
         return battle
@@ -223,6 +250,7 @@ class DemoStore:
             if battle is None:
                 return None
             voted = visitor is not None and visitor in battle["votes"]
+            reveal = voted or battle["mode"] == "side"
             task = battle["task"]
             return {
                 "battle": {
@@ -232,11 +260,12 @@ class DemoStore:
                         k: task[k] for k in ("id", "title", "category", "difficulty", "prompt")
                     },
                     "voted": voted,
+                    "mode": battle["mode"],
                     "winner_label": battle["winner_label"] if battle["finished"] else None,
                     "max_steps": 8,
                 },
                 "participants": [
-                    self._public_participant(p, voted, battle["finished"])
+                    self._public_participant(p, reveal, battle["finished"])
                     for p in battle["participants"]
                 ],
                 "last_event_id": len(battle["events"]) - 1,
@@ -307,6 +336,107 @@ class DemoStore:
             public["winner"] = pick["agent"]["display_name"] if pick else "Tie"
         return public
 
+    # ---------- history and agent card (T-416) ----------
+
+    def history(self, visitor=None, status="finished", category=None, limit=20, offset=0):
+        """One page of battles, newest first: {"battles", "total", "limit", "offset", ...}.
+
+        `status` is "finished", "pending" or "all"; `category` None means every category.
+        Names stay hidden as in `battle()`: only after this visitor's vote, or in side mode.
+        """
+        with self._lock:
+            picked = [
+                b
+                for b in sorted(self._battles.values(), key=lambda b: b["id"], reverse=True)
+                if status in ("all", "finished" if b["finished"] else "pending")
+                and category in (None, b["task"]["category"])
+            ]
+            return {
+                "battles": [
+                    self._history_item(b, visitor) for b in picked[offset : offset + limit]
+                ],
+                "total": len(picked),
+                "limit": limit,
+                "offset": offset,
+                "status": status,
+                "category": category,
+            }
+
+    @staticmethod
+    def _history_item(battle, visitor):
+        vote = battle["votes"].get(visitor) if visitor is not None else None
+        reveal = vote is not None or battle["mode"] == "side"
+        labels = {p["id"]: p["label"] for p in battle["participants"]}
+        task = battle["task"]
+        created = time.gmtime(battle["created_at"])
+        return {
+            "id": battle["id"],
+            "task": {k: task[k] for k in ("id", "title", "category", "difficulty")},
+            "mode": battle["mode"],
+            "status": "finished" if battle["finished"] else "pending",
+            "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", created),
+            "winner_label": battle["winner_label"] if battle["finished"] else None,
+            "voted": vote is not None,
+            "my_vote": None
+            if vote is None
+            else {
+                "participant_id": vote["participant_id"],
+                "label": labels.get(vote["participant_id"]),
+            },
+            "participants": [
+                {
+                    "id": p["id"],
+                    "label": p["label"],
+                    "agent_id": p["agent"]["id"] if reveal else None,
+                    "display_name": p["agent"]["display_name"] if reveal else None,
+                    "model": p["agent"]["model"] if reveal else None,
+                    "provider": p["agent"]["provider"] if reveal else None,
+                    "color": p["agent"]["color"] if reveal else None,
+                    "final_score": p["score"]["final_score"] if battle["finished"] else None,
+                }
+                for p in battle["participants"]
+            ],
+        }
+
+    def agent_card(self, agent_id, visitor=None, recent=5):
+        """Profile, overall row, per-category ratings, record per opponent and recent battles.
+
+        Recent battles are the newest finished ones with this agent that the visitor may see
+        named (voted on, or side mode), so the card never tells who played a blind battle.
+        """
+        with self._lock:
+            agent = self._find(self._agents, agent_id)
+            if agent is None:
+                return None
+            slug = agent["slug"]
+            overall = next(r for r in self.leaderboard("all") if r["slug"] == slug)
+            categories = []
+            for board in LEADERBOARD_CATEGORIES[1:]:
+                row = next(r for r in self.leaderboard(board) if r["slug"] == slug)
+                keys = ("elo", "elo_ci_low", "elo_ci_high", "battles", "win_rate")
+                categories.append({"category": board, **{k: row[k] for k in keys}})
+            matrix = self.matrix("all")
+            index = [a["slug"] for a in matrix["agents"]].index(slug)
+            opponents = [
+                {**other, **cell}
+                for other, cell in zip(matrix["agents"], matrix["cells"][index], strict=True)
+                if cell is not None and cell["games"]
+            ]
+            visible = [
+                b
+                for b in sorted(self._battles.values(), key=lambda b: b["id"], reverse=True)
+                if b["finished"]
+                and any(p["agent"]["id"] == agent_id for p in b["participants"])
+                and (b["mode"] == "side" or (visitor is not None and visitor in b["votes"]))
+            ]
+            return {
+                "agent": self._public_agent(agent),
+                "overall": overall,
+                "categories": categories,
+                "opponents": opponents,
+                "recent_battles": [self._history_item(b, visitor) for b in visible[:recent]],
+            }
+
     # ---------- votes and leaderboard ----------
 
     def vote(self, battle_id, participant_id, visitor=DEMO_VISITOR):
@@ -323,6 +453,8 @@ class DemoStore:
                 raise DemoStoreError(
                     409, "conflict", "The battle is still running, vote after the judge's verdict"
                 )
+            if battle["mode"] == "side":
+                raise DemoStoreError(409, "conflict", "Side-by-side battles take no votes")
             if visitor in battle["votes"]:
                 raise DemoStoreError(409, "conflict", "You already voted on this battle")
             ids = {p["id"] for p in battle["participants"]}
@@ -355,8 +487,12 @@ class DemoStore:
     def _apply_vote(self, battle, participant_id):
         """Count the vote on the "all" board and on the battle's category board (T-402)."""
         category = battle["task"]["category"]
+        pairs = scoring.vote_pairs(battle["participants"], participant_id)
         for board in ["all"] + ([category] if category in self._rows else []):
             scoring.apply_vote(self._rows[board], battle["participants"], participant_id)
+            self._matches[board].extend(pairs)
+            self._intervals.pop(board, None)
+            self._bt.pop(board, None)
 
     # ---------- saving and loading (T-211) ----------
 
@@ -370,6 +506,8 @@ class DemoStore:
                 "task_id": b["task"]["id"],
                 "agent_ids": b["agent_ids"],
                 "finished": b["finished"],
+                "mode": b["mode"],
+                "created_at": b["created_at"],
                 "votes": list(b["votes"].values()),
             }
             for b in self._battles.values()
@@ -405,6 +543,12 @@ class DemoStore:
                     raise ValueError("unknown battle, task or agent id")
                 battle = self._build(entry["id"], task, agents)
                 battle["finished"] = entry["finished"] is True
+                battle["mode"] = "side" if entry.get("mode") == "side" else "blind"
+                created = entry.get("created_at")
+                if isinstance(created, (int, float)) and not isinstance(created, bool):
+                    battle["created_at"] = float(created)
+                elif entry["votes"]:  # saved before T-416: the first vote is the best guess
+                    battle["created_at"] = min(float(v["at"]) for v in entry["votes"])
                 ids = {p["id"] for p in battle["participants"]}
                 visitors = set()
                 for vote in entry["votes"]:
@@ -438,6 +582,7 @@ class DemoStore:
             battle = self._build(self._next_id, task, agents)
             self._next_id += 1
             battle["finished"] = True
+            battle["created_at"] = first_vote_at + WARM_VOTE_SPACING_S * number - 60
             if "vote_slug" not in entry:
                 continue  # left without a vote on purpose
             pick = next(
@@ -448,6 +593,7 @@ class DemoStore:
                 log.warning("Warm-start battle %r: vote_slug is not one of its agents", entry)
                 continue
             at = first_vote_at + WARM_VOTE_SPACING_S * number
+            battle["created_at"] = at - 60
             self._record_vote(battle, pick["id"] if pick else None, DEMO_VISITOR, at)
 
     def _seed_rows(self, seed):
@@ -462,9 +608,92 @@ class DemoStore:
                 boards[board][slug] = row
         return boards
 
-    def leaderboard(self, category="all"):
+    def _board_intervals(self, board):
+        """{slug: (ci_low, ci_high, rank_low, rank_high)} for one board, cached until a vote.
+
+        The bootstrap replays the board's games (seed games plus vote pairs); its spread is
+        moved onto the rating the board shows, so the interval always sits around that rating.
+        """
+        if board not in self._intervals:
+            boot = scoring.elo_intervals(self._matches[board], k=scoring.DEMO_ELO_K)
+            bounds = {}
+            for slug, row in self._rows[board].items():
+                elo = round(row["elo"])
+                point, low, high = boot.get(slug, (0.0, 0.0, 0.0))
+                bounds[slug] = (
+                    min(elo, round(row["elo"] + low - point)),
+                    max(elo, round(row["elo"] + high - point)),
+                )
+            spread = scoring.rank_spread(bounds)
+            self._intervals[board] = {s: bounds[s] + spread[s] for s in bounds}
+        return self._intervals[board]
+
+    def _board_bt(self, board):
+        """Bradley-Terry fit on the same games as the intervals, on the board's Elo scale.
+
+        The fit's own mean is arbitrary, so it is moved to the mean Elo of the board's agents:
+        the two columns can then be read side by side.
+        """
+        if board not in self._bt:
+            fit = scoring.bradley_terry(self._matches[board])
+            rows = self._rows[board]
+            shift = statistics.fmean(r["elo"] for r in rows.values()) - statistics.fmean(
+                fit.get(slug, scoring.ELO_START) for slug in rows
+            )
+            self._bt[board] = {
+                slug: round(fit.get(slug, scoring.ELO_START) + shift) for slug in rows
+            }
+        return self._bt[board]
+
+    def _board_battles(self, board):
+        """The judged battles a board counts: all of them, or the board's category."""
+        return [
+            b
+            for b in self._battles.values()
+            if b["finished"] and board in ("all", b["task"]["category"])
+        ]
+
+    def _efficiency(self, board):
+        """{slug: (steps_per_solve, judge_agreement)} from the board's battles (T-414)."""
+        runs, agreement = {}, {}
+        for battle in self._board_battles(board):
+            labels = {p["id"]: p["label"] for p in battle["participants"]}
+            votes = [
+                (labels.get(v["participant_id"]), battle["winner_label"])
+                for v in battle["votes"].values()
+            ]
+            for p in battle["participants"]:
+                runs.setdefault(p["agent"]["slug"], []).append(p)
+                agreement.setdefault(p["agent"]["slug"], []).extend(votes)
+        return {
+            slug: (
+                scoring.steps_per_solve(runs.get(slug, [])),
+                scoring.judge_agreement(agreement.get(slug, [])),
+            )
+            for slug in self._rows[board]
+        }
+
+    def matrix(self, category="all"):
+        """Pairwise vote record between the board's agents, in leaderboard order (T-414)."""
+        with self._lock:
+            rows = self.leaderboard(category)
+            slugs = [r["slug"] for r in rows]
+            games = [m for m in self._matches[category] if FIELD not in m[:2]]
+            cells = scoring.win_matrix(games, slugs)
+            return {
+                "category": category,
+                "agents": [
+                    {k: r[k] for k in ("agent_id", "slug", "display_name", "color")} for r in rows
+                ],
+                "cells": [[cells[a][b] for b in slugs] for a in slugs],
+            }
+
+    def leaderboard(self, category="all", rank_by="elo"):
         with self._lock:
             by_slug = {a["slug"]: a for a in self._agents}
+            intervals = self._board_intervals(category)
+            efficiency = self._efficiency(category)
+            bt = self._board_bt(category)
             rows = []
             for slug, row in self._rows[category].items():
                 agent = by_slug[slug]
@@ -490,4 +719,11 @@ class DemoStore:
                         else 0.0,
                     }
                 )
-            return sorted(rows, key=lambda r: r["elo"], reverse=True)
+                low, high, best, worst = intervals[slug]
+                rows[-1].update(elo_ci_low=low, elo_ci_high=high, rank_low=best, rank_high=worst)
+                rows[-1]["quality_per_dollar"] = scoring.quality_per_dollar(
+                    row["avg_score"], row["avg_cost_usd"]
+                )
+                rows[-1]["steps_per_solve"], rows[-1]["judge_agreement"] = efficiency[slug]
+                rows[-1]["bt_rating"] = bt[slug]
+            return scoring.sort_rows(rows, rank_by)

@@ -28,10 +28,13 @@ not carry over between commands.
 | `GET /api/tasks` | Task catalog, optional `?category=` |
 | `GET /api/tasks/<int:task_id>` | One task, never its expected answer |
 | `GET /api/agents` | Contestant agents |
-| `GET /api/leaderboard` | Leaderboard rows, optional `?category=` |
+| `GET /api/agents/<int:agent_id>` | Agent card: profile, ratings, record per opponent, recent battles |
+| `GET /api/leaderboard` | Leaderboard rows, optional `?category=` and `?rank_by=` |
+| `GET /api/leaderboard/matrix` | Pairwise vote record between agents, optional `?category=` |
 | `GET /api/stats` | Numbers behind the home page facts |
 | `GET /api/arena-reference` | Public Arena reference data from `data/arena/` |
 | `GET /api/battles` | Latest battles for the home page, blind per visitor |
+| `GET /api/battles/history` | Battle history with filters and paging, blind per visitor |
 | `POST /api/battles` | Start a battle |
 | `GET /api/battles/<int:battle_id>` | Battle state, blind per visitor |
 | `GET /api/battles/<int:battle_id>/stream` | The battle as Server-Sent Events |
@@ -116,8 +119,89 @@ curl -s $B/api/arena-reference
 ```
 
 The leaderboard `category` is `all` or one of the task categories except `arena_hard`.
-Rows come sorted by Elo. `battles` and `votes` in `/api/stats` count what visitors created,
+Rows come sorted by Elo.
+
+**Intervals and rank spread (T-412).** Every row also carries:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `elo_ci_low` | int | Low end of the 95% interval of `elo` |
+| `elo_ci_high` | int | High end of the 95% interval of `elo` |
+| `rank_low` | int | Best rank the agent can hold given the intervals (1 = top) |
+| `rank_high` | int | Worst rank it can hold; show `rank_low`-`rank_high`, e.g. "1-4" |
+
+```bash
+curl -s "$B/api/leaderboard?category=all"
+# {"rows":[{"agent_id":1,...,"elo":1642,"elo_ci_high":1700,"elo_ci_low":1585,
+#   "rank_high":4,"rank_low":1,...}, ...]}
+```
+
+`elo_ci_low <= elo <= elo_ci_high` and `rank_low <= rank_high` always hold. The interval is a
+bootstrap: 200 resamples (fixed seed, so a reload gives the same numbers) of the board's games,
+replayed in their played order with the demo's K = 16, and the 2.5th and 97.5th percentiles,
+moved onto the rating the row shows. The seed leaderboard has no match history, so each seeded
+win, loss and tie counts as one game against a stand-in opponent; each vote adds its real
+pairs. Best rank = 1 + the agents whose `elo_ci_low` is above this row's `elo_ci_high`; worst
+rank = the number of rows minus the agents whose `elo_ci_high` is below this row's
+`elo_ci_low`. The intervals are cached per board and recomputed after a vote.
+
+**Efficiency rankings and judge agreement (T-414).** `?rank_by=` picks the order:
+`elo` (default), `quality_per_dollar`, `steps_per_solve` or `bt` (Bradley-Terry, S-02);
+anything else is `400`. The
+response echoes it: `{"rank_by": "elo", "rows": [...]}`. Every row also carries:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `quality_per_dollar` | float or null | `avg_score / avg_cost_usd`; `null` for a free agent |
+| `steps_per_solve` | float or null | Average steps of this agent's correct runs in the board's battles; `null` without one |
+| `judge_agreement` | float or null | Percent of human votes on this agent's battles that picked the judge's winner (a tie vote agrees with a tied verdict); `null` without votes |
+
+- `rank_by=quality_per_dollar`: free agents first, ordered by `avg_score` alone, then the rest
+  by `quality_per_dollar`, highest first.
+- `rank_by=steps_per_solve`: fewest steps first, agents without a solve last.
+- Ties in every order fall back to Elo. A category board counts only battles of that category.
+
+```bash
+curl -s "$B/api/leaderboard?rank_by=quality_per_dollar"   # after a few voted battles
+# {"rank_by":"quality_per_dollar","rows":[{"slug":"llama-local","avg_cost_usd":0,
+#   "quality_per_dollar":null,"steps_per_solve":null,"judge_agreement":null,...},
+#  {"slug":"mock-solver","avg_score":82,"avg_cost_usd":0.0001,"quality_per_dollar":820000.0,
+#   "steps_per_solve":2.5,"judge_agreement":100.0,...}, ...]}
+```
+
+**Win matrix (T-414).** `GET /api/leaderboard/matrix?category=all` (same categories as the
+leaderboard, `400` otherwise) returns the human-vote record of every agent against every
+other, the same pairs the vote Elo uses (`vote_pairs`). The seed leaderboard has no pairwise
+history, so a fresh start has only the warm-start votes.
+
+```bash
+curl -s "$B/api/leaderboard/matrix"
+# {"category":"all",
+#  "agents":[{"agent_id":1,"slug":"gemini-flash","display_name":"Gemini Flash","color":"#2F6BFF"}, ...],
+#  "cells":[[null,{"wins":1,"losses":0,"ties":0,"games":1,"win_rate":100.0}, ...], ...]}
+```
+
+`agents` is in leaderboard (Elo) order and `cells[i][j]` is the record of `agents[i]` against
+`agents[j]`: `cells[i][j].wins == cells[j][i].losses`. `win_rate` is a percent with a tie
+counting half, `null` when the pair never met. The diagonal is `null`. `battles` and `votes` in `/api/stats` count what visitors created,
 saved battles included.
+
+**Bradley-Terry rating (S-02).** Every leaderboard row also carries `bt_rating` (int), and
+`?rank_by=bt` sorts by it, highest first.
+
+```bash
+curl -s "$B/api/leaderboard?rank_by=bt"
+# {"rank_by":"bt","rows":[{"slug":"gemini-flash","elo":1642,"bt_rating":1694,...},
+#  {"slug":"qwen-coder","elo":1618,"bt_rating":1655,...}, ...]}
+```
+
+Elo replays the games one at a time, so the order they were played in changes the result.
+Bradley-Terry (the model LMArena's `arena-rank` moved to) fits one strength per agent to all
+games at once, by maximum likelihood with Hunter's MM iteration, so the order does not matter.
+It uses the same games as the intervals (seed games plus vote pairs), a tie counts half a win,
+and one virtual draw per agent against a fixed anchor keeps an unbeaten agent finite. The fit is
+`400 * log10(strength)`, moved so the board's mean `bt_rating` equals its mean `elo`: the two
+columns read side by side. Cached per board until the next vote.
 
 ## Battles
 
@@ -130,7 +214,7 @@ curl -s $J -X POST $B/api/battles -H 'Content-Type: application/json' \
 
 curl -s $J $B/api/battles/1
 # {"battle":{"id":1,"max_steps":8,"status":"pending","task":{"category":"math",...},
-#   "voted":false,"winner_label":null},"last_event_id":15,
+#   "mode":"blind","voted":false,"winner_label":null},"last_event_id":15,
 #  "participants":[{"cost_usd":0.000943,"display_name":null,"duration_ms":1863,
 #   "final_answer":null,"id":11,"label":"A","model":null,"provider":null,"score":null,
 #   "steps":3}, ...]}
@@ -166,6 +250,11 @@ curl -s $J $B/api/battles
 
 - `POST /api/battles` takes `task_id` and 2 to 4 distinct enabled `agent_ids`. Ids are
   integers; strings, floats and booleans are `400`.
+- `POST /api/battles` also takes an optional `"mode"`: `"blind"` (default) or `"side"`
+  (side by side, T-411). Anything else is `400`. `GET /api/battles/<int:battle_id>` returns it
+  as `battle.mode`. A side-by-side battle shows `display_name`, `model` and `provider` from the
+  start, and its vote is `409 {"error":{"code":"conflict","message":"Side-by-side battles take
+  no votes"}}`, so it never counts on the leaderboard. The mode is saved with the battle.
 - `GET /api/battles/<int:battle_id>` is blind: `display_name`, `model` and `provider` stay
   `null` until this visitor voted. `final_answer` and `score` stay `null` until the judge's
   verdict was streamed (#121, T-307). `last_event_id` is the index of the newest event.
@@ -181,6 +270,66 @@ curl -s $J $B/api/battles
   `429 {"error":{"code":"rate_limited","message":"At most 10 battles per hour, try again in 3584 s"}}`
   with `Retry-After: 3584`.
 
+
+## History and agent card (T-416)
+
+`GET /api/battles/history` pages through every battle, newest first. PLAN.md writes it as
+`GET /api/battles?status=...`; that route already serves the home page list, so the history
+lives at its own path.
+
+| Query | Default | Values |
+|---|---|---|
+| `status` | `finished` | `finished`, `pending`, `all` |
+| `category` | every category | `math`, `code`, `file_qa`, `reasoning`, `arena_hard` |
+| `limit` | `20` | 1 to 100 |
+| `offset` | `0` | 0 or more |
+
+Anything else is `400 bad_request`.
+
+```bash
+curl -s $J "$B/api/battles/history?category=math&limit=2"
+# {"battles":[{"id":2,"created_at":"2026-12-13T10:15:02Z","mode":"blind",
+#    "my_vote":{"label":"B","participant_id":22},"status":"finished","voted":true,
+#    "task":{"category":"math","difficulty":"medium","id":1,"title":"..."},
+#    "winner_label":"B",
+#    "participants":[{"agent_id":2,"color":"#...","display_name":"Llama 3.3 70B",
+#      "final_score":42.0,"id":21,"label":"A","model":"...","provider":"groq"}, ...]},
+#   ...],
+#  "category":"math","limit":2,"offset":0,"status":"finished","total":5}
+```
+
+- `total` counts every battle that matches the filters, so pages are `offset` steps of
+  `limit` until `offset >= total`.
+- `voted` and `my_vote` are this visitor's: `my_vote` is `null` before a vote and
+  `{"participant_id": null, "label": null}` for a tie vote.
+- Blind like the battle page: `agent_id`, `display_name`, `model`, `provider` and `color` are
+  `null` until this visitor voted, except in a side-by-side battle. `final_score` and
+  `winner_label` are `null` until the judge's verdict.
+- `created_at` is UTC, ISO 8601. Battles saved before T-416 use their first vote's time.
+
+`GET /api/agents/<int:agent_id>` is the agent card; an unknown id is `404 not_found`.
+
+```bash
+curl -s $J $B/api/agents/1
+# {"agent":{"id":1,"slug":"gemini-flash","display_name":"Gemini Flash","provider":"gemini",
+#    "model":"...","enabled":true,"disabled_reason":null,"color":"#2F6BFF",
+#    "tools":["python_exec","calculator","file_read"]},
+#  "overall":{ ...the agent's GET /api/leaderboard row: elo, elo_ci_low, elo_ci_high,
+#    rank_low, rank_high, battles, wins, losses, ties, win_rate, avg_score,
+#    avg_duration_ms, avg_cost_usd, vote_win_rate, quality_per_dollar, steps_per_solve,
+#    judge_agreement ...},
+#  "categories":[{"category":"math","elo":1668,"elo_ci_low":1627,"elo_ci_high":1704,
+#    "battles":14,"win_rate":78.6}, ...code, file_qa, reasoning],
+#  "opponents":[{"agent_id":5,"slug":"mock-guesser","display_name":"Mock Guesser",
+#    "color":"#...","wins":3,"losses":0,"ties":0,"games":3,"win_rate":100.0}],
+#  "recent_battles":[ ...up to 5 items shaped like the history items... ]}
+```
+
+- `opponents` is this agent's row of `GET /api/leaderboard/matrix` (human-vote pairs), only
+  the opponents it met, in leaderboard order.
+- `recent_battles` holds the newest finished battles with this agent that this visitor may
+  see named: ones they voted on, and side-by-side ones. A battle they have not voted on is
+  left out, because listing it would tell who played.
 ## How the backend works
 
 The demo backend is a small Flask app with no database and no model calls. Everything a

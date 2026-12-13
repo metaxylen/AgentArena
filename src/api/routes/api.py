@@ -14,7 +14,8 @@ from flask import (
 )
 
 from .. import error_response
-from ..demo_store import CATEGORIES, LEADERBOARD_CATEGORIES, is_id
+from ..demo_store import CATEGORIES, LEADERBOARD_CATEGORIES, MODES, is_id
+from ..services.scoring import RANK_KEYS
 
 api = Blueprint("api", __name__, url_prefix="/api")
 
@@ -56,6 +57,14 @@ def agents():
     return jsonify({"agents": store().agents()})
 
 
+@api.get("/agents/<int:agent_id>")
+def agent_card(agent_id):
+    found = store().agent_card(agent_id, visitor())
+    if found is None:
+        return error_response(404, "not_found", f"Agent {agent_id} does not exist")
+    return jsonify(found)
+
+
 @api.get("/leaderboard")
 def leaderboard():
     category = request.args.get("category", "all")
@@ -63,7 +72,20 @@ def leaderboard():
         return error_response(
             400, "bad_request", f"category must be one of {', '.join(LEADERBOARD_CATEGORIES)}"
         )
-    return jsonify({"rows": store().leaderboard(category)})
+    rank_by = request.args.get("rank_by", "elo")
+    if rank_by not in RANK_KEYS:
+        return error_response(400, "bad_request", f"rank_by must be one of {', '.join(RANK_KEYS)}")
+    return jsonify({"rank_by": rank_by, "rows": store().leaderboard(category, rank_by)})
+
+
+@api.get("/leaderboard/matrix")
+def leaderboard_matrix():
+    category = request.args.get("category", "all")
+    if category not in LEADERBOARD_CATEGORIES:
+        return error_response(
+            400, "bad_request", f"category must be one of {', '.join(LEADERBOARD_CATEGORIES)}"
+        )
+    return jsonify(store().matrix(category))
 
 
 @api.get("/arena-reference")
@@ -76,6 +98,34 @@ def latest_battles():
     return jsonify({"battles": store().latest(visitor())})
 
 
+HISTORY_STATUSES = ("finished", "pending", "all")
+MAX_HISTORY_LIMIT = 100
+
+
+@api.get("/battles/history")
+def battle_history():
+    args = request.args
+    status = args.get("status", "finished")
+    if status not in HISTORY_STATUSES:
+        return error_response(
+            400, "bad_request", f"status must be one of {', '.join(HISTORY_STATUSES)}"
+        )
+    category = args.get("category") or None
+    if category is not None and category not in CATEGORIES:
+        return error_response(
+            400, "bad_request", f"category must be one of {', '.join(CATEGORIES)}"
+        )
+    try:
+        limit, offset = int(args.get("limit", 20)), int(args.get("offset", 0))
+    except ValueError:
+        return error_response(400, "bad_request", "limit and offset must be whole numbers")
+    if not 1 <= limit <= MAX_HISTORY_LIMIT or offset < 0:
+        return error_response(
+            400, "bad_request", f"limit must be 1 to {MAX_HISTORY_LIMIT}, offset 0 or more"
+        )
+    return jsonify(store().history(visitor(), status, category, limit, offset))
+
+
 @api.post("/battles")
 def create_battle():
     body = request.get_json(silent=True)
@@ -84,7 +134,10 @@ def create_battle():
     task_id = body.get("task_id")
     if not is_id(task_id):
         return error_response(400, "bad_request", "task_id must be a task id")
-    battle_id = store().create_battle(task_id, body.get("agent_ids"), visitor())
+    mode = body.get("mode", "blind")
+    if mode not in MODES:
+        return error_response(400, "bad_request", f"mode must be one of {', '.join(MODES)}")
+    battle_id = store().create_battle(task_id, body.get("agent_ids"), visitor(), mode)
     return jsonify({"battle_id": battle_id}), 201
 
 

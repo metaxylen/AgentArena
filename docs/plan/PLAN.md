@@ -1050,7 +1050,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
   - Steps: a mode switch on the arena page ("Blind battle" default, "Side by side"); side-by-side sends `mode=side` with the battle and the battle page shows model names from the start and no vote box. Backend: `POST /api/battles` accepts `"mode": "blind" | "side"` (DORUK adds the field in T-412's PR or a small one of his own).
   - Done when: both modes work end to end with mock agents; side-by-side battles do not count in vote statistics.
 
-- [ ] **T-412** Confidence intervals and rank spread for our ratings · owner: DORUK · deps: T-402, T-405 · stretch · issue: #71
+- [x] **T-412** Confidence intervals and rank spread for our ratings · owner: DORUK · deps: T-402, T-405 · stretch · issue: #71 · done by @metaxylen (#138)
   - Files: `src/api/services/scoring.py`, `src/api/routes/leaderboard.py`, `tests/test_scoring.py`
   - Steps: bootstrap the Elo replay (200 resamples of finished battles, fixed seed) for a 95% interval per agent; rank spread = best to worst rank whose interval overlaps; add `elo_ci_low`, `elo_ci_high`, `rank_low`, `rank_high` to `GET /api/leaderboard` rows; the `mode` field of T-411.
   - Done when: tests on a hand-built set check the interval contains the point rating and that two overlapping agents share a rank spread.
@@ -1061,7 +1061,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
   - Steps: an SVG whisker (interval) next to every Elo value and a "Rank" column showing the spread ("1-2"); a "Arena reference" view that shows the public Arena agent leaderboard from `data/arena/` with its attribution line (the prototype already has it).
   - Done when: screenshots at 390 px and desktop; values match the API.
 
-- [ ] **T-414** Efficiency rankings, agreement rate and win matrix data · owner: DORUK · deps: T-405, T-404 · stretch · issue: #73
+- [x] **T-414** Efficiency rankings, agreement rate and win matrix data · owner: DORUK · deps: T-405, T-404 · stretch · issue: #73 · done by @metaxylen (#140)
   - Files: `src/api/routes/leaderboard.py`, `src/api/services/scoring.py`, `tests/test_routes_leaderboard.py`
   - Steps: `GET /api/leaderboard?rank_by=elo|quality_per_dollar|steps_per_solve` (quality per dollar = avg final score / avg cost, free models rank by score alone; steps per solve = avg steps of correct runs); a `judge_agreement` column (share of human votes that picked the judge's winner); `GET /api/leaderboard/matrix` returning pairwise win rates between agents.
   - Done when: table-driven tests cover each ranking and the matrix on a hand-built set.
@@ -1071,7 +1071,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
   - Steps: "Rank by" toggle that re-sorts table and chart; an SVG heatmap of the win matrix with a legend and a table fallback for screen readers; clicking an agent opens a Bootstrap modal "Agent card" (model, provider, tools, averages, Elo with interval, win rate vs each opponent, last 5 battles linking to their replay).
   - Done when: screenshots at 390 px and desktop; keyboard opens and closes the card.
 
-- [ ] **T-416** Battle history and agent card API · owner: DORUK · deps: T-206, T-405 · stretch · issue: #75
+- [x] **T-416** Battle history and agent card API · owner: DORUK · deps: T-206, T-405 · stretch · issue: #75 · done by @metaxylen (#143)
   - Files: `src/api/routes/arena.py`, `src/api/routes/leaderboard.py`, tests
   - Steps: `GET /api/battles?status=finished&category=&limit=&offset=` (task, category, agents with labels, winner, created_at, the visitor's own vote if any); `GET /api/agents/<id>` (profile, averages, Elo with interval, win rate per opponent, last 5 battles).
   - Done when: tests cover filters, paging, unknown id 404, and that blind names stay hidden for battles the visitor has not voted on.
@@ -1081,7 +1081,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
   - Steps: history page listing finished battles with category and result filters, each row opening the replay. The "Copy link" button lives in T-419.
   - Done when: screenshots; a row of the history page opens the replay of that battle.
 
-- [ ] **S-02** Bradley-Terry ranking next to Elo (idea from LMArena's `arena-rank`) · owner: DORUK · issue: #60
+- [x] **S-02** Bradley-Terry ranking next to Elo (idea from LMArena's `arena-rank`) · owner: DORUK · issue: #60 · done by @metaxylen (#145)
 
 - [ ] **S-03** Visitors submit their own tasks (judge-only check) · owner: DORUK + YIGIT · issue: #61
 
