@@ -17,6 +17,8 @@
   var source = null;    /* the open EventSource */
   var timeScale = 2.2;  /* real ms per agent ms, announced by battle_started */
   var TICK_MS = 80;
+  var CONNECT_TIMEOUT_MS = 10000;  /* T-503: no first event by then means the stream never connected */
+  var connectTimer = null;
 
   var nf = new Intl.NumberFormat("en-US");
   var usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 });
@@ -80,6 +82,7 @@
 
   function closeStream() {
     if (source) { source.close(); source = null; }
+    if (connectTimer) { clearTimeout(connectTimer); connectTimer = null; }
     if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
   }
 
@@ -853,10 +856,17 @@
     renderInitialLayout();
     if (meta.voted) revealAgentIdentities();
     setBattleStatus("Connecting", "status-judging");
+    clearStateBox();
 
     source = new EventSource("/api/battles/" + battleId + "/stream?speed=" + speedMultiplier);
+    connectTimer = setTimeout(function () {
+      closeStream();
+      setBattleStatus("Disconnected", "status-error");
+      window.AgentArena.showError(stateBox(), "Could not connect to the live battle.", startStream);
+    }, CONNECT_TIMEOUT_MS);
     EVENT_TYPES.forEach(function (type) {
       source.addEventListener(type, function (message) {
+        if (connectTimer) { clearTimeout(connectTimer); connectTimer = null; }
         var ev = JSON.parse(message.data);
         ev.type = type;
         handleEvent(ev);
@@ -866,8 +876,22 @@
       if (battleDone) return;
       closeStream();
       setBattleStatus("Disconnected", "status-error");
-      window.AgentArena.showToast("The live connection dropped. Press Replay to watch the battle again.", "danger");
+      window.AgentArena.showError(stateBox(), "The live connection dropped.", startStream);
     };
+  }
+
+  /* T-503: the inline loading and error box above the lanes */
+  function stateBox() {
+    var box = $("battleStateBox");
+    if (box) box.hidden = false;
+    return box;
+  }
+
+  function clearStateBox() {
+    var box = $("battleStateBox");
+    if (!box) return;
+    box.textContent = "";
+    box.hidden = true;
   }
 
   function showHeader() {
@@ -929,7 +953,16 @@
     }
   }
 
-  window.AgentArena.fetchJson("/api/battles/" + battleId).then(function (state) {
+  function loadBattle() {
+    window.AgentArena.showLoading(stateBox(), "Loading the battle…");
+    window.AgentArena.fetchJson("/api/battles/" + battleId).then(startBattle).catch(function (err) {
+      window.AgentArena.showError(stateBox(), "The battle could not be loaded. " + err.message, loadBattle);
+    });
+  }
+
+  function startBattle(state) {
+    clearStateBox();
+    labels = [];
     meta = { task: state.battle.task, maxSteps: state.battle.max_steps, voted: state.battle.voted, participants: {} };
     state.participants.forEach(function (p) {
       labels.push(p.label);
@@ -939,9 +972,9 @@
     activeMobileLane = labels[0];
     showHeader();
     startStream();
-  }).catch(function (err) {
-    window.AgentArena.showToast(err.message, "danger");
-  });
+  }
+
+  loadBattle();
 
   /* T-410: lets the console feed one event, e.g. a step-limit ending before the generator sends one */
   window.AgentArena.battleDebug = { handleEvent: handleEvent };
