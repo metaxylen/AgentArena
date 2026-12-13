@@ -873,13 +873,13 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: before and after screenshots at 390 px for each fix are in the PR, and every item of step 3 was tried by hand.
   - Verify: `python scripts/check_frontend.py` and `python -m pytest tests/test_demo_pages.py -q`
 
-- [x] **T-506** README with screenshots and run steps · owner: YIGIT · deps: T-503, T-312-a · M5 · issue: #52 · done by @metaxylen (#PRNUM)
+- [x] **T-506** README with screenshots and run steps · owner: YIGIT · deps: T-503, T-312-a · M5 · issue: #52 · done by @metaxylen (#130)
   - Files: `README.md`, `docs/screenshots/` (replace the old `demo-*.jpg` with current ones)
   - Steps: purpose and the demo-first scope in two sentences; features with four screenshots (home, battle in progress, voted battle, leaderboard) and one in dark mode; a Mermaid architecture diagram that matches the demo (browser, Flask routes, `DemoStore`, scripted battle generator, SSE stream, `instance/battles.json`); setup for macOS, Windows and Linux (the commands already in the README, checked again); how to run tests and `ruff`; `flask --app run demo-reset`; the real structure of `src/`; team and roles; links to `docs/api.md`, `docs/tasks.md` and `docs/plan/PLAN.md`; a short "Stretch: real agents" note; remove the "Status: demo mode" blockquote once the rest says it.
   - Done when: a teammate who did not write it follows it on a fresh clone and the app runs.
   - Verify: a README cannot be tested by a command, so the reviewer follows it on a fresh clone and pastes the commands they ran and the page they reached into the review
 
-- [x] **R-04** Release `v0.9.0` (release candidate) · owner: ALP · deps: T-502, T-504, T-507, T-503, T-506, R-03 · M5 · issue: #54 · done by @metaxylen (#PRNUM)
+- [x] **R-04** Release `v0.9.0` (release candidate) · owner: ALP · deps: T-502, T-504, T-507, T-503, T-506, R-03 · M5 · issue: #54 · done by @metaxylen (#130)
 
 ### Phase 6: Release and demo (M6, W6)
 
