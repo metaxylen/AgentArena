@@ -780,7 +780,8 @@
 
 /* the Q shortcut means nothing without a keyboard */
 @media (hover: none) {
-  .qb-btn-key {
+  .qb-btn-key,
+  .qb-skip kbd {
     display: none;
   }
 }
