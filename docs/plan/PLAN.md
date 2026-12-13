@@ -978,7 +978,7 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
   - Done when: tests with `ScriptedModel` cover: direct answer, one tool round, two tools in one response, unknown tool, tool exception, max steps, max tokens, time limit (fake clock), model exception, missing `FINAL ANSWER:` marker.
   - Verify: `python -m pytest tests/test_agent_loop.py -q`
 
-- [ ] **T-205** OpenAI-compatible client, pricing, provider docs · owner: ALP · deps: T-103 · stretch · issue: #24
+- [x] **T-205** OpenAI-compatible client, pricing, provider docs · owner: ALP · deps: T-103 · stretch · issue: #24 · done by @metaxylen (#PRNUM)
   - Files: `src/agents/models/openai_compat.py`, `src/agents/models/pricing.py`, `src/agents/models/factory.py`, `docs/models.md`, `tests/test_openai_compat.py`
   - Steps:
     1. Read each provider's official docs page for the OpenAI-compatible base URL, tool-calling support and free-tier limits; write them with links and the date read into `docs/models.md`, plus "how to get a free key" per provider.

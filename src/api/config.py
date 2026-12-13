@@ -38,6 +38,12 @@ class Config:
     AGENTARENA_MODE = os.environ.get("AGENTARENA_MODE", "mock")
     JUDGE_AGENT_SLUG = os.environ.get("JUDGE_AGENT_SLUG", "")
 
+    # Free-tier provider keys for the stretch engine (T-205); empty = that provider is off.
+    GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+    GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
+    OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
+    OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
+
     # Limits, PLAN.md section 5 (hard caps in code).
     MIN_AGENTS = 2
     MAX_AGENTS = 4
@@ -64,4 +70,5 @@ class TestConfig(Config):
     SECRET_KEY = "test-only"
     BATTLES_FILE = None
     AGENTARENA_MODE = "mock"
+    GEMINI_API_KEY = GROQ_API_KEY = OPENROUTER_API_KEY = ""
     STREAM_TIME_SCALE = 0
