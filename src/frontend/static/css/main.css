@@ -1210,25 +1210,16 @@ kbd {
   }
 }
 
-/* ---------- 404 ---------- */
+/* ---------- 404: the shared page header, the status code as a chip in the eyebrow ---------- */
 .nf-wrap {
-  max-width: 40rem;
-  padding-top: var(--sp-8);
-  padding-bottom: var(--sp-8);
+  max-width: 44rem;
 }
 
 .nf-code {
-  margin: 0 0 var(--sp-4);
-  display: inline-block;
-  padding: 2px 8px;
+  padding: 1px 6px;
   border: 1px solid var(--border-strong);
   border-radius: var(--r-1);
-  font-size: 0.8125rem;
-  color: var(--muted);
-}
-
-.nf-title {
-  margin: var(--sp-1) 0 var(--sp-3);
+  color: var(--ink);
 }
 
 /* phones: a segmented filter scrolls sideways instead of wrapping one button onto a new row */

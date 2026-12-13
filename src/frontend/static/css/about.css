@@ -5,18 +5,10 @@
   max-width: 880px;
 }
 
-.about-title {
-  font-family: var(--font-display);
-  font-size: clamp(2.25rem, 4.4vw, 3.25rem);
-  font-weight: 700;
-  line-height: 1;
-  text-transform: uppercase;
-  margin: var(--sp-1) 0 var(--sp-3);
-}
-
-.about-lead {
-  font-size: 1.0625rem;
-  max-width: 60ch;
+/* the page header's rule already separates it from the first section */
+.about-head + .about-section {
+  padding-top: 0;
+  border-top: 0;
 }
 
 .about-section {
@@ -30,11 +22,6 @@
 }
 
 .about-h2 {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   margin-bottom: var(--sp-4);
 }
 
@@ -117,19 +104,24 @@
   text-anchor: middle;
 }
 
+/* node names in the condensed display face and notes in mono, like every other figure */
 .about-diagram .node-name {
-  font-size: 17px;
+  font-family: var(--font-display);
+  font-size: 21px;
   font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   fill: var(--ink);
 }
 
 .about-diagram .node-name-long {
-  font-size: 15px;
+  font-size: 18px;
 }
 
 .about-diagram .node-note,
 .about-diagram .edge-label {
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: 12px;
   fill: var(--muted);
 }
 
@@ -174,10 +166,7 @@
 }
 
 .about-table {
-  --bs-table-bg: var(--surface);
-  --bs-table-color: var(--ink);
-  font-size: 0.9375rem;
-  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--border);
 }
 
 .about-table td,
@@ -244,10 +233,6 @@
 }
 
 @media (max-width: 575.98px) {
-  .about-table {
-    font-size: 0.875rem;
-  }
-
   .about-tag {
     display: block;
     width: fit-content;
