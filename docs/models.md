@@ -2,6 +2,18 @@
 
 The demo needs no model and no key. This page is for the stretch engine (`AGENTARENA_MODE=live`), which calls real models through one OpenAI-compatible client (`src/agents/models/openai_compat.py`). Every provider below has a free tier; **never put a paid key in `.env`**, and never commit `.env`.
 
+## Turning the real engine on
+
+`ENGINE=demo` (the default) keeps the scripted battles. `ENGINE=real` makes every new battle run through the real engine (`src/agents/runner.py`): agent loop, tools, judge and scoring, streamed live. With `AGENTARENA_MODE=mock` (also the default) the agents are offline mock models, so `ENGINE=real` alone needs no key:
+
+```bash
+ENGINE=real python run.py
+```
+
+Real battles live in memory only; they are not written to `instance/battles.json`, because a model run cannot be replayed after a restart.
+
+## From profile to client
+
 How a contestant becomes a client (`src/agents/models/factory.py`):
 
 - `AGENTARENA_MODE=mock` (the default) or `provider: "mock"` gives a `MockModel`: offline, deterministic, no key.

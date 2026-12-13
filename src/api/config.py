@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / ".env")
 
 MODES = ("mock", "live")
+ENGINES = ("demo", "real")
 
 
 def _env_int(name, default):
@@ -33,6 +34,14 @@ class Config:
     # Finished battles are saved here (T-102); None turns persistence off.
     BATTLES_FILE = os.environ.get("BATTLES_FILE", str(ROOT / "instance" / "battles.json"))
     DATA_DIR = ROOT / "data"
+
+    # "demo" (default): scripted battles, no engine runs. "real": the agent engine of src/agents
+    # runs every new battle (stretch, T-303); with AGENTARENA_MODE=mock it uses mock models only.
+    ENGINE = os.environ.get("ENGINE", "demo")
+    # The function that starts a real battle; None means src.agents.runner.start_battle.
+    BATTLE_RUNNER = None
+    # Seconds the SSE stream of a real battle waits for its next event before it gives up.
+    LIVE_STREAM_TIMEOUT_S = _env_int("LIVE_STREAM_TIMEOUT_S", 300)
 
     # "mock" never calls a model provider; "live" uses the keys in .env.
     AGENTARENA_MODE = os.environ.get("AGENTARENA_MODE", "mock")
@@ -70,5 +79,6 @@ class TestConfig(Config):
     SECRET_KEY = "test-only"
     BATTLES_FILE = None
     AGENTARENA_MODE = "mock"
+    ENGINE = "demo"
     GEMINI_API_KEY = GROQ_API_KEY = OPENROUTER_API_KEY = ""
     STREAM_TIME_SCALE = 0
