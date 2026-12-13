@@ -134,7 +134,8 @@ curl -s $J -X POST $B/api/battles -H 'Content-Type: application/json' \
   `difficulty` is `easy`, `medium` (the default) or `hard`.
 - The task is always `check_type: "judge_only"`: there is no reference answer, so the judge
   alone scores each answer and `check_passed` is `null`. In this demo the scripted agents
-  answer without tools, and their answers say that no model ran.
+  answer without tools, and their answers say that no model ran. The home page's Quick battle
+  draws only from the curated catalog; a visitor's task runs from the arena or "Run this task".
 - Ids start at 1001, so they never meet the catalog's. Tasks are saved in the battles file
   (a `tasks` list), so they and their battles survive a restart.
 - At most `TASKS_PER_SESSION_PER_HOUR` (5) per visitor in an hour (`429` with `Retry-After`),

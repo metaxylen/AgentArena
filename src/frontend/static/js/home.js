@@ -32,8 +32,9 @@
   /* ---------- pure helpers (run in Node by tests/test_home_wow.py) ---------- */
 
   /* Quick battle: a task and up to four different enabled agents, in random lanes.
-     A fixed taskId (Run this task) wins; otherwise tasks seen in the latest battles are
-     skipped while there is another choice, so two quick battles in a row differ. */
+     A fixed taskId (Run this task) wins; otherwise the task comes from the curated catalog
+     (never a visitor's task, S-03), and tasks seen in the latest battles are skipped while
+     there is another choice, so two quick battles in a row differ. */
   function pickQuickBattle(tasks, agents, recentTaskIds, taskId, rand) {
     var r = rand || Math.random;
     var pool = agents.filter(function (a) { return a.enabled !== false; }).slice();
@@ -45,11 +46,12 @@
     var task = null;
     if (taskId != null) {
       task = tasks.filter(function (t) { return String(t.id) === String(taskId); })[0] || null;
-    } else if (tasks.length) {
+    } else {
       var recent = {};
       (recentTaskIds || []).forEach(function (id) { recent[String(id)] = true; });
-      var fresh = tasks.filter(function (t) { return !recent[String(t.id)]; });
-      var from = fresh.length ? fresh : tasks;
+      var curated = tasks.filter(function (t) { return !t.submitted; });
+      var fresh = curated.filter(function (t) { return !recent[String(t.id)]; });
+      var from = fresh.length ? fresh : curated;
       task = from[Math.floor(r() * from.length)];
     }
     if (!task) return null;

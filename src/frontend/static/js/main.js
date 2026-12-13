@@ -93,7 +93,8 @@
   function toTask(t) {
     return {
       id: t.id, title: t.title, categoryKey: t.category, category: CATEGORY_LABELS[t.category] || t.category,
-      difficulty: cap(t.difficulty), checkType: t.check_type.replace("_", " "), prompt: t.prompt, source: t.source || null
+      difficulty: cap(t.difficulty), checkType: t.check_type.replace("_", " "), prompt: t.prompt, source: t.source || null,
+      submitted: !!t.submitted /* S-03: a visitor's task, kept out of the home page's quick battle */
     };
   }
 
