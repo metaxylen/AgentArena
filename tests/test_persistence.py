@@ -303,3 +303,33 @@ def test_delete_battles_reports_whether_there_was_a_file(battles_file):
     assert persistence.delete_battles(battles_file) is False
     persistence.write_battles(battles_file, 1, [])
     assert persistence.delete_battles(battles_file) is True
+
+
+def test_a_second_saved_vote_from_one_visitor_is_ignored(battles_file):
+    client = app_on(battles_file).test_client()
+    battle_id = finished_battle(client, agent_ids=(1, 2))
+    vote(client, battle_id, pick=0)
+    before = leaderboard(client)
+    saved = json.loads(battles_file.read_text(encoding="utf-8"))
+    entry = next(b for b in saved["battles"] if b["id"] == battle_id)
+    entry["votes"].append({**entry["votes"][0], "participant_id": None})  # a later tie
+    battles_file.write_text(json.dumps(saved), encoding="utf-8")
+
+    assert leaderboard(app_on(battles_file).test_client()) == before
+
+
+def test_a_saved_vote_for_someone_outside_the_battle_skips_that_battle(battles_file, caplog):
+    client = app_on(battles_file).test_client()
+    good = finished_battle(client, agent_ids=(1, 2))
+    bad = finished_battle(client, agent_ids=(1, 3))
+    vote(client, bad, pick=0)
+    saved = json.loads(battles_file.read_text(encoding="utf-8"))
+    entry = next(b for b in saved["battles"] if b["id"] == bad)
+    entry["votes"][0]["participant_id"] = 999_999
+    battles_file.write_text(json.dumps(saved), encoding="utf-8")
+
+    with caplog.at_level(logging.WARNING, logger="src.api.demo_store"):
+        restarted = app_on(battles_file).test_client()
+    assert "Skipping saved battle" in caplog.text
+    assert restarted.get(f"/api/battles/{good}").status_code == 200
+    assert restarted.get(f"/api/battles/{bad}").status_code == 404
