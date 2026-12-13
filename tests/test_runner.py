@@ -9,7 +9,7 @@ import pytest
 
 from src.agents import runner
 from src.agents.models import ScriptedModel
-from src.agents.types import EVENT_FIELDS
+from src.agents.types import EVENT_FIELDS, ModelResponse
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 TASKS = {t["slug"]: t for t in json.loads((DATA / "tasks.json").read_text(encoding="utf-8"))}
@@ -43,6 +43,10 @@ class FakeStore:
 
     def set_battle_status(self, battle_id, status, winner_label=None):
         self.statuses.append(status)
+        self.winner = winner_label
+
+    def agent_by_slug(self, slug):
+        return AGENTS.get(slug)
 
     def wait_done(self, timeout=15):
         end = time.monotonic() + timeout
@@ -62,8 +66,9 @@ def test_a_mock_battle_runs_from_start_to_finish():
     store = FakeStore(TASKS["math-prime-sum"], ["mock-solver", "mock-guesser"])
     assert runner.start_battle(1, store) is None
     store.wait_done()
-    assert store.statuses == ["running", "finished"]
-    assert kinds(store)[0] == "battle_started" and kinds(store)[-1] == "battle_finished"
+    assert store.statuses == ["running", "judging", "finished"]
+    assert kinds(store)[0] == "battle_started"
+    assert kinds(store)[-3:] == ["judging_started", "judge_result", "battle_finished"]
     assert store.events[0][1]["labels"] == ["A", "B"]
     assert store.events[0][1]["task_title"] == TASKS["math-prime-sum"]["title"]
     assert kinds(store, "A") == [
@@ -81,6 +86,16 @@ def test_a_mock_battle_runs_from_start_to_finish():
     assert solver["status"] == "done" and solver["final_answer"] == "277144"
     assert solver["steps"] == 2 and solver["input_tokens"] > 0 and solver["duration_ms"] >= 0
     assert solver["cost_usd"] == 0.0 and solver["error"] is None
+    # judging (T-403): the solver is right, the guesser's scripted answer is wrong
+    judged = store.events[-2][1]
+    assert judged["winner_label"] == "A" and store.winner == "A"
+    assert [(v["label"], v["check_passed"], v["final_score"]) for v in judged["verdicts"]] == [
+        ("A", True, 100.0),
+        ("B", False, 0.0),
+    ]
+    assert store.events[-1][1]["winner_label"] == "A"
+    assert solver["score"]["final_score"] == 100.0 and solver["score"]["judge_score"] == 8.0
+    assert store.participants["B"]["score"]["correctness"] == 0.0
     tool_output = next(p for k, p in store.events if k == "tool_result")
     assert tool_output["ok"] and tool_output["output"].strip() == "277144"  # the real sandbox ran
 
@@ -95,6 +110,7 @@ def test_a_missing_key_is_an_agent_error_and_the_battle_still_finishes():
     assert store.participants["A"]["status"] == "error"
     assert store.participants["B"]["status"] == "done"
     assert store.statuses[-1] == "finished"
+    assert store.participants["A"]["score"]["final_score"] == 0.0
 
 
 def test_a_crashing_job_becomes_an_agent_error():
@@ -169,3 +185,32 @@ def test_task_files_dir(tmp_path):
 def test_limits_from_config(key, attr):
     assert getattr(runner.limits_from({key: 3}), attr) == 3
     assert runner.limits_from({}).max_seconds == 90
+
+
+def test_judge_model_choice(monkeypatch):
+    def battle(config):
+        return runner._Battle(9, FakeStore(TASKS["math-prime-sum"], ["mock-solver"], config))
+
+    assert runner.judge_model(battle(MOCK)) is None
+    live = {**MOCK, "AGENTARENA_MODE": "live", "JUDGE_AGENT_SLUG": "gemini-flash"}
+    assert runner.judge_model(battle(live)) is None  # no GEMINI_API_KEY: offline judge
+    assert runner.judge_model(battle({**live, "JUDGE_AGENT_SLUG": "nobody"})) is None
+    assert runner.judge_model(battle({**live, "JUDGE_AGENT_SLUG": "mock-solver"})) is None
+    built = runner.judge_model(battle({**live, "GEMINI_API_KEY": "k"}))
+    assert built.name == "gemini:gemini-2.5-flash"
+
+
+def test_a_live_judge_scores_the_battle(monkeypatch):
+    verdicts = {
+        "verdicts": [
+            {"label": "A", "score": 9, "reason": "exact"},
+            {"label": "B", "score": 1, "reason": "wrong"},
+        ]
+    }
+    judge = ScriptedModel([ModelResponse(json.dumps(verdicts), [], 1, 1)])
+    monkeypatch.setattr(runner, "judge_model", lambda battle: judge)
+    store = FakeStore(TASKS["math-prime-sum"], ["mock-solver", "mock-guesser"])
+    runner.start_battle(10, store)
+    store.wait_done()
+    reasons = [v["reason"] for v in store.events[-2][1]["verdicts"]]
+    assert reasons == ["exact", "wrong"] and store.participants["A"]["score"]["judge_score"] == 9

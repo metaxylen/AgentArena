@@ -7,6 +7,7 @@
 - `append_event(battle_id, type, payload)`
 - `update_participant(battle_id, label, fields)`
 - `set_battle_status(battle_id, status, winner_label=None)`
+- `agent_by_slug(slug)` -> the profile of `data/agents.json`, or None (finds the judge)
 - `engine_config`: a mapping with the settings of `src/api/config.py` (mode, keys, limits)
 """
 
@@ -18,9 +19,11 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
 from src.agents.base import SYSTEM_PROMPT, run_agent
+from src.agents.judge import judge_battle
 from src.agents.models import ModelUnavailable, build_model, estimate_cost
 from src.agents.tools import get_tools
-from src.agents.types import AgentResult, Limits, ToolContext
+from src.agents.types import AgentResult, Limits, ModelClient, ToolContext
+from src.api.services.scoring import final_scores, pick_winner
 
 log = logging.getLogger(__name__)
 
@@ -172,9 +175,62 @@ def coordinate(battle: _Battle, labels: list[str], futures) -> None:
         battle.close()
 
 
+def judge_model(battle: _Battle) -> ModelClient | None:
+    """The LLM judge in live mode when JUDGE_AGENT_SLUG names a usable profile, else None
+    (the offline MockJudge)."""
+    config = battle.config
+    slug = config.get("JUDGE_AGENT_SLUG")
+    if config.get("AGENTARENA_MODE", "mock") == "mock" or not slug:
+        return None
+    profile = battle.store.agent_by_slug(slug)
+    if profile is None or profile.get("provider") == "mock":
+        return None
+    try:
+        return build_model(profile, config)
+    except ModelUnavailable as err:
+        log.warning("Judge %s unavailable, using the offline judge: %s", slug, err)
+        return None
+
+
 def finish_battle(battle: _Battle) -> None:
-    """Close the battle (judging is added by T-403)."""
-    battle.store.set_battle_status(battle.id, "finished")
+    """Judge the answers, score and rank the participants, then close the battle."""
+    battle.store.set_battle_status(battle.id, "judging")
+    battle.emit("judging_started", {"participant_label": None})
+    view = battle.store.runner_view(battle.id)
+    participants = [
+        {
+            "label": p["label"],
+            "status": p.get("status"),
+            "final_answer": p.get("final_answer"),
+            "duration_ms": p.get("duration_ms") or 0,
+            "cost_usd": p.get("cost_usd") or 0.0,
+        }
+        for p in view["participants"]
+    ]
+    answers = {p["label"]: p["final_answer"] for p in participants}
+    verdicts = judge_battle(view["task"], answers, judge_model(battle))
+    scored = final_scores(participants, verdicts)
+    winner = pick_winner(scored)
+    for score in scored:
+        battle.update(score["label"], {"score": {**score, "reason": score["judge_reason"]}})
     battle.emit(
-        "battle_finished", {"participant_label": None, "status": "finished", "winner_label": None}
+        "judge_result",
+        {
+            "participant_label": None,
+            "verdicts": [
+                {
+                    "label": s["label"],
+                    "check_passed": s["check_passed"],
+                    "judge_score": s["judge_score"],
+                    "reason": s["judge_reason"],
+                    "final_score": s["final_score"],
+                }
+                for s in scored
+            ],
+            "winner_label": winner,
+        },
+    )
+    battle.store.set_battle_status(battle.id, "finished", winner)
+    battle.emit(
+        "battle_finished", {"participant_label": None, "status": "finished", "winner_label": winner}
     )
