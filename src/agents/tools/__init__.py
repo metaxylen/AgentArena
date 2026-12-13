@@ -9,6 +9,7 @@ from __future__ import annotations
 from src.agents.types import TOOL_OUTPUT_LIMIT, Tool
 
 from .calculator import Calculator
+from .file_reader import FileReader
 
 TRUNCATED = "[truncated]"
 
@@ -18,7 +19,7 @@ def cap(text: str, limit: int = TOOL_OUTPUT_LIMIT) -> str:
     return text if len(text) <= limit else text[:limit] + TRUNCATED
 
 
-REGISTRY: dict[str, Tool] = {tool.name: tool for tool in (Calculator(),)}
+REGISTRY: dict[str, Tool] = {tool.name: tool for tool in (Calculator(), FileReader())}
 
 
 def get_tools(names) -> list[Tool]:
