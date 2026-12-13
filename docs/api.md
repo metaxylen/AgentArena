@@ -479,3 +479,9 @@ update applied to the leaderboard on each vote. They are table-tested in
 `tests/test_scoring.py`.
 
 **Errors.** `src/api/errors.py` turns every error under `/api/` into the JSON shape above.
+
+**Gzip (R-05).** An `after_request` hook (`src/api/compression.py`) gzips pages, CSS, JS, JSON
+and SVG of 1 KB or more for clients that send `Accept-Encoding: gzip`, and adds
+`Vary: Accept-Encoding`. The SSE stream, fonts, images, small bodies and errors go out as they
+are. Static files are compressed once per ETag, so the vendored Bootstrap CSS costs one
+compression per server start.

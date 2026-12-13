@@ -9,6 +9,7 @@ from flask import Flask, session
 from flask_wtf.csrf import CSRFProtect
 
 from . import errors, persistence
+from .compression import gzip_response
 from .config import ENGINES, MODES, ROOT, Config
 from .demo_store import DemoStore
 from .errors import error_response
@@ -77,6 +78,7 @@ def create_app(config_object=None):
     # preflight, and the session cookie is SameSite=Lax. The account routes keep the check.
     csrf = CSRFProtect(app)
     csrf.exempt(api)
+    app.after_request(gzip_response)  # R-05: pages, CSS, JS and JSON go out gzipped
 
     @app.before_request
     def visitor_session():
