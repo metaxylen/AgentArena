@@ -2,6 +2,7 @@
 {% block title %}Live Battle — AgentArena{% endblock %}
 {% block page_css %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/battle.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/battle-broadcast.css') }}">
 {% endblock %}
 {% block main_class %}battle-main{% endblock %}
 {% block content %}
@@ -40,11 +41,16 @@
       <!-- Loading and error states (T-503) -->
       <div id="battleStateBox" class="mb-3" hidden></div>
 
+      <!-- S-10: the race stage holds the start lights over the running order and the lanes -->
+      <div id="raceStage" class="race-stage">
       <!-- Running order: one row per lane, the step meter fills as the agent works -->
       <section class="race-bar-card" aria-labelledby="raceHeading">
         <div class="race-head">
           <h2 id="raceHeading">Running order</h2>
           <span id="raceMax" class="aa-label">Steps used, max 8</span>
+        </div>
+        <div class="race-cols aa-label" aria-hidden="true">
+          <span>Pos</span><span>Agent</span><span>Progress</span><span>Tokens</span><span>Cost</span><span>Steps</span><span>Time</span>
         </div>
         <div id="raceBarTracks"></div>
       </section>
@@ -54,6 +60,10 @@
 
       <!-- Live lanes, side by side -->
       <div id="battleLanesGrid" class="battle-lanes-grid"></div>
+      </div>
+
+      <!-- S-10: broadcast lower-third callouts (first tool call, new leader, first to finish) -->
+      <div id="bcLowerThirds" class="bc-lower-thirds" role="status" aria-live="polite"></div>
 
       <!-- Blind vote: docks to the bottom of the screen from the verdict until the vote -->
       <section id="voteDock" class="vote-dock d-none" aria-labelledby="voteHeading">
@@ -100,6 +110,7 @@
     </div>
 {% endblock %}
 {% block page_js %}
+  <script src="{{ url_for('static', filename='js/battle-broadcast.js') }}"></script>
   <script src="{{ url_for('static', filename='js/battle.js') }}"></script>
   <script src="{{ url_for('static', filename='js/share.js') }}"></script>
 {% endblock %}

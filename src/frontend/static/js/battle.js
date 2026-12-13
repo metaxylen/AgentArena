@@ -36,6 +36,9 @@
   var eloReady = null;   /* the read of eloBefore, a promise */  /* display name -> Elo before the vote, read when the verdict arrives */
   var judgedShown = false;
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* S-10: the broadcast layer (battle-broadcast.js); the page still works without it */
+  var bc = window.AgentArena.broadcast || null;
+  var runId = 0;  /* a replay during the start lights must not open the older run's stream */
 
   var t0 = 0;
   var battleDone = false;
@@ -66,6 +69,22 @@
     return (ms / 1000).toFixed(2) + "s";
   }
 
+  /* S-10: a number that counts up to its new value (or is just written without broadcast.js) */
+  function setNum(node, value, fmt) {
+    if (!node) return;
+    if (bc) bc.count(node, value, fmt);
+    else node.textContent = fmt(value);
+  }
+
+  function tokensText(n) { return nf.format(Math.round(n)); }
+  function costText(n) { return usd.format(n); }
+
+  /* the lane's name as the audience may see it: "Agent A" until the reveal */
+  function displayName(label) {
+    var info = meta && meta.participants[label];
+    return revealed && info ? info.realName : "Agent " + label;
+  }
+
   /* ---------- state ---------- */
 
   function resetState() {
@@ -81,6 +100,7 @@
     finalScores = {};
     eloBefore = null;
     eloReady = null;
+    if (bc) bc.reset();
     document.dispatchEvent(new CustomEvent("aa:battle-reset"));
   }
 
@@ -110,7 +130,7 @@
 
   function setClock(ms) {
     var c = $("battleClockVal");
-    if (c) c.textContent = seconds(ms);
+    if (c) c.textContent = bc ? bc.clockText(ms) : seconds(ms);
   }
 
   function tick() {
@@ -138,6 +158,8 @@
     if (count) count.textContent = st.steps + " / " + meta.maxSteps;
     var time = $("raceTime-" + label);
     if (time) time.textContent = seconds(st.durationMs);
+    setNum($("raceTok-" + label), st.tokens, tokensText);
+    setNum($("raceCost-" + label), st.cost, costText);
     var row = $("raceRow-" + label);
     if (row) row.dataset.status = st.status;
   }
@@ -165,10 +187,8 @@
     if (timeEl) timeEl.textContent = seconds(st.durationMs);
     var stepsEl = $("laneSteps-" + label);
     if (stepsEl) stepsEl.textContent = String(st.steps);
-    var tokensEl = $("laneTokens-" + label);
-    if (tokensEl) tokensEl.textContent = nf.format(st.tokens);
-    var costEl = $("laneCost-" + label);
-    if (costEl) costEl.textContent = usd.format(st.cost);
+    setNum($("laneTokens-" + label), st.tokens, tokensText);
+    setNum($("laneCost-" + label), st.cost, costText);
 
     updateRaceBar(label);
   }
@@ -474,9 +494,23 @@
       var cell = $("eloDelta-" + label);
       if (!info || !cell || eloBefore[info.realName] == null || after[info.realName] == null) return;
       var d = after[info.realName] - eloBefore[info.realName];
-      cell.textContent = (d > 0 ? "+" : d < 0 ? "\u2212" : "\u00b1") + Math.abs(d);
-      cell.className = "verdict-elo font-mono tabular-nums " + (d > 0 ? "is-up" : d < 0 ? "is-down" : "is-flat");
+      var tone = d > 0 ? "is-up" : d < 0 ? "is-down" : "is-flat";
+      var fmt = function (x) { return (d > 0 ? "+" : d < 0 ? "\u2212" : "\u00b1") + Math.abs(Math.round(x)); };
+      cell.className = "verdict-elo font-mono tabular-nums " + tone;
       cell.title = "Elo " + eloBefore[info.realName] + " \u2192 " + after[info.realName];
+      if (!bc) { cell.textContent = fmt(d); return; }
+      /* S-10: the change counts up, in the table and next to the revealed name */
+      bc.count(cell, d, fmt, { from: 0, ms: 900, delay: 550 });
+      var scoreLabel = $("lane-" + label) && $("lane-" + label).querySelector(".lane-score-label");
+      if (!scoreLabel || $("laneElo-" + label)) return;
+      var chip = el("span", "bc-elo-chip font-mono tabular-nums " + tone);
+      chip.title = cell.title;
+      var num = el("span", null, fmt(0));
+      num.id = "laneElo-" + label;
+      chip.appendChild(num);
+      chip.appendChild(el("span", "bc-elo-unit", " Elo"));
+      scoreLabel.appendChild(chip);
+      bc.count(num, d, fmt, { from: 0, ms: 900, delay: 550 });
     });
   }
 
@@ -536,7 +570,20 @@
     panel.classList.add("results-in");
     var dock = $("voteDock");
     var side = meta.mode === "side";
-    if (dock && !side) dock.classList.remove("d-none");
+    var showDock = function () {
+      if (!dock || side) return;
+      dock.classList.remove("d-none");
+      if (bc) dock.classList.add("bc-dock-in");
+    };
+    /* S-10: the verdict is staged over the dimmed board first; the vote dock slides in after it */
+    if (bc) {
+      bc.verdict(order.map(function (label, pos) {
+        var v = verdicts[label];
+        return { label: label, pos: pos + 1, score: v.score, part: parts[label], passed: v.passed, isWinner: ev.winner_label === label };
+      }), ev.winner_label, displayName).then(showDock);
+    } else {
+      showDock();
+    }
     var sideNote = $("sideNote");
     if (sideNote) sideNote.hidden = !side;
     if (!side && !meta.voted && !hasVoted) {
@@ -561,31 +608,49 @@
     meta.participants[label] = { label: label, realName: who.display_name, model: who.model, provider: who.provider };
   }
 
-  function revealAgentIdentities() {
+  /* S-10: with `animate` (a fresh vote) each lane turns over in turn, and the real name lands
+     at the edge of the turn */
+  function revealAgentIdentities(animate) {
     revealed = true;
-    labels.forEach(function (label) {
+    labels.forEach(function (label, idx) {
       var info = meta.participants[label];
       if (!info) return;
       var identityEl = $("laneIdentity-" + label);
-      if (identityEl) {
+      var lane = function () {
+        var nameEl = $("laneName-" + label);
+        if (nameEl) { nameEl.textContent = info.realName; nameEl.title = info.realName; }
+        var modelEl = $("laneModel-" + label);
+        if (modelEl) {
+          modelEl.textContent = info.provider + " \u00b7 " + info.model;
+          modelEl.title = info.provider + " \u00b7 " + info.model;
+          modelEl.classList.add("font-mono");
+        }
+      };
+      var race = function () {
+        var raceNameEl = $("raceName-" + label);
+        if (raceNameEl) raceNameEl.textContent = info.realName;
+        var raceNameCol = $("raceNameCol-" + label);
+        if (raceNameCol) raceNameCol.title = info.realName;
+      };
+      var verdict = function () {
+        var verdictName = $("verdictName-" + label);
+        if (verdictName) verdictName.textContent = info.realName + " (Agent " + label + ")";
+      };
+      if (animate && bc) {
+        var delay = idx * 180;
+        bc.flip(identityEl && identityEl.querySelector(".lane-name-wrap"), lane, delay);
+        bc.flip($("raceNameCol-" + label), race, delay + 60);
+        bc.flip($("verdictName-" + label), verdict, delay + 120);
+        return;
+      }
+      if (animate && identityEl) {
         identityEl.classList.remove("is-flipping");
         void identityEl.offsetWidth;
         identityEl.classList.add("is-flipping");
       }
-      var nameEl = $("laneName-" + label);
-      if (nameEl) { nameEl.textContent = info.realName; nameEl.title = info.realName; }
-      var modelEl = $("laneModel-" + label);
-      if (modelEl) {
-        modelEl.textContent = info.provider + " \u00b7 " + info.model;
-        modelEl.title = info.provider + " \u00b7 " + info.model;
-        modelEl.classList.add("font-mono");
-      }
-      var raceNameEl = $("raceName-" + label);
-      if (raceNameEl) raceNameEl.textContent = info.realName;
-      var raceNameCol = $("raceNameCol-" + label);
-      if (raceNameCol) raceNameCol.title = info.realName;
-      var verdictName = $("verdictName-" + label);
-      if (verdictName) verdictName.textContent = info.realName + " (Agent " + label + ")";
+      lane();
+      race();
+      verdict();
     });
   }
 
@@ -611,7 +676,7 @@
         b.insertBefore(icon("bi bi-check-lg"), b.firstChild);
       }
     });
-    revealAgentIdentities();
+    revealAgentIdentities(!already);
 
     var feedback = $("voteFeedback");
     if (feedback) {
@@ -771,6 +836,10 @@
     var row = el("div", "race-track-row lane-" + label.toLowerCase());
     row.id = "raceRow-" + label;
 
+    /* S-10: live position, and token and cost tickers, broadcast timing-tower style */
+    var pos = el("span", "race-pos font-mono tabular-nums", "P" + (labels.indexOf(label) + 1));
+    pos.id = "racePos-" + label;
+
     var nameCol = el("div", "race-name");
     nameCol.id = "raceNameCol-" + label;
     var tag = el("span", "lane-tag", label);
@@ -792,8 +861,18 @@
     var time = el("div", "race-time tabular-nums font-mono", "0.00s");
     time.id = "raceTime-" + label;
 
+    var tok = el("div", "race-tok tabular-nums font-mono", "0");
+    tok.id = "raceTok-" + label;
+    tok.title = "Tokens used";
+    var cost = el("div", "race-cost tabular-nums font-mono", "$0.0000");
+    cost.id = "raceCost-" + label;
+    cost.title = "Cost so far";
+
+    row.appendChild(pos);
     row.appendChild(nameCol);
     row.appendChild(track);
+    row.appendChild(tok);
+    row.appendChild(cost);
     row.appendChild(count);
     row.appendChild(time);
     return row;
@@ -855,8 +934,14 @@
     var statusPill = el("span", "status-pill aa-badge-neutral", "Waiting");
     statusPill.id = "laneStatus-" + label;
 
+    var lanePos = el("span", "lane-pos font-mono tabular-nums", "P" + (idx + 1));
+    lanePos.id = "lanePos-" + label;
+    lanePos.title = "Position in the running order";
+    var right = el("span", "lane-identity-right");
+    right.appendChild(lanePos);
+    right.appendChild(statusPill);
     identity.appendChild(nameWrap);
-    identity.appendChild(statusPill);
+    identity.appendChild(right);
 
     var metrics = el("div", "lane-metrics tabular-nums");
     [
@@ -995,6 +1080,7 @@
     }
 
     updateLaneMetrics(label);
+    if (bc) bc.race(ev, laneState, displayName);
     var card = buildStepCard(ev);
     if (card) appendStepCard(label, card);
     if (ev.type === "agent_finished" || ev.type === "agent_error") updateRestNotes();
@@ -1010,9 +1096,17 @@
     resetState();
     renderInitialLayout();
     if (meta.voted || meta.mode === "side") revealAgentIdentities();
-    setBattleStatus("Connecting", "status-judging");
     clearStateBox();
+    var run = ++runId;
+    /* S-10: the stream opens on "lights out"; without broadcast.js it opens at once */
+    setBattleStatus("On the grid", "status-judging");
+    (bc ? bc.startLights($("raceStage")) : Promise.resolve()).then(function () {
+      if (run === runId) openStream();
+    });
+  }
 
+  function openStream() {
+    setBattleStatus("Connecting", "status-judging");
     source = new EventSource("/api/battles/" + battleId + "/stream?speed=" + speedMultiplier);
     connectTimer = setTimeout(function () {
       closeStream();
