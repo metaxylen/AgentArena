@@ -1054,7 +1054,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
   - Steps: an SVG whisker (interval) next to every Elo value and a "Rank" column showing the spread ("1-2"); a "Arena reference" view that shows the public Arena agent leaderboard from `data/arena/` with its attribution line (the prototype already has it).
   - Done when: screenshots at 390 px and desktop; values match the API.
 
-- [ ] **T-414** Efficiency rankings, agreement rate and win matrix data · owner: DORUK · deps: T-405, T-404 · stretch · issue: #73
+- [x] **T-414** Efficiency rankings, agreement rate and win matrix data · owner: DORUK · deps: T-405, T-404 · stretch · issue: #73 · done by @metaxylen (#140)
   - Files: `src/api/routes/leaderboard.py`, `src/api/services/scoring.py`, `tests/test_routes_leaderboard.py`
   - Steps: `GET /api/leaderboard?rank_by=elo|quality_per_dollar|steps_per_solve` (quality per dollar = avg final score / avg cost, free models rank by score alone; steps per solve = avg steps of correct runs); a `judge_agreement` column (share of human votes that picked the judge's winner); `GET /api/leaderboard/matrix` returning pairwise win rates between agents.
   - Done when: table-driven tests cover each ranking and the matrix on a hand-built set.
