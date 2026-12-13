@@ -1093,6 +1093,8 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
 
 - [ ] **S-07** Wire the login and register demo pages to S-06 (was T-409) · owner: YIGIT · deps: S-06 · issue: #45
 
+- [ ] **S-08** Home page first ten seconds: one-click quick battle, run-this-task on latest rows, the replay preview as the hero with a race strip and clock, a broadcast ticker of real arena stats, today's champion and podium · owner: ALP · issue: #158 (#PRNUM)
+
 ---
 
 ## 14. Definition of done

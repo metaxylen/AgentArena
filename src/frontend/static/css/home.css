@@ -83,31 +83,6 @@
   content: " \2192";
 }
 
-/* the column captions above the tower */
-.tower-cols {
-  display: grid;
-  grid-template-columns: 3px 30px minmax(0, 1fr) auto auto;
-  column-gap: var(--sp-3);
-  padding: var(--sp-2) var(--sp-4) var(--sp-1) 0;
-  font-size: 0.625rem;
-  color: var(--faint);
-}
-
-.tower-cols span:first-child {
-  grid-column: 2;
-  text-align: right;
-}
-
-.tower-cols span:nth-child(3) {
-  min-width: 5ch;
-  text-align: right;
-}
-
-.tower-cols span:nth-child(4) {
-  min-width: 5ch;
-  text-align: right;
-}
-
 /* ---------- Replay preview ---------- */
 .pv {
   display: flex;
@@ -483,10 +458,6 @@
 
   .pv-steps {
     max-height: 300px;
-  }
-
-  .home-tower {
-    margin-bottom: 0;
   }
 }
 
