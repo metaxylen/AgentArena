@@ -13,6 +13,8 @@ Choosing which AI model or agent fits a task is usually guesswork. AgentArena gi
 - **Judging**: a judge agent and user votes score accuracy, speed, token use and cost.
 - **Leaderboard**: results accumulate per task type.
 
+> The `python_exec` tool of the stretch engine runs model-written code in a limited child process, but it is **not a security sandbox**: run the app on localhost only. Details in [`docs/contracts.md`](docs/contracts.md#tools-srcagentstools-stretch-engine).
+
 ## Tech stack
 
 - Backend: Python, Flask
