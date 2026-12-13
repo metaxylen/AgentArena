@@ -1,0 +1,890 @@
+/* AgentArena — the battle page as a live broadcast (S-10), layered on battle.css.
+   Start lights, a timing tower that re-sorts, finish stamps, lower thirds, the staged verdict and
+   the reveal. The gantry and the lower thirds are physical "graphics": they keep a dark housing
+   in both themes. Every animation has a static equivalent under prefers-reduced-motion. */
+
+/* ---------- the race stage and the start lights ---------- */
+.race-stage {
+  position: relative;
+}
+
+.race-stage > .race-bar-card,
+.race-stage > .battle-lanes-grid,
+.race-stage > .lane-mobile-tabs {
+  transition: opacity 0.25s var(--ease-out), filter 0.25s var(--ease-out);
+}
+
+/* on the grid: the field waits under the gantry */
+.race-stage.bc-gridding > .race-bar-card,
+.race-stage.bc-gridding > .battle-lanes-grid,
+.race-stage.bc-gridding > .lane-mobile-tabs {
+  opacity: 0.32;
+  filter: saturate(0.4);
+}
+
+.bc-gantry {
+  position: absolute;
+  top: 22px;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.bc-gantry-plate {
+  --lamp-off: #24262B;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 14px 16px 14px 20px;
+  color: #E7E8EB;
+  background: #0B0C0E;
+  border: 1px solid #2B2D33;
+  border-bottom: 3px solid #1B1C20;
+  border-radius: var(--r-2);
+  box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.8);
+  pointer-events: auto;
+  animation: bcGantryIn 0.24s var(--ease-out) both;
+}
+
+.bc-gantry-label {
+  min-width: 112px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.125rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-lights {
+  display: flex;
+  gap: 10px;
+}
+
+/* one pod of the gantry: two lamps that light together */
+.bc-pod {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 7px;
+  background: #15161A;
+  border: 1px solid #23252A;
+  border-radius: 5px;
+}
+
+.bc-pod i {
+  display: block;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 34%, #34373D 0, var(--lamp-off) 46%, #141518 100%);
+  box-shadow: inset 0 0 0 2px #0B0C0E;
+}
+
+.bc-pod.is-on i {
+  background: radial-gradient(circle at 36% 34%, #FF8A7E 0, #F01A0E 36%, #B30C04 100%);
+  animation: bcLampOn 0.09s linear both;
+}
+
+.bc-gantry .bc-skip {
+  color: #C9CBD0;
+  border-color: #3A3C42;
+}
+
+.bc-gantry .bc-skip:hover {
+  color: #FFFFFF;
+  border-color: #6A6D74;
+}
+
+.bc-gantry .bc-skip kbd {
+  color: #0B0C0E;
+  background: #C9CBD0;
+}
+
+.bc-gantry.is-out .bc-gantry-plate {
+  animation: bcGantryOut 0.34s var(--ease-out) both;
+}
+
+.bc-gantry.is-out .bc-gantry-label {
+  color: #FFFFFF;
+}
+
+.bc-gantry.is-static .bc-gantry-plate {
+  animation: none;
+}
+
+/* lights out: a streak runs down every track and the lanes jump forward */
+.race-stage.bc-launch .race-track::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, transparent 0, var(--lane-color, var(--ink)) 70%, transparent 100%);
+  opacity: 0.7;
+  transform: translateX(-100%);
+  animation: bcStreak 0.6s var(--ease-out) both;
+}
+
+.race-stage.bc-launch .race-track-row:nth-child(2) .race-track::before { animation-delay: 0.05s; }
+.race-stage.bc-launch .race-track-row:nth-child(3) .race-track::before { animation-delay: 0.1s; }
+.race-stage.bc-launch .race-track-row:nth-child(4) .race-track::before { animation-delay: 0.15s; }
+
+.race-stage.bc-launch .battle-lane {
+  animation: bcLaneGo 0.5s var(--ease-out) both;
+}
+
+.race-stage.bc-launch .battle-lane:nth-child(2) { animation-delay: 0.05s; }
+.race-stage.bc-launch .battle-lane:nth-child(3) { animation-delay: 0.1s; }
+.race-stage.bc-launch .battle-lane:nth-child(4) { animation-delay: 0.15s; }
+
+/* ---------- skip buttons (gantry and verdict) ---------- */
+.bc-skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-1);
+}
+
+.bc-skip:hover {
+  color: var(--ink);
+  border-color: var(--ink-2);
+}
+
+.bc-skip kbd {
+  padding: 1px 4px;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  color: var(--surface);
+  background: var(--muted);
+  border-radius: 2px;
+}
+
+/* ---------- the timing tower ---------- */
+.race-cols,
+.race-track-row {
+  grid-template-columns: 30px minmax(0, 190px) minmax(0, 1fr) 62px 74px 40px 62px;
+}
+
+.race-cols {
+  display: grid;
+  gap: var(--sp-3);
+  padding: 6px var(--sp-3) 2px;
+  font-size: 0.625rem;
+}
+
+.race-cols span:nth-child(n+4) {
+  text-align: right;
+}
+
+.race-track-row {
+  position: relative;
+  background: var(--surface);
+}
+
+.race-pos {
+  font-weight: 700;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.race-track-row:first-child .race-pos {
+  color: var(--ink);
+}
+
+.race-tok,
+.race-cost {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  text-align: right;
+}
+
+/* a lane that just gained a place */
+.race-track-row.bc-gain {
+  z-index: 2;
+  animation: bcGain 1.1s var(--ease-out) both;
+}
+
+.race-track-row.bc-gain .race-pos {
+  color: var(--lane-color);
+}
+
+.race-track-row.bc-gain .race-pos::after {
+  content: "";
+  display: inline-block;
+  margin-left: 3px;
+  vertical-align: 2px;
+  border: 4px solid transparent;
+  border-bottom: 5px solid currentColor;
+  border-top: 0;
+}
+
+.race-track-row.bc-winner {
+  box-shadow: inset 3px 0 0 var(--lane-color);
+}
+
+/* the live position on each lane card */
+.lane-identity-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.lane-pos {
+  padding: 2px 5px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-1);
+}
+
+/* ---------- finish stamps ---------- */
+.battle-lane {
+  position: relative;
+}
+
+.bc-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 7px 3px 3px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-1);
+  transform: rotate(-4deg);
+  animation: bcStamp 0.34s var(--ease-out) both;
+  pointer-events: none;
+}
+
+.bc-check {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  background: repeating-conic-gradient(var(--ink) 0 25%, var(--surface) 0 50%) 0 0 / 9px 9px;
+  border-radius: 2px;
+}
+
+.bc-stamp-words {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.bc-stamp-kicker {
+  font-weight: 600;
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+}
+
+.bc-stamp strong {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+/* in the tower the stamp sits on the finish end of the track: both are placed in column 3, so
+   the auto-placed cells around them keep their columns */
+.race-track-row .race-track {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.bc-stamp-sm {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  z-index: 1;
+  margin-right: -4px;
+}
+
+/* on the lane card it covers the status corner */
+/* the stamp takes the status corner; the pill under it is not needed any more */
+.battle-lane:has(.bc-stamp-lg) .lane-identity-right {
+  visibility: hidden;
+}
+
+.bc-stamp-lg {
+  position: absolute;
+  top: 13px;
+  right: 10px;
+  z-index: 3;
+  padding: 4px 9px 4px 4px;
+}
+
+.bc-stamp-lg .bc-check {
+  width: 28px;
+  height: 28px;
+  background-size: 14px 14px;
+}
+
+.bc-stamp-lg .bc-stamp-words {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.bc-stamp-lg strong {
+  font-size: 1.375rem;
+}
+
+/* first across the line: the stamp turns over to solid */
+.bc-stamp.is-p1 {
+  color: var(--surface);
+  background: var(--ink);
+}
+
+.bc-stamp.is-p1 .bc-check {
+  background-image: repeating-conic-gradient(var(--surface) 0 25%, var(--ink) 0 50%);
+}
+
+.bc-stamp.is-dnf {
+  color: var(--bad);
+  border-color: var(--bad);
+  border-style: dashed;
+  padding-left: 7px;
+}
+
+/* the winner's chequered band across the top of the lane */
+.bc-flag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 10px;
+  background: repeating-conic-gradient(var(--ink) 0 25%, var(--surface) 0 50%) 0 0 / 10px 10px;
+  animation: bcWipe 0.7s var(--ease-out) both;
+}
+
+/* ---------- lower thirds ---------- */
+.bc-lower-thirds {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 1040;
+  pointer-events: none;
+}
+
+.bc-lt {
+  display: flex;
+  align-items: stretch;
+  min-width: 320px;
+  max-width: min(520px, calc(100vw - 48px));
+  color: var(--surface);
+  background: var(--ink);
+  border-radius: var(--r-1);
+  box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+  animation: bcLtIn 0.42s var(--ease-out) both;
+}
+
+.bc-lt.is-out {
+  animation: bcLtOut 0.28s ease-in both;
+}
+
+.bc-lt-tag {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  color: var(--bg);
+  background: var(--lane-color);
+}
+
+.bc-lt-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 8px 14px;
+}
+
+.bc-lt-kicker {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.68;
+}
+
+.bc-lt-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.bc-lt-meta {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 0 14px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  border-left: 1px solid color-mix(in srgb, var(--surface) 22%, transparent);
+}
+
+/* ---------- the staged verdict ---------- */
+.bc-verdict {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-4);
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  animation: bcFade 0.28s ease-out both;
+}
+
+.bc-verdict.is-leaving {
+  animation: bcFadeOut 0.28s ease-in both;
+}
+
+.bc-board {
+  width: min(780px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-top: 3px solid var(--ink);
+  border-radius: var(--r-2);
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.6);
+  animation: bcBoardIn 0.42s var(--ease-out) both;
+}
+
+.bc-board-head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.bc-kicker {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.bc-board-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 2.25rem;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.bc-legend {
+  margin-left: auto;
+  padding-bottom: 4px;
+}
+
+.bc-vrow {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px 26px minmax(0, 1fr) minmax(0, 230px) 72px;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 14px var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  opacity: 0;
+  transform: translateX(32px);
+}
+
+.bc-vrow.is-in {
+  animation: bcRowIn 0.46s var(--ease-out) forwards;
+}
+
+.bc-vpos {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  color: var(--muted);
+}
+
+.bc-vwho {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bc-vwho strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.bc-vcheck {
+  font-size: 0.75rem;
+  color: var(--good);
+}
+
+.bc-vcheck.is-fail {
+  color: var(--bad);
+}
+
+.bc-vbars {
+  display: flex;
+  gap: 3px;
+}
+
+.bc-vbar {
+  flex: var(--w) 1 0;
+  height: 12px;
+  background: var(--surface-2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.bc-vbar i {
+  display: block;
+  width: calc(var(--p, 0) * 100%);
+  height: 100%;
+  background: var(--lane-color);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.bc-vbar-speed i { background: color-mix(in srgb, var(--lane-color) 62%, var(--surface)); }
+.bc-vbar-cost i { background: color-mix(in srgb, var(--lane-color) 36%, var(--surface)); }
+
+.bc-vrow.is-in .bc-vbar i { animation: bcBar 0.5s var(--ease-out) 0.12s forwards; }
+.bc-vrow.is-in .bc-vbar-speed i { animation-delay: 0.42s; }
+.bc-vrow.is-in .bc-vbar-cost i { animation-delay: 0.58s; }
+
+.bc-vscore {
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+/* the winner: a chequered flag sweeps across the row */
+.bc-vrow.is-flagged {
+  background: var(--lane-soft);
+}
+
+.bc-vrow.is-flagged::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(var(--ink) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
+  opacity: 0.09;
+  pointer-events: none;
+  animation: bcWipe 0.6s var(--ease-out) both;
+}
+
+.bc-vrow.is-flagged::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 8px;
+  background: repeating-conic-gradient(var(--ink) 0 25%, var(--surface) 0 50%) 0 0 / 8px 8px;
+}
+
+.bc-vrow.is-flagged .bc-vpos {
+  color: var(--ink);
+}
+
+.bc-board-foot {
+  min-height: 46px;
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.bc-verdict-line {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.125rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.bc-verdict-line:not(:empty) {
+  animation: bcRowIn 0.4s var(--ease-out) both;
+}
+
+/* ---------- vote dock and reveal ---------- */
+.vote-dock.bc-dock-in:not(.is-done) {
+  animation: bcDockIn 0.5s var(--ease-out) both;
+}
+
+/* after the vote the Elo change takes the place of the word "Score" in each lane */
+.lane-score-label:has(.bc-elo-chip) {
+  font-size: 0;
+}
+
+.bc-elo-chip {
+  margin-left: 0;
+  padding: 1px 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: var(--r-1);
+  white-space: nowrap;
+  animation: bcRowIn 0.4s var(--ease-out) 0.5s both;
+}
+
+.bc-elo-chip.is-up { color: var(--good); background: var(--good-soft); }
+.bc-elo-chip.is-down { color: var(--bad); background: var(--bad-soft); }
+.bc-elo-chip.is-flat { color: var(--muted); background: var(--surface-2); }
+.bc-elo-unit { font-weight: 500; opacity: 0.75; }
+
+.verdict-elo.is-down { color: var(--bad); }
+
+/* ---------- keyframes ---------- */
+@keyframes bcGantryIn {
+  from { opacity: 0; transform: translateY(-14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes bcGantryOut {
+  0% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-10px); }
+}
+
+@keyframes bcLampOn {
+  from { filter: brightness(0.55); }
+  to { filter: none; }
+}
+
+@keyframes bcStreak {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes bcLaneGo {
+  0% { transform: translateY(8px); }
+  100% { transform: none; }
+}
+
+@keyframes bcGain {
+  0% { background: var(--lane-soft); }
+  100% { background: var(--surface); }
+}
+
+@keyframes bcStamp {
+  0% { opacity: 0; transform: scale(1.8) rotate(-12deg); }
+  60% { opacity: 1; transform: scale(0.94) rotate(-3deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-4deg); }
+}
+
+@keyframes bcWipe {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes bcLtIn {
+  from { clip-path: inset(0 100% 0 0); transform: translateX(-12px); }
+  to { clip-path: inset(0 0 0 0); transform: none; }
+}
+
+@keyframes bcLtOut {
+  to { opacity: 0; transform: translateY(10px); }
+}
+
+@keyframes bcFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes bcFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes bcBoardIn {
+  from { opacity: 0; transform: translateY(18px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes bcRowIn {
+  from { opacity: 0; transform: translateX(32px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes bcBar {
+  to { transform: scaleX(1); }
+}
+
+@keyframes bcDockIn {
+  from { opacity: 0; transform: translateY(100%); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- small screens ---------- */
+@media (max-width: 1199.98px) {
+  .race-cols,
+  .race-track-row {
+    grid-template-columns: 30px minmax(0, 150px) minmax(0, 1fr) 54px 40px 62px;
+  }
+
+  .race-cost,
+  .race-cols span:nth-child(5) {
+    display: none;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .race-cols,
+  .race-track-row {
+    grid-template-columns: 26px minmax(0, 104px) minmax(0, 1fr) 40px 58px;
+    gap: var(--sp-2);
+  }
+
+  .race-tok,
+  .race-cols span:nth-child(4) {
+    display: none;
+  }
+
+  .bc-gantry {
+    top: 8px;
+  }
+
+  .bc-gantry-plate {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 14px;
+    padding: 10px 12px;
+  }
+
+  .bc-gantry-label {
+    min-width: 0;
+  }
+
+  .bc-lights {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .bc-pod i {
+    width: 24px;
+    height: 24px;
+  }
+
+  .bc-lower-thirds {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .bc-lt {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .bc-vrow {
+    grid-template-columns: 34px 24px minmax(0, 1fr) 60px;
+    grid-template-areas: "pos tag who score" ". . bars bars";
+    row-gap: 6px;
+    padding: 10px var(--sp-3);
+  }
+
+  .bc-vpos { grid-area: pos; font-size: 1.125rem; }
+  .bc-vrow .lane-tag { grid-area: tag; }
+  .bc-vwho { grid-area: who; }
+  .bc-vbars { grid-area: bars; }
+  .bc-vscore { grid-area: score; font-size: 1.125rem; }
+
+  .bc-board-head {
+    flex-wrap: wrap;
+  }
+
+  .bc-board-title {
+    font-size: 1.75rem;
+  }
+
+  .bc-legend {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+/* ---------- reduced motion: the same states, without movement ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .race-stage > .race-bar-card,
+  .race-stage > .battle-lanes-grid,
+  .race-stage > .lane-mobile-tabs {
+    transition: none;
+  }
+
+  .bc-gantry-plate,
+  .bc-gantry.is-out .bc-gantry-plate,
+  .bc-pod.is-on i,
+  .race-stage.bc-launch .battle-lane,
+  .race-track-row.bc-gain,
+  .bc-stamp,
+  .bc-flag,
+  .bc-lt,
+  .bc-lt.is-out,
+  .bc-verdict,
+  .bc-board,
+  .bc-vrow.is-in,
+  .bc-vrow.is-flagged::after,
+  .bc-verdict-line:not(:empty),
+  .vote-dock.bc-dock-in:not(.is-done),
+  .bc-elo-chip {
+    animation: none;
+  }
+
+  .race-stage.bc-launch .race-track::before {
+    display: none;
+  }
+
+  .bc-vrow {
+    opacity: 1;
+    transform: none;
+  }
+
+  .bc-vbar i {
+    transform: none;
+  }
+
+  .bc-vrow.is-in .bc-vbar i {
+    animation: none;
+  }
+}
