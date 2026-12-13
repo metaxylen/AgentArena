@@ -407,15 +407,6 @@
   margin-bottom: var(--sp-3);
 }
 
-.today-title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.75rem;
-  line-height: 1;
-  text-transform: uppercase;
-  margin: 0;
-}
-
 .today-grid {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 3fr);

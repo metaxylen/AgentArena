@@ -110,6 +110,16 @@
   --sp-8: 32px;
   --sp-12: 48px;
 
+  /* type scale and rhythm: pages read sizes from here instead of their own numbers */
+  --fs-label: 0.6875rem;                  /* eyebrows, panel heads, chips, table heads */
+  --fs-xs: 0.75rem;                       /* metadata, footer */
+  --fs-sm: 0.8125rem;                     /* secondary lines */
+  --fs-body: 0.9375rem;                   /* body copy and ledes */
+  --fs-card-title: 1.25rem;               /* condensed titles of steps and cards */
+  --fs-section: 1.5rem;                   /* condensed section titles inside a page */
+  --fs-title: clamp(2rem, 3.4vw, 2.75rem); /* the page's h1 */
+  --gap-panel: var(--sp-4);               /* between panels, down a page and across a row */
+
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --shadow-pop: 0 6px 20px rgba(22, 23, 26, 0.12);
   --shadow-lift: var(--shadow-pop);
@@ -263,7 +273,7 @@ code {
 .aa-title {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(2rem, 3.4vw, 2.75rem);
+  font-size: var(--fs-title);
   line-height: 0.95;
   text-transform: uppercase;
   letter-spacing: 0.005em;
@@ -273,7 +283,7 @@ code {
 /* small tracked caps for metadata */
 .aa-label {
   display: inline-block;
-  font-size: 0.6875rem;
+  font-size: var(--fs-label);
   font-weight: 600;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -286,7 +296,7 @@ code {
   align-items: center;
   gap: var(--sp-2);
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--fs-label);
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -306,8 +316,25 @@ code {
 
 .aa-pagehead p {
   margin: var(--sp-2) 0 0;
+  font-size: var(--fs-body);
   color: var(--muted);
   max-width: 62ch;
+}
+
+/* a section title inside a page: condensed caps, one size on every page */
+.aa-section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-section);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+/* stacked panels keep one gap (rows of panels use the same token as their grid gap) */
+.aa-stack-gap {
+  margin-bottom: var(--gap-panel);
 }
 
 .text-muted-custom {
@@ -574,7 +601,7 @@ button,
 .aa-panel-head h2,
 .aa-panel-head h3 {
   margin: 0;
-  font-size: 0.6875rem;
+  font-size: var(--fs-label);
   font-weight: 600;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -856,7 +883,7 @@ button,
   padding: var(--sp-3) 0;
   padding-bottom: calc(var(--sp-3) + env(safe-area-inset-bottom, 0px));
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   margin-top: var(--sp-12);
 }
 
@@ -980,6 +1007,33 @@ button,
 .form-control.is-valid {
   background-image: none;
   padding-right: 0.75rem;
+}
+
+/* ---------- Data tables: small-caps head, numbers right-aligned in the mono face ---------- */
+.aa-table {
+  margin-bottom: 0;
+  font-size: 0.875rem;
+  --bs-table-bg: var(--surface);
+  --bs-table-color: var(--ink);
+}
+
+.aa-table thead th {
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  padding: 6px 12px;
+  vertical-align: middle;
+}
+
+.aa-table .aa-num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Lists (latest battles) ---------- */

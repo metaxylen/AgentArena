@@ -71,26 +71,6 @@
 }
 
 /* ---------- table ---------- */
-.lb-table {
-  margin-bottom: 0;
-  font-size: 0.875rem;
-  --bs-table-bg: var(--surface);
-  --bs-table-color: var(--ink);
-}
-
-.lb-table thead th {
-  background: var(--surface-2);
-  color: var(--muted);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-  padding: 6px 12px;
-  vertical-align: middle;
-}
-
 .lb-table .lb-num {
   text-align: right;
 }
@@ -382,7 +362,7 @@
 .lb-lower {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: var(--sp-4);
+  gap: var(--gap-panel);
   align-items: start;
 }
 

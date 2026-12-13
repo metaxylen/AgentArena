@@ -41,7 +41,7 @@
           <p id="lbMeta" class="lb-meta aa-label" aria-live="polite"></p>
         </div>
 
-        <section class="aa-panel mb-4 eh-panel" aria-labelledby="historyHeading">
+        <section class="aa-panel aa-stack-gap eh-panel" aria-labelledby="historyHeading">
           <div class="aa-panel-head">
             <h2 id="historyHeading">Elo over time</h2>
             <span id="ehStory" class="eh-story" aria-live="polite"></span>
@@ -51,14 +51,14 @@
           </div>
         </section>
 
-        <section class="aa-panel mb-4" aria-labelledby="tableHeading">
+        <section class="aa-panel aa-stack-gap" aria-labelledby="tableHeading">
           <div class="aa-panel-head">
             <h2 id="tableHeading">Timing tower</h2>
             <span class="aa-label">Whisker: 95% interval &middot; Rank: best to worst place it allows</span>
           </div>
           <p class="lb-hint d-md-none"><i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Swipe the table sideways for every column.</p>
           <div class="table-responsive lb-scroll" tabindex="0" role="region" aria-labelledby="tableHeading">
-            <table id="leaderboardTable" class="table lb-table">
+            <table id="leaderboardTable" class="table aa-table lb-table">
               <thead>
                 <tr>
                   <th scope="col" class="lb-col-rank" data-sort="rank" aria-sort="ascending"><button type="button" class="lb-sort-btn">Pos <i class="bi bi-caret-up-fill" aria-hidden="true"></i></button></th>
@@ -129,7 +129,7 @@
           </div>
           <p class="lb-hint d-md-none"><i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Swipe the table sideways for every column.</p>
           <div class="table-responsive lb-scroll" tabindex="0" role="region" aria-labelledby="arenaTableHeading">
-            <table id="arenaTable" class="table lb-table">
+            <table id="arenaTable" class="table aa-table lb-table">
               <caption id="arenaCaption" class="visually-hidden"></caption>
               <thead id="arenaHead"></thead>
               <tbody id="arenaBody"></tbody>

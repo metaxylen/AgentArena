@@ -3,7 +3,7 @@
 .tasks-catalog {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-4);
+  gap: var(--gap-panel);
 }
 
 .cat-panel {
