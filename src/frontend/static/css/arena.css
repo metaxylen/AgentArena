@@ -154,10 +154,6 @@
   letter-spacing: 0.03em;
 }
 
-.task-empty {
-  padding: var(--sp-4);
-}
-
 /* ---------- Lanes A-D ---------- */
 .slot-list {
   margin: 0;

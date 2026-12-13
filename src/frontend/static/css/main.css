@@ -384,6 +384,12 @@ code {
   margin-left: auto;
 }
 
+/* inside a panel the state sits one step in from the panel's own border */
+.aa-panel .aa-state-empty,
+.aa-panel .aa-state-error {
+  margin: var(--sp-4);
+}
+
 .btn-outline-danger {
   --bs-btn-color: var(--bad);
   --bs-btn-border-color: var(--bad);
