@@ -226,8 +226,10 @@ docs/
   models.md                     providers, limits, setup (T-205)
   tasks.md                      how to write a task (T-106)
   demo-script.md                (T-602)
+  demo-checklist.md             integration checklist and run log (T-306)
 scripts/
   check_frontend.py             fails CI on forbidden frontend libraries (T-005)
+  smoke_demo.py                 API smoke check of the running demo (T-306)
 src/
   api/
     __init__.py                 create_app() (T-101)
@@ -766,12 +768,27 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: both pages score 90 or more in both modes and the PR lists the numbers and what was changed.
   - Verify: `python scripts/check_frontend.py` and the Lighthouse numbers in the PR
 
-- [ ] **T-306** Integration day and demo checklist · owner: ALP · deps: T-208, T-311, T-312-a, T-312-b, T-305-a, T-305-b · M3 · issue: #35
+- [x] **T-306** Integration day and demo checklist · owner: ALP · deps: T-208, T-311, T-312-a, T-312-b, T-305-a, T-305-b · M3 · issue: #35 done by @metaxylen (#120)
   - Steps: all three run the full demo flow on their own machines from a fresh clone, following a written checklist (home, arena with 2 and 4 agents, watch a battle, refresh mid-battle, open it in two tabs, vote, vote from a second browser, leaderboard changes, restart the server and check the leaderboard kept the votes, `flask --app run demo-reset`, dark mode, About page, 390 px phone view); every problem becomes an issue labelled `bug` with steps to reproduce and an owner; fixes are new `T-3xx` lines.
   - Done when: no open `bug` issue blocks the M3 goal.
   - Verify: `gh issue list --label bug --milestone "M3 Live battle"`
+  - Checklist and run log: `docs/demo-checklist.md`; `scripts/smoke_demo.py` runs its API part against `python run.py`.
 
-- [ ] **R-02** Release `v0.3.0` · owner: YIGIT · deps: T-208, T-311, T-312-a, T-312-b, T-305-a, T-305-b, T-306 · M3 · issue: #36
+- [ ] **T-307** Keep answers and scores hidden until the verdict · owner: DORUK · deps: T-306 · M3 · issue: #118
+  - Why: found in T-306. `GET /api/battles/<id>` returns each participant's `final_answer` and `score` while the battle is `pending`, so `curl` shows the result before the stream does; section 8 says both stay `null` until the battle is judged.
+  - Files: `src/api/demo_store.py`, `tests/test_visitors.py`, `scripts/smoke_demo.py`
+  - Steps: `DemoStore.battle()` returns `final_answer` and `score` as `null` until the battle is finished (the verdict was streamed); the smoke script checks it.
+  - Done when: a test shows both fields `null` on a new battle and filled after the stream sent `judge_result`.
+  - Verify: `python -m pytest tests/test_visitors.py tests/test_smoke_demo.py -q`
+
+- [ ] **T-308** Read PORT and STREAM_TIME_SCALE through Config · owner: DORUK · deps: T-306 · M3 · issue: #119
+  - Why: found in T-306. T-101 asked for both settings in `Config` and in `.env.example`; `run.py` still reads `os.environ` itself and a `STREAM_TIME_SCALE` in `.env` changes nothing.
+  - Files: `src/api/config.py` (shared file), `run.py` (shared file), `.env.example`, `tests/test_config.py`
+  - Steps: `Config.PORT` and `Config.STREAM_TIME_SCALE` read from the environment (and `.env`) with today's defaults; `run.py` uses `Config.PORT`; `.env.example` lists both.
+  - Done when: `grep -rn "os.environ" src/ run.py` prints only lines of `config.py`, and a test shows both values follow the environment.
+  - Verify: `python -m pytest tests/test_config.py -q`
+
+- [ ] **R-02** Release `v0.3.0` · owner: YIGIT · deps: T-208, T-311, T-312-a, T-312-b, T-305-a, T-305-b, T-306, T-307, T-308 · M3 · issue: #36
   - Steps and verify: as R-01 with `v0.3.0`; the notes include a screenshot of a live battle in each color mode.
 
 ### Phase 4: Scoring, generator and vote polish (M4, W4)
