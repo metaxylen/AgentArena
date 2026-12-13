@@ -96,3 +96,12 @@
   border-color: var(--ink);
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
 }
+
+/* the account API's answer (S-07): main.js's error box, only when there is one */
+.auth-alert {
+  margin-bottom: var(--sp-4);
+}
+
+.auth-alert:empty {
+  display: none;
+}

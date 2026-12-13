@@ -50,6 +50,12 @@ def credentials():
     return username.strip().lower(), password
 
 
+@auth.app_context_processor
+def account():
+    """`current_user` in every template: the navbar's account area (S-07)."""
+    return {"current_user": current_user()}
+
+
 @auth.get("/me")
 def me():
     return jsonify({"user": public(current_user()), "csrf_token": generate_csrf()})

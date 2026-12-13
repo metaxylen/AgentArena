@@ -515,6 +515,47 @@ button,
   box-shadow: none;
 }
 
+/* ---------- Account area: the navbar's right end (S-07) ---------- */
+.aa-account {
+  display: flex;
+  align-items: stretch;
+}
+
+.aa-account-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  max-width: 22ch;
+  padding: 0 var(--sp-3);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aa-account-name .bi {
+  color: var(--muted);
+}
+
+.aa-navbar .aa-signout {
+  border: 0;
+  background: transparent;
+}
+
+.aa-navbar .aa-signout:disabled {
+  opacity: 0.6;
+}
+
+@media (min-width: 768px) {
+  .aa-account {
+    margin-left: var(--sp-2);
+    padding-left: var(--sp-2);
+    border-left: 1px solid var(--border);
+  }
+}
+
 /* ---------- Panels ---------- */
 .aa-card,
 .aa-card-sm {

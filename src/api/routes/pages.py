@@ -1,6 +1,8 @@
-"""HTML pages. The demo has no accounts: /login and /register only show the forms."""
+"""HTML pages. /login and /register post to the account API (S-06, S-07) from auth.js."""
 
-from flask import Blueprint, abort, current_app, render_template
+from flask import Blueprint, abort, current_app, redirect, render_template, url_for
+
+from .auth import current_user
 
 pages = Blueprint("pages", __name__)
 
@@ -34,11 +36,15 @@ def tasks():
 
 @pages.get("/login")
 def login():
+    if current_user():  # already signed in: nothing to do on this page
+        return redirect(url_for("pages.arena"))
     return render_template("login.html")
 
 
 @pages.get("/register")
 def register():
+    if current_user():
+        return redirect(url_for("pages.arena"))
     return render_template("register.html")
 
 
