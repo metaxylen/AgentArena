@@ -362,3 +362,10 @@ def test_apply_vote_tie_counts_a_tie_for_everyone():
     assert [rows[s]["ties"] for s in "xy"] == [1, 1]
     assert [rows[s]["votes_won"] for s in "xy"] == [0, 0]
     assert rows["x"]["elo"] == rows["y"]["elo"] == 1000.0  # equals stay equal on a tie
+
+
+def test_a_judge_only_answer_without_a_judge_score_counts_as_wrong():
+    from src.api.services.scoring import _correctness
+
+    verdict = Verdict(label="A", check_passed=None, judge_score=None, reason="r")
+    assert _correctness(part("A"), verdict) == 0.0
