@@ -16,6 +16,7 @@ from pathlib import Path
 
 from . import persistence
 from .demo_battles import VISITOR_SOLUTION, build_battle
+from .live_battles import LiveBattles
 from .services import scoring
 
 log = logging.getLogger(__name__)
@@ -101,9 +102,16 @@ class DemoStoreError(Exception):
         self.retry_after = retry_after  # seconds, sent as the Retry-After header of a 429
 
 
-class DemoStore:
+class DemoStore(LiveBattles):
     def __init__(
-        self, data_dir, time_scale=2.2, battles_file=None, battles_per_hour=None, tasks_per_hour=5
+        self,
+        data_dir,
+        time_scale=2.2,
+        battles_file=None,
+        battles_per_hour=None,
+        tasks_per_hour=5,
+        engine="demo",
+        engine_config=None,
     ):
         data_dir = Path(data_dir)
         self._battles_file = battles_file
@@ -119,6 +127,9 @@ class DemoStore:
         self._clock = time.monotonic  # tests replace it to move the rate window
         self._lock = threading.RLock()
         self.time_scale = time_scale
+        # "demo": scripted battles; "real": src/agents/runner.py runs them (T-303)
+        self.engine = engine
+        self.engine_config = engine_config or {}
         self._tasks = _load(data_dir / "tasks.json")
         self._agents = _load(data_dir / "agents.json")
         self._latest = _load(data_dir / "latest_battles.json")
@@ -220,9 +231,13 @@ class DemoStore:
             self._count(self._created, self._battles_per_hour, visitor, "battles")
             battle_id = self._next_id
             self._next_id += 1
-            battle = self._build(battle_id, task, agents)
+            if self.engine == "real":
+                battle = self._build_live(battle_id, task, agents)
+            else:
+                battle = self._build(battle_id, task, agents)
             battle["mode"] = mode
             battle["created_by"] = created_by
+            battle.setdefault("created_at", time.time())
             self._save()
             return battle_id
 
@@ -308,7 +323,8 @@ class DemoStore:
             return {
                 "battle": {
                     "id": battle_id,
-                    "status": "finished" if battle["finished"] else "pending",
+                    "status": battle.get("status")
+                    or ("finished" if battle["finished"] else "pending"),
                     "task": {
                         k: task[k] for k in ("id", "title", "category", "difficulty", "prompt")
                     },
@@ -640,6 +656,7 @@ class DemoStore:
                 "created_by": b["created_by"],
             }
             for b in self._battles.values()
+            if not b.get("live")  # a real run cannot be rebuilt from its inputs
         ]
         tasks = [{k: t[k] for k in VISITOR_TASK_FIELDS} for t in self._tasks if t.get("submitted")]
         try:

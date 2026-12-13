@@ -202,6 +202,8 @@ def create_battle():
     battle_id = store().create_battle(
         task_id, body.get("agent_ids"), visitor(), mode, created_by=current_user()
     )
+    if store().engine == "real":  # the real engine fills the battle in its own threads (T-303)
+        current_app.config["BATTLE_RUNNER"](battle_id, store())
     return jsonify({"battle_id": battle_id}), 201
 
 
@@ -244,6 +246,8 @@ def stream(battle_id):
     except ValueError:
         return error_response(400, "bad_request", "Last-Event-ID and speed must be numbers")
     scale = store().time_scale / speed
+    if store().is_live(battle_id):
+        return _event_stream(live_events(battle_id, start))
 
     @stream_with_context
     def generate():
@@ -262,8 +266,39 @@ def stream(battle_id):
                 store().mark_finished(battle_id)
             yield sse(event_id, event)
 
+    return _event_stream(generate())
+
+
+def live_events(battle_id, start, poll_s=0.1):
+    """A real battle's events as the engine appends them, until `battle_finished` or a
+    quiet period of LIVE_STREAM_TIMEOUT_S (T-303). No pacing: they arrive in real time."""
+    app = current_app._get_current_object()
+    timeout = app.config["LIVE_STREAM_TIMEOUT_S"]
+
+    @stream_with_context
+    def generate():
+        sent, quiet_since = start, time.monotonic()
+        while time.monotonic() - quiet_since < timeout:
+            events = store().events(battle_id)
+            if sent >= len(events) and events and events[-1]["type"] == "battle_finished":
+                return  # a reconnect after the end: nothing left to send
+            for event_id in range(sent, len(events)):
+                event = events[event_id]
+                if event["type"] == "battle_started":
+                    event = {**event, "time_scale": 1}
+                yield sse(event_id, event)
+                if event["type"] == "battle_finished":
+                    return
+            if len(events) > sent:
+                sent, quiet_since = len(events), time.monotonic()
+            time.sleep(poll_s)
+
+    return generate()
+
+
+def _event_stream(body):
     return Response(
-        generate(),
+        body,
         mimetype="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

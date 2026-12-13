@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / ".env")
 
 MODES = ("mock", "live")
+ENGINES = ("demo", "real")
 
 
 def _env_int(name, default):
@@ -38,9 +39,23 @@ class Config:
     USERS_FILE = os.environ.get("USERS_FILE", str(ROOT / "instance" / "users.json"))
     DATA_DIR = ROOT / "data"
 
+    # "demo" (default): scripted battles, no engine runs. "real": the agent engine of src/agents
+    # runs every new battle (stretch, T-303); with AGENTARENA_MODE=mock it uses mock models only.
+    ENGINE = os.environ.get("ENGINE", "demo")
+    # The function that starts a real battle; None means src.agents.runner.start_battle.
+    BATTLE_RUNNER = None
+    # Seconds the SSE stream of a real battle waits for its next event before it gives up.
+    LIVE_STREAM_TIMEOUT_S = _env_int("LIVE_STREAM_TIMEOUT_S", 300)
+
     # "mock" never calls a model provider; "live" uses the keys in .env.
     AGENTARENA_MODE = os.environ.get("AGENTARENA_MODE", "mock")
     JUDGE_AGENT_SLUG = os.environ.get("JUDGE_AGENT_SLUG", "")
+
+    # Free-tier provider keys for the stretch engine (T-205); empty = that provider is off.
+    GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+    GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
+    OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
+    OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
 
     # Limits, PLAN.md section 5 (hard caps in code).
     MIN_AGENTS = 2
@@ -73,4 +88,6 @@ class TestConfig(Config):
     BATTLES_FILE = None
     USERS_FILE = None
     AGENTARENA_MODE = "mock"
+    ENGINE = "demo"
+    GEMINI_API_KEY = GROQ_API_KEY = OPENROUTER_API_KEY = ""
     STREAM_TIME_SCALE = 0
