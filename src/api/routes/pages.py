@@ -27,6 +27,14 @@ def leaderboard():
     return render_template("leaderboard.html")
 
 
+@pages.get("/agents/<int:agent_id>")
+def agent(agent_id):
+    """Agent card (T-415): the page reads GET /api/agents/<id>; an unknown id is the 404 page."""
+    if not any(a["id"] == agent_id for a in current_app.config["STORE"].agents()):
+        abort(404)
+    return render_template("agent.html", agent_id=agent_id)
+
+
 @pages.get("/history")
 def history():
     """Battle history (T-417): filters and paging run in the page over GET /api/battles/history."""
