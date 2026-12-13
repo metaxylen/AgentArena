@@ -2,6 +2,27 @@
 
 All notable changes to this project are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [0.3.0] - Unreleased
+
+Visitors, stats and accessibility: each visitor gets one blind vote, the home page shows live facts, and the battle and leaderboard pages work with a keyboard and a screen reader.
+
+### Added
+- Visitor sessions with one blind vote per visitor and a battle rate limit with `Retry-After` (#108, T-208).
+- `GET /api/stats` and the home page facts filled from it (#107, #113, T-311, T-312-b).
+- About page with the architecture diagram and a scoring example (#110, T-312-a).
+- Vote shortcuts, judge agreement and the step-limit ending on the battle page (#114, T-410).
+- Step-limit endings, three error kinds and varied phrasing in the scripted battles (#116, T-418).
+- `scripts/smoke_demo.py` and `docs/demo-checklist.md`: a scripted end-to-end check of the demo and its run log (#120, T-306).
+
+### Changed
+- Demo scoring and Elo moved into `src/api/services/scoring.py` (#115, T-402).
+- `PORT` and `STREAM_TIME_SCALE` are read through `Config`, and `.env.example` lists them (#122, T-308).
+
+### Fixed
+- Accessibility and keyboard pass on every page: focus ring on the theme toggle, form errors announced, finishes announced on the battle page, the Elo chart's text alternative ranked by rating (#111, #112, T-305-a, T-305-b).
+- The latest battles list stays blind, one entry per battle (#108, T-208).
+- A battle that has not finished no longer shows answers or scores to a visitor who reads it early (#121, T-307).
+
 ## [0.2.0] - 2026-12-11
 
 The first runnable version: the demo app with saved battles, dark mode and 22 tasks.
