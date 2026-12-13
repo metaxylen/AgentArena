@@ -1105,6 +1105,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
 - [x] **S-09** Elo history: a sparkline per leaderboard row, an "Elo over time" chart on the leaderboard and the agent card, rows that move after the visitor's vote (`GET /api/leaderboard/history`) · owner: ALP · issue: #160 · done by @metaxylen (#163)
 - [x] **S-10** Battle page as a live broadcast: start lights, live race with position changes, staged judge verdict and name reveal · owner: ALP · issue: #161 · done by @metaxylen (#164)
 - [x] **S-08** Home page first ten seconds: one-click quick battle, run-this-task on latest rows, the replay preview as the hero with a race strip and clock, a broadcast ticker of real arena stats, today's champion and podium · owner: ALP · issue: #158 · done by @metaxylen (#165)
+- [x] **S-11** Arena TV: a self-running full-screen presentation mode at `/tv` (side-by-side battles on a loop, results card, standings with the Elo history, head to head from the win matrix, broadcast wipes, corner bug and stats ticker) · owner: ALP · deps: S-08, S-09, S-10 · issue: #171 · done by @metaxylen (#172)
 - [x] **T-602-B** Refresh the demo docs and slides for the redesign: README, run sheet with Q&A, slides in the product look with measured numbers, an [Unreleased] changelog section for R-05 · owner: ALP · deps: T-602, R-05 · stretch · issue: #168 · done by @metaxylen (#169)
 
 ---

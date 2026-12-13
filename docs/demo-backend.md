@@ -33,6 +33,7 @@ Printed from `app.url_map`:
 | `GET /leaderboard` | Rankings with intervals and a head-to-head matrix, with the Arena reference |
 | `GET /tasks` | The task catalog |
 | `GET /tasks/new` | Submit a judge-only task (S-03) |
+| `GET /tv` | Arena TV: a self-running full-screen loop of battles, standings and head to head (S-11) |
 | `GET /login` | Sign-in page (redirects to the arena when signed in) |
 | `GET /register` | Sign-up page (redirects to the arena when signed in) |
 | `GET /static/<path:filename>` | CSS, JS, images and vendored Bootstrap |
