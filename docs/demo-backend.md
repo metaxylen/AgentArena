@@ -28,6 +28,7 @@ Printed from `app.url_map`:
 | `GET /agents/<int:agent_id>` | Agent card: ratings with intervals, categories, opponents, last battles |
 | `GET /arena` | Pick a task and 2 to 4 agents |
 | `GET /battle/<int:battle_id>` | Watch a battle, then vote (blind) or just watch (side by side) |
+| `GET /battle/<int:battle_id>/replay` | Replay a finished battle with a speed slider |
 | `GET /history` | Battle history with filters and pagination |
 | `GET /leaderboard` | Rankings with intervals and a head-to-head matrix, with the Arena reference |
 | `GET /tasks` | The task catalog |

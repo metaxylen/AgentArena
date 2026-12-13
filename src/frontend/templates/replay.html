@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Battle {{ battle_id }} replay — AgentArena{% endblock %}
+{% block description %}Replay a finished AgentArena battle step by step, at any speed.{% endblock %}
+{% block page_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/battle.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/replay.css') }}">
+{% endblock %}
+{% block main_class %}battle-main{% endblock %}
+{% block content %}
+<div id="replayPage" data-battle-id="{{ battle_id }}" hidden></div>
+<div id="liveAnnouncer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+    <div class="container">
+      <!-- Header: the task on the left, the replay clock on the right -->
+      <section class="battle-header" aria-labelledby="battleTaskTitle">
+        <div class="battle-head-main">
+          <div class="battle-meta">
+            <span class="aa-eyebrow">Replay &middot; Battle {{ battle_id }}</span>
+            <span id="battleTaskCategory" class="aa-badge aa-badge-neutral"></span>
+            <span id="battleTaskDifficulty" class="aa-badge aa-badge-neutral"></span>
+          </div>
+          <h1 id="battleTaskTitle" class="battle-title">Loading the replay&hellip;</h1>
+          <p id="battleTaskPrompt" class="battle-prompt"></p>
+        </div>
+        <div class="battle-control">
+          <div class="battle-clockbox">
+            <span class="aa-label">Replay clock</span>
+            <span class="battle-clock" aria-hidden="true"><strong id="battleClockVal" class="font-mono tabular-nums">0.00s</strong><span id="replayTotal" class="replay-total font-mono tabular-nums"></span></span>
+            <span id="battleStatusPill" class="status-pill aa-badge-neutral">Paused</span>
+          </div>
+          <div class="battle-buttons">
+            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('pages.battle', battle_id=battle_id) }}">
+              <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Battle page
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Transport: play, restart, timeline, speed slider -->
+      <section class="aa-panel replay-transport" aria-label="Replay controls">
+        <div class="replay-buttons">
+          <button id="replayPlay" type="button" class="btn btn-primary btn-sm replay-play" aria-pressed="false" disabled>
+            <i class="bi bi-play-fill" aria-hidden="true"></i><span>Play</span>
+          </button>
+          <button id="replayRestart" type="button" class="btn btn-outline-secondary btn-sm" disabled>
+            <i class="bi bi-skip-start-fill me-1" aria-hidden="true"></i>Restart
+          </button>
+        </div>
+        <div class="replay-field replay-seek">
+          <label for="replaySeek" class="aa-label">Timeline</label>
+          <input type="range" class="replay-range" id="replaySeek" min="0" max="1000" step="1" value="0" disabled>
+        </div>
+        <div class="replay-field replay-speed">
+          <div class="replay-speed-head">
+            <label for="replaySpeed" class="aa-label">Speed</label>
+            <output id="replaySpeedOut" class="replay-speed-out font-mono tabular-nums" for="replaySpeed">1&times;</output>
+          </div>
+          <input type="range" class="replay-range" id="replaySpeed" min="0" max="5" step="1" value="2" list="replaySpeedMarks" aria-valuetext="1 times">
+          <datalist id="replaySpeedMarks">
+            <option value="0" label="0.25&times;"></option>
+            <option value="1" label="0.5&times;"></option>
+            <option value="2" label="1&times;"></option>
+            <option value="3" label="2&times;"></option>
+            <option value="4" label="4&times;"></option>
+            <option value="5" label="8&times;"></option>
+          </datalist>
+          <div class="replay-marks font-mono" aria-hidden="true">
+            <span>0.25&times;</span><span>0.5&times;</span><span>1&times;</span><span>2&times;</span><span>4&times;</span><span>8&times;</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Loading, error and not-finished states (T-503) -->
+      <div id="battleStateBox" class="mb-3" hidden></div>
+
+      <!-- Running order: one row per lane, the step meter fills as the replay plays -->
+      <section class="race-bar-card" aria-labelledby="raceHeading">
+        <div class="race-head">
+          <h2 id="raceHeading">Running order</h2>
+          <span id="raceMax" class="aa-label">Steps used</span>
+        </div>
+        <div id="raceBarTracks"></div>
+      </section>
+
+      <!-- Lane switcher (below 992px, one lane at a time) -->
+      <ul id="laneMobileTabs" class="lane-mobile-tabs" aria-label="Show agent lane"></ul>
+
+      <!-- Lanes, side by side -->
+      <div id="battleLanesGrid" class="battle-lanes-grid"></div>
+    </div>
+{% endblock %}
+{% block page_js %}
+  <script src="{{ url_for('static', filename='js/replay.js') }}"></script>
+{% endblock %}

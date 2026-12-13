@@ -93,6 +93,7 @@
         {% include "_share_poster.html" %}
 
         <div class="vote-foot">
+          <a href="{{ url_for('pages.replay', battle_id=battle_id) }}" class="link-arrow">Watch the replay &rarr;</a>
           <a href="{{ url_for('pages.arena') }}" class="link-arrow">Start another battle &rarr;</a>
           <a href="{{ url_for('pages.leaderboard') }}" class="link-arrow">View leaderboard &rarr;</a>
         </div>
