@@ -419,9 +419,10 @@
     who.appendChild(sub);
     row.appendChild(who);
 
-    [["correct", 70, "Correctness"], ["speed", 15, "Speed"], ["cost", 15, "Cost"]].forEach(function (c) {
+    [["correct", 70, "Correctness", "Correct"], ["speed", 15, "Speed", "Speed"], ["cost", 15, "Cost", "Cost"]].forEach(function (c) {
       var cell = el("span", "verdict-part part-" + c[0] + " font-mono tabular-nums", part ? points(part[c[0]]) : "\u2013");
       cell.setAttribute("data-label", c[2]);
+      cell.setAttribute("data-short", c[3]);
       cell.title = c[2] + " points, out of " + c[1];
       row.appendChild(cell);
     });

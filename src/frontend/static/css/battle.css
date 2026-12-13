@@ -1187,3 +1187,19 @@
     transition: none;
   }
 }
+
+/* phones: the three part labels fit their columns instead of running into each other */
+@media (max-width: 575.98px) {
+  .verdict-part {
+    min-width: 0;
+  }
+
+  .verdict-part::before {
+    content: attr(data-short) " ";
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.625rem;
+  }
+}
