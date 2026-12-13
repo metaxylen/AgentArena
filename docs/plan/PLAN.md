@@ -837,7 +837,7 @@ Shared rules for every code task (not repeated below): write the test first and 
 
 ### Phase 5: Hardening and documentation (M5, W5)
 
-- [ ] **T-502** Error handlers and API validation tests · owner: DORUK · deps: T-418 · M5 · issue: #48
+- [x] **T-502** Error handlers and API validation tests · owner: DORUK · deps: T-418 · M5 · issue: #48 · done by @metaxylen (#PRNUM)
   - Why: only `404` and the store's own errors return the JSON error shape today. A wrong method, an oversized body or a bug inside a route still produces Flask's HTML error page on an API path.
   - Files: `src/api/errors.py` (new), `src/api/__init__.py` (shared file; the two existing handlers move to the new module), `tests/test_errors.py` (new)
   - Steps:
