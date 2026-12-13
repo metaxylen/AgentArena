@@ -1093,7 +1093,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
 
 - [ ] **S-07** Wire the login and register demo pages to S-06 (was T-409) · owner: YIGIT · deps: S-06 · issue: #45
 
-- [ ] **S-09** Elo history: a sparkline per leaderboard row, an "Elo over time" chart on the leaderboard and the agent card, rows that move after the visitor's vote (`GET /api/leaderboard/history`) · owner: ALP · issue: #160
+- [x] **S-09** Elo history: a sparkline per leaderboard row, an "Elo over time" chart on the leaderboard and the agent card, rows that move after the visitor's vote (`GET /api/leaderboard/history`) · owner: ALP · issue: #160 · done by @metaxylen (#163)
 
 ---
 
