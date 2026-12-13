@@ -57,6 +57,14 @@ def agents():
     return jsonify({"agents": store().agents()})
 
 
+@api.get("/agents/<int:agent_id>")
+def agent_card(agent_id):
+    found = store().agent_card(agent_id, visitor())
+    if found is None:
+        return error_response(404, "not_found", f"Agent {agent_id} does not exist")
+    return jsonify(found)
+
+
 @api.get("/leaderboard")
 def leaderboard():
     category = request.args.get("category", "all")
@@ -88,6 +96,34 @@ def arena_reference():
 @api.get("/battles")
 def latest_battles():
     return jsonify({"battles": store().latest(visitor())})
+
+
+HISTORY_STATUSES = ("finished", "pending", "all")
+MAX_HISTORY_LIMIT = 100
+
+
+@api.get("/battles/history")
+def battle_history():
+    args = request.args
+    status = args.get("status", "finished")
+    if status not in HISTORY_STATUSES:
+        return error_response(
+            400, "bad_request", f"status must be one of {', '.join(HISTORY_STATUSES)}"
+        )
+    category = args.get("category") or None
+    if category is not None and category not in CATEGORIES:
+        return error_response(
+            400, "bad_request", f"category must be one of {', '.join(CATEGORIES)}"
+        )
+    try:
+        limit, offset = int(args.get("limit", 20)), int(args.get("offset", 0))
+    except ValueError:
+        return error_response(400, "bad_request", "limit and offset must be whole numbers")
+    if not 1 <= limit <= MAX_HISTORY_LIMIT or offset < 0:
+        return error_response(
+            400, "bad_request", f"limit must be 1 to {MAX_HISTORY_LIMIT}, offset 0 or more"
+        )
+    return jsonify(store().history(visitor(), status, category, limit, offset))
 
 
 @api.post("/battles")

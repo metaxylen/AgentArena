@@ -236,6 +236,7 @@ class DemoStore:
             "finished": False,
             "votes": {},  # visitor -> vote record: one blind vote per visitor (T-208)
             "mode": "blind",
+            "created_at": time.time(),
         }
         self._battles[battle_id] = battle
         return battle
@@ -333,6 +334,107 @@ class DemoStore:
             public["winner"] = pick["agent"]["display_name"] if pick else "Tie"
         return public
 
+    # ---------- history and agent card (T-416) ----------
+
+    def history(self, visitor=None, status="finished", category=None, limit=20, offset=0):
+        """One page of battles, newest first: {"battles", "total", "limit", "offset", ...}.
+
+        `status` is "finished", "pending" or "all"; `category` None means every category.
+        Names stay hidden as in `battle()`: only after this visitor's vote, or in side mode.
+        """
+        with self._lock:
+            picked = [
+                b
+                for b in sorted(self._battles.values(), key=lambda b: b["id"], reverse=True)
+                if status in ("all", "finished" if b["finished"] else "pending")
+                and category in (None, b["task"]["category"])
+            ]
+            return {
+                "battles": [
+                    self._history_item(b, visitor) for b in picked[offset : offset + limit]
+                ],
+                "total": len(picked),
+                "limit": limit,
+                "offset": offset,
+                "status": status,
+                "category": category,
+            }
+
+    @staticmethod
+    def _history_item(battle, visitor):
+        vote = battle["votes"].get(visitor) if visitor is not None else None
+        reveal = vote is not None or battle["mode"] == "side"
+        labels = {p["id"]: p["label"] for p in battle["participants"]}
+        task = battle["task"]
+        created = time.gmtime(battle["created_at"])
+        return {
+            "id": battle["id"],
+            "task": {k: task[k] for k in ("id", "title", "category", "difficulty")},
+            "mode": battle["mode"],
+            "status": "finished" if battle["finished"] else "pending",
+            "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", created),
+            "winner_label": battle["winner_label"] if battle["finished"] else None,
+            "voted": vote is not None,
+            "my_vote": None
+            if vote is None
+            else {
+                "participant_id": vote["participant_id"],
+                "label": labels.get(vote["participant_id"]),
+            },
+            "participants": [
+                {
+                    "id": p["id"],
+                    "label": p["label"],
+                    "agent_id": p["agent"]["id"] if reveal else None,
+                    "display_name": p["agent"]["display_name"] if reveal else None,
+                    "model": p["agent"]["model"] if reveal else None,
+                    "provider": p["agent"]["provider"] if reveal else None,
+                    "color": p["agent"]["color"] if reveal else None,
+                    "final_score": p["score"]["final_score"] if battle["finished"] else None,
+                }
+                for p in battle["participants"]
+            ],
+        }
+
+    def agent_card(self, agent_id, visitor=None, recent=5):
+        """Profile, overall row, per-category ratings, record per opponent and recent battles.
+
+        Recent battles are the newest finished ones with this agent that the visitor may see
+        named (voted on, or side mode), so the card never tells who played a blind battle.
+        """
+        with self._lock:
+            agent = self._find(self._agents, agent_id)
+            if agent is None:
+                return None
+            slug = agent["slug"]
+            overall = next(r for r in self.leaderboard("all") if r["slug"] == slug)
+            categories = []
+            for board in LEADERBOARD_CATEGORIES[1:]:
+                row = next(r for r in self.leaderboard(board) if r["slug"] == slug)
+                keys = ("elo", "elo_ci_low", "elo_ci_high", "battles", "win_rate")
+                categories.append({"category": board, **{k: row[k] for k in keys}})
+            matrix = self.matrix("all")
+            index = [a["slug"] for a in matrix["agents"]].index(slug)
+            opponents = [
+                {**other, **cell}
+                for other, cell in zip(matrix["agents"], matrix["cells"][index], strict=True)
+                if cell is not None and cell["games"]
+            ]
+            visible = [
+                b
+                for b in sorted(self._battles.values(), key=lambda b: b["id"], reverse=True)
+                if b["finished"]
+                and any(p["agent"]["id"] == agent_id for p in b["participants"])
+                and (b["mode"] == "side" or (visitor is not None and visitor in b["votes"]))
+            ]
+            return {
+                "agent": self._public_agent(agent),
+                "overall": overall,
+                "categories": categories,
+                "opponents": opponents,
+                "recent_battles": [self._history_item(b, visitor) for b in visible[:recent]],
+            }
+
     # ---------- votes and leaderboard ----------
 
     def vote(self, battle_id, participant_id, visitor=DEMO_VISITOR):
@@ -402,6 +504,7 @@ class DemoStore:
                 "agent_ids": b["agent_ids"],
                 "finished": b["finished"],
                 "mode": b["mode"],
+                "created_at": b["created_at"],
                 "votes": list(b["votes"].values()),
             }
             for b in self._battles.values()
@@ -438,6 +541,11 @@ class DemoStore:
                 battle = self._build(entry["id"], task, agents)
                 battle["finished"] = entry["finished"] is True
                 battle["mode"] = "side" if entry.get("mode") == "side" else "blind"
+                created = entry.get("created_at")
+                if isinstance(created, (int, float)) and not isinstance(created, bool):
+                    battle["created_at"] = float(created)
+                elif entry["votes"]:  # saved before T-416: the first vote is the best guess
+                    battle["created_at"] = min(float(v["at"]) for v in entry["votes"])
                 ids = {p["id"] for p in battle["participants"]}
                 visitors = set()
                 for vote in entry["votes"]:
@@ -471,6 +579,7 @@ class DemoStore:
             battle = self._build(self._next_id, task, agents)
             self._next_id += 1
             battle["finished"] = True
+            battle["created_at"] = first_vote_at + WARM_VOTE_SPACING_S * number - 60
             if "vote_slug" not in entry:
                 continue  # left without a vote on purpose
             pick = next(
@@ -481,6 +590,7 @@ class DemoStore:
                 log.warning("Warm-start battle %r: vote_slug is not one of its agents", entry)
                 continue
             at = first_vote_at + WARM_VOTE_SPACING_S * number
+            battle["created_at"] = at - 60
             self._record_vote(battle, pick["id"] if pick else None, DEMO_VISITOR, at)
 
     def _seed_rows(self, seed):
