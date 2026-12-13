@@ -821,7 +821,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: 200 generated battles contain every ending (right, wrong, error, limit) at least once, every ending's event order follows `docs/contracts.md` (an agent ends with exactly one `agent_finished` or `agent_error`), and determinism per battle id holds.
   - Verify: `python -m pytest tests/test_demo_battles.py tests/test_demo_api.py -q`
 
-- [x] **T-419** Results share card · owner: YIGIT · deps: T-410 · M4 · issue: #93 · done by @metaxylen (#PRNUM)
+- [x] **T-419** Results share card · owner: YIGIT · deps: T-410 · M4 · issue: #93 · done by @metaxylen (#127)
   - Why: a finished battle should leave something the visitor can keep, and a downloadable card is the kind of detail that makes the demo memorable.
   - Files: `src/frontend/static/js/share.js` (new), `battle.html` (button and script tag), `static/css/battle.css`, `tests/test_demo_pages.py`
   - Steps:
