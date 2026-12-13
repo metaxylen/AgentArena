@@ -781,7 +781,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: a test shows both fields `null` on a new battle and filled after the stream sent `judge_result`.
   - Verify: `python -m pytest tests/test_visitors.py tests/test_smoke_demo.py -q`
 
-- [x] **T-308** Read PORT and STREAM_TIME_SCALE through Config · owner: DORUK · deps: T-306 · M3 · issue: #119 · done by @metaxylen (#PRNUM)
+- [x] **T-308** Read PORT and STREAM_TIME_SCALE through Config · owner: DORUK · deps: T-306 · M3 · issue: #119 · done by @metaxylen (#122)
   - Why: found in T-306. T-101 asked for both settings in `Config` and in `.env.example`; `run.py` still reads `os.environ` itself and a `STREAM_TIME_SCALE` in `.env` changes nothing.
   - Files: `src/api/config.py` (shared file), `run.py` (shared file), `.env.example`, `tests/test_config.py`
   - Steps: `Config.PORT` and `Config.STREAM_TIME_SCALE` read from the environment (and `.env`) with today's defaults; `run.py` uses `Config.PORT`; `.env.example` lists both.
