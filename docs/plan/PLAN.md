@@ -929,6 +929,12 @@ Shared rules for every code task (not repeated below): write the test first and 
 
 - [x] **T-604** Demo data · owner: DORUK · deps: T-505 · M6 · issue: #58 · not needed: merged into T-211 (loader and warm start) and T-212 (the data file)
 
+- [ ] **R-05** Demo integration and end-to-end QA · owner: ALP · deps: T-508, S-03, S-04, S-07, S-08, S-09, S-10, T-419-B, T-501, T-108 · M6 · issue: #166
+  - Why: the open feature PRs were built in parallel; nobody has seen them run together, and the demo needs the whole product on one branch.
+  - Files: `release/demo-integration` (merge commits only, plus small fixes listed in the PR), `docs/screenshots/demo/`
+  - Steps: merge every open feature PR in stack order; browser QA at 1440 and 390 px, dark and light, through every page; fix console errors, broken links and visual drift between pages; one navbar and footer.
+  - Done when: the four gates pass, the walkthrough has zero console errors and failed requests, and the PR lists each fix so it can be ported back. Not merged itself: the feature PRs merge in order instead.
+
 ### Stretch (only after M6 is safe)
 
 Moved here in v1.3. The GitHub issues carry the `stretch` label and no milestone; the task texts are unchanged except for the milestone. Nobody starts these before every M2 to M5 task is merged.
