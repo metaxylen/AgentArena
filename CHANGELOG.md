@@ -2,6 +2,14 @@
 
 All notable changes to this project are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [1.0.0] - Unreleased
+
+The demo release: everything in 0.9.0 plus the material for the class demo.
+
+### Added
+- `docs/demo-backend.md`: the backend talk, the route table checked against the app, and the numbers for the slides, each with its command (#132, T-605).
+- `docs/demo-script.md` and the slides in `docs/slides/` (pptx and pdf, built by `scripts/build_slides.py`): a timed demo order, who says what and a fallback plan (#133, T-602).
+
 ## [0.9.0] - Unreleased
 
 Release candidate: hardening. API errors are JSON with a stable shape, every page shows loading, empty and error states, CI holds coverage at 90 percent, and the API and README are written up.
