@@ -29,7 +29,7 @@
     var main = el("div", "cat-main");
     main.appendChild(el("h3", "cat-title wrap-anywhere", task.title));
     main.appendChild(el("p", "cat-prompt wrap-anywhere", task.prompt));
-    if (task.source) {
+    if (task.source && task.source.url) {
       var src = el("p", "task-source cat-source");
       var srcLink = el("a", null, task.source.label);
       srcLink.href = task.source.url;
@@ -37,6 +37,8 @@
       srcLink.rel = "noopener noreferrer";
       src.appendChild(srcLink);
       main.appendChild(src);
+    } else if (task.source) {
+      main.appendChild(el("p", "task-source cat-source", task.source.label)); /* a visitor's task (S-03) */
     }
     li.appendChild(main);
 

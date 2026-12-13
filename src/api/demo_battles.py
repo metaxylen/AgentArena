@@ -84,6 +84,21 @@ LIMIT_RETRIES = (
 )
 
 
+# The script for a task a visitor submitted (S-03). Such a task has no reference answer and no
+# files, so the demo agents answer without tools and the judge alone scores the answer. The
+# answers say plainly that no model ran.
+VISITOR_SOLUTION = {
+    "plan": "There is no reference answer, so I will answer the prompt part by part.",
+    "steps": [],
+    "wrap": "I have covered every part of the prompt.",
+    "answer": "Scripted demo answer: no model ran. With real agents (live mode) the full "
+    "answer to your prompt appears here.",
+    "wrong": "Scripted demo answer: no model ran. This lane plays an agent that misses part "
+    "of your prompt.",
+    "guess": "Answering straight from the prompt, without tools.",
+}
+
+
 def _answer_for(rng, agent, task, tools_ok):
     """Pick how the run ends: 'right', 'wrong', 'error' or 'limit'.
 
@@ -107,6 +122,8 @@ def _run_agent(rng, task, agent, label):
     tools_ok = needed <= set(agent["tools"])
     outcome = _answer_for(rng, agent, task, tools_ok)
     error_kind = rng.choice(ERROR_KINDS) if outcome == "error" else None
+    if error_kind in ("timeout", "bad_arguments") and not solution["steps"]:
+        error_kind = "rate_limit"  # no tool step to fail on: the provider refuses instead
     guesses = not tools_ok or agent["slug"] == "mock-guesser"
     speed = agent["speed"]
     price = agent["usd_per_1k_tokens"] / 1000
@@ -184,8 +201,9 @@ def _run_agent(rng, task, agent, label):
         steps = solution["steps"]
         index = 0
         while step < MAX_STEPS:
-            tool_call(steps[index % len(steps)])
-            index += 1
+            if steps:
+                tool_call(steps[index % len(steps)])
+                index += 1
             if step < MAX_STEPS:
                 model_call(rng.choice(LIMIT_RETRIES))
         finish(None, status="limit")
@@ -223,6 +241,10 @@ def _run_agent(rng, task, agent, label):
 
 def _verdict_reason(outcome, task, run_ms, steps):
     solution = task["solution"]
+    if task.get("submitted") and outcome in ("right", "wrong"):
+        if outcome == "right":
+            return f"The judge rated the answer complete. Took {run_ms / 1000:.2f}s."
+        return "The judge found parts of the prompt unanswered. There is no reference answer."
     if outcome == "right":
         plural = "s" if steps != 1 else ""
         seconds = run_ms / 1000

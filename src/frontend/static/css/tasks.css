@@ -107,3 +107,11 @@
   .cat-prompt { -webkit-line-clamp: 2; }
 }
 .cat-row > .aa-badge { justify-self: start; }
+
+/* the jump links and "Submit a task" (S-03) share the right side of the page head */
+.tasks-head-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}

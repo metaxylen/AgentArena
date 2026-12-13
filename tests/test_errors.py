@@ -30,7 +30,7 @@ def assert_json_error(resp, status, code):
 
 WRONG_METHODS = [
     ("post", "/api/health"),
-    ("post", "/api/tasks"),
+    ("delete", "/api/tasks"),
     ("delete", "/api/tasks/1"),
     ("put", "/api/agents"),
     ("post", "/api/leaderboard"),

@@ -29,12 +29,14 @@ Printed from `app.url_map`:
 | `GET /battle/<int:battle_id>` | Watch a battle, then vote |
 | `GET /leaderboard` | Elo, win rate and averages, with the Arena reference |
 | `GET /tasks` | The task catalog |
+| `GET /tasks/new` | Submit a judge-only task (S-03) |
 | `GET /login` | Placeholder sign-in page |
 | `GET /register` | Placeholder sign-up page |
 | `GET /static/<path:filename>` | CSS, JS, images and vendored Bootstrap |
 | `GET /api/health` | Liveness check |
 | `GET /api/tasks` | Tasks, filtered by `?category=` |
 | `GET /api/tasks/<int:task_id>` | One task |
+| `POST /api/tasks` | Submit a judge-only task (rate limited per visitor) |
 | `GET /api/agents` | The agents |
 | `POST /api/battles` | Start a battle (rate limited per visitor) |
 | `GET /api/battles` | The latest battles, blind until voted |
