@@ -1,0 +1,223 @@
+# API reference and backend notes
+
+Every route the demo app serves under `/api`, with `curl` commands you can run against
+`python run.py`, and a short page on how the backend works. `tests/test_api_docs.py` fails
+when a route is added to the app without a row here.
+
+The examples were captured on 2026-12-13 against `python run.py` on a fresh checkout. Long
+responses are cut with `...`. Ids, costs and times differ from run to run on purpose.
+
+## Before you start
+
+```bash
+python run.py                      # http://127.0.0.1:5000
+B=http://127.0.0.1:5000
+J="-c jar -b jar"                  # keep the session cookie: you are one visitor
+```
+
+Without `-c jar -b jar` every request is a new visitor, so your vote and your rate limit do
+not carry over between commands.
+
+## Routes
+
+| Route | What it does |
+|---|---|
+| `GET /api/health` | Liveness check |
+| `GET /api/tasks` | Task catalog, optional `?category=` |
+| `GET /api/tasks/<int:task_id>` | One task, never its expected answer |
+| `GET /api/agents` | Contestant agents |
+| `GET /api/leaderboard` | Leaderboard rows, optional `?category=` |
+| `GET /api/stats` | Numbers behind the home page facts |
+| `GET /api/arena-reference` | Public Arena reference data from `data/arena/` |
+| `GET /api/battles` | Latest battles for the home page, blind per visitor |
+| `POST /api/battles` | Start a battle |
+| `GET /api/battles/<int:battle_id>` | Battle state, blind per visitor |
+| `GET /api/battles/<int:battle_id>/stream` | The battle as Server-Sent Events |
+| `POST /api/battles/<int:battle_id>/votes` | Vote once per visitor |
+| `POST /api/battles/<int:battle_id>/vote` | Same as `/votes` |
+
+## Errors
+
+Every error under `/api/` has one shape and the matching status code:
+
+```json
+{"error": {"code": "not_found", "message": "Battle 999 does not exist"}}
+```
+
+| Status | `code` | When |
+|---|---|---|
+| 400 | `bad_request` | Body is not a JSON object, a field is missing or has the wrong type, an unknown category, a non-numeric `speed` or `Last-Event-ID` |
+| 404 | `not_found` | Unknown task, agent, battle or API route |
+| 405 | `method_not_allowed` | Wrong method; the `Allow` header lists the right ones |
+| 409 | `conflict` | A second vote by the same visitor, or a vote before the judge's verdict |
+| 413 | `too_large` | Body above `MAX_CONTENT_LENGTH` (16 KiB) |
+| 429 | `rate_limited` | More than `BATTLES_PER_SESSION_PER_HOUR` (10) battles by one visitor in an hour; `Retry-After` gives the seconds to wait |
+| 500 | `server_error` | A bug; the traceback goes to the server log, never into the response |
+
+```bash
+curl -s $B/api/battles/999
+# {"error":{"code":"not_found","message":"Battle 999 does not exist"}}
+
+curl -s -X POST $B/api/battles -H 'Content-Type: application/json' \
+  -d '{"task_id":1,"agent_ids":[1]}'
+# {"error":{"code":"bad_request","message":"Pick 2 to 4 agents"}}
+
+curl -si -X DELETE $B/api/battles/1
+# HTTP/1.1 405 METHOD NOT ALLOWED
+# Allow: GET, OPTIONS, HEAD
+# {"error":{"code":"method_not_allowed","message":"That method is not allowed on this route"}}
+```
+
+Page routes (`/`, `/arena`, `/battle/<id>`, `/leaderboard`, `/tasks`, `/about`, `/login`,
+`/register`) keep HTML errors and the styled `404.html`.
+
+## Catalog
+
+```bash
+curl -s $B/api/health
+# {"status":"ok"}
+
+curl -s "$B/api/tasks?category=math"
+# {"tasks":[{"category":"math","check_type":"numeric","difficulty":"medium","id":1,
+#   "prompt":"A $24,000 loan has ...","slug":"math-compound-loan",
+#   "title":"Compound Interest & Early Payoff"}, ...]}
+
+curl -s $B/api/tasks/1
+# {"task":{"category":"math", ..., "id":1, ...}}
+
+curl -s $B/api/agents
+# {"agents":[{"color":"#2F6BFF","disabled_reason":null,"display_name":"Gemini Flash",
+#   "enabled":true,"id":1,"model":"gemini-2.5-flash","provider":"gemini",
+#   "slug":"gemini-flash","tools":["python_exec","calculator","file_read"]}, ...]}
+```
+
+`category` is one of `math`, `code`, `file_qa`, `reasoning`, `arena_hard`; anything else is
+`400`. One agent has `enabled: false` and a `disabled_reason`; starting a battle with it is
+`400`.
+
+## Leaderboard, stats and Arena reference
+
+```bash
+curl -s "$B/api/leaderboard?category=all"
+# {"rows":[{"agent_id":1,"avg_cost_usd":0.0007,"avg_duration_ms":3100,"avg_score":91.4,
+#   "battles":48,"color":"#2F6BFF","display_name":"Gemini Flash","elo":1642,"losses":9,
+#   "provider":"gemini","slug":"gemini-flash","ties":5,"vote_win_rate":69.0,
+#   "win_rate":70.8,"wins":34}, ...]}
+
+curl -s $B/api/stats
+# {"stats":{"agents":7,"battles":0,"categories":5,"enabled_agents":6,"tasks":22,
+#   "tools":3,"votes":0}}
+
+curl -s $B/api/arena-reference
+# {"agent":[{"cost":9.148133,"hi":0.304437,"lo":0.244437,"model":"...","obs":2888793,
+#   "org":"...","rank":1,"score":0.274437,"tokens":127542}, ...], ...}
+```
+
+The leaderboard `category` is `all` or one of the task categories except `arena_hard`.
+Rows come sorted by Elo. `battles` and `votes` in `/api/stats` count what visitors created,
+saved battles included.
+
+## Battles
+
+Start one, read its state, stream it, vote:
+
+```bash
+curl -s $J -X POST $B/api/battles -H 'Content-Type: application/json' \
+  -d '{"task_id":1,"agent_ids":[1,2]}'
+# {"battle_id":1}
+
+curl -s $J $B/api/battles/1
+# {"battle":{"id":1,"max_steps":8,"status":"pending","task":{"category":"math",...},
+#   "voted":false,"winner_label":null},"last_event_id":15,
+#  "participants":[{"cost_usd":0.000943,"display_name":null,"duration_ms":1863,
+#   "final_answer":null,"id":11,"label":"A","model":null,"provider":null,"score":null,
+#   "steps":3}, ...]}
+
+curl -sN $J "$B/api/battles/1/stream?speed=1000"
+# id: 0
+# event: battle_started
+# data: {"participant_label": null, "duration_ms": 0, "task_title": "...", "labels": ["A", "B"], "time_scale": 0.0022}
+# ...
+# id: 14
+# event: judge_result
+# data: {..., "verdicts": [{"label": "A", "check_passed": true, "judge_score": 9, ...,
+#        "final_score": 100.0}, ...], "winner_label": "A"}
+#
+# id: 15
+# event: battle_finished
+# data: {"participant_label": null, "duration_ms": 4344, "status": "finished", "winner_label": "A"}
+
+curl -s $J -X POST $B/api/battles/1/votes -H 'Content-Type: application/json' \
+  -d '{"participant_id":11}'
+# {"reveal":[{"display_name":"Llama 3.3 70B","label":"A","model":"llama-3.3-70b-versatile",
+#   "provider":"groq"},{"display_name":"Gemini Flash","label":"B", ...}]}
+
+curl -s $J -X POST $B/api/battles/1/votes -H 'Content-Type: application/json' \
+  -d '{"participant_id":11}'
+# {"error":{"code":"conflict","message":"You already voted on this battle"}}
+
+curl -s $J $B/api/battles
+# {"battles":[{"agents":["Llama 3.3 70B","Gemini Flash"],"category":"math","hidden":false,
+#   "id":"b-1","task_id":1,"task_title":"Compound Interest & Early Payoff",
+#   "time_ago":"just now","winner":"Llama 3.3 70B"}, ...]}
+```
+
+- `POST /api/battles` takes `task_id` and 2 to 4 distinct enabled `agent_ids`. Ids are
+  integers; strings, floats and booleans are `400`.
+- `GET /api/battles/<int:battle_id>` is blind: `display_name`, `model` and `provider` stay
+  `null` until this visitor voted. `final_answer` and `score` stay `null` until the judge's
+  verdict was streamed (#121, T-307). `last_event_id` is the index of the newest event.
+- The stream replays the battle's event list. `?speed=` divides the wait between events
+  (`0.25` at the slowest); the server's `STREAM_TIME_SCALE` sets the base pace.
+  `Last-Event-ID: 13` resumes from event 14. An id past the end returns an empty stream and an
+  odd negative id replays from the start, so a reconnecting browser never gets an error.
+- The vote body is `{"participant_id": <id>}` or `{"participant_id": null}` for a tie. Voting
+  before the `judge_result` event was sent is `409`.
+- `GET /api/battles` lists each battle once, newest vote first. Until this visitor voted on a
+  battle, its `agents` and `winner` are `null` and `hidden` is `true`.
+- After 10 battles in an hour one visitor gets
+  `429 {"error":{"code":"rate_limited","message":"At most 10 battles per hour, try again in 3584 s"}}`
+  with `Retry-After: 3584`.
+
+## How the backend works
+
+The demo backend is a small Flask app with no database and no model calls. Everything a
+visitor sees comes from one object, `DemoStore` (`src/api/demo_store.py`), created once in
+`create_app` and kept in `app.config["STORE"]`.
+
+**The store and its lock.** `DemoStore` loads the tasks, agents, seed leaderboard and Arena
+reference from `data/*.json` at startup and holds battles and votes in memory. Flask runs each
+request in its own thread, and every open stream keeps a thread busy, so every store method
+takes one `threading.RLock`. A request never sees a battle half-built or a vote half-counted.
+
+**Deterministic battles.** `build_battle` (`src/api/demo_battles.py`) writes the whole battle
+up front: every agent's steps, tool calls, answers, errors or step-limit endings, the judge's
+verdicts and the winner. Its random numbers come from `random.Random` seeded with the battle
+id, the task id and each agent id. The same battle id therefore always replays the same
+battle, which is what makes a restart, a reconnect or a test reproducible.
+
+**Events and resume.** The battle is stored as a list of events with the types from PLAN.md
+section 9.3. The stream route sends them as Server-Sent Events whose `id:` is the index in that
+list, and waits between them in proportion to the agent clock (`duration_ms`) times
+`STREAM_TIME_SCALE` divided by `?speed=`. When the browser reconnects it sends the last id it
+saw in `Last-Event-ID`, and the stream continues from the next one. When the `judge_result`
+event goes out the store marks the battle finished, so a visitor who closes the tab right after
+the verdict can still vote.
+
+**Visitors and blind voting.** `before_request` gives every browser a random id in the signed
+session cookie. Votes, the revealed names and the battle rate limit are kept per visitor id.
+
+**Saving and reset.** After each battle and vote the store writes the inputs (task, agents,
+finished flag, votes with their visitor and time) to `instance/battles.json` (path from
+`BATTLES_FILE`; empty turns saving off). A temp file and a rename keep the old file whole if
+a write fails. At startup `load()` rebuilds each saved battle from its id, which works because
+battles are deterministic, and replays the votes in the order they were cast so Elo comes out
+the same. A fresh checkout without the file warm-starts from `data/demo_battles.json`.
+`flask --app run demo-reset` deletes the saved file.
+
+**Scoring.** `src/api/services/scoring.py` holds the pure functions: correctness from the
+check or the judge score, speed and cost points, the final score, the winner, and the Elo
+update applied to the leaderboard on each vote. They are table-tested in
+`tests/test_scoring.py`.
+
+**Errors.** `src/api/errors.py` turns every error under `/api/` into the JSON shape above.
