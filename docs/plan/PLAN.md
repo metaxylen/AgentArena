@@ -846,7 +846,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: a route that raises an exception returns the JSON `500`, and every row of the table passes.
   - Verify: `python -m pytest tests/test_errors.py -q`
 
-- [ ] **T-504** Coverage gate at 90 percent · owner: DORUK · deps: T-502 · M5 · issue: #50
+- [x] **T-504** Coverage gate at 90 percent · owner: DORUK · deps: T-502 · M5 · issue: #50 · done by @metaxylen (#PRNUM)
   - Why: coverage of the demo code is 99 percent today (`python -m pytest --cov=src`), so a gate costs nothing and protects it from now on. The empty engine stubs count as covered, so the gate only has meaning while new code arrives with its tests.
   - Files: `.github/workflows/ci.yml` (ALP's area, ALP reviews the PR), tests for any lines the report still lists as missed
   - Steps: run `python -m pytest --cov=src --cov-report=term-missing`, add tests for the missed lines of `src/api/` that T-502 left open, then add `--cov-fail-under=90` to the pytest command in the CI `Tests` step.
