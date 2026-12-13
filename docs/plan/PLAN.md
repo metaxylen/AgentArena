@@ -1043,7 +1043,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
   - Steps: a mode switch on the arena page ("Blind battle" default, "Side by side"); side-by-side sends `mode=side` with the battle and the battle page shows model names from the start and no vote box. Backend: `POST /api/battles` accepts `"mode": "blind" | "side"` (DORUK adds the field in T-412's PR or a small one of his own).
   - Done when: both modes work end to end with mock agents; side-by-side battles do not count in vote statistics.
 
-- [ ] **T-412** Confidence intervals and rank spread for our ratings · owner: DORUK · deps: T-402, T-405 · stretch · issue: #71
+- [x] **T-412** Confidence intervals and rank spread for our ratings · owner: DORUK · deps: T-402, T-405 · stretch · issue: #71 · done by @metaxylen (#138)
   - Files: `src/api/services/scoring.py`, `src/api/routes/leaderboard.py`, `tests/test_scoring.py`
   - Steps: bootstrap the Elo replay (200 resamples of finished battles, fixed seed) for a 95% interval per agent; rank spread = best to worst rank whose interval overlaps; add `elo_ci_low`, `elo_ci_high`, `rank_low`, `rank_high` to `GET /api/leaderboard` rows; the `mode` field of T-411.
   - Done when: tests on a hand-built set check the interval contains the point rating and that two overlapping agents share a rank spread.
