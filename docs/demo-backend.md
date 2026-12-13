@@ -4,17 +4,17 @@ The backend part of the demo script and the numbers for the slides (T-605). T-60
 
 ## Numbers
 
-Measured on 2026-12-13 on the release candidate: `main` with the open PRs #117 to #131 merged locally. Re-run the commands on `main` after those PRs merge and before the demo, and update the table.
+Measured on 2026-12-13 on `release/demo-integration` (#167: every open feature PR merged together). Re-run the commands on `main` once those PRs merge and before the demo, and update the table and `MEASURED` in `scripts/build_slides.py`.
 
 | Number | Value | Command |
 |---|---|---|
-| Routes | 22 (13 JSON, 8 pages, 1 static) | `python -c "from src.api import create_app; print(len(list(create_app().url_map.iter_rules())))"` |
-| Tests | 453 passed | `python -m pytest --cov=src -q` |
-| Coverage of `src` | 99.77 percent (862 statements, 2 missed); CI fails under 90 | `python -m pytest --cov=src -q --cov-report=term` |
+| Routes | 35 (22 JSON, 12 pages, 1 static) | `python -c "from src.api import create_app; print(len(list(create_app().url_map.iter_rules())))"` |
+| Tests | 912 passed, 1 deselected (`live`), in 54 test files | `python -m pytest --cov=src -q` |
+| Coverage of `src` | 99.68 percent (2159 statements, 7 missed); CI fails under 90 | `python -m pytest --cov=src -q --cov-report=term` |
 | Tasks in the catalog | 22 | `python -c "import json; print(len(json.load(open('data/tasks.json'))))"` |
 | Agents | 7 | `python -c "import json; print(len(json.load(open('data/agents.json'))))"` |
-| Merged PRs | 32 (13 open) | `gh api "search/issues?q=repo:metaxylen/AgentArena+is:pr+is:merged" --jq .total_count` |
-| Issues | 43 closed, 43 open | `gh api "search/issues?q=repo:metaxylen/AgentArena+is:issue+is:closed" --jq .total_count` |
+| Pull requests | 75 (41 merged, 34 open) | `gh api "search/issues?q=repo:metaxylen/AgentArena+is:pr+is:merged" --jq .total_count` |
+| Issues | 52 closed, 41 open | `gh api "search/issues?q=repo:metaxylen/AgentArena+is:issue+is:closed" --jq .total_count` |
 | Releases | 1 (`v0.2.0`) | `gh api repos/metaxylen/AgentArena/releases --jq length` |
 
 ## Routes
