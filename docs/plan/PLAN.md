@@ -930,7 +930,7 @@ Moved here in v1.3. The GitHub issues carry the `stretch` label and no milestone
 
 Real model calls, the three real tools, the sandboxed Python process, the LLM judge and a real runner replace the scripted battles of `src/api/demo_battles.py`. Sections 4 (model rows), 5 (architecture) and 9 (contracts) describe this target.
 
-- [x] **T-104** Mock and scripted models · owner: ALP · deps: T-103 · stretch · issue: #14 · done by @metaxylen (#PRNUM)
+- [x] **T-104** Mock and scripted models · owner: ALP · deps: T-103 · stretch · issue: #14 · done by @metaxylen (#135)
   - Files: `src/agents/models/__init__.py`, `src/agents/models/mock.py`, `tests/test_mock_models.py`
   - Steps:
     1. `ScriptedModel(responses: list[ModelResponse], delay_s=0)`: returns the next response each call; raises if called past the end. For tests.
