@@ -46,6 +46,16 @@ def judge_battle(
 
 `types.py` also exports `BattleRunner` and `JudgeBattle` (type aliases of the two entry points), `EVENT_TYPES` and `EVENT_FIELDS`.
 
+## Tools (`src/agents/tools/`, stretch engine)
+
+| Name | Argument | Does |
+|---|---|---|
+| `calculator` | `expression` | Arithmetic by walking Python's `ast`; nothing else runs. |
+| `file_read` | `path` | Reads a text file inside `ToolContext.task_files_dir`; `.` lists the files. |
+| `python_exec` | `code` | Runs the code in a separate Python process (see below). |
+
+**`python_exec` is not a security sandbox.** It runs the model's code as the same user as the app, in a fresh temporary folder, with an empty environment (no API keys), a timeout that kills the process group, and on Unix CPU, memory and file-size limits. It cannot stop the code from opening network connections or reading files the user can read. Run the app on localhost only and never expose it on a public network.
+
 ## Event types
 
 Every SSE message is `id: <index of the event in the battle's list>`, `event: <type>`, `data: <payload as JSON>`. Every payload has `participant_label`; it is `null` for battle-level events (`battle_started`, `judging_started`, `judge_result`, `battle_finished`).

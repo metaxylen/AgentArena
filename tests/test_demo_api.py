@@ -426,3 +426,24 @@ def test_free_cheapest_agent_does_not_give_full_cost_points_to_pricey_ones():
     by_label = {v["label"]: v["final_score"] for v in verdicts}
     assert by_label["A"] == 100.0  # right, fastest (tie on time), free
     assert by_label["B"] == 85.0  # right and as fast, but no cost points
+
+
+def test_vote_on_a_battle_that_does_not_exist_is_404_json(client):
+    resp = client.post("/api/battles/999999/vote", json={"participant_id": None})
+    assert resp.status_code == 404
+    assert resp.get_json()["error"]["code"] == "not_found"
+
+
+def test_stream_waits_between_events_when_the_time_scale_is_above_zero(monkeypatch):
+    waits = []
+    monkeypatch.setattr("src.api.routes.api.time.sleep", waits.append)
+    client = create_app(
+        {
+            **{k: getattr(TestConfig, k) for k in dir(TestConfig) if k.isupper()},
+            "STREAM_TIME_SCALE": 1,
+        }
+    ).test_client()
+    battle_id = make_battle(client)
+    events = read_stream(client, battle_id)
+    assert waits and all(w > 0 for w in waits)
+    assert len(waits) < len(events)  # events at the same agent time are not delayed

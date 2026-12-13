@@ -3,12 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#FFFFFF">
+  <meta name="theme-color" content="#0F1012">
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="{% block description %}Run two to four AI agents on the same task, watch every step live, and vote blind on the answers.{% endblock %}">
   <title>{% block title %}AgentArena{% endblock %}</title>
+  {# Link previews (T-419-B): Open Graph and Twitter tags with one static image. A per-battle
+     image would need a server-side renderer, a new dependency, so battles share this one. #}
+  {% set og_title = "Battle " ~ battle_id ~ " on AgentArena" if battle_id is defined else self.title() %}
+  {% set og_text = "Up to four AI agents raced on one task. Replay it, see the judge's 70/15/15 scores and vote blind." if battle_id is defined else self.description() %}
+  <meta property="og:site_name" content="AgentArena">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ og_title }}">
+  <meta property="og:description" content="{{ og_text }}">
+  <meta property="og:url" content="{{ request.base_url }}">
+  <meta property="og:image" content="{{ url_for('static', filename='img/og-battle.png', _external=True) }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="AgentArena: up to four AI agents race on one task, scored 70 correctness, 15 speed, 15 cost">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ og_title }}">
+  <meta name="twitter:description" content="{{ og_text }}">
+  <meta name="twitter:image" content="{{ url_for('static', filename='img/og-battle.png', _external=True) }}">
   <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4 17L19 6' stroke='%232F6BFF' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M4 7L19 18' stroke='%23F26B1D' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230F1012'/%3E%3Cpath d='M0 0h4v4H0zM8 0h4v4H8zM4 4h4v4H4zM12 4h4v4h-4zM0 8h4v4H0zM8 8h4v4H8zM4 12h4v4H4zM12 12h4v4h-4z' fill='%23ECEDEF'/%3E%3C/svg%3E">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/inter-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/barlow-condensed-latin-700-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">{% block page_css %}{% endblock %}
@@ -19,29 +38,33 @@
   {% set ep = request.endpoint %}
   <nav class="navbar navbar-expand-md aa-navbar" aria-label="Main navigation">
     <div class="container">
-      <a class="aa-brand" href="{{ url_for('pages.home') }}">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M4 17L19 6" stroke="#2F6BFF" stroke-width="2.4" stroke-linecap="round"/>
-          <path d="M14.5 5.5H19.5V10.5" stroke="#2F6BFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M4 7L19 18" stroke="#F26B1D" stroke-width="2.4" stroke-linecap="round"/>
-          <path d="M14.5 18.5H19.5V13.5" stroke="#F26B1D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span translate="no">AgentArena</span>
+      <a class="aa-brand" href="{{ url_for('pages.home') }}" aria-label="AgentArena home">
+        <span class="aa-brand-mark" aria-hidden="true"></span>
+        <span translate="no">Agent<span class="aa-brand-arena">Arena</span></span>
       </a>
-      <button type="button" class="btn aa-theme-toggle ms-auto ms-md-2 order-md-last" id="themeToggle" aria-pressed="false" aria-label="Dark mode" title="Switch to dark mode">
+      <button type="button" class="btn aa-theme-toggle ms-auto ms-md-3 order-md-last" id="themeToggle" aria-pressed="false" aria-label="Dark mode" title="Switch to dark mode">
         <i class="bi bi-moon-stars" aria-hidden="true"></i>
       </button>
       <button class="navbar-toggler ms-2" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="mainNav">
-        <ul class="navbar-nav ms-auto gap-1 mt-2 mt-md-0">
+        <ul class="navbar-nav ms-auto mt-2 mt-md-0">
+          {# one order on every page (R-05): watch, rank, look back, then the catalog and about #}
           <li class="nav-item"><a class="nav-link{% if ep == 'pages.home' %} active{% endif %}"{% if ep == 'pages.home' %} aria-current="page"{% endif %} href="{{ url_for('pages.home') }}">Home</a></li>
-          <li class="nav-item"><a class="nav-link{% if ep == 'pages.arena' or ep == 'pages.battle' %} active{% endif %}"{% if ep == 'pages.arena' or ep == 'pages.battle' %} aria-current="page"{% endif %} href="{{ url_for('pages.arena') }}">Arena</a></li>
-          <li class="nav-item"><a class="nav-link{% if ep == 'pages.tasks' %} active{% endif %}"{% if ep == 'pages.tasks' %} aria-current="page"{% endif %} href="{{ url_for('pages.tasks') }}">Tasks</a></li>
-          <li class="nav-item"><a class="nav-link{% if ep == 'pages.leaderboard' %} active{% endif %}"{% if ep == 'pages.leaderboard' %} aria-current="page"{% endif %} href="{{ url_for('pages.leaderboard') }}">Leaderboard</a></li>
+          <li class="nav-item"><a class="nav-link{% if ep == 'pages.arena' or (ep == 'pages.battle' and battle_id is defined) %} active{% endif %}"{% if ep == 'pages.arena' or (ep == 'pages.battle' and battle_id is defined) %} aria-current="page"{% endif %} href="{{ url_for('pages.arena') }}">Arena</a></li>
+          <li class="nav-item"><a class="nav-link{% if ep == 'pages.leaderboard' or (ep == 'pages.agent' and agent_id is defined) %} active{% endif %}"{% if ep == 'pages.leaderboard' or (ep == 'pages.agent' and agent_id is defined) %} aria-current="page"{% endif %} href="{{ url_for('pages.leaderboard') }}">Leaderboard</a></li>
+          <li class="nav-item"><a class="nav-link{% if ep == 'pages.history' or (ep == 'pages.replay' and battle_id is defined) %} active{% endif %}"{% if ep == 'pages.history' or (ep == 'pages.replay' and battle_id is defined) %} aria-current="page"{% endif %} href="{{ url_for('pages.history') }}">History</a></li>
+          <li class="nav-item"><a class="nav-link{% if ep in ('pages.tasks', 'pages.new_task') %} active{% endif %}"{% if ep in ('pages.tasks', 'pages.new_task') %} aria-current="page"{% endif %} href="{{ url_for('pages.tasks') }}">Tasks</a></li>
           <li class="nav-item"><a class="nav-link{% if ep == 'pages.about' %} active{% endif %}"{% if ep == 'pages.about' %} aria-current="page"{% endif %} href="{{ url_for('pages.about') }}">About</a></li>
-          <li class="nav-item"><a class="nav-link{% if ep == 'pages.login' %} active{% endif %}"{% if ep == 'pages.login' %} aria-current="page"{% endif %} href="{{ url_for('pages.login') }}">Login</a></li>
+          {% if current_user %}
+          <li class="nav-item aa-account">
+            <span class="aa-account-name" title="Signed in as {{ current_user }}"><i class="bi bi-person-circle" aria-hidden="true"></i><span class="visually-hidden">Signed in as </span>{{ current_user }}</span>
+            <button type="button" class="nav-link aa-signout" id="signOut">Sign out</button>
+          </li>
+          {% else %}
+          <li class="nav-item aa-account"><a class="nav-link{% if ep in ('pages.login', 'pages.register') %} active{% endif %}"{% if ep in ('pages.login', 'pages.register') %} aria-current="page"{% endif %} href="{{ url_for('pages.login') }}">Sign in</a></li>
+          {% endif %}
         </ul>
       </div>
     </div>
@@ -52,22 +75,21 @@
   </main>
 
   <footer class="aa-footer">
-    <div class="container d-flex flex-column flex-md-row align-items-center justify-content-between gap-2">
-      <div>
-        <div>SENG 461 project - Alparslan Kilinc, Doruk Bayram Kilic, Yigit Burak Cetin</div>
-        <div class="small">Reference data: <a class="d-inline" href="https://lmarena.ai" target="_blank" rel="noopener noreferrer">LMArena</a> (lmarena.ai), CC BY 4.0; prompts from Arena-Hard-Auto, Apache-2.0.</div>
-      </div>
-      <div>
-        <a href="https://github.com/metaxylen/AgentArena" target="_blank" rel="noopener noreferrer">
-          <i class="bi bi-github me-1" aria-hidden="true"></i>GitHub Repository
-        </a>
-      </div>
+    <div class="container aa-footer-line">
+      <span>AgentArena &middot; SENG 461 &middot; Alparslan Kılınç, Doruk Bayram Kılıç, Yiğit Burak Çetin</span>
+      <span class="aa-footer-sep" aria-hidden="true">/</span>
+      <span>Reference data: <a href="https://lmarena.ai" target="_blank" rel="noopener noreferrer">LMArena</a>, CC BY 4.0; prompts from Arena-Hard-Auto, Apache-2.0</span>
+      <span class="aa-footer-sep" aria-hidden="true">/</span>
+      <a href="{{ url_for('pages.tv') }}">Arena TV</a>
+      <span class="aa-footer-sep" aria-hidden="true">/</span>
+      <a href="https://github.com/metaxylen/AgentArena" target="_blank" rel="noopener noreferrer"><i class="bi bi-github me-1" aria-hidden="true"></i>GitHub</a>
     </div>
   </footer>
 
   <div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" aria-live="polite" aria-atomic="true"></div>
 
   <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/main.js') }}"></script>{% block page_js %}{% endblock %}
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/account.js') }}"></script>{% block page_js %}{% endblock %}
 </body>
 </html>

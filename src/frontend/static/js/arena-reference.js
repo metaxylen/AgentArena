@@ -10,9 +10,15 @@
   if (!viewOurs || !viewArena) return;
 
   /* the view tabs work at once; the table fills in when the snapshot has arrived */
-  window.AgentArena.fetchJson("/api/arena-reference").then(start).catch(function () {
-    document.getElementById("arenaIntro").textContent = "The Arena reference data could not be loaded. Reload the page to try again.";
-  });
+  function load() {
+    var body = document.getElementById("arenaBody");
+    window.AgentArena.showLoading(body, "Loading the Arena reference…");
+    window.AgentArena.arenaReference().then(start).catch(function () {
+      window.AgentArena.showError(body, "The Arena reference data could not be loaded.", load);
+    });
+  }
+
+  load();
 
   function start(ref) {
 
@@ -115,16 +121,20 @@
     tr.appendChild(hModel);
     tr.appendChild(th("Organization", "d-none d-md-table-cell"));
     tr.appendChild(th("Score (95% CI)"));
-    tr.appendChild(th(board.obsLabel));
+    tr.appendChild(th(board.obsLabel, "lb-num"));
     if (isAgent) {
-      tr.appendChild(th("Cost per task (p50)"));
-      tr.appendChild(th("Output tokens per task (p50)"));
+      tr.appendChild(th("Cost per task (p50)", "lb-num"));
+      tr.appendChild(th("Output tokens per task (p50)", "lb-num"));
     }
     head.appendChild(tr);
 
     /* body */
     var body = document.getElementById("arenaBody");
     body.textContent = "";
+    if (!rows.length) {
+      window.AgentArena.showEmpty(body, "This Arena board has no rows in the snapshot.");
+      return;
+    }
     var shown = state.expanded ? rows : rows.slice(0, PAGE);
     shown.forEach(function (row) {
       var r = el("tr");
@@ -154,10 +164,10 @@
       tdScore.appendChild(scoreWrap);
       r.appendChild(tdScore);
 
-      r.appendChild(el("td", "font-mono tabular-nums", int.format(Math.round(row.obs))));
+      r.appendChild(el("td", "lb-num font-mono tabular-nums", int.format(Math.round(row.obs))));
       if (isAgent) {
-        r.appendChild(el("td", "font-mono tabular-nums", row.cost == null ? "-" : usd2.format(row.cost)));
-        r.appendChild(el("td", "font-mono tabular-nums", row.tokens == null ? "-" : compact.format(row.tokens)));
+        r.appendChild(el("td", "lb-num font-mono tabular-nums", row.cost == null ? "-" : usd2.format(row.cost)));
+        r.appendChild(el("td", "lb-num font-mono tabular-nums", row.tokens == null ? "-" : compact.format(row.tokens)));
       }
       body.appendChild(r);
     });
@@ -217,18 +227,12 @@
     if (!BOARDS[name]) return;
     state.board = name;
     state.expanded = false;
-    boardGroup.querySelectorAll("button[data-board]").forEach(function (b) {
-      var on = b.dataset.board === name;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-pressed", on ? "true" : "false");
-    });
+    window.AgentArena.chips.press(boardGroup, "data-board", name);
     render();
   }
 
-  boardGroup.addEventListener("click", function (e) {
-    var btn = e.target.closest("button[data-board]");
-    if (btn) setBoard(btn.dataset.board);
-  });
+  /* the board chips: chips.js, the same row as the category chips */
+  window.AgentArena.chips.bind(boardGroup, "data-board", setBoard);
 
   document.getElementById("arenaMore").addEventListener("click", function () {
     state.expanded = !state.expanded;
@@ -240,11 +244,7 @@
   if (hash.indexOf("arena") === 0) {
     var which = hash.split("-")[1];
     if (which && BOARDS[which]) state.board = which;
-    boardGroup.querySelectorAll("button[data-board]").forEach(function (b) {
-      var on = b.dataset.board === state.board;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-pressed", on ? "true" : "false");
-    });
+    window.AgentArena.chips.press(boardGroup, "data-board", state.board);
     showView("arena", false);
   }
   render();

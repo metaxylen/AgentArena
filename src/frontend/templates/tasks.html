@@ -1,18 +1,35 @@
 {% extends "base.html" %}
 {% block title %}Task Catalog — AgentArena{% endblock %}
 {% block page_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tasks.css') }}">
 {% endblock %}
 {% block main_class %}py-4 py-md-5{% endblock %}
 {% block content %}
     <div class="container">
-      <div class="mb-4">
-        <h1 class="h3 fw-bold mb-1">Task catalog</h1>
-        <p class="text-muted-custom mb-0">Tasks grouped by category, each with an automatic check or a judge rubric, plus prompts borrowed from Arena-Hard that only the judge scores.</p>
-      </div>
+      <header class="aa-pagehead">
+        <div>
+          <span class="aa-eyebrow">Catalog</span>
+          <h1 class="aa-title">Tasks</h1>
+          <p>Every task has an automatic check or a judge rubric. The Arena-Hard prompts and tasks visitors submit are scored by the judge alone.</p>
+        </div>
+        <div class="tasks-head-side">
+          <div id="taskFilterGroup" class="aa-seg" role="group" aria-label="Filter tasks by category">
+            <button type="button" class="btn btn-outline-secondary btn-sm active" data-category="all" aria-pressed="true">All</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="math" aria-pressed="false">Math</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="code" aria-pressed="false">Code</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="file_qa" aria-pressed="false">File QA</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="reasoning" aria-pressed="false">Reasoning</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="arena_hard" aria-pressed="false">Arena Hard</button>
+          </div>
+          <a class="btn btn-primary btn-sm" href="{{ url_for('pages.new_task') }}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Submit a task</a>
+        </div>
+      </header>
 
-      <div id="tasksCatalogWrap" class="d-flex flex-column gap-4 gap-md-5"></div>
+      <p id="taskFilterMeta" class="visually-hidden" aria-live="polite"></p>
+      <div id="tasksCatalogWrap" class="tasks-catalog"></div>
     </div>
 {% endblock %}
 {% block page_js %}
+  <script src="{{ url_for('static', filename='js/chips.js') }}"></script>
   <script src="{{ url_for('static', filename='js/tasks.js') }}"></script>
 {% endblock %}

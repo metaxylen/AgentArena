@@ -1,43 +1,60 @@
 {% extends "base.html" %}
-{% block title %}Live Battle — AgentArena{% endblock %}
+{% block title %}{{ battle.task.title }} — Live battle — AgentArena{% endblock %}
 {% block page_css %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/battle.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/battle-broadcast.css') }}">
 {% endblock %}
-{% block main_class %}py-4{% endblock %}
+{% block main_class %}battle-main{% endblock %}
 {% block content %}
 <div id="battlePage" data-battle-id="{{ battle_id }}" hidden></div>
 <div id="liveAnnouncer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
     <div class="container">
-      <!-- Battle header -->
-      <section class="battle-header mb-3" aria-labelledby="battleTaskTitle">
-        <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
-          <div class="flex-grow-1" style="min-width: 0;">
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-              <span id="battleTaskCategory" class="aa-badge aa-badge-math">Math</span>
-              <span id="battleTaskDifficulty" class="aa-badge aa-badge-medium">Medium</span>
-              <span id="battleStatusPill" class="status-pill status-running">Running</span>
-              
-            </div>
-            <h1 id="battleTaskTitle" class="battle-title mb-0">Compound Interest &amp; Early Payoff</h1>
+      <!-- Battle header: task on the left, race clock and controls on the right -->
+      <section class="battle-header" aria-labelledby="battleTaskTitle">
+        <div class="battle-head-main">
+          {%- set task = battle.task %}
+          {%- set cat = {"math": "Math", "code": "Code", "file_qa": "File QA", "reasoning": "Reasoning", "arena_hard": "Arena Hard"}.get(task.category, task.category) %}
+          {%- set cat_class = {"math": "math", "code": "code", "file_qa": "fileqa", "reasoning": "reasoning", "arena_hard": "arenahard"}.get(task.category, "neutral") %}
+          <div class="battle-meta">
+            <span class="aa-eyebrow">Battle {{ battle_id }}</span>
+            <span id="battleTaskCategory" class="aa-badge aa-badge-{{ cat_class }}">{{ cat }}</span>
+            <span id="battleTaskDifficulty" class="aa-badge aa-badge-{{ task.difficulty }}">{{ task.difficulty|capitalize }}</span>
+            <span id="battleMode" class="aa-badge mode-badge{% if battle.mode == 'side' %} is-side{% endif %}" title="{{ 'Names shown from the start, no vote, not counted on the leaderboard' if battle.mode == 'side' else 'Names hidden until you vote' }}">{{ "Side by side" if battle.mode == "side" else "Blind" }}</span>
           </div>
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            <span class="battle-clock" aria-hidden="true">Elapsed <strong id="battleClockVal" class="font-mono tabular-nums">0.00s</strong></span>
+          <h1 id="battleTaskTitle" class="battle-title">{{ task.title }}</h1>
+          <p id="battleTaskPrompt" class="battle-prompt">{{ task.prompt }}</p>
+          <button id="promptToggle" type="button" class="step-more" aria-expanded="false">Show full prompt</button>
+        </div>
+        <div class="battle-control">
+          <div class="battle-clockbox">
+            <span class="aa-label">Race clock</span>
+            <span class="battle-clock" aria-hidden="true"><strong id="battleClockVal" class="font-mono tabular-nums">0:00.0</strong></span>
+            <span id="battleStatusPill" class="status-pill status-judging">Loading</span>
+          </div>
+          <div class="battle-buttons">
             <button id="speedToggleBtn" type="button" class="btn btn-outline-secondary btn-sm" aria-pressed="false">2x speed</button>
             <button id="replayBtn" type="button" class="btn btn-outline-secondary btn-sm">
               <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Replay
             </button>
-            <a id="verdictLink" href="#resultsPanel" class="btn btn-primary btn-sm d-none">See verdict<i class="bi bi-arrow-down ms-1" aria-hidden="true"></i></a>
+            <a id="verdictLink" href="#resultsPanel" class="btn btn-primary btn-sm d-none">Results<i class="bi bi-arrow-down ms-1" aria-hidden="true"></i></a>
           </div>
         </div>
-        <p id="battleTaskPrompt" class="battle-prompt"></p>
-        <button id="promptToggle" type="button" class="step-more" aria-expanded="false">Show full prompt</button>
       </section>
 
-      <!-- Race bar -->
-      <section class="race-bar-card mb-3" aria-labelledby="raceHeading">
-        <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
-          <h2 id="raceHeading" class="h6 fw-bold mb-0">Race track</h2>
-          <span id="raceMax" class="small text-muted-custom">Steps used, max 8</span>
+      <!-- S-10: the race stage holds the start lights over the running order and the lanes.
+           R-05: it keeps the room of the lanes while it loads (is-pending), and the loading and
+           error box sits inside it, so nothing below jumps when the race is laid out -->
+      <div id="raceStage" class="race-stage is-pending">
+      <!-- Loading and error states (T-503) -->
+      <div id="battleStateBox" class="mb-3" hidden></div>
+      <!-- Running order: one row per lane, the step meter fills as the agent works -->
+      <section class="race-bar-card" aria-labelledby="raceHeading">
+        <div class="race-head">
+          <h2 id="raceHeading">Running order</h2>
+          <span id="raceMax" class="aa-label">Steps used, max 8</span>
+        </div>
+        <div class="race-cols aa-label" aria-hidden="true">
+          <span>Pos</span><span>Agent</span><span>Progress</span><span>Tokens</span><span>Cost</span><span>Steps</span><span>Time</span>
         </div>
         <div id="raceBarTracks"></div>
       </section>
@@ -45,25 +62,42 @@
       <!-- Lane switcher (below 992px, one lane at a time) -->
       <ul id="laneMobileTabs" class="lane-mobile-tabs" aria-label="Show agent lane"></ul>
 
-      <!-- Live lanes -->
-      <div id="battleLanesGrid" class="battle-lanes-grid mb-4"></div>
+      <!-- Live lanes, side by side -->
+      <div id="battleLanesGrid" class="battle-lanes-grid"></div>
+      </div>
 
-      <!-- Judge results and blind vote -->
-      <section id="resultsPanel" class="aa-card d-none" aria-labelledby="verdictHeading" style="scroll-margin-top: 16px;">
-        <h2 id="verdictHeading" class="h5 fw-bold mb-3">Judge verdict</h2>
-        <div id="judgeScoresWrap" class="verdict-grid"></div>
+      <!-- S-10: broadcast lower-third callouts (first tool call, new leader, first to finish) -->
+      <div id="bcLowerThirds" class="bc-lower-thirds" role="status" aria-live="polite"></div>
 
+      <!-- Blind vote: docks to the bottom of the screen from the verdict until the vote -->
+      <section id="voteDock" class="vote-dock d-none" aria-labelledby="voteHeading">
         <div class="vote-panel">
-          <div>
-            <h2 id="voteHeading" class="h5 fw-bold mb-1">Which answer is better?</h2>
-            <p class="small text-muted-custom mb-0">Vote blind. The real model behind each lane is revealed after you vote. The number on each button picks it from the keyboard, <kbd>0</kbd> or <kbd>T</kbd> a tie.</p>
+          <div class="vote-copy">
+            <h2 id="voteHeading" class="vote-title">Which answer is better?</h2>
+            <p class="vote-help">Vote blind; the real models are revealed after. Keys: the number on each button, <kbd>0</kbd> or <kbd>T</kbd> a tie.</p>
           </div>
           <div id="voteButtons" class="vote-grid" role="group" aria-labelledby="voteHeading"></div>
           <div id="voteFeedback" class="vote-feedback d-none" role="status"></div>
           <p id="voteAgreement" class="vote-agreement d-none"></p>
         </div>
+      </section>
+
+      <!-- Judge results: classification with the score breakdown and the Elo change -->
+      <section id="resultsPanel" class="results-panel d-none" aria-labelledby="verdictHeading">
+        <div class="results-head">
+          <h2 id="verdictHeading" class="results-title">Classification</h2>
+          <span class="aa-label">Final = 70 correctness + 15 speed + 15 cost</span>
+        </div>
+        <p id="sideNote" class="side-note" hidden><i class="bi bi-layout-split me-2" aria-hidden="true"></i>Side by side: the names were shown from the start, so this battle takes no vote and does not count on the leaderboard. <a href="{{ url_for('pages.arena') }}">Start a blind battle</a> to vote.</p>
+        <div class="verdict-cols aa-label" aria-hidden="true">
+          <span>Pos</span><span></span><span>Agent</span><span>Correct /70</span><span>Speed /15</span><span>Cost /15</span><span>Final</span><span>Elo</span>
+        </div>
+        <div id="judgeScoresWrap" class="verdict-grid"></div>
+
+        {% include "_share_poster.html" %}
 
         <div class="vote-foot">
+          <a href="{{ url_for('pages.replay', battle_id=battle_id) }}" class="link-arrow">Watch the replay &rarr;</a>
           <a href="{{ url_for('pages.arena') }}" class="link-arrow">Start another battle &rarr;</a>
           <a href="{{ url_for('pages.leaderboard') }}" class="link-arrow">View leaderboard &rarr;</a>
         </div>
@@ -71,5 +105,7 @@
     </div>
 {% endblock %}
 {% block page_js %}
+  <script src="{{ url_for('static', filename='js/battle-broadcast.js') }}"></script>
   <script src="{{ url_for('static', filename='js/battle.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/share.js') }}"></script>
 {% endblock %}

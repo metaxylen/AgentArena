@@ -1,10 +1,10 @@
-/* ---------- Auth (login.html, register.html) ---------- */
+/* ---------- Auth (login.html, register.html): a short pitch beside the form ---------- */
 .auth-wrap {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-8);
   align-items: center;
-  max-width: 960px;
+  max-width: 980px;
   margin: 0 auto;
 }
 
@@ -12,32 +12,56 @@
   max-width: 440px;
   width: 100%;
   margin: 0 auto;
+  padding: var(--sp-6);
+  border-top: 2px solid var(--ink);
+}
+
+.auth-card-title {
+  margin: 0 0 var(--sp-1);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-section);
+  line-height: 1.1;
+  text-transform: uppercase;
 }
 
 .auth-pitch {
   display: none;
 }
 
+.auth-title {
+  margin: var(--sp-1) 0 var(--sp-2);
+  max-width: 16ch;
+}
+
+.auth-lead {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--muted);
+}
+
 .auth-points {
   margin: var(--sp-6) 0 0;
   padding: 0;
   list-style: none;
-  display: grid;
-  gap: var(--sp-4);
+  border-top: 1px solid var(--border);
 }
 
 .auth-points li {
-  display: flex;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
   gap: var(--sp-3);
-  align-items: flex-start;
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--border);
   color: var(--muted);
+  font-size: 0.9375rem;
 }
 
-.auth-points i {
-  flex-shrink: 0;
-  margin-top: 2px;
-  color: var(--accent);
-  font-size: 1.125rem;
+.auth-num {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink);
+  padding-top: 2px;
 }
 
 .auth-points strong {
@@ -60,19 +84,11 @@
   }
 }
 
-.form-control {
-  background-color: var(--surface);
-  min-height: 44px;
-  font-size: 1rem;
-  border-color: var(--border-strong);
+/* the account API's answer (S-07): main.js's error box, only when there is one */
+.auth-alert {
+  margin-bottom: var(--sp-4);
 }
 
-.form-control:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(35, 88, 230, 0.2);
-}
-
-/* Dark mode (T-213-b): the colours written above get a dark value here */
-[data-bs-theme="dark"] .form-control:focus {
-  box-shadow: 0 0 0 3px rgba(127, 166, 255, 0.35);
+.auth-alert:empty {
+  display: none;
 }

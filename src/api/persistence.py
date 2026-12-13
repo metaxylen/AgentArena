@@ -5,13 +5,16 @@ agents), so the file holds only the inputs and the votes; the store rebuilds the
 
     {"version": 1, "next_id": 7,
      "battles": [{"id": 6, "task_id": 3, "agent_ids": [1, 2, 3], "finished": true,
-                  "votes": [
+                  "mode": "blind", "votes": [
                       {"visitor": "3f9a0c1b7e2d4a65", "participant_id": 61, "at": 1765000000.0},
                       {"visitor": "c04e8b2f19d7a3e0", "participant_id": null, "at": 1765000060.0}
                   ]}]}
 
 `visitor` is the session id of the visitor who voted (T-208): one vote per visitor and battle.
-Warm-start votes, and votes saved before T-208, use the visitor "demo".
+Warm-start votes, and votes saved before T-208, use the visitor "demo". `mode` is "blind" or
+"side" (T-411); a battle saved without it is blind.
+Tasks visitors submitted (S-03) go in an optional `"tasks"` list of
+`{"id", "title", "prompt", "category", "difficulty"}`; the store adds the rest on load.
 
 This module only reads and writes files; `DemoStore` decides what goes in them.
 """
@@ -52,14 +55,22 @@ def read_battles(path):
     return data
 
 
-def write_battles(path, next_id, battles):
-    """Write the state atomically: a temp file in the same folder, then `os.replace`.
+def write_battles(path, next_id, battles, tasks=None):
+    """Write the state atomically (see `write_json`)."""
+    data = {"version": VERSION, "next_id": next_id, "battles": battles}
+    if tasks:  # the tasks visitors submitted (S-03); older files have no "tasks" key
+        data["tasks"] = tasks
+    write_json(path, data)
+
+
+def write_json(path, data):
+    """Write `data` atomically: a temp file in the same folder, then `os.replace`.
 
     A crash in the middle leaves the old file in place instead of half a JSON document.
+    The users store (S-06) saves through this too.
     """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    data = {"version": VERSION, "next_id": next_id, "battles": battles}
     fd, tmp = tempfile.mkstemp(prefix=path.name, suffix=".tmp", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:

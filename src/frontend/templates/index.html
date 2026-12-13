@@ -3,138 +3,131 @@
 {% block description %}Run two to four AI agents on the same task, watch every step live, and vote blind on the answers.{% endblock %}
 {% block page_css %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/home-wow.css') }}">
 {% endblock %}
-{% block main_class %}{% endblock %}
+{% block main_class %}home-main{% endblock %}
 {% block content %}
-    <section class="hero-section" aria-labelledby="heroTitle">
-      <div class="container">
-        <div class="row align-items-center g-4 g-lg-5">
-          <div class="col-12 col-lg-6">
-            <h1 id="heroTitle" class="hero-title mb-3">Same task. Different AI agents. Watch them race.</h1>
-            <p class="hero-sub mb-4">
-              Put two to four tool-using agents on one task and watch every thought, Python run and calculator call stream in side by side. A judge scores each answer, then you vote blind before the model names are revealed.
-            </p>
-            <a href="{{ url_for('pages.arena') }}" class="btn btn-primary btn-lg px-4">
-              <i class="bi bi-play-fill me-1" aria-hidden="true"></i>Start a battle
-            </a>
-            <a href="{{ url_for('pages.leaderboard') }}" class="btn-link-quiet ms-lg-3 mt-2 mt-sm-0 d-inline-flex">See the leaderboard<i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>
-            <ul id="heroFacts" class="hero-facts" aria-label="What is in the arena"></ul>
-          </div>
-
-          <div class="col-12 col-lg-6">
-            <div id="miniReplay" class="mini-replay" role="group" aria-label="Preview of a live battle">
-              <div class="mini-replay-header">
-                <div class="mini-title">
-                  <span class="mini-live-dot" aria-hidden="true"></span>
-                  <span>Compound Interest &amp; Early Payoff</span>
-                </div>
-                <button id="miniPause" type="button" class="mini-pause" aria-label="Pause preview">
-                  <i class="bi bi-pause-fill" aria-hidden="true"></i>
-                </button>
-              </div>
-              <div id="miniBody" class="mini-body">
-                <div class="mini-lanes">
-                  <div id="miniLaneA" class="mini-lane">
-                    <div class="mini-lane-head">
-                      <span><span class="lane-dot lane-dot-a me-1" aria-hidden="true"></span>Agent A</span>
-                      <span class="font-mono text-muted-custom tabular-nums" id="miniTimerA">0.0s</span>
-                    </div>
-                    <div id="miniChipsA" class="mini-chips"></div>
-                    <div class="mini-lane-foot">
-                      <div class="mini-track" aria-hidden="true"><div id="miniFillA" class="mini-fill"></div></div>
-                      <span id="miniScoreA" class="mini-score font-mono tabular-nums"></span>
-                    </div>
-                  </div>
-                  <div id="miniLaneB" class="mini-lane lane-b">
-                    <div class="mini-lane-head">
-                      <span><span class="lane-dot lane-dot-b me-1" aria-hidden="true"></span>Agent B</span>
-                      <span class="font-mono text-muted-custom tabular-nums" id="miniTimerB">0.0s</span>
-                    </div>
-                    <div id="miniChipsB" class="mini-chips"></div>
-                    <div class="mini-lane-foot">
-                      <div class="mini-track" aria-hidden="true"><div id="miniFillB" class="mini-fill"></div></div>
-                      <span id="miniScoreB" class="mini-score font-mono tabular-nums"></span>
-                    </div>
-                  </div>
-                </div>
-                <div id="miniJudge" class="mini-judge">
-                  <span><i class="bi bi-hammer me-1" aria-hidden="true"></i>Judge</span>
-                  <span id="miniJudgeText">Waiting for both agents&hellip;</span>
-                </div>
-              </div>
-            </div>
-          </div>
+    <section id="ticker" class="tk" aria-label="Arena stats">
+      <div class="container tk-inner">
+        <span class="tk-tag"><span class="live-dot" aria-hidden="true"></span>Arena feed</span>
+        <div class="tk-window">
+          <div id="tickerTrack" class="tk-track"><span class="tk-item tk-wait">Reading the arena&hellip;</span></div>
         </div>
+        <button id="tickerPause" type="button" class="tk-pause" aria-label="Pause the stats feed">
+          <i class="bi bi-pause-fill" aria-hidden="true"></i>
+        </button>
       </div>
     </section>
 
-    <section class="pt-5" aria-labelledby="howHeading">
-      <div class="container">
-        <h2 id="howHeading" class="h4 fw-bold mb-4">How a battle runs</h2>
-        <div class="row g-3 g-lg-4">
-          <div class="col-12 col-md-4">
-            <div class="aa-card h-100">
-              <div class="d-flex align-items-center gap-2 mb-2">
-                <span class="step-num" aria-hidden="true">1</span>
-                <h3 class="h6 fw-bold mb-0">Pick a task and agents</h3>
-              </div>
-              <p class="text-muted-custom small mb-0">
-                Choose a task in math, code, file questions, reasoning or Arena-Hard prompts, then line up two to four agents from Gemini, Groq, OpenRouter, Ollama or the built-in mocks.
-              </p>
-            </div>
+    <div class="container">
+      <div class="home-grid">
+        <section class="home-intro" aria-labelledby="heroTitle">
+          <p class="aa-eyebrow mb-3"><span class="live-dot" aria-hidden="true"></span>Live AI agent battles</p>
+          <h1 id="heroTitle" class="home-title">Same task.<br>Four agents.<br><span class="home-title-dim">One finish line.</span></h1>
+          <p class="home-lead">Tool-using agents race on one task while every model call, tool call and answer streams in side by side. A judge scores them; you vote blind before the names are revealed.</p>
+          <div class="home-actions qb-actions">
+            <button id="quickBattle" type="button" class="btn btn-primary btn-lg btn-go qb-btn" aria-describedby="quickBattleNote">
+              <span class="qb-btn-main"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i>Quick battle</span>
+              <span class="qb-btn-key font-mono" aria-hidden="true">Q</span>
+            </button>
+            <a href="{{ url_for('pages.arena') }}" class="btn-link-quiet qb-alt">Or pick the task and agents<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
           </div>
-          <div class="col-12 col-md-4">
-            <div class="aa-card h-100">
-              <div class="d-flex align-items-center gap-2 mb-2">
-                <span class="step-num" aria-hidden="true">2</span>
-                <h3 class="h6 fw-bold mb-0">Watch every step</h3>
-              </div>
-              <p class="text-muted-custom small mb-0">
-                Each agent gets its own lane. Model calls, tool calls and tool output arrive as they happen, next to a live timer, token count and cost.
-              </p>
-            </div>
-          </div>
-          <div class="col-12 col-md-4">
-            <div class="aa-card h-100">
-              <div class="d-flex align-items-center gap-2 mb-2">
-                <span class="step-num" aria-hidden="true">3</span>
-                <h3 class="h6 fw-bold mb-0">Judge, then vote blind</h3>
-              </div>
-              <p class="text-muted-custom small mb-0">
-                An answer check and an LLM judge score every run. You pick the better answer while lanes still read Agent A and Agent B, and votes feed the Elo leaderboard.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+          <p id="quickBattleNote" class="qb-note font-mono">Random task &middot; four agents &middot; blind vote &middot; starts at once</p>
+          <ul id="heroFacts" class="home-facts" aria-label="The arena in numbers"></ul>
+        </section>
 
-    <section class="pt-4 pt-lg-5" aria-label="Recent activity">
-      <div class="container">
-        <div class="row g-3 g-lg-4">
-          <div class="col-12 col-lg-7">
-            <div class="aa-card h-100">
-              <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                <h2 class="h5 fw-bold mb-0">Latest battles</h2>
-                <a href="{{ url_for('pages.arena') }}" class="link-arrow">Start one&nbsp;&rarr;</a>
+        <section id="miniReplay" class="aa-panel pv pv-star" aria-labelledby="pvHeading">
+          <div class="aa-panel-head pv-head">
+            <div class="pv-head-main">
+              <h2 id="pvHeading"><span class="live-dot" aria-hidden="true"></span>Replay &middot; recent battle</h2>
+              <span id="pvTask" class="pv-task">Loading a recent battle&hellip;</span>
+            </div>
+            <div class="pv-head-side">
+              <div class="pv-clockbox" aria-hidden="true">
+                <span class="pv-clock-label">Race clock</span>
+                <span id="pvClock" class="pv-clock font-mono">00:00.00</span>
               </div>
-              <ul id="latestBattlesList" class="aa-list"></ul>
+              <button id="miniPause" type="button" class="btn btn-outline-secondary btn-sm pv-pause" aria-label="Pause preview">
+                <i class="bi bi-pause-fill" aria-hidden="true"></i>
+              </button>
             </div>
           </div>
-
-          <div class="col-12 col-lg-5">
-            <div class="aa-card h-100">
-              <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                <h2 class="h5 fw-bold mb-0">Top agents</h2>
-                <a href="{{ url_for('pages.leaderboard') }}" class="link-arrow">Full rankings&nbsp;&rarr;</a>
-              </div>
-              <ol id="topThreeList" class="aa-list"></ol>
-            </div>
+          <div id="miniBody" class="pv-body" aria-hidden="true">
+            <ol id="pvRace" class="rs"></ol>
+            <div id="pvLanes" class="pv-lanes"></div>
           </div>
-        </div>
+          <div id="miniJudge" class="pv-judge">
+            <span class="aa-label">Judge</span>
+            <span id="miniJudgeText" class="pv-judge-text">Waiting for every agent to finish&hellip;</span>
+            <a id="pvOpen" class="pv-open d-none" href="#">Open battle<i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>
+          </div>
+        </section>
       </div>
-    </section>
+
+      <section class="today" aria-labelledby="todayHeading">
+        <div class="today-head">
+          <h2 id="todayHeading" class="aa-section-title">Today in the arena</h2>
+          <a href="{{ url_for('pages.leaderboard') }}" class="aa-label home-more">Full leaderboard</a>
+        </div>
+        <div class="today-grid">
+          <article id="champCard" class="aa-panel champ" aria-label="Current champion"></article>
+          <section class="aa-panel podium-panel" aria-labelledby="podiumHeading">
+            <div class="aa-panel-head">
+              <h3 id="podiumHeading">Podium &middot; Elo, all tasks</h3>
+            </div>
+            <ol id="podium" class="podium"></ol>
+          </section>
+          <article id="rivalCard" class="aa-panel rival" aria-label="Closest rivalry"></article>
+        </div>
+      </section>
+
+      <section class="home-how" aria-labelledby="howHeading">
+        <h2 id="howHeading" class="visually-hidden">How a battle runs</h2>
+        <ol class="how-steps">
+          <li>
+            <span class="how-num font-mono" aria-hidden="true">01</span>
+            <div>
+              <h3 class="how-title">Pick a task and the grid</h3>
+              <p>Math, code, file questions, reasoning or Arena-Hard prompts. Put two to four agents in lanes A to D.</p>
+            </div>
+          </li>
+          <li>
+            <span class="how-num font-mono" aria-hidden="true">02</span>
+            <div>
+              <h3 class="how-title">Watch every step live</h3>
+              <p>Each lane streams model calls, tool calls and their output, with a timer, a step counter, tokens and cost.</p>
+            </div>
+          </li>
+          <li>
+            <span class="how-num font-mono" aria-hidden="true">03</span>
+            <div>
+              <h3 class="how-title">Judge, then vote blind</h3>
+              <p>A check and a judge score every answer: 70 correctness, 15 speed, 15 cost. Your blind vote moves the Elo board.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <section class="aa-panel" aria-labelledby="latestHeading">
+        <div class="aa-panel-head">
+          <h2 id="latestHeading">Latest battles</h2>
+          <a href="{{ url_for('pages.arena') }}" class="aa-label home-more">Start one</a>
+        </div>
+        <ul id="latestBattlesList" class="aa-list latest-list"></ul>
+      </section>
+    </div>
 {% endblock %}
 {% block page_js %}
+  <div id="qbOverlay" class="qb-overlay" role="dialog" aria-modal="true" aria-labelledby="qbTitle" hidden>
+    <div class="qb-card">
+      <p class="aa-eyebrow qb-eyebrow"><span class="live-dot" aria-hidden="true"></span><span id="qbMode">Quick battle &middot; blind</span></p>
+      <h2 id="qbTitle" class="qb-title">Drawing the grid&hellip;</h2>
+      <p id="qbMeta" class="qb-meta font-mono"></p>
+      <ol id="qbGrid" class="qb-grid" aria-hidden="true"></ol>
+      <div class="qb-lights" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <p id="qbStatus" class="qb-status font-mono" aria-live="polite">Picking a task and four agents</p>
+      <button id="qbSkip" type="button" class="btn btn-outline-secondary btn-sm qb-skip">Skip to the battle <kbd>Esc</kbd></button>
+    </div>
+  </div>
   <script src="{{ url_for('static', filename='js/home.js') }}"></script>
 {% endblock %}

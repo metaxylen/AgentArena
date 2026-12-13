@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Arena TV: AgentArena on a loop for a projector or a screen. Four agents race on one task, then the standings and the head-to-head record.">
+  <title>Arena TV — AgentArena</title>
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230F1012'/%3E%3Cpath d='M0 0h4v4H0zM8 0h4v4H8zM4 4h4v4H4zM12 4h4v4h-4zM0 8h4v4H0zM8 8h4v4H8zM4 12h4v4H4zM12 12h4v4h-4z' fill='%23ECEDEF'/%3E%3C/svg%3E">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/inter-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/barlow-condensed-latin-700-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/battle-broadcast.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/elo-history.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tv.css') }}">
+</head>
+<body class="tv-body">
+{# S-11: one 1920x1080 stage, scaled to the window by tv.js; every scene is drawn at that size #}
+<div id="tvRoot" class="tv-root">
+  <div id="tvStage" class="tv-stage" role="region" aria-roledescription="presentation" aria-label="Arena TV">
+
+    <!-- corner bug: brand, live state, wall clock, battle number -->
+    <div class="tv-bug" aria-hidden="true">
+      <span class="tv-bug-mark"></span>
+      <span class="tv-bug-brand">Agent<b>Arena</b></span>
+      <span id="tvOnAir" class="tv-bug-live"><i></i><span id="tvOnAirText">Live</span></span>
+      <span id="tvClock" class="tv-bug-clock font-mono tabular-nums">00:00:00</span>
+      <span id="tvBattleNo" class="tv-bug-no">Battle&nbsp;&ndash;</span>
+    </div>
+
+    <!-- the running order of the show; the current segment fills while it is on screen -->
+    <ol id="tvRail" class="tv-rail" aria-label="Segments">
+      <li data-seg="battle"><span>Race</span><i></i></li>
+      <li data-seg="results"><span>Result</span><i></i></li>
+      <li data-seg="standings"><span>Standings</span><i></i></li>
+      <li data-seg="h2h"><span>Head to head</span><i></i></li>
+    </ol>
+
+    <!-- 1. the battle: slate, start lights, race, verdict -->
+    <section id="tvSceneBattle" class="tv-scene tv-battle race-stage" data-scene="battle" aria-label="Race">
+      <div id="tvSlate" class="tv-slate">
+        <span class="tv-kicker" id="tvSlateKicker">Up next</span>
+        <h1 id="tvSlateTitle" class="tv-slate-title">Drawing the grid&hellip;</h1>
+        <p id="tvSlatePrompt" class="tv-slate-prompt"></p>
+        <div id="tvSlateGrid" class="tv-slate-grid"></div>
+      </div>
+      <header class="tv-race-head">
+        <div class="tv-race-task">
+          <span class="tv-kicker" id="tvRaceKicker">Battle</span>
+          <h2 id="tvRaceTitle" class="tv-race-title"></h2>
+        </div>
+        <div class="tv-race-clockbox">
+          <span id="tvRaceStatus" class="tv-race-status">Grid</span>
+          <strong id="tvRaceClock" class="tv-race-clock font-mono tabular-nums">0:00.0</strong>
+        </div>
+      </header>
+      <div class="race-bar-card tv-tower">
+        <div class="race-cols tv-cols" aria-hidden="true">
+          <span>Pos</span><span>Agent</span><span>Steps used</span><span>Steps</span><span>Tokens</span><span>Cost</span><span>Time</span>
+        </div>
+        <div id="raceBarTracks"></div>
+      </div>
+      <div id="tvLanes" class="battle-lanes-grid tv-lanes"></div>
+    </section>
+
+    <!-- 2. the result card -->
+    <section id="tvSceneResults" class="tv-scene tv-results" data-scene="results" aria-label="Result"></section>
+
+    <!-- 3. standings: the timing tower and the Elo history -->
+    <section id="tvSceneStandings" class="tv-scene tv-standings" data-scene="standings" aria-label="Standings">
+      <header class="tv-scene-head">
+        <span class="tv-kicker">Leaderboard</span>
+        <h2 class="tv-scene-title">Standings</h2>
+        <span id="tvStandingsSub" class="tv-scene-sub"></span>
+      </header>
+      <ol id="tvStandingsRows" class="tv-standings-rows"></ol>
+      <div class="tv-chart-wrap">
+        <span class="tv-kicker">Elo over time</span>
+        <div id="tvEloChart" class="tv-chart"></div>
+      </div>
+    </section>
+
+    <!-- 4. head to head: the closest rivalry and the win matrix -->
+    <section id="tvSceneH2H" class="tv-scene tv-h2h" data-scene="h2h" aria-label="Head to head">
+      <header class="tv-scene-head">
+        <span class="tv-kicker">Win matrix</span>
+        <h2 class="tv-scene-title">Head to head</h2>
+        <span id="tvH2HSub" class="tv-scene-sub"></span>
+      </header>
+      <div id="tvRivalry" class="tv-rivalry"></div>
+      <div id="tvMatrix" class="tv-matrix"></div>
+    </section>
+
+    <!-- S-10 lower thirds (first tool call, new leader, first to finish) -->
+    <div id="bcLowerThirds" class="bc-lower-thirds" role="status" aria-live="polite"></div>
+
+    <!-- stats ticker -->
+    <div class="tv-ticker" aria-hidden="true">
+      <span class="tv-ticker-tag">Arena</span>
+      <div class="tv-ticker-window"><div id="tvTickerTrack" class="tv-ticker-track"></div></div>
+    </div>
+
+    <!-- the scene change: lane-colour stripes and a graphite panel that names the next segment -->
+    <div id="tvWipe" class="tv-wipe" aria-hidden="true">
+      <div class="tv-wipe-band">
+        <i class="lane-a"></i><i class="lane-b"></i><i class="lane-c"></i><i class="lane-d"></i>
+        <b><span id="tvWipeLabel"></span></b>
+        <i class="lane-d"></i><i class="lane-c"></i><i class="lane-b"></i><i class="lane-a"></i>
+      </div>
+    </div>
+
+    <div id="tvHint" class="tv-hint" aria-hidden="true">
+      <span><kbd>Space</kbd> Pause</span><span><kbd>N</kbd> Next</span><span><kbd>F</kbd> Full screen</span><span><kbd>Esc</kbd> Exit</span>
+    </div>
+  </div>
+</div>
+<p class="visually-hidden">Arena TV plays by itself. Keys: Space pauses, N skips to the next scene, F toggles full screen, Escape leaves. TV battles run side by side: they take no vote and never change the Elo.</p>
+<div id="liveAnnouncer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+<noscript><p class="tv-noscript">Arena TV needs JavaScript. The <a href="{{ url_for('pages.leaderboard') }}">leaderboard</a> works without it.</p></noscript>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/battle-broadcast.js') }}"></script>
+<script src="{{ url_for('static', filename='js/elo-history.js') }}"></script>
+<script src="{{ url_for('static', filename='js/tv.js') }}"></script>
+</body>
+</html>

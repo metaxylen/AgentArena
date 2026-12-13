@@ -2,78 +2,134 @@
 {% block title %}Leaderboard — AgentArena{% endblock %}
 {% block page_css %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/leaderboard.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/elo-history.css') }}">
 {% endblock %}
 {% block main_class %}py-4 py-md-5{% endblock %}
 {% block content %}
     <div class="container">
-      <div class="mb-3">
-        <h1 class="h3 fw-bold mb-1">Leaderboards</h1>
-        <p class="text-muted-custom mb-0">Our own agent ranking, plus the public Arena leaderboard as a reference.</p>
-      </div>
-
-      <div class="lb-views" role="tablist" aria-label="Leaderboard view">
-        <button type="button" role="tab" id="tabOurs" class="lb-view-tab is-active" aria-selected="true" aria-controls="viewOurs" data-view="ours">AgentArena <span class="lb-view-sub">our tasks</span></button>
-        <button type="button" role="tab" id="tabArena" class="lb-view-tab" aria-selected="false" aria-controls="viewArena" tabindex="-1" data-view="arena">Arena reference <span class="lb-view-sub">public data</span></button>
-      </div>
+      <header class="aa-pagehead lb-pagehead">
+        <div>
+          <span class="aa-eyebrow">Standings</span>
+          <h1 class="aa-title">Leaderboard</h1>
+          <p>Elo from blind votes on our own tasks with its 95% interval, the judge's scores, speed and cost beside it. Rank by Bradley-Terry or efficiency instead; click an agent for its card. The Arena tab is the public reference, not our ranking.</p>
+        </div>
+        <div class="lb-views" role="tablist" aria-label="Leaderboard view">
+          <button type="button" role="tab" id="tabOurs" class="lb-view-tab is-active" aria-selected="true" aria-controls="viewOurs" data-view="ours">AgentArena <span class="lb-view-sub">our tasks</span></button>
+          <button type="button" role="tab" id="tabArena" class="lb-view-tab" aria-selected="false" aria-controls="viewArena" tabindex="-1" data-view="arena">Arena reference <span class="lb-view-sub">public data</span></button>
+        </div>
+      </header>
 
       <div id="viewOurs" role="tabpanel" aria-labelledby="tabOurs" tabindex="0">
-      <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
-        <p class="text-muted-custom mb-0">Elo ratings, judge scores, latency, cost and blind-vote win rates.</p>
-        <div id="leaderboardTabs" class="d-flex flex-wrap gap-2" role="group" aria-label="Leaderboard category">
-          <button type="button" class="btn btn-outline-secondary btn-sm active" data-category="all" aria-pressed="true">All</button>
-          <button type="button" class="btn btn-outline-secondary btn-sm" data-category="math" aria-pressed="false">Math</button>
-          <button type="button" class="btn btn-outline-secondary btn-sm" data-category="code" aria-pressed="false">Code</button>
-          <button type="button" class="btn btn-outline-secondary btn-sm" data-category="file_qa" aria-pressed="false">File QA</button>
-          <button type="button" class="btn btn-outline-secondary btn-sm" data-category="reasoning" aria-pressed="false">Reasoning</button>
+        <div id="ehArrival" class="eh-arrival" role="status" aria-live="polite" hidden></div>
+        <div class="lb-toolbar">
+          <div id="leaderboardTabs" class="aa-seg" role="group" aria-label="Leaderboard category">
+            <button type="button" class="btn btn-outline-secondary btn-sm active" data-category="all" aria-pressed="true">All</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="math" aria-pressed="false">Math</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="code" aria-pressed="false">Code</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="file_qa" aria-pressed="false">File QA</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="reasoning" aria-pressed="false">Reasoning</button>
+          </div>
+          <div class="lb-rankby">
+            <span class="aa-label" id="rankByLabel">Rank by</span>
+            <div id="rankByTabs" class="aa-seg" role="group" aria-labelledby="rankByLabel">
+              <button type="button" class="btn btn-outline-secondary btn-sm active" data-rank="elo" aria-pressed="true" title="Elo from blind votes, replayed in the order they were cast">Elo</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-rank="bt" aria-pressed="false" title="Bradley-Terry: one strength per agent fitted to every game at once">Bradley-Terry</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-rank="quality_per_dollar" aria-pressed="false" title="Average final score per US dollar of model cost; free agents first">Score / $</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-rank="steps_per_solve" aria-pressed="false" title="Average steps of the correct runs; fewest first">Steps / solve</button>
+            </div>
+          </div>
+          <p id="lbMeta" class="lb-meta aa-label" aria-live="polite"></p>
         </div>
-      </div>
 
-      <section class="aa-card mb-4" aria-labelledby="chartHeading">
-        <h2 id="chartHeading" class="h6 fw-bold mb-3">Elo rating comparison</h2>
-        <div id="eloChartContainer" class="elo-chart-wrap"></div>
-        <p class="small text-muted-custom mb-0 mt-2">Bars start at 1,200 Elo.</p>
-      </section>
+        <section class="aa-panel aa-stack-gap eh-panel" aria-labelledby="historyHeading">
+          <div class="aa-panel-head">
+            <h2 id="historyHeading">Elo over time</h2>
+            <span id="ehStory" class="eh-story" aria-live="polite"></span>
+          </div>
+          <div class="aa-panel-body eh-body">
+            <div id="ehChart" class="eh-chart-wrap"></div>
+          </div>
+        </section>
 
-      <section class="aa-card aa-card-flush" aria-labelledby="tableHeading">
-        <h2 id="tableHeading" class="visually-hidden">Rankings table</h2>
-        <p class="lb-hint d-md-none"><i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Swipe the table sideways for every column.</p>
-        <div class="table-responsive lb-scroll" tabindex="0" role="region" aria-labelledby="tableHeading">
-          <table id="leaderboardTable" class="table table-hover lb-table">
-            <thead>
-              <tr>
-                <th scope="col" class="lb-col-rank" data-sort="rank" aria-sort="none"><button type="button" class="lb-sort-btn">Rank <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
-                <th scope="col" class="lb-col-agent" data-sort="name" aria-sort="none"><button type="button" class="lb-sort-btn">Agent <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
-                <th scope="col" data-sort="elo" aria-sort="descending"><button type="button" class="lb-sort-btn">Elo <i class="bi bi-caret-down-fill" aria-hidden="true"></i></button></th>
-                <th scope="col" data-sort="battles" aria-sort="none"><button type="button" class="lb-sort-btn">Battles <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
-                <th scope="col" data-sort="wlt" aria-sort="none"><button type="button" class="lb-sort-btn">W-L-T <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
-                <th scope="col" data-sort="winRate" aria-sort="none"><button type="button" class="lb-sort-btn">Win rate <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
-                <th scope="col" data-sort="avgScore" aria-sort="none"><button type="button" class="lb-sort-btn">Avg score <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
-                <th scope="col" data-sort="avgTime" aria-sort="none"><button type="button" class="lb-sort-btn">Avg time <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
-                <th scope="col" data-sort="avgCost" aria-sort="none"><button type="button" class="lb-sort-btn">Avg cost <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
-                <th scope="col" data-sort="voteWinRate" aria-sort="none"><button type="button" class="lb-sort-btn">Vote win rate <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
-              </tr>
-            </thead>
-            <tbody id="leaderboardBody"></tbody>
-          </table>
+        <section class="aa-panel aa-stack-gap" aria-labelledby="tableHeading">
+          <div class="aa-panel-head">
+            <h2 id="tableHeading">Timing tower</h2>
+            <span class="aa-label">Whisker: 95% interval &middot; Rank: best to worst place it allows</span>
+          </div>
+          <p class="lb-hint d-md-none"><i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Swipe the table sideways for every column.</p>
+          <div class="table-responsive lb-scroll" tabindex="0" role="region" aria-labelledby="tableHeading">
+            <table id="leaderboardTable" class="table aa-table lb-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="lb-col-rank" data-sort="rank" aria-sort="ascending"><button type="button" class="lb-sort-btn">Pos <i class="bi bi-caret-up-fill" aria-hidden="true"></i></button></th>
+                  <th scope="col" class="lb-col-agent" data-sort="name" aria-sort="none"><button type="button" class="lb-sort-btn">Agent <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
+                  <th scope="col" class="lb-col-trend" title="Elo over the agent's last 24 points; the dot is now">Trend</th>
+                  <th scope="col" class="lb-num lb-col-spread" title="Best to worst place the 95% intervals allow">Rank</th>
+                  <th scope="col" class="lb-num lb-col-elo" data-sort="elo" aria-sort="none"><button type="button" class="lb-sort-btn">Elo &middot; 95% <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
+                  <th scope="col" class="lb-num lb-col-metric" id="metricHead" data-sort="metric" aria-sort="none" hidden><button type="button" class="lb-sort-btn"><span id="metricHeadText">BT</span> <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
+                  <th scope="col" class="lb-num lb-col-gap">Gap</th>
+                  <th scope="col" class="lb-num" data-sort="battles" aria-sort="none"><button type="button" class="lb-sort-btn">Battles <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
+                  <th scope="col" class="lb-num" data-sort="winRate" aria-sort="none"><button type="button" class="lb-sort-btn">Win rate <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
+                  <th scope="col" class="lb-num" data-sort="avgScore" aria-sort="none"><button type="button" class="lb-sort-btn">Avg score <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
+                  <th scope="col" class="lb-num" data-sort="avgTime" aria-sort="none"><button type="button" class="lb-sort-btn">Avg time <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
+                  <th scope="col" class="lb-num" data-sort="avgCost" aria-sort="none"><button type="button" class="lb-sort-btn">Avg cost <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
+                  <th scope="col" class="lb-num" data-sort="voteWinRate" aria-sort="none"><button type="button" class="lb-sort-btn">Vote win <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
+                  <th scope="col" class="lb-num" data-sort="agreement" aria-sort="none" title="Share of human votes that picked the judge's winner"><button type="button" class="lb-sort-btn">Judge agree <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
+                </tr>
+              </thead>
+              <tbody id="leaderboardBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="lb-lower">
+          <section class="aa-panel" aria-labelledby="chartHeading">
+            <div class="aa-panel-head">
+              <h2 id="chartHeading">Elo, side by side</h2>
+              <span id="chartNote" class="aa-label">Bars start at 1,200 Elo</span>
+            </div>
+            <div class="aa-panel-body">
+              <div id="eloChartContainer" class="elo-chart-wrap"></div>
+            </div>
+          </section>
+
+          <section class="aa-panel" aria-labelledby="matrixHeading">
+            <div class="aa-panel-head">
+              <h2 id="matrixHeading">Head to head</h2>
+              <span class="aa-label">Row agent's win rate against the column, human votes</span>
+            </div>
+            <div class="aa-panel-body">
+              <p class="lb-hint d-md-none"><i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Swipe the grid sideways for every opponent.</p>
+              <div id="matrixWrap" class="matrix-wrap" tabindex="0" role="region" aria-labelledby="matrixHeading"></div>
+              <div class="matrix-legend" aria-hidden="true">
+                <span>0%</span>
+                <span class="matrix-scale"></span>
+                <span>100%</span>
+                <span class="matrix-legend-none"><span class="matrix-swatch is-none"></span>never met</span>
+              </div>
+            </div>
+          </section>
         </div>
-      </section>
       </div>
 
       <div id="viewArena" role="tabpanel" aria-labelledby="tabArena" tabindex="0" hidden>
-        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
-          <p id="arenaIntro" class="text-muted-custom mb-0 arena-intro"></p>
-          <div id="arenaBoards" class="d-flex flex-wrap gap-2" role="group" aria-label="Arena leaderboard">
+        <div class="lb-toolbar">
+          <div id="arenaBoards" class="aa-seg" role="group" aria-label="Arena leaderboard">
             <button type="button" class="btn btn-outline-secondary btn-sm active" data-board="agent" aria-pressed="true">Agent</button>
             <button type="button" class="btn btn-outline-secondary btn-sm" data-board="text" aria-pressed="false">Text</button>
             <button type="button" class="btn btn-outline-secondary btn-sm" data-board="webdev" aria-pressed="false">WebDev</button>
           </div>
+          <p id="arenaIntro" class="lb-meta arena-intro"></p>
         </div>
 
-        <section class="aa-card aa-card-flush" aria-labelledby="arenaTableHeading">
-          <h2 id="arenaTableHeading" class="visually-hidden">Arena reference rankings</h2>
+        <section class="aa-panel" aria-labelledby="arenaTableHeading">
+          <div class="aa-panel-head">
+            <h2 id="arenaTableHeading">Arena reference</h2>
+            <span class="aa-label">Score with its 95% interval</span>
+          </div>
           <p class="lb-hint d-md-none"><i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Swipe the table sideways for every column.</p>
           <div class="table-responsive lb-scroll" tabindex="0" role="region" aria-labelledby="arenaTableHeading">
-            <table id="arenaTable" class="table table-hover lb-table">
+            <table id="arenaTable" class="table aa-table lb-table">
               <caption id="arenaCaption" class="visually-hidden"></caption>
               <thead id="arenaHead"></thead>
               <tbody id="arenaBody"></tbody>
@@ -89,6 +145,8 @@
     </div>
 {% endblock %}
 {% block page_js %}
+  <script src="{{ url_for('static', filename='js/chips.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/elo-history.js') }}"></script>
   <script src="{{ url_for('static', filename='js/leaderboard.js') }}"></script>
   <script src="{{ url_for('static', filename='js/arena-reference.js') }}"></script>
 {% endblock %}

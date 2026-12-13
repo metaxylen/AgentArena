@@ -5,21 +5,14 @@
   max-width: 880px;
 }
 
-.about-title {
-  font-size: clamp(1.75rem, 3.6vw, 2.5rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  margin-bottom: var(--sp-2);
-}
-
-.about-lead {
-  font-size: 1.0625rem;
-  max-width: 60ch;
+/* the page header's rule already separates it from the first section */
+.about-head + .about-section {
+  padding-top: 0;
+  border-top: 0;
 }
 
 .about-section {
-  padding: var(--sp-8) 0;
+  padding: var(--sp-6) 0;
   border-top: 1px solid var(--border);
 }
 
@@ -29,8 +22,6 @@
 }
 
 .about-h2 {
-  font-size: 1.375rem;
-  font-weight: 700;
   margin-bottom: var(--sp-4);
 }
 
@@ -46,31 +37,24 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: var(--sp-4);
+  border-bottom: 1px solid var(--border);
 }
 
 .about-steps > li {
   counter-increment: about-step;
   position: relative;
-  padding-left: 44px;
+  padding: var(--sp-3) 0 var(--sp-3) 56px;
+  border-top: 1px solid var(--border);
 }
 
 .about-steps > li::before {
-  content: counter(about-step);
+  content: "0" counter(about-step);
   position: absolute;
   left: 0;
-  top: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background-color: var(--lane-a-soft);
-  color: var(--accent);
-  font-weight: 700;
+  top: var(--sp-3);
+  font-family: var(--font-mono);
   font-size: 0.875rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  color: var(--ink);
 }
 
 .about-steps p {
@@ -88,11 +72,6 @@
   border-radius: var(--r-2);
 }
 
-.about-diagram-wrap:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .about-diagram {
   display: block;
   width: 100%;
@@ -107,32 +86,37 @@
 }
 
 .about-diagram .node-a rect {
-  fill: var(--lane-a-soft);
-  stroke: var(--lane-a);
+  fill: var(--surface-2);
+  stroke: var(--ink);
 }
 
 .about-diagram .node-b rect {
-  fill: var(--lane-b-soft);
-  stroke: var(--lane-b);
+  fill: var(--surface);
+  stroke: var(--border-strong);
 }
 
 .about-diagram text {
   text-anchor: middle;
 }
 
+/* node names in the condensed display face and notes in mono, like every other figure */
 .about-diagram .node-name {
-  font-size: 17px;
+  font-family: var(--font-display);
+  font-size: 21px;
   font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   fill: var(--ink);
 }
 
 .about-diagram .node-name-long {
-  font-size: 15px;
+  font-size: 18px;
 }
 
 .about-diagram .node-note,
 .about-diagram .edge-label {
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: 12px;
   fill: var(--muted);
 }
 
@@ -177,10 +161,7 @@
 }
 
 .about-table {
-  --bs-table-bg: var(--surface);
-  --bs-table-color: var(--ink);
-  font-size: 0.9375rem;
-  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--border);
 }
 
 .about-table td,
@@ -194,17 +175,20 @@
 }
 
 .about-winner > * {
-  --bs-table-bg: var(--lane-a-soft);
+  --bs-table-bg: var(--good-soft);
 }
 
 .about-tag {
   display: inline-block;
   margin-left: var(--sp-1);
   padding: 0 var(--sp-2);
-  border-radius: var(--r-pill);
-  background-color: var(--accent);
-  color: var(--surface);
-  font-size: 0.75rem;
+  border-radius: var(--r-1);
+  border: 1px solid var(--good);
+  color: var(--good);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   font-weight: 600;
   vertical-align: middle;
 }
@@ -244,10 +228,6 @@
 }
 
 @media (max-width: 575.98px) {
-  .about-table {
-    font-size: 0.875rem;
-  }
-
   .about-tag {
     display: block;
     width: fit-content;

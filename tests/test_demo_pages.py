@@ -48,3 +48,21 @@ def test_bootstrap_is_served_from_our_own_static_files(client):
 def test_static_files_are_served(client):
     assert client.get("/static/css/main.css").status_code == 200
     assert client.get("/static/js/main.js").status_code == 200
+
+
+def test_battle_page_has_hidden_share_buttons_and_the_share_script(client):
+    """T-419: the share buttons exist but stay hidden until the vote reveals the names."""
+    battle_id = make_battle(client)
+    html = client.get(f"/battle/{battle_id}").get_data(as_text=True)
+    assert 'id="sharePanel"' in html
+    panel = html.split('id="sharePanel"', 1)[1].split(">", 1)[0]
+    assert "hidden" in panel
+    assert 'id="sharePosterBtn"' in html and 'id="shareCopyBtn"' in html
+    assert html.index("js/battle.js") < html.index("js/share.js")
+
+
+def test_share_script_draws_a_1200_by_630_card_and_names_the_file(client):
+    js = client.get("/static/js/share.js").get_data(as_text=True)
+    assert "landscape: { w: 1200, h: 630 }" in js and "portrait: { w: 1080, h: 1350 }" in js
+    assert "agentarena-battle-" in js and "toBlob" in js
+    assert "aa:battle-result" in js and "clipboard" in js
