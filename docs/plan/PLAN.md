@@ -938,7 +938,7 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
   - Done when: tests cover each style and the scripted model's order and end-of-script error.
   - Verify: `python -m pytest tests/test_mock_models.py -q`
 
-- [x] **T-108** Contestant catalog · owner: ALP · deps: T-103 · stretch · issue: #18 · done by @metaxylen (#PRNUM)
+- [x] **T-108** Contestant catalog · owner: ALP · deps: T-103 · stretch · issue: #18 · done by @metaxylen (#144)
   - Files: `data/agents.json`
   - Steps:
     1. Three mock profiles (`mock-solver`, `mock-guesser`, `mock-slow`) so every demo works offline.
