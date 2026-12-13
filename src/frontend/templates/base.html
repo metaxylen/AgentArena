@@ -50,11 +50,12 @@
       </button>
       <div class="collapse navbar-collapse" id="mainNav">
         <ul class="navbar-nav ms-auto mt-2 mt-md-0">
+          {# one order on every page (R-05): watch, rank, look back, then the catalog and about #}
           <li class="nav-item"><a class="nav-link{% if ep == 'pages.home' %} active{% endif %}"{% if ep == 'pages.home' %} aria-current="page"{% endif %} href="{{ url_for('pages.home') }}">Home</a></li>
-          <li class="nav-item"><a class="nav-link{% if ep == 'pages.arena' or ep == 'pages.battle' %} active{% endif %}"{% if ep == 'pages.arena' or ep == 'pages.battle' %} aria-current="page"{% endif %} href="{{ url_for('pages.arena') }}">Arena</a></li>
-          <li class="nav-item"><a class="nav-link{% if ep == 'pages.tasks' %} active{% endif %}"{% if ep == 'pages.tasks' %} aria-current="page"{% endif %} href="{{ url_for('pages.tasks') }}">Tasks</a></li>
+          <li class="nav-item"><a class="nav-link{% if ep == 'pages.arena' or (ep == 'pages.battle' and battle_id is defined) %} active{% endif %}"{% if ep == 'pages.arena' or (ep == 'pages.battle' and battle_id is defined) %} aria-current="page"{% endif %} href="{{ url_for('pages.arena') }}">Arena</a></li>
           <li class="nav-item"><a class="nav-link{% if ep == 'pages.leaderboard' or (ep == 'pages.agent' and agent_id is defined) %} active{% endif %}"{% if ep == 'pages.leaderboard' or (ep == 'pages.agent' and agent_id is defined) %} aria-current="page"{% endif %} href="{{ url_for('pages.leaderboard') }}">Leaderboard</a></li>
-          <li class="nav-item"><a class="nav-link{% if ep == 'pages.history' %} active{% endif %}"{% if ep == 'pages.history' %} aria-current="page"{% endif %} href="{{ url_for('pages.history') }}">History</a></li>
+          <li class="nav-item"><a class="nav-link{% if ep == 'pages.history' or (ep == 'pages.replay' and battle_id is defined) %} active{% endif %}"{% if ep == 'pages.history' or (ep == 'pages.replay' and battle_id is defined) %} aria-current="page"{% endif %} href="{{ url_for('pages.history') }}">History</a></li>
+          <li class="nav-item"><a class="nav-link{% if ep in ('pages.tasks', 'pages.new_task') %} active{% endif %}"{% if ep in ('pages.tasks', 'pages.new_task') %} aria-current="page"{% endif %} href="{{ url_for('pages.tasks') }}">Tasks</a></li>
           <li class="nav-item"><a class="nav-link{% if ep == 'pages.about' %} active{% endif %}"{% if ep == 'pages.about' %} aria-current="page"{% endif %} href="{{ url_for('pages.about') }}">About</a></li>
           {% if current_user %}
           <li class="nav-item aa-account">

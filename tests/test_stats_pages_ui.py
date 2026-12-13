@@ -183,3 +183,18 @@ def test_history_rows_link_back_to_their_battles():
     js = _read("js/history.js")
     assert '"/battle/" + b.id' in js or "'/battle/' + b.id" in js
     assert "/api/battles/history?" in js
+
+
+# ---------- R-05: one navbar on every page ----------
+
+
+def test_navbar_order_and_active_item_per_page(client):
+    order = ["/", "/arena", "/leaderboard", "/history", "/tasks", "/about"]
+    html = client.get("/").get_data(as_text=True)
+    nav = html[html.index('id="mainNav"') :]
+    positions = [nav.index(f'href="{path}"') for path in order]
+    assert positions == sorted(positions)
+    for page, active in [("/tasks/new", "/tasks"), ("/agents/1", "/leaderboard")]:
+        html = client.get(page).get_data(as_text=True)
+        assert f'aria-current="page" href="{active}"' in html, page
+    assert 'aria-current="page"' not in client.get("/battle/999/replay").get_data(as_text=True)
