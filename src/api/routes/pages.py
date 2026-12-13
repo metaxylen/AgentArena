@@ -22,6 +22,14 @@ def battle(battle_id):
     return render_template("battle.html", battle_id=battle_id)
 
 
+@pages.get("/battle/<int:battle_id>/replay")
+def replay(battle_id):
+    """S-04: the finished battle again, at a speed the visitor picks."""
+    if current_app.config["STORE"].battle(battle_id) is None:
+        abort(404)
+    return render_template("replay.html", battle_id=battle_id)
+
+
 @pages.get("/leaderboard")
 def leaderboard():
     return render_template("leaderboard.html")
