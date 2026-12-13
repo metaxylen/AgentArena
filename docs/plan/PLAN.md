@@ -1045,7 +1045,7 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
 
 Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai feature study) and the open Arena data in `data/arena/` (issue #68). Each frontend task first adds the feature to the prototype page in `docs/prototype/`, then ports it with the rest of the page. The Arena reference view that T-413 mentions already exists (`arena-reference.js`); only the interval whiskers and the rank spread remain.
 
-- [ ] **T-411** Blind and side-by-side battle modes · owner: YIGIT · deps: T-209, T-304 · stretch · issue: #70
+- [x] **T-411** Blind and side-by-side battle modes · owner: YIGIT · deps: T-209, T-304 · stretch · issue: #70 · done by @metaxylen
   - Files: `arena.html`, `static/js/arena.js`, `battle.html`, `static/js/battle.js`
   - Steps: a mode switch on the arena page ("Blind battle" default, "Side by side"); side-by-side sends `mode=side` with the battle and the battle page shows model names from the start and no vote box. Backend: `POST /api/battles` accepts `"mode": "blind" | "side"` (DORUK adds the field in T-412's PR or a small one of his own).
   - Done when: both modes work end to end with mock agents; side-by-side battles do not count in vote statistics.
@@ -1056,7 +1056,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
   - Done when: tests on a hand-built set check the interval contains the point rating and that two overlapping agents share a rank spread.
   - Verify: `python -m pytest tests/test_scoring.py -q`
 
-- [ ] **T-413** Interval whiskers and rank spread on the leaderboard · owner: YIGIT · deps: T-407, T-412 · stretch · issue: #72
+- [x] **T-413** Interval whiskers and rank spread on the leaderboard · owner: YIGIT · deps: T-407, T-412 · stretch · issue: #72 · done by @metaxylen
   - Files: `leaderboard.html`, `static/js/leaderboard.js`, `static/css/leaderboard.css`
   - Steps: an SVG whisker (interval) next to every Elo value and a "Rank" column showing the spread ("1-2"); a "Arena reference" view that shows the public Arena agent leaderboard from `data/arena/` with its attribution line (the prototype already has it).
   - Done when: screenshots at 390 px and desktop; values match the API.
@@ -1066,7 +1066,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
   - Steps: `GET /api/leaderboard?rank_by=elo|quality_per_dollar|steps_per_solve` (quality per dollar = avg final score / avg cost, free models rank by score alone; steps per solve = avg steps of correct runs); a `judge_agreement` column (share of human votes that picked the judge's winner); `GET /api/leaderboard/matrix` returning pairwise win rates between agents.
   - Done when: table-driven tests cover each ranking and the matrix on a hand-built set.
 
-- [ ] **T-415** Ranking toggle, win matrix heatmap and agent card · owner: YIGIT · deps: T-414, T-416 · stretch · issue: #74
+- [x] **T-415** Ranking toggle, win matrix heatmap and agent card · owner: YIGIT · deps: T-414, T-416 · stretch · issue: #74 · done by @metaxylen
   - Files: `leaderboard.html`, `static/js/leaderboard.js`, `static/css/leaderboard.css`
   - Steps: "Rank by" toggle that re-sorts table and chart; an SVG heatmap of the win matrix with a legend and a table fallback for screen readers; clicking an agent opens a Bootstrap modal "Agent card" (model, provider, tools, averages, Elo with interval, win rate vs each opponent, last 5 battles linking to their replay).
   - Done when: screenshots at 390 px and desktop; keyboard opens and closes the card.
@@ -1076,7 +1076,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
   - Steps: `GET /api/battles?status=finished&category=&limit=&offset=` (task, category, agents with labels, winner, created_at, the visitor's own vote if any); `GET /api/agents/<id>` (profile, averages, Elo with interval, win rate per opponent, last 5 battles).
   - Done when: tests cover filters, paging, unknown id 404, and that blind names stay hidden for battles the visitor has not voted on.
 
-- [ ] **T-417** Battle history page · owner: YIGIT · deps: T-416, T-210 · stretch · issue: #76
+- [x] **T-417** Battle history page · owner: YIGIT · deps: T-416, T-210 · stretch · issue: #76 · done by @metaxylen
   - Files: `src/api/routes/pages.py` (the `/history` route; the one allowed edit besides T-312-a, DORUK reviews it), `templates/history.html`, `static/js/history.js`, navbar in `base.html`
   - Steps: history page listing finished battles with category and result filters, each row opening the replay. The "Copy link" button lives in T-419.
   - Done when: screenshots; a row of the history page opens the replay of that battle.
