@@ -55,6 +55,8 @@ class Config:
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
+    # largest request body Flask accepts; larger ones get the JSON 413 (T-502)
+    MAX_CONTENT_LENGTH = 16 * 1024
 
 
 class TestConfig(Config):

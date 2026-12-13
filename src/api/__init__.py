@@ -5,11 +5,12 @@ import secrets
 from collections.abc import Mapping
 from pathlib import Path
 
-from flask import Flask, jsonify, render_template, request, session
+from flask import Flask, session
 
-from . import persistence
+from . import errors, persistence
 from .config import MODES, ROOT, Config
-from .demo_store import DemoStore, DemoStoreError
+from .demo_store import DemoStore
+from .errors import error_response
 
 __all__ = ["ROOT", "create_app", "error_response"]
 
@@ -64,21 +65,6 @@ def create_app(config_object=None):
         if "sid" not in session:
             session["sid"] = secrets.token_hex(8)
 
-    @app.errorhandler(DemoStoreError)
-    def store_error(err):
-        response = error_response(err.status, err.code, err.message)
-        if err.retry_after is not None:
-            response[0].headers["Retry-After"] = str(err.retry_after)
-        return response
-
-    @app.errorhandler(404)
-    def not_found(_err):
-        if request.path.startswith("/api/"):
-            return error_response(404, "not_found", "That API route does not exist")
-        return render_template("404.html"), 404
+    errors.register(app)
 
     return app
-
-
-def error_response(status, code, message):
-    return jsonify({"error": {"code": code, "message": message}}), status
