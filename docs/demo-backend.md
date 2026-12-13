@@ -52,7 +52,7 @@ Printed from `app.url_map`:
 2. **A battle comes from its id.** `build_battle(battle_id, task, agents)` seeds its random choices with the battle id, so the same id, task and agents always give the same steps, answers and winner. That is why a restart can rebuild a battle from three numbers.
 3. **Streaming.** `GET /api/battles/<id>/stream` replays the steps as Server-Sent Events. Each event has an id; when the browser reconnects it sends `Last-Event-ID` and the stream continues from the next step instead of starting over. `?speed=` replays faster for the demo.
 4. **Saved to a file.** After every change the store writes each battle's inputs and votes to `instance/battles.json` (a temp file, then `os.replace`, so a crash never leaves half a file). On start it rebuilds the battles and replays the votes. `flask --app run demo-reset` empties it.
-5. **Scoring.** `src/api/services/scoring.py`: final score = 70 x correctness + 15 x speed + 15 x cost, where speed and cost are relative to the best correct answer, so a wrong answer gets nothing for being fast or cheap. Each human vote moves Elo by one step (K = 16) for every pair in the battle.
+5. **Scoring.** `src/api/services/scoring.py`: final score = 70 x correctness + 15 x speed + 15 x cost, where speed and cost are relative to the best correct answer, so a wrong answer gets nothing for being fast or cheap. Each vote moves Elo (K = 16) for every pair that includes the picked agent; a pair of two losers tells nothing and is skipped, and a tie moves every pair by half a win.
 6. **Errors.** Every `/api/` error is JSON with a `code` and a message, so the frontend can show what went wrong; pages keep their HTML error pages.
 
 ## Questions the professor may ask
