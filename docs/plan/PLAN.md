@@ -890,7 +890,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: before and after screenshots at 390 px for each fix are in the PR, and every item of step 3 was tried by hand.
   - Verify: `python scripts/check_frontend.py` and `python -m pytest tests/test_demo_pages.py -q`
 
-- [ ] **T-506** README with screenshots and run steps · owner: YIGIT · deps: T-503, T-312-a · M5 · issue: #52
+- [x] **T-506** README with screenshots and run steps · owner: YIGIT · deps: T-503, T-312-a · M5 · issue: #52 · done by @metaxylen (#130)
   - Files: `README.md`, `docs/screenshots/` (replace the old `demo-*.jpg` with current ones)
   - Steps: purpose and the demo-first scope in two sentences; features with four screenshots (home, battle in progress, voted battle, leaderboard) and one in dark mode; a Mermaid architecture diagram that matches the demo (browser, Flask routes, `DemoStore`, scripted battle generator, SSE stream, `instance/battles.json`); setup for macOS, Windows and Linux (the commands already in the README, checked again); how to run tests and `ruff`; `flask --app run demo-reset`; the real structure of `src/`; team and roles; links to `docs/api.md`, `docs/tasks.md` and `docs/plan/PLAN.md`; a short "Stretch: real agents" note; remove the "Status: demo mode" blockquote once the rest says it.
   - Done when: a teammate who did not write it follows it on a fresh clone and the app runs.
