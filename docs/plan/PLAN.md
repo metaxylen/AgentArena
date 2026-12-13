@@ -947,7 +947,7 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
   - Done when: T-102's seed loads it without errors.
   - Verify: `python -m json.tool data/agents.json > /dev/null`
 
-- [x] **T-201** Calculator tool · owner: ALP · deps: T-103 · stretch · issue: #20 · done by @metaxylen (#PRNUM)
+- [x] **T-201** Calculator tool · owner: ALP · deps: T-103 · stretch · issue: #20 · done by @metaxylen (#136)
   - Files: `src/agents/tools/calculator.py`, `src/agents/tools/__init__.py` (registry), `tests/test_tool_calculator.py`
   - Steps: evaluate arithmetic by walking Python's `ast` (numbers, `+ - * / // % **`, parentheses, unary minus, `abs round min max sqrt log`); reject names, attributes, calls to anything else; cap exponent size to stop `9**9**9`.
   - Done when: tests cover correct results, division by zero (`ok=False`), rejected input (`__import__('os')`), huge exponent.
