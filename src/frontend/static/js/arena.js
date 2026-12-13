@@ -285,19 +285,15 @@
   });
 
   function bindEvents() {
-    if (els.filterGroup) {
-      els.filterGroup.addEventListener("click", function (e) {
-        var btn = e.target.closest("button[data-category]");
-        if (!btn) return;
-        state.category = btn.dataset.category;
-        els.filterGroup.querySelectorAll("button[data-category]").forEach(function (b) {
-          var active = b === btn;
-          b.classList.toggle("active", active);
-          b.setAttribute("aria-pressed", active ? "true" : "false");
-        });
-        renderTasks();
-      });
-    }
+    /* the category chips: chips.js, the same row as on the tasks, history and leaderboard pages */
+    window.AgentArena.chips.bind(els.filterGroup, "data-category", function (value) {
+      state.category = value;
+      var q = new URLSearchParams(window.location.search);
+      if (value === "all") q.delete("category"); else q.set("category", value);
+      var qs = q.toString();
+      history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : ""));
+      renderTasks();
+    });
 
     if (els.search) {
       els.search.addEventListener("input", function () {
@@ -330,6 +326,11 @@
     if (params.get("mode") === "side") state.mode = "side";
     var picked = els.modePick && els.modePick.querySelector('input[value="' + state.mode + '"]');
     if (picked) picked.checked = true;
+
+    /* ?category= opens the list filtered, as on the tasks, history and leaderboard pages */
+    if (window.AgentArena.chips.press(els.filterGroup, "data-category", params.get("category"))) {
+      state.category = params.get("category");
+    }
 
     var preselect = Number(getQueryTaskId());
     if (preselect && tasks.some(function (t) { return t.id === preselect; })) {

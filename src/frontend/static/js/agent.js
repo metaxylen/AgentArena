@@ -280,19 +280,10 @@
     historySlug = slug;
     renderHistory();
     if (!first) return;
-    var tabs = $("agentEloTabs");
-    if (tabs) {
-      tabs.addEventListener("click", function (e) {
-        var btn = e.target.closest("button[data-category]");
-        if (!btn) return;
-        historyCategory = btn.dataset.category;
-        tabs.querySelectorAll("button[data-category]").forEach(function (b) {
-          b.classList.toggle("active", b === btn);
-          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
-        });
-        renderHistory();
-      });
-    }
+    api.chips.bind($("agentEloTabs"), "data-category", function (value) {
+      historyCategory = value;
+      renderHistory();
+    });
     api.eloHistory.onTheme(renderHistory);
     var box = $("agentEloChart");
     if (box && window.ResizeObserver) {

@@ -3,12 +3,19 @@
 Each test names the feature task it belongs to, so it can move back with its fix.
 """
 
+import json
+import shutil
+import subprocess
 from html import escape
 from pathlib import Path
+
+import pytest
 
 from tests.demo_helpers import make_battle
 
 STATIC = Path(__file__).resolve().parent.parent / "src" / "frontend" / "static"
+
+needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="Node is not installed")
 
 
 def _read(rel):
@@ -110,3 +117,70 @@ def test_the_agent_card_loads_inside_the_figures_strip():
     css = _read("css/agent.css")
     assert ".ag-figures > li.ag-fig-loading {" in css
     assert "#agentEloChart {\n  min-height: 287px;\n}" in css
+
+
+# ---------- T-508: one chip row on every page ----------
+
+CHIP_PAGES = {
+    "/arena": ("categoryFilterGroup", "js/arena.js"),
+    "/tasks": ("taskFilterGroup", "js/tasks.js"),
+    "/history": ("categoryTabs", "js/history.js"),
+    "/leaderboard": ("leaderboardTabs", "js/leaderboard.js"),
+}
+
+
+@pytest.mark.parametrize("path", sorted(CHIP_PAGES))
+def test_every_category_row_starts_with_all_and_uses_the_shared_chips(client, path):
+    group_id, script = CHIP_PAGES[path]
+    html = client.get(path).get_data(as_text=True)
+    group = html[html.index(f'id="{group_id}"') :]
+    group = group[: group.index("</div>")]
+    assert 'class="aa-seg" role="group"' in group
+    first = group.index("<button")
+    assert group[first:].startswith(
+        '<button type="button" class="btn btn-outline-secondary btn-sm active" '
+        'data-category="all" aria-pressed="true">All</button>'
+    )
+    assert html.index("js/chips.js") < html.index(script)
+    # the page no longer flips the pressed chip itself
+    js = _read(script)
+    assert "chips.bind(" in js
+    assert 'b.setAttribute("aria-pressed"' not in js
+
+
+def test_the_other_chip_rows_use_the_shared_chips_too():
+    for script, attr in (
+        ("js/leaderboard.js", '"data-rank"'),
+        ("js/history.js", "attr"),
+        ("js/agent.js", '"data-category"'),
+        ("js/arena-reference.js", '"data-board"'),
+    ):
+        js = _read(script)
+        assert "chips.bind(" in js and attr in js, script
+        assert 'b.setAttribute("aria-pressed"' not in js, script
+
+
+def _chips(call):
+    script = (
+        "global.window = {};\n" + _read("js/chips.js") + f"\nconsole.log(JSON.stringify({call}));\n"
+    )
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+@needs_node
+def test_arrow_keys_home_and_end_move_along_a_chip_row():
+    keys = ["ArrowRight", "ArrowLeft", "Home", "End", "Tab", "Enter"]
+    got = _chips(
+        f"{json.dumps(keys)}.map(k => [0, 2, 5].map(i => "
+        "window.AgentArena.chips.nextIndex(i, 6, k)))"
+    )
+    assert got == [
+        [1, 3, 0],  # right wraps from the last chip to the first
+        [5, 1, 4],  # left wraps from the first to the last
+        [0, 0, 0],
+        [5, 5, 5],
+        [-1, -1, -1],  # Tab and Enter stay with the browser
+        [-1, -1, -1],
+    ]
+    assert _chips("window.AgentArena.chips.nextIndex(0, 0, 'ArrowRight')") == -1

@@ -168,7 +168,7 @@ def test_home_preview_replays_a_real_battle_with_a_fallback():
 
 def test_tasks_page_lists_rows_and_links_to_the_arena(client):
     html = client.get("/tasks").get_data(as_text=True)
-    assert "css/tasks.css" in html and 'id="taskJump"' in html
+    assert "css/tasks.css" in html and 'id="taskFilterGroup"' in html
     js = _read("js/tasks.js")
     assert 'link.href = "/arena?task=" + encodeURIComponent(task.id);' in js
 

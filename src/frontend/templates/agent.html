@@ -109,6 +109,7 @@
     </div>
 {% endblock %}
 {% block page_js %}
+  <script src="{{ url_for('static', filename='js/chips.js') }}"></script>
   <script src="{{ url_for('static', filename='js/elo-history.js') }}"></script>
   <script src="{{ url_for('static', filename='js/agent.js') }}"></script>
 {% endblock %}

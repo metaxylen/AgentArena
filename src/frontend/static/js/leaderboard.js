@@ -871,14 +871,6 @@
     });
   }
 
-  function pressOne(group, btn, attr) {
-    group.querySelectorAll("button[" + attr + "]").forEach(function (b) {
-      const active = b === btn;
-      b.classList.toggle("active", active);
-      b.setAttribute("aria-pressed", active ? "true" : "false");
-    });
-  }
-
   /* ?category= and ?rank_by= keep the view in the address, so a link opens the same board */
   function syncUrl() {
     const q = new URLSearchParams(window.location.search);
@@ -895,15 +887,11 @@
     const rankTabs = document.getElementById("rankByTabs");
 
     const cat = params.get("category");
-    const catBtn = tabs && cat ? tabs.querySelector('button[data-category="' + cat + '"]') : null;
-    if (catBtn) {
-      state.category = cat;
-      pressOne(tabs, catBtn, "data-category");
-    }
+    if (cat && window.AgentArena.chips.press(tabs, "data-category", cat)) state.category = cat;
     const rb = params.get("rank_by");
     if (rankTabs && rb && Object.prototype.hasOwnProperty.call(RANKINGS, rb)) {
       state.rankBy = rb;
-      pressOne(rankTabs, rankTabs.querySelector('button[data-rank="' + rb + '"]'), "data-rank");
+      window.AgentArena.chips.press(rankTabs, "data-rank", rb);
     }
 
     if (params.has("from")) syncUrl();
@@ -936,31 +924,23 @@
       }).observe(historyBox);
     }
 
-    if (tabs) {
-      tabs.addEventListener("click", function (e) {
-        const btn = e.target.closest("button[data-category]");
-        if (!btn) return;
-        state.category = btn.dataset.category;
-        pressOne(tabs, btn, "data-category");
-        syncUrl();
-        loadRows();
-        loadMatrix();
-      });
-    }
+    /* category and ranking chips: chips.js, the same row as on the arena, tasks and history */
+    window.AgentArena.chips.bind(tabs, "data-category", function (value) {
+      state.category = value;
+      syncUrl();
+      loadRows();
+      loadMatrix();
+    });
 
-    if (rankTabs) {
-      rankTabs.addEventListener("click", function (e) {
-        const btn = e.target.closest("button[data-rank]");
-        if (!btn || !Object.prototype.hasOwnProperty.call(RANKINGS, btn.dataset.rank)) return;
-        state.rankBy = btn.dataset.rank;
-        /* a new ranking starts in its own order */
-        state.sortKey = "rank";
-        state.sortDir = "asc";
-        pressOne(rankTabs, btn, "data-rank");
-        syncUrl();
-        loadRows();
-      });
-    }
+    window.AgentArena.chips.bind(rankTabs, "data-rank", function (value) {
+      if (!Object.prototype.hasOwnProperty.call(RANKINGS, value)) return;
+      state.rankBy = value;
+      /* a new ranking starts in its own order */
+      state.sortKey = "rank";
+      state.sortDir = "asc";
+      syncUrl();
+      loadRows();
+    });
 
     const headers = document.querySelectorAll("#leaderboardTable thead th[data-sort]");
     headers.forEach(function (th) {

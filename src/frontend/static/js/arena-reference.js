@@ -227,18 +227,12 @@
     if (!BOARDS[name]) return;
     state.board = name;
     state.expanded = false;
-    boardGroup.querySelectorAll("button[data-board]").forEach(function (b) {
-      var on = b.dataset.board === name;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-pressed", on ? "true" : "false");
-    });
+    window.AgentArena.chips.press(boardGroup, "data-board", name);
     render();
   }
 
-  boardGroup.addEventListener("click", function (e) {
-    var btn = e.target.closest("button[data-board]");
-    if (btn) setBoard(btn.dataset.board);
-  });
+  /* the board chips: chips.js, the same row as the category chips */
+  window.AgentArena.chips.bind(boardGroup, "data-board", setBoard);
 
   document.getElementById("arenaMore").addEventListener("click", function () {
     state.expanded = !state.expanded;
@@ -250,11 +244,7 @@
   if (hash.indexOf("arena") === 0) {
     var which = hash.split("-")[1];
     if (which && BOARDS[which]) state.board = which;
-    boardGroup.querySelectorAll("button[data-board]").forEach(function (b) {
-      var on = b.dataset.board === state.board;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-pressed", on ? "true" : "false");
-    });
+    window.AgentArena.chips.press(boardGroup, "data-board", state.board);
     showView("arena", false);
   }
   render();
