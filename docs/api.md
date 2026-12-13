@@ -31,6 +31,7 @@ not carry over between commands.
 | `GET /api/agents/<int:agent_id>` | Agent card: profile, ratings, record per opponent, recent battles |
 | `GET /api/leaderboard` | Leaderboard rows, optional `?category=` and `?rank_by=` |
 | `GET /api/leaderboard/matrix` | Pairwise vote record between agents, optional `?category=` |
+| `GET /api/leaderboard/history` | Elo points per agent over time, optional `?category=` |
 | `GET /api/stats` | Numbers behind the home page facts |
 | `GET /api/arena-reference` | Public Arena reference data from `data/arena/` |
 | `GET /api/battles` | Latest battles for the home page, blind per visitor |
@@ -185,6 +186,33 @@ curl -s "$B/api/leaderboard/matrix"
 `agents[j]`: `cells[i][j].wins == cells[j][i].losses`. `win_rate` is a percent with a tie
 counting half, `null` when the pair never met. The diagonal is `null`. `battles` and `votes` in `/api/stats` count what visitors created,
 saved battles included.
+
+**Elo history (S-09).** `GET /api/leaderboard/history?category=all` (same categories as the
+leaderboard, `400` otherwise) returns every agent's Elo points, oldest first, agents in
+leaderboard order. The leaderboard's sparklines, its "Elo over time" chart and the agent card's
+chart read it.
+
+```bash
+curl -s "$B/api/leaderboard/history"
+# {"category":"all","seed_rounds":40,
+#  "agents":[{"agent_id":1,"slug":"gemini-flash","display_name":"Gemini Flash","color":"#2F6BFF",
+#    "elo":1651,"points":[{"seq":0,"battle_id":null,"at":null,"elo":1517,"seed":true}, ...,
+#      {"seq":41,"battle_id":null,"at":1765991200.0,"elo":1649,"seed":false}, ...]}, ...]}
+```
+
+- `seq` is the x position. The seeded record fills `0` to `seed_rounds`; after that every vote
+  on the board is one step, the same step for every agent in that battle.
+- Seed points (`seed: true`) are derived, not recorded: the seed rows have no match history, so
+  each agent starts at the board's mean seeded Elo, plays its seeded wins, losses and ties in a
+  fixed interleaved order against a field at that mean (K = 16), and the walk is tilted linearly
+  so it ends exactly on the seeded Elo (`scoring.seed_history`). Nothing is random, so every
+  start draws the same curves.
+- The last point of an agent equals its leaderboard `elo`. At most 200 points are kept per agent
+  and board; the seeded points drop out first.
+- `battle_id` is set only on points of battles this visitor voted on, so the history never says
+  which agents played a blind battle the visitor has not voted on. `at` is the vote's Unix time.
+- The history is rebuilt on start by replaying the saved votes in order, so `battles.json` keeps
+  its format.
 
 **Bradley-Terry rating (S-02).** Every leaderboard row also carries `bt_rating` (int), and
 `?rank_by=bt` sorts by it, highest first.

@@ -88,6 +88,17 @@ def leaderboard_matrix():
     return jsonify(store().matrix(category))
 
 
+@api.get("/leaderboard/history")
+def leaderboard_history():
+    """Elo points per agent over time (S-09); battle ids only for the visitor's own votes."""
+    category = request.args.get("category", "all")
+    if category not in LEADERBOARD_CATEGORIES:
+        return error_response(
+            400, "bad_request", f"category must be one of {', '.join(LEADERBOARD_CATEGORIES)}"
+        )
+    return jsonify(store().elo_history(category, visitor()))
+
+
 @api.get("/arena-reference")
 def arena_reference():
     return jsonify(store().arena_reference)

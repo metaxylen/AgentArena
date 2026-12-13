@@ -186,6 +186,46 @@ def vote_pairs(participants: list[dict], participant_id: int | None) -> list[Mat
     return pairs
 
 
+SEED_ROUNDS = 40  # S-09: x positions the seeded record is spread over, before the first vote
+
+
+def seed_history(
+    rows: dict, rounds: int = SEED_ROUNDS, k: float = DEMO_ELO_K
+) -> dict[Hashable, list[tuple[int, float]]]:
+    """An Elo curve per agent for a board that was seeded without match history (S-09).
+
+    `rows` maps a slug to its seed row (`elo`, `wins`, `losses`, `ties`). Every agent starts
+    at the board's mean seeded Elo, at x = 0. Its seeded games are played in the same
+    interleaved order as the interval bootstrap (wins, losses and ties spread evenly) against a
+    field fixed at that mean, one Elo step each. The walk is then tilted linearly, in proportion
+    to the games played, so the last game lands exactly on the seeded Elo, at x = `rounds`.
+    Game i of n sits at x = round(rounds * (i + 1) / n), the last game per x wins. So the shape
+    comes from the real record and the end from the seed, and nothing is random.
+    Returns {slug: [(x, elo), ...]} with x strictly increasing.
+    """
+    if not rows:
+        return {}
+    mean = statistics.fmean(r["elo"] for r in rows.values())
+    curves: dict[Hashable, list[tuple[int, float]]] = {}
+    for slug, row in rows.items():
+        games = []
+        for result, count in ((1.0, row["wins"]), (0.0, row["losses"]), (0.5, row["ties"])):
+            games += [((i + 0.5) / count, result) for i in range(count)]
+        games.sort(key=lambda g: g[0])
+        walk, rating = [], mean
+        for _, result in games:
+            rating, _ = elo_update(rating, mean, result, k)
+            walk.append(rating)
+        tilt = row["elo"] - (walk[-1] if walk else mean)
+        points = {0: mean}
+        for i, value in enumerate(walk):
+            share = (i + 1) / len(walk)
+            points[max(1, round(rounds * share))] = value + tilt * share
+        points[rounds] = float(row["elo"])  # exact, whatever the float error of the tilt
+        curves[slug] = sorted(points.items())
+    return curves
+
+
 def replay_elo(
     matches: Sequence[Match], k: float = ELO_K, start: float = ELO_START
 ) -> dict[Hashable, float]:
