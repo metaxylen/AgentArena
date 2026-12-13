@@ -16,6 +16,7 @@ from flask import (
 from .. import error_response
 from ..demo_store import CATEGORIES, LEADERBOARD_CATEGORIES, MODES, is_id
 from ..services.scoring import RANK_KEYS
+from .auth import current_user
 
 api = Blueprint("api", __name__, url_prefix="/api")
 
@@ -148,7 +149,9 @@ def create_battle():
     mode = body.get("mode", "blind")
     if mode not in MODES:
         return error_response(400, "bad_request", f"mode must be one of {', '.join(MODES)}")
-    battle_id = store().create_battle(task_id, body.get("agent_ids"), visitor(), mode)
+    battle_id = store().create_battle(
+        task_id, body.get("agent_ids"), visitor(), mode, created_by=current_user()
+    )
     return jsonify({"battle_id": battle_id}), 201
 
 

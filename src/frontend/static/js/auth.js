@@ -1,4 +1,5 @@
-/* AgentArena — login and register form behaviour (demo only, nothing is sent to the server) */
+/* AgentArena — login and register forms (S-07): checked in the browser, then sent to the
+   account API (S-06) as JSON with the session's CSRF token. Success opens the arena. */
 (function () {
   "use strict";
 
@@ -18,9 +19,61 @@
     Array.prototype.forEach.call(form.querySelectorAll("input[id]"), markField);
   }
 
-  function wire(form, onValid) {
+  /* ---------- the account API (S-06): a CSRF token from /api/auth/me, then the JSON post ---------- */
+
+  function csrfToken() {
+    return fetch("/api/auth/me", { headers: { Accept: "application/json" } })
+      .then(function (res) { return res.json(); })
+      .then(function (body) { return body.csrf_token; });
+  }
+
+  /* Resolves with {status, body}. An expired or missing token ("csrf_failed") is fetched again
+     and the post is retried once. */
+  function postAccount(path, payload, retried) {
+    return csrfToken().then(function (token) {
+      return fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": token },
+        body: JSON.stringify(payload)
+      });
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (body) {
+        var code = body.error && body.error.code;
+        if (code === "csrf_failed" && !retried) return postAccount(path, payload, true);
+        return { status: res.status, body: body };
+      });
+    });
+  }
+
+  /* One message above the fields (main.js's error box, role="alert"), or none. */
+  function showAlert(form, text) {
+    var box = form.querySelector("#authAlert") || document.getElementById("authAlert");
+    if (!box) return;
+    box.textContent = "";
+    if (text) window.AgentArena.showError(box, text);
+  }
+
+  /* The server refused one field: show its message under that field, like a browser check. */
+  function serverError(input, message) {
+    input.setCustomValidity(message);
+    var feedback = document.getElementById(input.id + "Error");
+    if (feedback) feedback.textContent = message;
+    markField(input);
+    input.focus();
+    input.addEventListener("input", function clear() {
+      input.setCustomValidity("");
+      if (feedback) feedback.textContent = feedback.getAttribute("data-default");
+      input.removeEventListener("input", clear);
+    });
+  }
+
+  function wire(form, path, fields, onError) {
     if (!form) return;
-    var sent = false;
+    var button = form.querySelector('button[type="submit"]');
+    var busy = false;
+    Array.prototype.forEach.call(form.querySelectorAll(".invalid-feedback[id]"), function (el) {
+      el.setAttribute("data-default", el.textContent);
+    });
     form.addEventListener("input", function (e) {
       if (!form.classList.contains("was-validated")) return; /* no red before the first submit */
       if (typeof form.beforeCheck === "function") form.beforeCheck();
@@ -28,7 +81,7 @@
     });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      if (sent) return; /* second Enter or double tap: one request only */
+      if (busy) return; /* second Enter or double tap: one request only */
       if (typeof form.beforeCheck === "function") form.beforeCheck();
       form.classList.add("was-validated");
       markFields(form);
@@ -37,16 +90,40 @@
         if (firstBad) firstBad.focus();
         return;
       }
-      sent = true;
-      onValid();
+      busy = true;
+      button.disabled = true;
+      showAlert(form, "");
+      postAccount(path, { username: fields.username.value, password: fields.password.value })
+        .then(function (result) {
+          if (result.status === 200 || result.status === 201) {
+            window.location.href = "/arena";
+            return;
+          }
+          busy = false;
+          button.disabled = false;
+          var message = (result.body.error && result.body.error.message) || "Request failed (" + result.status + ")";
+          onError(result.status, message);
+        })
+        .catch(function () {
+          busy = false;
+          button.disabled = false;
+          showAlert(form, "Could not reach the server. Check the connection and try again.");
+        });
     });
   }
 
   var login = document.getElementById("loginForm");
-  wire(login, function () {
-    window.AgentArena.showToast("Signed in (demo only, no real account). Opening Arena…", "success");
-    setTimeout(function () { window.location.href = "/arena"; }, 700);
-  });
+  if (login) {
+    var loginFields = {
+      username: document.getElementById("loginUsername"),
+      password: document.getElementById("loginPassword")
+    };
+    wire(login, "/api/auth/login", loginFields, function (status, message) {
+      showAlert(login, message); /* 401: the same message whether the name or the password is wrong */
+      loginFields.password.value = "";
+      loginFields.password.focus();
+    });
+  }
 
   var register = document.getElementById("registerForm");
   var pwd = document.getElementById("regPassword");
@@ -62,9 +139,10 @@
     pwd.addEventListener("input", syncMatch);
     confirmPwd.addEventListener("input", syncMatch);
     register.beforeCheck = syncMatch;
-    wire(register, function () {
-      window.AgentArena.showToast("Account created (demo only, no real account). Opening Login…", "success");
-      setTimeout(function () { window.location.href = "/login"; }, 700);
+    var regUsername = document.getElementById("regUsername");
+    wire(register, "/api/auth/register", { username: regUsername, password: pwd }, function (status, message) {
+      if (status === 409) serverError(regUsername, message + ". Pick another one.");
+      else showAlert(register, message);
     });
   }
 })();

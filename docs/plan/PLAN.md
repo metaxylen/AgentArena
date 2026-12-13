@@ -304,7 +304,7 @@ All JSON. Errors always look like `{"error": {"code": "not_found", "message": "B
 
 Routes the demo has that the table does not list: `GET /api/battles` (latest battles for the home page), `GET /api/arena-reference` (public Arena data, `data/arena/`) and `POST /api/battles/<id>/vote` (alias of `/votes`). Visitors (T-208): every visitor gets a random id in the session cookie; `voted` and the revealed names in `GET /api/battles/<id>` are per visitor, a second vote by the same visitor is `409`, and `POST /api/battles` answers `429 rate_limited` with a `Retry-After` header after `BATTLES_PER_SESSION_PER_HOUR` (10) battles by one visitor in the last hour (`0` or less means no limit). `GET /api/battles` lists each battle once (the newest vote first) and keeps it blind: until this visitor voted on it, `agents` and `winner` are `null` and `hidden` is `true`; afterwards it shows the names and this visitor's own pick. A visitor is one browser session: a client without the cookie is a new visitor on every request.
 
-Page routes (`routes/pages.py`): `/` home, `/arena`, `/battle/<id>`, `/leaderboard`, `/tasks`, `/about` (planned, T-312-a), and the demo-only `/login` and `/register` (the forms submit nowhere real and show a "demo only" toast).
+Page routes (`routes/pages.py`): `/` home, `/arena`, `/battle/<id>`, `/leaderboard`, `/tasks`, `/about` (planned, T-312-a), and `/login` and `/register`, whose forms post to the account API under `/api/auth` (S-06, S-07).
 
 `GET /api/battles/<id>` shape:
 
@@ -1089,9 +1089,9 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
 
 - [x] **S-05** Dark theme with Bootstrap color modes · owner: YIGIT · promoted to the active plan as T-213-a and T-213-b (issues #63 and #95)
 
-- [ ] **S-06** Real accounts: register, login, logout with hashed passwords and CSRF protection (was T-408; adds Flask-WTF and `werkzeug.security`, a users store, `created_by` on battles) · owner: DORUK · issue: #44
+- [x] **S-06** Real accounts: register, login, logout with hashed passwords and CSRF protection (was T-408; adds Flask-WTF and `werkzeug.security`, a users store, `created_by` on battles) · owner: DORUK · issue: #44 · done by @metaxylen
 
-- [ ] **S-07** Wire the login and register demo pages to S-06 (was T-409) · owner: YIGIT · deps: S-06 · issue: #45
+- [x] **S-07** Wire the login and register demo pages to S-06 (was T-409) · owner: YIGIT · deps: S-06 · issue: #45 · done by @metaxylen
 
 - [x] **T-419-B** Race result poster: the T-419 card redone as a shareable 1200x630 and 1080x1350 image with a preview dialog, plus Open Graph and Twitter tags · owner: ALP · deps: T-419, T-508 · stretch · issue: #159 · done by @metaxylen (#162)
   - Files: `static/js/share.js`, `templates/_share_poster.html` (included by the share block of `battle.html`), `static/css/share.css`, `static/img/og-battle.png`, the head meta block of `base.html`

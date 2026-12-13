@@ -42,6 +42,13 @@ pip install -r requirements.txt
 python run.py                     # open http://127.0.0.1:5000 (PORT=5057 python run.py for another port)
 ```
 
+Accounts are optional: anyone can start battles and vote. Signing up puts your username on
+the battles you start. Accounts are saved to `instance/users.json` (gitignored; `USERS_FILE`
+in `.env` moves it, `USERS_FILE=` keeps them in memory). The session cookie and the CSRF
+tokens are signed with `SECRET_KEY`: the built-in default is for local use only, so set a long
+random one in `.env` (`python -c "import secrets; print(secrets.token_hex(32))"`) before anyone
+else uses your server.
+
 ## Contributing
 
 The team follows GitHub Flow: every change on a short-lived branch from `main`, merged through a reviewed Pull Request. The full rules, including step-by-step git commands, are in [AGENTS.md](AGENTS.md). AI assistants read that file automatically.

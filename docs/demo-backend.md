@@ -31,8 +31,8 @@ Printed from `app.url_map`:
 | `GET /history` | Battle history with filters and pagination |
 | `GET /leaderboard` | Rankings with intervals and a head-to-head matrix, with the Arena reference |
 | `GET /tasks` | The task catalog |
-| `GET /login` | Placeholder sign-in page |
-| `GET /register` | Placeholder sign-up page |
+| `GET /login` | Sign-in page (redirects to the arena when signed in) |
+| `GET /register` | Sign-up page (redirects to the arena when signed in) |
 | `GET /static/<path:filename>` | CSS, JS, images and vendored Bootstrap |
 | `GET /api/health` | Liveness check |
 | `GET /api/tasks` | Tasks, filtered by `?category=` |
@@ -51,6 +51,10 @@ Printed from `app.url_map`:
 | `GET /api/leaderboard/history` | Elo points per agent over time, seeded curves first |
 | `GET /api/arena-reference` | The public Arena leaderboard snapshot |
 | `GET /api/stats` | Facts for the home page |
+| `GET /api/auth/me` | The signed-in user (or null) and a CSRF token |
+| `POST /api/auth/register` | Create an account and sign in (S-06) |
+| `POST /api/auth/login` | Sign in |
+| `POST /api/auth/logout` | Sign out; the visitor id stays |
 
 ## Two-minute talk
 

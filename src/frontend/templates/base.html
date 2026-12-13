@@ -56,7 +56,14 @@
           <li class="nav-item"><a class="nav-link{% if ep == 'pages.leaderboard' or (ep == 'pages.agent' and agent_id is defined) %} active{% endif %}"{% if ep == 'pages.leaderboard' or (ep == 'pages.agent' and agent_id is defined) %} aria-current="page"{% endif %} href="{{ url_for('pages.leaderboard') }}">Leaderboard</a></li>
           <li class="nav-item"><a class="nav-link{% if ep == 'pages.history' %} active{% endif %}"{% if ep == 'pages.history' %} aria-current="page"{% endif %} href="{{ url_for('pages.history') }}">History</a></li>
           <li class="nav-item"><a class="nav-link{% if ep == 'pages.about' %} active{% endif %}"{% if ep == 'pages.about' %} aria-current="page"{% endif %} href="{{ url_for('pages.about') }}">About</a></li>
-          <li class="nav-item"><a class="nav-link{% if ep == 'pages.login' %} active{% endif %}"{% if ep == 'pages.login' %} aria-current="page"{% endif %} href="{{ url_for('pages.login') }}">Login</a></li>
+          {% if current_user %}
+          <li class="nav-item aa-account">
+            <span class="aa-account-name" title="Signed in as {{ current_user }}"><i class="bi bi-person-circle" aria-hidden="true"></i><span class="visually-hidden">Signed in as </span>{{ current_user }}</span>
+            <button type="button" class="nav-link aa-signout" id="signOut">Sign out</button>
+          </li>
+          {% else %}
+          <li class="nav-item aa-account"><a class="nav-link{% if ep in ('pages.login', 'pages.register') %} active{% endif %}"{% if ep in ('pages.login', 'pages.register') %} aria-current="page"{% endif %} href="{{ url_for('pages.login') }}">Sign in</a></li>
+          {% endif %}
         </ul>
       </div>
     </div>
@@ -79,6 +86,7 @@
   <div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" aria-live="polite" aria-atomic="true"></div>
 
   <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/main.js') }}"></script>{% block page_js %}{% endblock %}
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/account.js') }}"></script>{% block page_js %}{% endblock %}
 </body>
 </html>

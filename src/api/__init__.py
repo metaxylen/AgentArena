@@ -6,11 +6,13 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from flask import Flask, session
+from flask_wtf.csrf import CSRFProtect
 
 from . import errors, persistence
 from .config import MODES, ROOT, Config
 from .demo_store import DemoStore
 from .errors import error_response
+from .models.user import UserStore
 
 __all__ = ["ROOT", "create_app", "error_response"]
 
@@ -42,6 +44,7 @@ def create_app(config_object=None):
     # saved battles survive a restart (T-211); a fresh checkout warm-starts from the T-212 file
     store.load(warm_file=Path(app.config["DATA_DIR"]) / "demo_battles.json")
     app.config["STORE"] = store
+    app.config["USERS"] = UserStore(app.config["USERS_FILE"])
 
     @app.cli.command("demo-reset")
     def demo_reset():
@@ -51,12 +54,20 @@ def create_app(config_object=None):
         print("reset")
 
     from .routes.api import api
+    from .routes.auth import auth
     from .routes.pages import pages
     from .routes.stats import stats
 
     app.register_blueprint(pages)
     app.register_blueprint(api)
     app.register_blueprint(stats)
+    app.register_blueprint(auth)
+
+    # CSRF tokens on every unsafe request (S-06). The battle API is exempt: it reads only
+    # `application/json` bodies, which a cross-site HTML form cannot send without a CORS
+    # preflight, and the session cookie is SameSite=Lax. The account routes keep the check.
+    csrf = CSRFProtect(app)
+    csrf.exempt(api)
 
     @app.before_request
     def visitor_session():

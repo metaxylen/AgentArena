@@ -41,6 +41,10 @@ not carry over between commands.
 | `GET /api/battles/<int:battle_id>/stream` | The battle as Server-Sent Events |
 | `POST /api/battles/<int:battle_id>/votes` | Vote once per visitor |
 | `POST /api/battles/<int:battle_id>/vote` | Same as `/votes` |
+| `GET /api/auth/me` | The signed-in user (or `null`) and this session's CSRF token |
+| `POST /api/auth/register` | Create an account and sign in |
+| `POST /api/auth/login` | Sign in |
+| `POST /api/auth/logout` | Sign out |
 
 ## Errors
 
@@ -53,9 +57,11 @@ Every error under `/api/` has one shape and the matching status code:
 | Status | `code` | When |
 |---|---|---|
 | 400 | `bad_request` | Body is not a JSON object, a field is missing or has the wrong type, an unknown category, a non-numeric `speed` or `Last-Event-ID` |
+| 400 | `csrf_failed` | An `/api/auth/` POST without this session's token in `X-CSRFToken` |
+| 401 | `unauthorized` | Wrong username or password (the same message for an unknown username) |
 | 404 | `not_found` | Unknown task, agent, battle or API route |
 | 405 | `method_not_allowed` | Wrong method; the `Allow` header lists the right ones |
-| 409 | `conflict` | A second vote by the same visitor, or a vote before the judge's verdict |
+| 409 | `conflict` | A second vote by the same visitor, a vote before the judge's verdict, or a username that is taken |
 | 413 | `too_large` | Body above `MAX_CONTENT_LENGTH` (16 KiB) |
 | 429 | `rate_limited` | More than `BATTLES_PER_SESSION_PER_HOUR` (10) battles by one visitor in an hour; `Retry-After` gives the seconds to wait |
 | 500 | `server_error` | A bug; the traceback goes to the server log, never into the response |
@@ -241,7 +247,7 @@ curl -s $J -X POST $B/api/battles -H 'Content-Type: application/json' \
 # {"battle_id":1}
 
 curl -s $J $B/api/battles/1
-# {"battle":{"id":1,"max_steps":8,"status":"pending","task":{"category":"math",...},
+# {"battle":{"created_by":null,"id":1,"max_steps":8,"status":"pending","task":{"category":"math",...},
 #   "mode":"blind","voted":false,"winner_label":null},"last_event_id":15,
 #  "participants":[{"cost_usd":0.000943,"display_name":null,"duration_ms":1863,
 #   "final_answer":null,"id":11,"label":"A","model":null,"provider":null,"score":null,
@@ -286,6 +292,7 @@ curl -s $J $B/api/battles
 - `GET /api/battles/<int:battle_id>` is blind: `display_name`, `model` and `provider` stay
   `null` until this visitor voted. `final_answer` and `score` stay `null` until the judge's
   verdict was streamed (#121, T-307). `last_event_id` is the index of the newest event.
+  `created_by` is the username that started the battle while signed in, else `null`.
 - The stream replays the battle's event list. `?speed=` divides the wait between events
   (`0.25` at the slowest); the server's `STREAM_TIME_SCALE` sets the base pace.
   `Last-Event-ID: 13` resumes from event 14. An id past the end returns an empty stream and an
@@ -358,6 +365,45 @@ curl -s $J $B/api/agents/1
 - `recent_battles` holds the newest finished battles with this agent that this visitor may
   see named: ones they voted on, and side-by-side ones. A battle they have not voted on is
   left out, because listing it would tell who played.
+
+## Accounts
+
+Accounts are optional (S-06): anonymous visitors start battles and vote as before. A battle
+started while signed in carries the username in `battle.created_by` (`null` otherwise).
+Signing in or out keeps the visitor id, so earlier votes stay yours.
+
+```bash
+T=$(curl -s $J $B/api/auth/me | python -c "import json,sys; print(json.load(sys.stdin)['csrf_token'])")
+curl -s $J $B/api/auth/me
+# {"csrf_token":"IjQ1...","user":null}
+
+curl -s $J -X POST $B/api/auth/register -H 'Content-Type: application/json' -H "X-CSRFToken: $T" \
+  -d '{"username":"ada_l","password":"correct horse battery"}'
+# {"user":{"username":"ada_l"}}
+
+curl -s $J -X POST $B/api/auth/logout -H "X-CSRFToken: $T"
+# {"user":null}
+
+curl -s $J -X POST $B/api/auth/login -H 'Content-Type: application/json' -H "X-CSRFToken: $T" \
+  -d '{"username":"ada_l","password":"wrong password"}'
+# {"error":{"code":"unauthorized","message":"Wrong username or password"}}
+
+curl -s $J -X POST $B/api/auth/login -H 'Content-Type: application/json' \
+  -d '{"username":"ada_l","password":"correct horse battery"}'
+# {"error":{"code":"csrf_failed","message":"Missing or invalid CSRF token, reload the page"}}
+```
+
+- Usernames are 3 to 30 lowercase letters, digits or underscores (the input is trimmed and
+  lowercased); passwords are 8 to 128 characters. A taken username is `409`.
+- Passwords are hashed with `werkzeug.security.generate_password_hash` (scrypt, random salt)
+  and saved with the username and a timestamp to `instance/users.json` (`USERS_FILE`,
+  gitignored, written atomically like the battles file). The plain password is never stored.
+- An unknown username and a wrong password get the same `401`, and both run one hash check,
+  so neither the message nor the timing tells whether an account exists.
+- Every `/api/auth/` POST needs the token from `GET /api/auth/me` in `X-CSRFToken`
+  (Flask-WTF `CSRFProtect`). The battle routes are exempt: they read only JSON bodies, which a
+  cross-site form cannot send, and the session cookie is `SameSite=Lax`.
+
 ## How the backend works
 
 The demo backend is a small Flask app with no database and no model calls. Everything a

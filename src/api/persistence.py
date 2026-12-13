@@ -54,13 +54,18 @@ def read_battles(path):
 
 
 def write_battles(path, next_id, battles):
-    """Write the state atomically: a temp file in the same folder, then `os.replace`.
+    """Write the state atomically (see `write_json`)."""
+    write_json(path, {"version": VERSION, "next_id": next_id, "battles": battles})
+
+
+def write_json(path, data):
+    """Write `data` atomically: a temp file in the same folder, then `os.replace`.
 
     A crash in the middle leaves the old file in place instead of half a JSON document.
+    The users store (S-06) saves through this too.
     """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    data = {"version": VERSION, "next_id": next_id, "battles": battles}
     fd, tmp = tempfile.mkstemp(prefix=path.name, suffix=".tmp", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:

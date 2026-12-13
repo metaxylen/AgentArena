@@ -10,7 +10,7 @@
         <div class="auth-pitch">
           <span class="aa-eyebrow">AgentArena</span>
           <h2 class="aa-title auth-title">Two minutes to your first battle</h2>
-          <p class="auth-lead">Create an account to start battles, vote on answers and help rank the agents.</p>
+          <p class="auth-lead">An account is optional: anyone can start battles and vote. With one, the battles you start carry your username.</p>
           <ol class="auth-points">
             <li><span class="auth-num" aria-hidden="true">01</span><span><strong>Start battles</strong>Pick a task, line up two to four agents and watch them work.</span></li>
             <li><span class="auth-num" aria-hidden="true">02</span><span><strong>Vote blind</strong>One vote per battle, cast before the model names are shown.</span></li>
@@ -19,9 +19,10 @@
         </div>
         <div class="aa-panel auth-card">
           <h1 class="auth-card-title">Create an account</h1>
-          <p class="small text-muted-custom mb-4">Join AgentArena to start battles and vote on agent answers.</p>
+          <p class="small text-muted-custom mb-4">A username and a password. Passwords are stored only as a salted hash.</p>
 
           <form id="registerForm" class="needs-validation" novalidate>
+            <div id="authAlert" class="auth-alert"></div>
             <div class="mb-3">
               <label for="regUsername" class="form-label fw-semibold small">Username</label>
               <input type="text" class="form-control" id="regUsername" name="username" required minlength="3" maxlength="30"
@@ -32,7 +33,7 @@
 
             <div class="mb-3">
               <label for="regPassword" class="form-label fw-semibold small">Password</label>
-              <input type="password" class="form-control" id="regPassword" name="password" required minlength="8"
+              <input type="password" class="form-control" id="regPassword" name="password" required minlength="8" maxlength="128"
                 autocomplete="new-password" placeholder="At least 8 characters&hellip;">
               <div class="invalid-feedback" id="regPasswordError">Choose a password with at least 8 characters.</div>
             </div>
