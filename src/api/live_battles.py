@@ -11,6 +11,7 @@ import random
 import time
 
 LABELS = "ABCD"
+JUDGE_PASS = 6  # a judge-only answer at or above this counts as solved
 
 
 def display_arguments(arguments):
@@ -20,6 +21,17 @@ def display_arguments(arguments):
         if isinstance(value, str):
             return value
     return arguments if isinstance(arguments, str) else json.dumps(arguments)
+
+
+def live_outcome(participant):
+    """ "right", "wrong" or "error" for a judged live run, like a scripted run's `outcome`."""
+    if participant.get("status") == "error":
+        return "error"
+    score = participant.get("score") or {}
+    passed = score.get("check_passed")
+    if passed is None:  # judge-only task: the judge's 0 to 10 score decides
+        passed = (score.get("judge_score") or 0) >= JUDGE_PASS
+    return "right" if passed else "wrong"
 
 
 class LiveBattles:
@@ -43,6 +55,7 @@ class LiveBattles:
                     "cost_usd": 0.0,
                     "final_answer": None,
                     "score": None,
+                    "outcome": None,
                 }
                 for number, (label, agent) in enumerate(zip(LABELS, order, strict=False), 1)
             ],
@@ -86,6 +99,8 @@ class LiveBattles:
             battle = self._battles[battle_id]
             participant = next(p for p in battle["participants"] if p["label"] == label)
             participant.update(fields)
+            if "score" in fields:  # the stats (T-414) read the scripted runs' `outcome`
+                participant["outcome"] = live_outcome(participant)
 
     def set_battle_status(self, battle_id, status, winner_label=None):
         with self._lock:
