@@ -108,14 +108,35 @@
     return {
       id: r.slug, name: r.display_name, provider: PROVIDER_LABELS[r.provider] || r.provider, color: r.color,
       elo: r.elo, battles: r.battles, wins: r.wins, losses: r.losses, ties: r.ties, winRate: r.win_rate,
-      avgScore: r.avg_score, avgTime: r.avg_duration_ms / 1000, avgCost: r.avg_cost_usd, voteWinRate: r.vote_win_rate
+      avgScore: r.avg_score, avgTime: r.avg_duration_ms / 1000, avgCost: r.avg_cost_usd, voteWinRate: r.vote_win_rate,
+      /* stretch fields (T-412, T-414, S-02); null where the server leaves them out */
+      agentId: r.agent_id, eloLow: nz(r.elo_ci_low), eloHigh: nz(r.elo_ci_high), rankLow: nz(r.rank_low),
+      rankHigh: nz(r.rank_high), bt: nz(r.bt_rating), qpd: nz(r.quality_per_dollar), steps: nz(r.steps_per_solve),
+      agreement: nz(r.judge_agreement)
     };
   }
 
+  function nz(v) { return v == null ? null : v; }
+
   function loadTasks() { return fetchJson("/api/tasks").then(function (b) { return b.tasks.map(toTask); }); }
   function loadAgents() { return fetchJson("/api/agents").then(function (b) { return b.agents.map(toAgent); }); }
-  function loadLeaderboard(category) {
-    return fetchJson("/api/leaderboard?category=" + encodeURIComponent(category || "all")).then(function (b) { return b.rows.map(toRow); });
+  /* rankBy (T-415): elo, bt, quality_per_dollar or steps_per_solve; the rows come in that order */
+  function loadLeaderboard(category, rankBy) {
+    var url = "/api/leaderboard?category=" + encodeURIComponent(category || "all");
+    if (rankBy && rankBy !== "elo") url += "&rank_by=" + encodeURIComponent(rankBy);
+    return fetchJson(url).then(function (b) { return b.rows.map(toRow); });
+  }
+
+  /* "2026-12-13T10:15:02Z" -> "5 min ago", "yesterday", "3 Dec" */
+  function timeAgo(iso, now) {
+    var t = Date.parse(iso);
+    if (isNaN(t)) return "";
+    var s = Math.max(0, Math.round(((now || Date.now()) - t) / 1000));
+    if (s < 60) return "just now";
+    if (s < 3600) return Math.floor(s / 60) + " min ago";
+    if (s < 86400) return Math.floor(s / 3600) + " h ago";
+    if (s < 172800) return "yesterday";
+    return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   }
 
   /* ---------- T-503: loading, error and empty states shared by every page ---------- */
@@ -210,6 +231,8 @@
     loadTasks: loadTasks,
     loadAgents: loadAgents,
     loadLeaderboard: loadLeaderboard,
+    providerLabels: PROVIDER_LABELS,
+    timeAgo: timeAgo,
     showLoading: showLoading,
     showError: showError,
     showEmpty: showEmpty

@@ -248,6 +248,7 @@
 }
 
 .lb-scroll {
+  position: relative;
   overscroll-behavior-x: contain;
 }
 
@@ -294,6 +295,270 @@
   from { transform: scaleX(0); }
 }
 
+/* ---------- T-415: rank by ---------- */
+.lb-toolbar > .aa-seg,
+.lb-rankby {
+  flex: 0 0 auto;
+}
+
+.lb-rankby {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.lb-rankby .aa-label {
+  font-size: 0.625rem;
+  white-space: nowrap;
+}
+
+/* ---------- T-413: rank spread and the Elo whisker ---------- */
+.lb-spread {
+  color: var(--ink-2);
+}
+
+.lb-elo-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+.lb-elo-wrap .lb-elo {
+  min-width: 4.2ch;
+}
+
+.lb-whisker .ci-range {
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+}
+
+.lb-whisker .ci-dot {
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+
+.lb-metric {
+  font-weight: 700;
+}
+
+.lb-free {
+  color: var(--good);
+  border-color: currentColor;
+}
+
+/* battles over its W-L-T record */
+.lb-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.2;
+}
+
+.lb-stack-sub {
+  font-size: 0.6875rem;
+  color: var(--muted);
+}
+
+.lb-agent-name {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.lb-agent-name:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .lb-agent-name:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--border-strong);
+  }
+}
+
+/* ---------- chart and matrix, side by side on wide screens ---------- */
+.lb-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+.elo-chart-svg .elo-ci {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.elo-chart-svg .elo-bar.is-free {
+  opacity: 0.45;
+}
+
+/* ---------- T-415: head-to-head matrix ---------- */
+.matrix-wrap {
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.matrix {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  margin: -2px;
+  font-size: 0.8125rem;
+}
+
+.matrix-corner {
+  font-size: 0.5625rem;
+  vertical-align: bottom;
+  padding: 0 var(--sp-2) var(--sp-1) 0;
+  white-space: nowrap;
+}
+
+.matrix-col {
+  position: relative;
+  min-width: 58px;
+  padding: 0 2px 6px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-align: center;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+.matrix-col::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 2px;
+  background: var(--chip, var(--muted));
+}
+
+.matrix-row {
+  position: relative;
+  padding: 0 var(--sp-3) 0 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.matrix-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  background: var(--chip, var(--muted));
+}
+
+.matrix-row a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .matrix-row a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.matrix-cell {
+  height: 44px;
+  min-width: 58px;
+  padding: 2px 4px;
+  border-radius: 2px;
+  text-align: center;
+  vertical-align: middle;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-2);
+}
+
+/* shade: --s percent of the tone over the panel surface */
+.matrix-cell.is-win {
+  background: color-mix(in srgb, var(--good) calc(var(--s, 30) * 1%), var(--surface));
+}
+
+.matrix-cell.is-loss {
+  background: color-mix(in srgb, var(--ink-2) calc(var(--s, 30) * 0.45%), var(--surface));
+}
+
+.matrix-cell.is-none {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.matrix-cell.is-self {
+  background: repeating-linear-gradient(135deg, var(--surface-2) 0 3px, var(--surface) 3px 7px);
+}
+
+.matrix-pct {
+  display: block;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.matrix-rec {
+  display: block;
+  font-size: 0.625rem;
+  color: var(--ink-2);
+}
+
+/* strong green shades take the page colour as text, so the figures keep their contrast in both themes */
+.matrix-cell.is-strong .matrix-pct,
+.matrix-cell.is-strong .matrix-rec {
+  color: var(--bg);
+}
+
+.matrix-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  margin-top: var(--sp-3);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--muted);
+}
+
+.matrix-scale {
+  width: 140px;
+  height: 8px;
+  border-radius: 2px;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--ink-2) 40%, var(--surface)),
+    var(--surface-2) 50%,
+    color-mix(in srgb, var(--good) 90%, var(--surface)));
+}
+
+.matrix-legend-none {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: var(--sp-2);
+}
+
+.matrix-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+.matrix-swatch.is-none {
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
 /* ---------- Arena reference ---------- */
 .arena-intro {
   max-width: 76ch;
@@ -327,7 +592,23 @@
 }
 
 /* ---------- phones: rank and agent stay put while the numbers scroll ---------- */
+@media (max-width: 1199.98px) {
+  .lb-lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 767.98px) {
+  .lb-rankby {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .lb-rankby .aa-seg {
+    min-width: 0;
+  }
+
   .lb-pagehead > div:first-child {
     padding-bottom: var(--sp-2);
   }
@@ -388,4 +669,14 @@
   .elo-chart-svg.is-animating .elo-bar {
     animation: none;
   }
+}
+
+.aa-panel-body > .lb-hint {
+  padding: 0 0 var(--sp-2);
+  border-bottom: 0;
+}
+
+.matrix-wrap:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }

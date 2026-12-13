@@ -154,8 +154,8 @@ def test_arena_filters_by_search_and_fills_four_lanes():
 def test_leaderboard_remembers_places_for_the_arrows():
     js = _read("js/leaderboard.js")
     assert 'const MOVES_KEY = "aa-lb-ranks";' in js
-    # read once per category, so a re-sort on the same visit keeps the arrows
-    assert "if (!(state.category in baseRanks))" in js
+    # read once per category and ranking, so a re-sort on the same visit keeps the arrows
+    assert "if (!(boardKey() in baseRanks))" in js
     assert '"Leader"' in js
 
 
