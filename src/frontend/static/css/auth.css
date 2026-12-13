@@ -20,7 +20,7 @@
   margin: 0 0 var(--sp-1);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.625rem;
+  font-size: var(--fs-section);
   line-height: 1.1;
   text-transform: uppercase;
 }
@@ -82,19 +82,6 @@
   .auth-card {
     margin: 0;
   }
-}
-
-.form-control {
-  background-color: var(--surface);
-  min-height: 44px;
-  font-size: 1rem;
-  border-color: var(--border-strong);
-}
-
-.form-control:focus {
-  background-color: var(--surface);
-  border-color: var(--ink);
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
 }
 
 /* the account API's answer (S-07): main.js's error box, only when there is one */

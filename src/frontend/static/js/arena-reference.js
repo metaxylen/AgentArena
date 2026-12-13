@@ -121,10 +121,10 @@
     tr.appendChild(hModel);
     tr.appendChild(th("Organization", "d-none d-md-table-cell"));
     tr.appendChild(th("Score (95% CI)"));
-    tr.appendChild(th(board.obsLabel));
+    tr.appendChild(th(board.obsLabel, "lb-num"));
     if (isAgent) {
-      tr.appendChild(th("Cost per task (p50)"));
-      tr.appendChild(th("Output tokens per task (p50)"));
+      tr.appendChild(th("Cost per task (p50)", "lb-num"));
+      tr.appendChild(th("Output tokens per task (p50)", "lb-num"));
     }
     head.appendChild(tr);
 
@@ -164,10 +164,10 @@
       tdScore.appendChild(scoreWrap);
       r.appendChild(tdScore);
 
-      r.appendChild(el("td", "font-mono tabular-nums", int.format(Math.round(row.obs))));
+      r.appendChild(el("td", "lb-num font-mono tabular-nums", int.format(Math.round(row.obs))));
       if (isAgent) {
-        r.appendChild(el("td", "font-mono tabular-nums", row.cost == null ? "-" : usd2.format(row.cost)));
-        r.appendChild(el("td", "font-mono tabular-nums", row.tokens == null ? "-" : compact.format(row.tokens)));
+        r.appendChild(el("td", "lb-num font-mono tabular-nums", row.cost == null ? "-" : usd2.format(row.cost)));
+        r.appendChild(el("td", "lb-num font-mono tabular-nums", row.tokens == null ? "-" : compact.format(row.tokens)));
       }
       body.appendChild(r);
     });
