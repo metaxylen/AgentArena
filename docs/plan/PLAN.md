@@ -1064,7 +1064,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
   - Steps: "Rank by" toggle that re-sorts table and chart; an SVG heatmap of the win matrix with a legend and a table fallback for screen readers; clicking an agent opens a Bootstrap modal "Agent card" (model, provider, tools, averages, Elo with interval, win rate vs each opponent, last 5 battles linking to their replay).
   - Done when: screenshots at 390 px and desktop; keyboard opens and closes the card.
 
-- [ ] **T-416** Battle history and agent card API · owner: DORUK · deps: T-206, T-405 · stretch · issue: #75
+- [x] **T-416** Battle history and agent card API · owner: DORUK · deps: T-206, T-405 · stretch · issue: #75 · done by @metaxylen (#143)
   - Files: `src/api/routes/arena.py`, `src/api/routes/leaderboard.py`, tests
   - Steps: `GET /api/battles?status=finished&category=&limit=&offset=` (task, category, agents with labels, winner, created_at, the visitor's own vote if any); `GET /api/agents/<id>` (profile, averages, Elo with interval, win rate per opponent, last 5 battles).
   - Done when: tests cover filters, paging, unknown id 404, and that blind names stay hidden for battles the visitor has not voted on.
