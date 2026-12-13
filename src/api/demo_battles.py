@@ -86,16 +86,33 @@ LIMIT_RETRIES = (
 
 # The script for a task a visitor submitted (S-03). Such a task has no reference answer and no
 # files, so the demo agents answer without tools and the judge alone scores the answer. The
-# answers say plainly that no model ran.
+# answers say plainly, in a sentence a visitor reads without a second look, that no model ran.
 VISITOR_SOLUTION = {
     "plan": "There is no reference answer, so I will answer the prompt part by part.",
     "steps": [],
     "wrap": "I have covered every part of the prompt.",
-    "answer": "Scripted demo answer: no model ran. With real agents (live mode) the full "
+    "answer": "This is a demo, so no model wrote this answer. With live agents, the full "
     "answer to your prompt appears here.",
-    "wrong": "Scripted demo answer: no model ran. This lane plays an agent that misses part "
-    "of your prompt.",
+    "wrong": "This is a demo, so no model wrote this answer. This lane plays an agent that "
+    "leaves part of your prompt unanswered.",
     "guess": "Answering straight from the prompt, without tools.",
+}
+
+# A visitor's prompt can be about anything, so its runs open and close without the "compute it"
+# and "the output" lines of the catalog categories (R-05). Same tuple sizes as the catalog's, so
+# a battle id still reads the same from its random stream.
+VISITOR_OPENERS = (
+    "Let me read the prompt carefully first.",
+    "I will take the prompt one part at a time.",
+    "First, what exactly is being asked.",
+)
+VISITOR_WRAP_UPS = {
+    "right": ("", " That should answer it.", " Ready to submit."),
+    "wrong": (
+        "I may have missed a part, but I will answer with what I have.",
+        "Not sure I covered everything; I will submit it anyway.",
+        "Good enough, I will submit this.",
+    ),
 }
 
 
@@ -193,7 +210,12 @@ def _run_agent(rng, task, agent, label):
         finish(solution["answer"] if outcome == "right" else solution["wrong"])
         return events, "right" if outcome == "right" else "wrong", cost(), step, clock
 
-    opener = rng.choice(PLAN_OPENERS.get(task["category"], PLAN_OPENERS["arena_hard"]))
+    if task.get("submitted"):
+        openers, wrap_ups = VISITOR_OPENERS, VISITOR_WRAP_UPS
+    else:
+        openers = PLAN_OPENERS.get(task["category"], PLAN_OPENERS["arena_hard"])
+        wrap_ups = WRAP_UPS
+    opener = rng.choice(openers)
     model_call(f"{opener} {solution['plan']}", first=True)
 
     if outcome == "limit":
@@ -232,9 +254,9 @@ def _run_agent(rng, task, agent, label):
         return events, "error", cost(), step, clock
     if outcome == "right":
         wrap = solution["wrap"].format(out=last_output.splitlines()[-1] if last_output else "")
-        model_call(wrap + rng.choice(WRAP_UPS["right"]))
+        model_call(wrap + rng.choice(wrap_ups["right"]))
     else:
-        model_call(rng.choice(WRAP_UPS["wrong"]))
+        model_call(rng.choice(wrap_ups["wrong"]))
     finish(solution["answer"] if outcome == "right" else solution["wrong"])
     return events, outcome, cost(), step, clock
 

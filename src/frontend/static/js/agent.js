@@ -280,19 +280,10 @@
     historySlug = slug;
     renderHistory();
     if (!first) return;
-    var tabs = $("agentEloTabs");
-    if (tabs) {
-      tabs.addEventListener("click", function (e) {
-        var btn = e.target.closest("button[data-category]");
-        if (!btn) return;
-        historyCategory = btn.dataset.category;
-        tabs.querySelectorAll("button[data-category]").forEach(function (b) {
-          b.classList.toggle("active", b === btn);
-          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
-        });
-        renderHistory();
-      });
-    }
+    api.chips.bind($("agentEloTabs"), "data-category", function (value) {
+      historyCategory = value;
+      renderHistory();
+    });
     api.eloHistory.onTheme(renderHistory);
     var box = $("agentEloChart");
     if (box && window.ResizeObserver) {
@@ -307,11 +298,14 @@
 
   function load() {
     var box = $("agentState");
-    box.hidden = false;
-    api.showLoading(box, "Loading the agent card\u2026");
+    box.hidden = true;
+    box.textContent = "";
+    /* R-05: the loading line sits in the figures strip, which keeps its height, so nothing
+       below moves when the card arrives; only an error takes its own row above it */
+    var figures = $("agentFigures");
+    api.showLoading(figures, "Loading the agent card\u2026");
+    if (figures.firstChild) figures.firstChild.className = "ag-fig-loading";
     Promise.all([api.fetchJson("/api/agents/" + agentId), api.loadLeaderboard("all")]).then(function (d) {
-      box.hidden = true;
-      box.textContent = "";
       var card = d[0];
       var rows = d[1];
       var position = 0;
@@ -324,6 +318,8 @@
       renderRecent(card);
       setupHistory(card.agent.slug);
     }).catch(function (err) {
+      figures.textContent = "";
+      box.hidden = false;
       api.showError(box, "The agent card could not be loaded. " + err.message, load);
     });
   }

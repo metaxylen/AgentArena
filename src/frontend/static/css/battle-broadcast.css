@@ -8,6 +8,16 @@
   position: relative;
 }
 
+/* R-05: until battle.js lays out the lanes, the stage keeps their room (so the footer does not
+   jump) and shows only the loading box; the running order appears with the lanes */
+.race-stage.is-pending {
+  min-height: 100vh;
+}
+
+.race-stage.is-pending > .race-bar-card {
+  display: none;
+}
+
 .race-stage > .race-bar-card,
 .race-stage > .battle-lanes-grid,
 .race-stage > .lane-mobile-tabs {
@@ -110,10 +120,6 @@
 
 .bc-gantry.is-out .bc-gantry-label {
   color: #FFFFFF;
-}
-
-.bc-gantry.is-static .bc-gantry-plate {
-  animation: none;
 }
 
 /* lights out: a streak runs down every track and the lanes jump forward */

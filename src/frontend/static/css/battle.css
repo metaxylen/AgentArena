@@ -487,10 +487,6 @@
   animation: stepSlideIn 0.22s var(--ease-out) both;
 }
 
-.is-instant .step-card {
-  animation: none;
-}
-
 /* transform only: an opacity animation left half-run on a busy page reads as a dimmed lane */
 @keyframes stepSlideIn {
   from { transform: translateY(6px); }

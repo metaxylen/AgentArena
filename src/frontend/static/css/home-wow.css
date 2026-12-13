@@ -140,7 +140,6 @@
 }
 
 .tk-pause:focus-visible {
-  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 
@@ -405,15 +404,6 @@
   justify-content: space-between;
   gap: var(--sp-3);
   margin-bottom: var(--sp-3);
-}
-
-.today-title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.75rem;
-  line-height: 1;
-  text-transform: uppercase;
-  margin: 0;
 }
 
 .today-grid {

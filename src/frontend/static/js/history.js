@@ -184,32 +184,12 @@
     });
   }
 
+  /* the result and category chips (chips.js, the same row on every page) */
   function bindSeg(id, attr, apply) {
-    var group = $(id);
-    if (!group) return;
-    group.addEventListener("click", function (e) {
-      var btn = e.target.closest("button[" + attr + "]");
-      if (!btn) return;
-      group.querySelectorAll("button[" + attr + "]").forEach(function (b) {
-        var on = b === btn;
-        b.classList.toggle("active", on);
-        b.setAttribute("aria-pressed", on ? "true" : "false");
-      });
-      apply(btn.getAttribute(attr));
+    api.chips.bind($(id), attr, function (value) {
+      apply(value);
       state.page = 1;
       load();
-    });
-  }
-
-  function pressFromState(id, attr, value) {
-    var group = $(id);
-    if (!group) return;
-    var target = group.querySelector("button[" + attr + '="' + value + '"]');
-    if (!target) return;
-    group.querySelectorAll("button[" + attr + "]").forEach(function (b) {
-      var on = b === target;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-pressed", on ? "true" : "false");
     });
   }
 
@@ -219,11 +199,11 @@
     if (api.categoryLabels[params.get("category")]) state.category = params.get("category");
     var page = parseInt(params.get("page"), 10);
     if (page > 1) state.page = page;
-    pressFromState("statusTabs", "data-status", state.status);
-    pressFromState("categoryTabs", "data-category", state.category);
+    api.chips.press($("statusTabs"), "data-status", state.status);
+    api.chips.press($("categoryTabs"), "data-category", state.category || "all");
 
     bindSeg("statusTabs", "data-status", function (v) { state.status = v; });
-    bindSeg("categoryTabs", "data-category", function (v) { state.category = v; });
+    bindSeg("categoryTabs", "data-category", function (v) { state.category = v === "all" ? "" : v; });
     $("prevPage").addEventListener("click", function () {
       if (state.page > 1) { state.page -= 1; load().then(function () { $("historyList").scrollIntoView({ block: "nearest" }); }); }
     });
