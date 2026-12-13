@@ -77,7 +77,7 @@ def final_scores(participants: list[dict], verdicts: Iterable[Verdict]) -> list[
 def score_scripted_runs(task: dict, runs: list[dict]) -> tuple[list[dict], str | None]:
     """Verdicts and winner for the demo's scripted runs: (verdicts, winner_label).
 
-    Each run has `label`, `outcome` ("right", "wrong" or "error"), `jitter` (0 to 2, the
+    Each run has `label`, `outcome` ("right", "wrong", "error" or "limit"), `jitter` (0 to 2, the
     judge's spread), `duration_ms`, `cost_usd` and optionally `reason`, the judge's text.
     final = 70 * correctness + 15 * speed + 15 * cost, rounded to 0.1. Unlike
     `final_scores`, speed and cost points go only to runs whose outcome is "right", also
@@ -90,9 +90,14 @@ def score_scripted_runs(task: dict, runs: list[dict]) -> tuple[list[dict], str |
     verdicts = []
     for run in runs:
         outcome = run["outcome"]
-        judge_score = {"right": run["jitter"] + 8, "wrong": run["jitter"] + 2, "error": 0}[outcome]
+        judge_score = {
+            "right": run["jitter"] + 8,
+            "wrong": run["jitter"] + 2,
+            "error": 0,
+            "limit": 0,  # no final answer to judge (T-418)
+        }[outcome]
         correctness = judge_score / 10 if judge_only else (1.0 if outcome == "right" else 0.0)
-        if outcome == "error":
+        if outcome in ("error", "limit"):
             correctness = 0.0
         speed = (fastest / run["duration_ms"]) if outcome == "right" and run["duration_ms"] else 0.0
         cost = 0.0

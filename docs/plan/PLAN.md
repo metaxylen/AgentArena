@@ -809,7 +809,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: a full vote by keyboard works, the agreement line matches the judge's winner for A-wins, tie and disagreement cases, and the limit column renders; 390 px and desktop screenshots in the PR.
   - Verify: `python scripts/check_frontend.py` and `python -m pytest tests/test_demo_pages.py -q`
 
-- [ ] **T-418** Battle generator variety: limit outcome, error kinds, phrasing · owner: DORUK · deps: T-402, T-410 · M4 · issue: #92
+- [x] **T-418** Battle generator variety: limit outcome, error kinds, phrasing · owner: DORUK · deps: T-402, T-410 · M4 · issue: #92 done by @DorukSanchezz (#116)
   - Why: every scripted battle uses the same wording and only two endings (an answer, or a sandbox timeout), so repeated battles feel canned. The contract (section 9.3) already allows `agent_finished` with `status: "limit"`.
   - Files: `src/api/demo_battles.py`, `tests/test_demo_battles.py` (new)
   - Steps:

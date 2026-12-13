@@ -11,29 +11,102 @@ from .services.scoring import score_scripted_runs
 
 LABELS = "ABCD"
 MAX_STEPS = 8
-ERROR_OUTPUT = (
+
+# Three ways a run can fail (T-418): the failing tool output and the agent_error text.
+TIMEOUT_OUTPUT = (
     "Traceback (most recent call last):\n"
     '  File "<sandbox>", line 3, in <module>\n'
     "    result = run(task_input)\n"
     "TimeoutError: tool call exceeded the 10 s sandbox limit"
 )
+BAD_ARGUMENT_OUTPUTS = {
+    "python_exec": (
+        '  File "<sandbox>", line 1\n    print(f"{x:.2f")\n    ^\nSyntaxError: invalid syntax'
+    ),
+    "calculator": "Error: '^' is not allowed. Use '**' for powers.",
+    "file_read": "Error: no such file in the task bundle. Use one of the listed file names.",
+}
+ERROR_MESSAGES = {
+    "timeout": "Agent stopped after a failed tool call: the sandbox timed out, no answer.",
+    "bad_arguments": "Agent stopped: it kept sending arguments the tool rejects, no answer.",
+    # the text of the sample stream in docs/contracts.md
+    "rate_limit": "Model call failed: provider returned HTTP 429 (rate limit). "
+    "The agent stopped without an answer.",
+}
+ERROR_KINDS = tuple(ERROR_MESSAGES)
+
+# Phrasing (T-418): picked from the agent's own random stream, so two battles on the same
+# task read differently while one battle id always reads the same.
+PLAN_OPENERS = {
+    "math": (
+        "Let me work this out exactly.",
+        "This needs exact arithmetic, not a guess.",
+        "I will compute it step by step.",
+    ),
+    "code": (
+        "I will run the code instead of reasoning about it.",
+        "Let me test this in Python.",
+        "Running it is the safest check.",
+    ),
+    "file_qa": (
+        "The answer is in the file, so I will read it first.",
+        "Let me look at the data before answering.",
+        "I will check the file contents.",
+    ),
+    "reasoning": (
+        "Let me set up the numbers carefully.",
+        "I will check this with a quick computation.",
+        "Intuition is risky here, so I will compute it.",
+    ),
+    "arena_hard": (
+        "Let me break the question down first.",
+        "I will check the key facts with a tool.",
+        "A quick computation will settle the details.",
+    ),
+}
+MID_STEPS = (
+    "Got the output, now the next step.",
+    "That worked. On to the next part.",
+    "Good, that part checks out. Next step.",
+)
+WRAP_UPS = {
+    "right": ("", " That matches what I expected.", " I am confident in this one."),
+    "wrong": (
+        "The output did not settle it for me, so I will go with my best reading.",
+        "I am not fully sure the output means what I think, but I will answer with it.",
+        "Close enough, I will submit my reading of the result.",
+    ),
+}
+LIMIT_RETRIES = (
+    "That does not look right yet, let me check it another way.",
+    "Not convinced, I will run it again with a small change.",
+    "The result still seems off. Trying once more.",
+)
 
 
 def _answer_for(rng, agent, task, tools_ok):
-    """Pick what the agent ends up with: 'right', 'wrong' or 'error'."""
+    """Pick how the run ends: 'right', 'wrong', 'error' or 'limit'.
+
+    About half of the failure rolls (`error_rate`) become a step-limit ending (T-418).
+    """
     roll = rng.random()
     if roll < agent["error_rate"]:
-        return "error"
+        return "limit" if rng.random() < 0.5 else "error"
     skill = agent["skill"] if tools_ok else min(agent["skill"], 0.15)
     return "right" if rng.random() < skill else "wrong"
 
 
 def _run_agent(rng, task, agent, label):
-    """Events of one agent, each with `duration_ms`: the agent's own clock."""
+    """Events of one agent, each with `duration_ms`: the agent's own clock.
+
+    Every run ends with exactly one `agent_finished` (status `done` or `limit`) or
+    `agent_error` (docs/contracts.md).
+    """
     solution = task["solution"]
     needed = {step["tool"] for step in solution["steps"]}
     tools_ok = needed <= set(agent["tools"])
     outcome = _answer_for(rng, agent, task, tools_ok)
+    error_kind = rng.choice(ERROR_KINDS) if outcome == "error" else None
     guesses = not tools_ok or agent["slug"] == "mock-guesser"
     speed = agent["speed"]
     price = agent["usd_per_1k_tokens"] / 1000
@@ -66,13 +139,23 @@ def _run_agent(rng, task, agent, label):
             cost_usd=cost(),
         )
 
-    def finish(answer):
+    def tool_call(tool_step, ok=True, output=None):
+        nonlocal clock, step
+        step += 1
+        clock += rng.randint(250, 600) * speed
+        add("tool_call", step=step, tool=tool_step["tool"], arguments=tool_step["arguments"])
+        clock += rng.randint(300, 900) * speed
+        output = tool_step["output"] if output is None else output
+        add("tool_result", step=step, tool=tool_step["tool"], ok=ok, output=output)
+        return output
+
+    def finish(answer, status="done"):
         nonlocal clock
         clock += rng.randint(120, 260) * speed
         add(
             "agent_finished",
             step=step,
-            status="done",
+            status=status,
             final_answer=answer,
             steps=step,
             input_tokens=tokens["in"],
@@ -80,40 +163,60 @@ def _run_agent(rng, task, agent, label):
             cost_usd=cost(),
         )
 
+    def fail(kind):
+        nonlocal clock
+        clock += rng.randint(150, 300)
+        add("agent_error", error=ERROR_MESSAGES[kind], step=step, status="error", steps=step)
+
     add("agent_started")
 
     if guesses:
+        # a guesser makes one model call and always answers, so it never errors or runs out
         model_call(solution["guess"], first=True)
         finish(solution["answer"] if outcome == "right" else solution["wrong"])
-        return events, outcome if outcome != "error" else "wrong", cost(), step, clock
+        return events, "right" if outcome == "right" else "wrong", cost(), step, clock
 
-    model_call(solution["plan"], first=True)
+    opener = rng.choice(PLAN_OPENERS.get(task["category"], PLAN_OPENERS["arena_hard"]))
+    model_call(f"{opener} {solution['plan']}", first=True)
+
+    if outcome == "limit":
+        # keeps checking with tools and never commits to an answer, until the step cap
+        steps = solution["steps"]
+        index = 0
+        while step < MAX_STEPS:
+            tool_call(steps[index % len(steps)])
+            index += 1
+            if step < MAX_STEPS:
+                model_call(rng.choice(LIMIT_RETRIES))
+        finish(None, status="limit")
+        return events, "limit", cost(), step, clock
+
     last_output = ""
     for index, tool_step in enumerate(solution["steps"]):
-        step += 1
-        clock += rng.randint(250, 600) * speed
-        add("tool_call", step=step, tool=tool_step["tool"], arguments=tool_step["arguments"])
-        if outcome == "error" and index == len(solution["steps"]) - 1:
-            clock += rng.randint(900, 1600) * speed
-            add("tool_result", step=step, tool=tool_step["tool"], ok=False, output=ERROR_OUTPUT)
-            clock += rng.randint(150, 300)
-            add(
-                "agent_error",
-                error="Agent stopped after a failed tool call: the sandbox timed out, no answer.",
-                step=step,
-                status="error",
-                steps=step,
-            )
+        last = index == len(solution["steps"]) - 1
+        if error_kind == "timeout" and last:
+            clock += rng.randint(900, 1600) * speed  # the sandbox waits for its 10 s limit
+            tool_call(tool_step, ok=False, output=TIMEOUT_OUTPUT)
+            fail("timeout")
             return events, "error", cost(), step, clock
-        clock += rng.randint(300, 900) * speed
-        last_output = tool_step["output"]
-        add("tool_result", step=step, tool=tool_step["tool"], ok=True, output=last_output)
-        if index < len(solution["steps"]) - 1:
-            model_call("Got the output, now the next step.")
+        if error_kind == "bad_arguments" and last:
+            bad = BAD_ARGUMENT_OUTPUTS.get(tool_step["tool"], "Error: invalid arguments.")
+            tool_call(tool_step, ok=False, output=bad)
+            model_call("The tool rejected my arguments. Let me fix them and try again.")
+            tool_call(tool_step, ok=False, output=bad)
+            fail("bad_arguments")
+            return events, "error", cost(), step, clock
+        last_output = tool_call(tool_step)
+        if not last:
+            model_call(rng.choice(MID_STEPS))
+    if error_kind == "rate_limit":
+        fail("rate_limit")  # the wrap-up model call is the one the provider refuses
+        return events, "error", cost(), step, clock
     if outcome == "right":
-        model_call(solution["wrap"].format(out=last_output.splitlines()[-1] if last_output else ""))
+        wrap = solution["wrap"].format(out=last_output.splitlines()[-1] if last_output else "")
+        model_call(wrap + rng.choice(WRAP_UPS["right"]))
     else:
-        model_call("The output did not settle it for me, so I will go with my best reading.")
+        model_call(rng.choice(WRAP_UPS["wrong"]))
     finish(solution["answer"] if outcome == "right" else solution["wrong"])
     return events, outcome, cost(), step, clock
 
@@ -127,6 +230,8 @@ def _verdict_reason(outcome, task, run_ms, steps):
     if outcome == "wrong":
         verified = solution["answer"][:80]
         return f"Incorrect. The answer given does not match the verified result ({verified})."
+    if outcome == "limit":
+        return f"Stopped at the {MAX_STEPS}-step limit without a final answer."
     return "No answer: the run stopped with an error before a final answer."
 
 
