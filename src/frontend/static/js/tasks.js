@@ -1,4 +1,7 @@
-/* AgentArena — task catalog grouped by category (tasks.html) */
+/* AgentArena — task catalog grouped by category (tasks.html)
+
+   One panel per category, one dense row per task: id, title with the start of the prompt,
+   difficulty, how the answer is checked, and a link that opens the arena with the task picked. */
 (function () {
   "use strict";
 
@@ -14,59 +17,69 @@
     return node;
   }
 
+  function slug(cat) {
+    return "cat-" + cat.toLowerCase().replace(/\s+/g, "-");
+  }
+
+  function taskRow(task) {
+    var li = el("li", "cat-row");
+
+    li.appendChild(el("span", "cat-id font-mono tabular-nums", "T" + String(task.id).padStart(2, "0")));
+
+    var main = el("div", "cat-main");
+    main.appendChild(el("h3", "cat-title wrap-anywhere", task.title));
+    main.appendChild(el("p", "cat-prompt wrap-anywhere", task.prompt));
+    if (task.source) {
+      var src = el("p", "task-source cat-source");
+      var srcLink = el("a", null, task.source.label);
+      srcLink.href = task.source.url;
+      srcLink.target = "_blank";
+      srcLink.rel = "noopener noreferrer";
+      src.appendChild(srcLink);
+      main.appendChild(src);
+    }
+    li.appendChild(main);
+
+    li.appendChild(el("span", "aa-badge " + window.AgentArena.getDifficultyBadgeClass(task.difficulty), task.difficulty));
+    li.appendChild(el("span", "cat-check font-mono", task.checkType));
+
+    var link = el("a", "btn btn-outline-secondary btn-sm cat-go", "Battle");
+    link.href = "/arena?task=" + encodeURIComponent(task.id);
+    link.setAttribute("aria-label", "Battle this task: " + task.title);
+    li.appendChild(link);
+    return li;
+  }
+
   function render(tasks) {
-  categories.forEach(function (cat) {
-    var items = tasks.filter(function (t) { return t.category === cat; });
-    if (!items.length) return;
+    var jump = document.getElementById("taskJump");
+    if (jump) jump.textContent = "";
+    categories.forEach(function (cat) {
+      var items = tasks.filter(function (t) { return t.category === cat; });
+      if (!items.length) return;
 
-    var section = el("section");
-    var headingId = "cat-" + cat.toLowerCase().replace(/\s+/g, "-");
-    section.setAttribute("aria-labelledby", headingId);
+      var headingId = slug(cat);
+      var section = el("section", "aa-panel cat-panel");
+      section.setAttribute("aria-labelledby", headingId);
 
-    var headingRow = el("div", "d-flex align-items-center gap-2 mb-3");
-    var h2 = el("h2", "h5 fw-bold mb-0", cat);
-    h2.id = headingId;
-    headingRow.appendChild(h2);
-    headingRow.appendChild(el("span", "aa-badge " + window.AgentArena.getCategoryBadgeClass(cat), items.length + (items.length === 1 ? " task" : " tasks")));
-    section.appendChild(headingRow);
+      var head = el("div", "aa-panel-head");
+      var h2 = el("h2", "cat-heading");
+      h2.id = headingId;
+      h2.appendChild(el("span", "aa-badge " + window.AgentArena.getCategoryBadgeClass(cat), cat));
+      head.appendChild(h2);
+      head.appendChild(el("span", "aa-label", items.length + (items.length === 1 ? " task" : " tasks")));
+      section.appendChild(head);
 
-    var grid = el("div", "row g-3");
+      var list = el("ol", "cat-list");
+      items.forEach(function (task) { list.appendChild(taskRow(task)); });
+      section.appendChild(list);
+      wrap.appendChild(section);
 
-    items.forEach(function (task) {
-      var col = el("div", "col-12 col-md-4");
-      var card = el("div", "aa-card-sm h-100 d-flex flex-column justify-content-between gap-3");
-
-      var top = el("div");
-      var badges = el("div", "d-flex flex-wrap gap-2 mb-2");
-      badges.appendChild(el("span", "aa-badge " + window.AgentArena.getDifficultyBadgeClass(task.difficulty), task.difficulty));
-      badges.appendChild(el("span", "aa-badge aa-badge-neutral font-mono", "check: " + task.checkType));
-
-      top.appendChild(badges);
-      top.appendChild(el("h3", "h6 fw-bold mb-2 wrap-anywhere", task.title));
-      top.appendChild(el("p", "small text-muted-custom mb-0 wrap-anywhere", task.prompt));
-
-      if (task.source) {
-        var src = el("p", "task-source mt-2 mb-0");
-        var srcLink = el("a", null, task.source.label);
-        srcLink.href = task.source.url;
-        srcLink.target = "_blank";
-        srcLink.rel = "noopener noreferrer";
-        src.appendChild(srcLink);
-        top.appendChild(src);
+      if (jump) {
+        var a = el("a", "btn btn-outline-secondary btn-sm", cat);
+        a.href = "#" + headingId;
+        jump.appendChild(a);
       }
-
-      var link = el("a", "btn btn-outline-secondary btn-sm w-100", "Battle this task");
-      link.href = "/arena?task=" + encodeURIComponent(task.id);
-
-      card.appendChild(top);
-      card.appendChild(link);
-      col.appendChild(card);
-      grid.appendChild(col);
     });
-
-    section.appendChild(grid);
-    wrap.appendChild(section);
-  });
   }
 
   var api = window.AgentArena;

@@ -6,11 +6,12 @@
 }
 
 .about-title {
-  font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 4.4vw, 3.25rem);
   font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  margin-bottom: var(--sp-2);
+  line-height: 1;
+  text-transform: uppercase;
+  margin: var(--sp-1) 0 var(--sp-3);
 }
 
 .about-lead {
@@ -19,7 +20,7 @@
 }
 
 .about-section {
-  padding: var(--sp-8) 0;
+  padding: var(--sp-6) 0;
   border-top: 1px solid var(--border);
 }
 
@@ -29,8 +30,11 @@
 }
 
 .about-h2 {
-  font-size: 1.375rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   margin-bottom: var(--sp-4);
 }
 
@@ -46,31 +50,24 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: var(--sp-4);
+  border-bottom: 1px solid var(--border);
 }
 
 .about-steps > li {
   counter-increment: about-step;
   position: relative;
-  padding-left: 44px;
+  padding: var(--sp-3) 0 var(--sp-3) 56px;
+  border-top: 1px solid var(--border);
 }
 
 .about-steps > li::before {
-  content: counter(about-step);
+  content: "0" counter(about-step);
   position: absolute;
   left: 0;
-  top: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background-color: var(--lane-a-soft);
-  color: var(--accent);
-  font-weight: 700;
+  top: var(--sp-3);
+  font-family: var(--font-mono);
   font-size: 0.875rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  color: var(--ink);
 }
 
 .about-steps p {
@@ -107,13 +104,13 @@
 }
 
 .about-diagram .node-a rect {
-  fill: var(--lane-a-soft);
-  stroke: var(--lane-a);
+  fill: var(--surface-2);
+  stroke: var(--ink);
 }
 
 .about-diagram .node-b rect {
-  fill: var(--lane-b-soft);
-  stroke: var(--lane-b);
+  fill: var(--surface);
+  stroke: var(--border-strong);
 }
 
 .about-diagram text {
@@ -194,17 +191,20 @@
 }
 
 .about-winner > * {
-  --bs-table-bg: var(--lane-a-soft);
+  --bs-table-bg: var(--good-soft);
 }
 
 .about-tag {
   display: inline-block;
   margin-left: var(--sp-1);
   padding: 0 var(--sp-2);
-  border-radius: var(--r-pill);
-  background-color: var(--accent);
-  color: var(--surface);
-  font-size: 0.75rem;
+  border-radius: var(--r-1);
+  border: 1px solid var(--good);
+  color: var(--good);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   font-weight: 600;
   vertical-align: middle;
 }
