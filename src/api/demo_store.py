@@ -236,13 +236,16 @@ class DemoStore:
                     "max_steps": 8,
                 },
                 "participants": [
-                    self._public_participant(p, voted) for p in battle["participants"]
+                    self._public_participant(p, voted, battle["finished"])
+                    for p in battle["participants"]
                 ],
                 "last_event_id": len(battle["events"]) - 1,
             }
 
     @staticmethod
-    def _public_participant(p, reveal):
+    def _public_participant(p, reveal, judged):
+        """`reveal`: the visitor voted, so names show. `judged`: the verdict was streamed, so
+        the answer and the score show (T-307: before that the result would leak via curl)."""
         agent = p["agent"]
         return {
             "id": p["id"],
@@ -250,8 +253,8 @@ class DemoStore:
             "steps": p["steps"],
             "duration_ms": p["duration_ms"],
             "cost_usd": p["cost_usd"],
-            "final_answer": p["final_answer"],
-            "score": p["score"],
+            "final_answer": p["final_answer"] if judged else None,
+            "score": p["score"] if judged else None,
             "display_name": agent["display_name"] if reveal else None,
             "model": agent["model"] if reveal else None,
             "provider": agent["provider"] if reveal else None,

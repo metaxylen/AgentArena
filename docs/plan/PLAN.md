@@ -774,7 +774,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Verify: `gh issue list --label bug --milestone "M3 Live battle"`
   - Checklist and run log: `docs/demo-checklist.md`; `scripts/smoke_demo.py` runs its API part against `python run.py`.
 
-- [ ] **T-307** Keep answers and scores hidden until the verdict · owner: DORUK · deps: T-306 · M3 · issue: #118
+- [x] **T-307** Keep answers and scores hidden until the verdict · owner: DORUK · deps: T-306 · M3 · issue: #118 done by @metaxylen (#121)
   - Why: found in T-306. `GET /api/battles/<id>` returns each participant's `final_answer` and `score` while the battle is `pending`, so `curl` shows the result before the stream does; section 8 says both stay `null` until the battle is judged.
   - Files: `src/api/demo_store.py`, `tests/test_visitors.py`, `scripts/smoke_demo.py`
   - Steps: `DemoStore.battle()` returns `final_answer` and `score` as `null` until the battle is finished (the verdict was streamed); the smoke script checks it.

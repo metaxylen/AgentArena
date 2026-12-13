@@ -82,6 +82,10 @@ def run_checks(base):
         return results
     battle_id = battles[2]
 
+    _, state = alice.request(f"/api/battles/{battle_id}")
+    hidden = all(p["final_answer"] is None and p["score"] is None for p in state["participants"])
+    check("answers and scores stay hidden before the verdict", hidden)
+
     status, text = alice.request(f"/api/battles/{battle_id}/stream?speed=50")
     events = stream_events(text) if status == 200 else []
     types = [e[1] for e in events]
