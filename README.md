@@ -153,7 +153,7 @@ python scripts/check_frontend.py          # only HTML, CSS, JS and Bootstrap in 
 python scripts/smoke_demo.py              # end-to-end check against a running python run.py
 ```
 
-912 tests in 57 files, about 35 seconds. The frontend's pure helpers (race clock, start-light schedule, running order, verdict order, poster split, Elo chart) run in Node against real streamed battles and are skipped when Node is not installed. The one deselected test is marked `live`: it would call a real model API and only runs with `-m live`.
+912 tests in 54 test files, about 35 seconds. The frontend's pure helpers (race clock, start-light schedule, running order, verdict order, poster split, Elo chart) run in Node against real streamed battles and are skipped when Node is not installed. The one deselected test is marked `live`: it would call a real model API and only runs with `-m live`.
 
 Measured on 2026-12-13 with `python -m pytest -q --cov=src` and `python -m pytest --collect-only -q`.
 
@@ -180,7 +180,7 @@ src/agents/               real engine: runner, agent loop, judge
 src/frontend/             Jinja2 templates, CSS, plain JS, vendored Bootstrap and fonts
 data/                     22 tasks, 7 agents, seed leaderboard, Arena reference snapshot
 scripts/                  frontend rule checker, demo smoke test, slide builder
-tests/                    pytest suite (57 files)
+tests/                    pytest suite (54 test files)
 docs/                     plan, API reference, demo script, slides, security review, screenshots
 ```
 
