@@ -8,6 +8,7 @@ threads (the SSE stream runs in its own thread per connection) never see a half-
 import json
 import logging
 import math
+import statistics
 import threading
 import time
 from collections import deque
@@ -113,6 +114,7 @@ class DemoStore:
         # board -> the games its ratings come from, and the cached intervals (T-412)
         self._matches = {board: _seed_matches(rows) for board, rows in self._rows.items()}
         self._intervals = {}
+        self._bt = {}  # board -> {slug: Bradley-Terry rating} (S-02), cached until a vote
 
     # ---------- catalog ----------
 
@@ -490,6 +492,7 @@ class DemoStore:
             scoring.apply_vote(self._rows[board], battle["participants"], participant_id)
             self._matches[board].extend(pairs)
             self._intervals.pop(board, None)
+            self._bt.pop(board, None)
 
     # ---------- saving and loading (T-211) ----------
 
@@ -625,6 +628,23 @@ class DemoStore:
             self._intervals[board] = {s: bounds[s] + spread[s] for s in bounds}
         return self._intervals[board]
 
+    def _board_bt(self, board):
+        """Bradley-Terry fit on the same games as the intervals, on the board's Elo scale.
+
+        The fit's own mean is arbitrary, so it is moved to the mean Elo of the board's agents:
+        the two columns can then be read side by side.
+        """
+        if board not in self._bt:
+            fit = scoring.bradley_terry(self._matches[board])
+            rows = self._rows[board]
+            shift = statistics.fmean(r["elo"] for r in rows.values()) - statistics.fmean(
+                fit.get(slug, scoring.ELO_START) for slug in rows
+            )
+            self._bt[board] = {
+                slug: round(fit.get(slug, scoring.ELO_START) + shift) for slug in rows
+            }
+        return self._bt[board]
+
     def _board_battles(self, board):
         """The judged battles a board counts: all of them, or the board's category."""
         return [
@@ -673,6 +693,7 @@ class DemoStore:
             by_slug = {a["slug"]: a for a in self._agents}
             intervals = self._board_intervals(category)
             efficiency = self._efficiency(category)
+            bt = self._board_bt(category)
             rows = []
             for slug, row in self._rows[category].items():
                 agent = by_slug[slug]
@@ -704,4 +725,5 @@ class DemoStore:
                     row["avg_score"], row["avg_cost_usd"]
                 )
                 rows[-1]["steps_per_solve"], rows[-1]["judge_agreement"] = efficiency[slug]
+                rows[-1]["bt_rating"] = bt[slug]
             return scoring.sort_rows(rows, rank_by)

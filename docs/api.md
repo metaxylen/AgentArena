@@ -146,7 +146,8 @@ rank = the number of rows minus the agents whose `elo_ci_high` is below this row
 `elo_ci_low`. The intervals are cached per board and recomputed after a vote.
 
 **Efficiency rankings and judge agreement (T-414).** `?rank_by=` picks the order:
-`elo` (default), `quality_per_dollar` or `steps_per_solve`; anything else is `400`. The
+`elo` (default), `quality_per_dollar`, `steps_per_solve` or `bt` (Bradley-Terry, S-02);
+anything else is `400`. The
 response echoes it: `{"rank_by": "elo", "rows": [...]}`. Every row also carries:
 
 | Field | Type | Meaning |
@@ -184,6 +185,23 @@ curl -s "$B/api/leaderboard/matrix"
 `agents[j]`: `cells[i][j].wins == cells[j][i].losses`. `win_rate` is a percent with a tie
 counting half, `null` when the pair never met. The diagonal is `null`. `battles` and `votes` in `/api/stats` count what visitors created,
 saved battles included.
+
+**Bradley-Terry rating (S-02).** Every leaderboard row also carries `bt_rating` (int), and
+`?rank_by=bt` sorts by it, highest first.
+
+```bash
+curl -s "$B/api/leaderboard?rank_by=bt"
+# {"rank_by":"bt","rows":[{"slug":"gemini-flash","elo":1642,"bt_rating":1694,...},
+#  {"slug":"qwen-coder","elo":1618,"bt_rating":1655,...}, ...]}
+```
+
+Elo replays the games one at a time, so the order they were played in changes the result.
+Bradley-Terry (the model LMArena's `arena-rank` moved to) fits one strength per agent to all
+games at once, by maximum likelihood with Hunter's MM iteration, so the order does not matter.
+It uses the same games as the intervals (seed games plus vote pairs), a tie counts half a win,
+and one virtual draw per agent against a fixed anchor keeps an unbeaten agent finite. The fit is
+`400 * log10(strength)`, moved so the board's mean `bt_rating` equals its mean `elo`: the two
+columns read side by side. Cached per board until the next vote.
 
 ## Battles
 

@@ -6,6 +6,7 @@ battles and `apply_vote` / `elo_update` for one human vote at a time (T-402).
 """
 
 import itertools
+import math
 import random
 import statistics
 from collections.abc import Hashable, Iterable, Sequence
@@ -284,7 +285,7 @@ def elo_table(battles: Iterable[dict]) -> dict[int, float]:
     return ratings
 
 
-RANK_KEYS = ("elo", "quality_per_dollar", "steps_per_solve")  # T-414
+RANK_KEYS = ("elo", "quality_per_dollar", "steps_per_solve", "bt")  # T-414, S-02
 
 
 def quality_per_dollar(avg_score: float, avg_cost_usd: float) -> float | None:
@@ -314,6 +315,7 @@ def sort_rows(rows: list[dict], rank_by: str = "elo") -> list[dict]:
 
     quality_per_dollar: free agents first, ordered by `avg_score` alone, then the rest by
     score per dollar. steps_per_solve: fewest steps first, agents without a solve last.
+    bt: highest Bradley-Terry rating first (S-02).
     """
     if rank_by == "quality_per_dollar":
 
@@ -325,6 +327,10 @@ def sort_rows(rows: list[dict], rank_by: str = "elo") -> list[dict]:
         def key(r: dict) -> tuple:
             steps = r["steps_per_solve"]
             return (steps is None, steps or 0, -r["elo"])
+    elif rank_by == "bt":
+
+        def key(r: dict) -> tuple:
+            return (-r["bt_rating"], -r["elo"])
     else:
 
         def key(r: dict) -> tuple:
@@ -360,3 +366,44 @@ def win_matrix(
                 points = cell["wins"] + cell["ties"] / 2
                 cell["win_rate"] = round(100 * points / games, 1) if games else None
     return cells
+
+
+BT_PRIOR = 1.0  # S-02: virtual draws per player against a fixed anchor, so 4-0 stays finite
+BT_SCALE = 400  # rating points per factor of 10 in strength, as in Elo
+
+
+def bradley_terry(
+    matches: Iterable[Match], prior: float = BT_PRIOR, iterations: int = 1000
+) -> dict[Hashable, float]:
+    """Bradley-Terry ratings fit on all games at once: {player: rating}, mean 1000 (S-02).
+
+    Each player i has a strength p_i with P(i beats j) = p_i / (p_i + p_j); a tie counts half a
+    win for both. The fit is Hunter's MM iteration (2004): p_i = W_i / sum_j n_ij / (p_i + p_j),
+    which climbs to the maximum likelihood. Unlike the Elo replay the order of the games does
+    not matter. `prior` adds that many virtual draws between every player and an anchor of
+    strength 1, so a player who never lost still gets a finite rating. Ratings are
+    1000 + 400 * log10(p_i), shifted so their mean is 1000.
+    """
+    wins: dict[Hashable, float] = {}
+    games: dict[Hashable, dict[Hashable, float]] = {}
+    for a, b, result_a in matches:
+        for me, them, result in ((a, b, result_a), (b, a, 1 - result_a)):
+            wins[me] = wins.get(me, 0.0) + result
+            games.setdefault(me, {})
+            games[me][them] = games[me].get(them, 0.0) + 1
+    if not wins:
+        return {}
+    strength = dict.fromkeys(wins, 1.0)
+    for _ in range(iterations):
+        new = {}
+        for me, opponents in games.items():
+            denominator = sum(n / (strength[me] + strength[o]) for o, n in opponents.items())
+            denominator += prior / (strength[me] + 1.0)  # the anchor's draws
+            new[me] = (wins[me] + prior / 2) / denominator
+        change = max(abs(math.log(new[p] / strength[p])) for p in new)
+        strength = new
+        if change < 1e-12:
+            break
+    ratings = {p: BT_SCALE * math.log10(s) for p, s in strength.items()}
+    mean = statistics.fmean(ratings.values())
+    return {p: ELO_START + r - mean for p, r in ratings.items()}
