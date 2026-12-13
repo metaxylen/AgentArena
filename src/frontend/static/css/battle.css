@@ -1111,6 +1111,22 @@
     min-width: 0;
   }
 
+  /* one row of three equal buttons: the filled Results link (an <a>) gets the same box as the
+     two <button>s, so it no longer reads taller on phones */
+  .battle-buttons .btn {
+    flex: 1 1 0;
+    height: 44px;
+    min-height: 44px;
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .battle-buttons .btn-primary {
+    border-color: var(--accent);
+  }
+
   .vote-help {
     display: none;
   }
