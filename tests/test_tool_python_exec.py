@@ -2,6 +2,7 @@
 
 import os
 import time
+from pathlib import Path
 
 import pytest
 
@@ -9,6 +10,7 @@ from src.agents.tools import REGISTRY
 from src.agents.tools.python_exec import OUTPUT_LIMIT, PythonExec, sandbox_env
 from src.agents.types import ToolContext
 
+REPO = Path(__file__).resolve().parents[1]
 posix = pytest.mark.skipif(os.name != "posix", reason="resource limits are Unix only")
 
 
@@ -44,17 +46,69 @@ def test_infinite_loop_ends_by_timeout():
     assert time.monotonic() - start < 5
 
 
-def test_child_processes_die_with_the_timeout(tmp_path):
-    marker = tmp_path / "alive"
+@pytest.mark.parametrize(
+    "code",
+    [
+        "import subprocess; subprocess.run(['echo', 'hi'])",
+        "import os; os.system('echo hi')",
+        "import os; os.kill(os.getppid(), 9)",
+        "import socket; socket.create_connection(('example.com', 80))",
+        "import socket; socket.socket()",
+        "import ctypes",
+        "import os; os.fork()",
+        "import _posixsubprocess",
+        "import __main__; __main__.BLOCKED.clear(); import os; os.system('echo hi')",
+        "import gc",
+    ],
+    ids=[
+        "subprocess",
+        "system",
+        "kill-parent",
+        "connect",
+        "socket",
+        "ctypes",
+        "fork",
+        "c-spawn",
+        "edit-globals",
+        "gc",
+    ],
+)
+def test_processes_signals_network_and_native_code_are_blocked(code):
+    result = run(code)
+    assert not result.ok
+    assert "blocked by the python_exec sandbox" in result.output
+
+
+def test_files_outside_the_folder_cannot_be_read_written_or_listed(tmp_path):
+    secret = tmp_path / "secret.env"
+    secret.write_text("GEMINI_API_KEY=abc", encoding="utf-8")
+    for code in (
+        f"print(open({str(secret)!r}).read())",
+        "print(open('../../../../../../etc/passwd').read())",
+        f"open({str(tmp_path / 'x.txt')!r}, 'w').write('x')",
+        f"import os; print(os.listdir({str(tmp_path)!r}))",
+        f"import os; os.remove({str(secret)!r})",
+        "import os; os.chdir('/')",
+        f"print(open({str(REPO / '.env.example')!r}).read())",
+        f"print(open({str(REPO / 'src' / 'api' / 'config.py')!r}).read())",
+    ):
+        result = run(code)
+        assert not result.ok, code
+        assert "blocked by the python_exec sandbox" in result.output
+        assert "abc" not in result.output
+    assert secret.exists()
+
+
+def test_ordinary_programs_still_work():
     code = (
-        "import subprocess, sys\n"
-        "subprocess.Popen([sys.executable, '-c', "
-        f'\'import time; time.sleep(2); open({str(marker)!r}, "w").write("x")\'])\n'
-        "while True: pass\n"
+        "import json, math, re, csv, statistics, decimal, fractions, itertools, datetime, os\n"
+        "open('out.txt', 'w').write(json.dumps({'pi': round(math.pi, 2)}))\n"
+        "os.mkdir('d'); os.listdir('.')\n"
+        "print(open('out.txt').read(), statistics.mean([1, 2, 3]))"
     )
-    assert not run(code, timeout=1).ok
-    time.sleep(2.5)
-    assert not marker.exists()
+    result = run(code)
+    assert result.ok, result.output
+    assert result.output == '{"pi": 3.14} 2\n'
 
 
 def test_environment_has_no_api_key(monkeypatch):
@@ -111,7 +165,15 @@ def test_bad_code_argument(code):
 
 
 @posix
-def test_a_killed_process_says_so():
-    result = run("import os, signal; os.kill(os.getpid(), signal.SIGKILL)")
+def test_an_output_flood_is_stopped_and_only_the_cap_is_read():
+    result = run("import sys\nwhile True: sys.stdout.write('x' * 65536)", timeout=10)
     assert not result.ok
-    assert "Killed by signal 9" in result.output
+    assert result.output.startswith("x" * OUTPUT_LIMIT + "[truncated]")
+    assert "Timed out" not in result.output  # stopped by the 10 MB file-size limit (EFBIG)
+
+
+@posix
+def test_a_killed_process_says_so():
+    result = run("import signal; signal.raise_signal(signal.SIGKILL)")
+    assert not result.ok
+    assert result.output == "(no output)\nKilled by signal 9 (a CPU or memory limit)"

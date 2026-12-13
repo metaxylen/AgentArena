@@ -1,10 +1,12 @@
 """Python execution tool (T-203): runs the model's code in a separate, limited process.
 
 This is a classroom sandbox, NOT a security boundary: the code runs as the same user as the
-app. What it does get: a fresh temporary folder as working directory (holding a copy of the
-task's files), an environment with nothing but a minimal PATH (so no API key), Python's
-isolated mode (`-I`), a wall-clock timeout that kills the whole process group, and on Unix
-CPU-time, memory and file-size limits. Run the app on localhost only (docs/contracts.md).
+app (docs/security.md). It starts under `sandbox_guard.py`, whose audit hook refuses network
+sockets, new processes and signals, ctypes and file access outside its folder. It also gets
+a fresh temporary folder as working directory (holding a copy of the task's files), an
+environment with nothing but a minimal PATH (so no API key), Python's isolated mode (`-I`),
+a wall-clock timeout that kills the whole process group, output read back only up to the
+cap, and on Unix CPU-time, memory and file-size limits. Run the app on localhost only.
 """
 
 from __future__ import annotations
@@ -77,8 +79,22 @@ def _kill(process: subprocess.Popen) -> None:
         pass
 
 
+GUARD = Path(__file__).with_name("sandbox_guard.py")
+
+
+def _read_capped(handle) -> str:
+    """At most OUTPUT_LIMIT characters (+1 to detect a cut), never the whole file."""
+    handle.seek(0)
+    return handle.read(OUTPUT_LIMIT + 1)
+
+
 def run_code(code: str, ctx: ToolContext) -> ToolResult:
-    with tempfile.TemporaryDirectory(prefix="agentarena-") as workdir:
+    # the output goes to a file outside the working dir (the guard blocks it for the code) and
+    # only its start is read back, so a print loop cannot fill the app's memory (T-501)
+    with (
+        tempfile.TemporaryDirectory(prefix="agentarena-") as workdir,
+        tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as out,
+    ):
         copy_task_files(ctx.task_files_dir, Path(workdir))
         options = {}
         if resource is not None:
@@ -86,26 +102,25 @@ def run_code(code: str, ctx: ToolContext) -> ToolResult:
         else:  # pragma: no cover
             log.warning("python_exec: no resource limits on this platform (only the timeout)")
         process = subprocess.Popen(
-            [sys.executable, "-I", "-c", code],
+            [sys.executable, "-I", str(GUARD), workdir, code],
             cwd=workdir,
             env=sandbox_env(workdir),
             stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
+            stdout=out,
             stderr=subprocess.STDOUT,
-            text=True,
-            errors="replace",
             start_new_session=True,
             **options,
         )
         try:
-            output, _ = process.communicate(timeout=ctx.timeout_s)
+            process.wait(timeout=ctx.timeout_s)
         except subprocess.TimeoutExpired:
             _kill(process)
-            process.communicate()
+            process.wait()
             return ToolResult(False, f"Timed out after {ctx.timeout_s:g}s")
+        output = _cap(_read_capped(out) or "(no output)")
         if process.returncode < 0:
             output += f"\nKilled by signal {-process.returncode} (a CPU or memory limit)"
-        return ToolResult(process.returncode == 0, _cap(output or "(no output)"))
+        return ToolResult(process.returncode == 0, output)
 
 
 class PythonExec:

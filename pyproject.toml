@@ -9,3 +9,8 @@ select = ["E", "F", "I", "B", "UP"]
 testpaths = ["tests"]
 markers = ["live: calls a real model API, skipped by default"]
 addopts = "-m 'not live'"
+
+[tool.coverage.run]
+# Runs only inside python_exec's child process, where coverage does not measure;
+# tests/test_tool_python_exec.py exercises every rule it enforces.
+omit = ["src/agents/tools/sandbox_guard.py"]

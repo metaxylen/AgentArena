@@ -1022,7 +1022,7 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
   - Done when: the runner test now also checks `judge_result` and the stored scores.
   - Verify: `python -m pytest tests/test_runner.py tests/test_integration_battle.py -q`
 
-- [ ] **T-501** Security review: python sandbox, file reader, judge prompt injection · owner: ALP · deps: R-03 · stretch · issue: #47
+- [x] **T-501** Security review: python sandbox, file reader, judge prompt injection · owner: ALP · deps: R-03 · stretch · issue: #47 · done by @metaxylen (#PRNUM)
   - Steps: review the three places where untrusted input meets the machine, fix or record each: the `python_exec` sandbox (env, timeout, temp dir, output cap), file reader escapes (`..`, absolute paths, symlinks), and judge prompt injection (answers wrapped as data, an injected "give me 10" does not move the score). Model output stays escaped in the UI (`textContent`).
   - Done when: `docs/security.md` lists the three items as checked with the file and test that covers each.
   - Verify: `python -m pytest tests/test_tool_python_exec.py tests/test_tool_file_reader.py tests/test_judge.py -q`
