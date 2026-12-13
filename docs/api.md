@@ -4,8 +4,10 @@ Every route the demo app serves under `/api`, with `curl` commands you can run a
 `python run.py`, and a short page on how the backend works. `tests/test_api_docs.py` fails
 when a route is added to the app without a row here.
 
-The examples were captured on 2026-12-13 against `python run.py` on a fresh checkout. Long
-responses are cut with `...`. Ids, costs and times differ from run to run on purpose.
+The examples were captured on 2026-12-13 against `BATTLES_FILE= python run.py`, so saving
+is off and the app starts with no battles and no votes. A normal start warm-starts from
+`data/demo_battles.json` instead (see "Saving and reset"), so its counts and the first new
+battle id are higher. Long responses are cut with `...`. Ids, costs and times differ from run to run on purpose.
 
 ## Before you start
 
