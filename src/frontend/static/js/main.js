@@ -118,6 +118,89 @@
     return fetchJson("/api/leaderboard?category=" + encodeURIComponent(category || "all")).then(function (b) { return b.rows.map(toRow); });
   }
 
+  /* ---------- T-503: loading, error and empty states shared by every page ---------- */
+
+  /* `target` is the element to fill. A <tbody> gets one full-width row; anything else gets
+     the state box itself. The content of `target` is replaced. */
+  function placeState(target, box) {
+    if (!target) return box;
+    target.textContent = "";
+    if (target.tagName === "TBODY" || target.tagName === "THEAD") {
+      var table = target.closest("table");
+      var cols = table ? table.querySelectorAll("thead th").length || 1 : 1;
+      var tr = document.createElement("tr");
+      var td = document.createElement("td");
+      td.colSpan = cols;
+      td.appendChild(box);
+      tr.appendChild(td);
+      target.appendChild(tr);
+    } else if (target.tagName === "UL" || target.tagName === "OL") {
+      var li = document.createElement("li");
+      li.appendChild(box);
+      target.appendChild(li);
+    } else {
+      target.appendChild(box);
+    }
+    return box;
+  }
+
+  function stateText(box, text) {
+    var span = document.createElement("span");
+    span.textContent = text;
+    box.appendChild(span);
+  }
+
+  function showLoading(target, text) {
+    var box = document.createElement("div");
+    box.className = "aa-state aa-state-loading";
+    box.setAttribute("role", "status");
+    var spinner = document.createElement("span");
+    spinner.className = "spinner-border spinner-border-sm";
+    spinner.setAttribute("aria-hidden", "true");
+    box.appendChild(spinner);
+    stateText(box, text || "Loading…");
+    return placeState(target, box);
+  }
+
+  /* An inline alert with a "Try again" button that calls `retry` (left out when there is none). */
+  function showError(target, text, retry) {
+    var box = document.createElement("div");
+    box.className = "alert alert-danger aa-state aa-state-error mb-0";
+    box.setAttribute("role", "alert");
+    stateText(box, text);
+    if (retry) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-sm btn-outline-danger";
+      btn.textContent = "Try again";
+      btn.addEventListener("click", function () { retry(); });
+      box.appendChild(btn);
+    }
+    return placeState(target, box);
+  }
+
+  /* `action` is {href, label} or {onClick, label}: the next step offered under the message. */
+  function showEmpty(target, text, action) {
+    var box = document.createElement("div");
+    box.className = "aa-state aa-state-empty";
+    stateText(box, text);
+    if (action) {
+      var link;
+      if (action.href) {
+        link = document.createElement("a");
+        link.href = action.href;
+      } else {
+        link = document.createElement("button");
+        link.type = "button";
+        link.addEventListener("click", action.onClick);
+      }
+      link.className = "btn btn-sm btn-outline-secondary";
+      link.textContent = action.label;
+      box.appendChild(link);
+    }
+    return placeState(target, box);
+  }
+
   window.AgentArena = {
     showToast: showToast,
     getCategoryBadgeClass: getCategoryBadgeClass,
@@ -126,6 +209,9 @@
     fetchJson: fetchJson,
     loadTasks: loadTasks,
     loadAgents: loadAgents,
-    loadLeaderboard: loadLeaderboard
+    loadLeaderboard: loadLeaderboard,
+    showLoading: showLoading,
+    showError: showError,
+    showEmpty: showEmpty
   };
 })();

@@ -879,7 +879,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: `tests/test_api_docs.py` passes, and the reviewer runs three of the `curl` examples and gets the documented output.
   - Verify: `python -m pytest tests/test_api_docs.py -q`
 
-- [ ] **T-503** Loading, empty and error states on every page · owner: YIGIT · deps: T-418, T-419, T-305-a, T-305-b · M5 · issue: #49
+- [x] **T-503** Loading, empty and error states on every page · owner: YIGIT · deps: T-418, T-419, T-305-a, T-305-b · M5 · issue: #49 · done by @metaxylen (#129)
   - Why: a page that stays blank while the server is slow or down looks broken in a demo. Several pages only show a toast when a request fails (`home.js` has the one inline fallback).
   - Files: templates, `static/js/*.js` and `static/css/*.css` of the pages, `404.html`
   - Steps:

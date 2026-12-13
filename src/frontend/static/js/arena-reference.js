@@ -10,9 +10,15 @@
   if (!viewOurs || !viewArena) return;
 
   /* the view tabs work at once; the table fills in when the snapshot has arrived */
-  window.AgentArena.fetchJson("/api/arena-reference").then(start).catch(function () {
-    document.getElementById("arenaIntro").textContent = "The Arena reference data could not be loaded. Reload the page to try again.";
-  });
+  function load() {
+    var body = document.getElementById("arenaBody");
+    window.AgentArena.showLoading(body, "Loading the Arena reference…");
+    window.AgentArena.fetchJson("/api/arena-reference").then(start).catch(function () {
+      window.AgentArena.showError(body, "The Arena reference data could not be loaded.", load);
+    });
+  }
+
+  load();
 
   function start(ref) {
 
@@ -125,6 +131,10 @@
     /* body */
     var body = document.getElementById("arenaBody");
     body.textContent = "";
+    if (!rows.length) {
+      window.AgentArena.showEmpty(body, "This Arena board has no rows in the snapshot.");
+      return;
+    }
     var shown = state.expanded ? rows : rows.slice(0, PAGE);
     shown.forEach(function (row) {
       var r = el("tr");
