@@ -1000,7 +1000,7 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
   - Done when: a test runs a real `start_battle` with mock agents on a fresh store and sees, in order, `battle_started`, per-agent events, `battle_finished`, and final participant fields filled in.
   - Verify: `python -m pytest tests/test_runner.py -q`
 
-- [x] **T-303** Wire the real runner into the app · owner: DORUK · deps: T-208, T-301 · stretch · issue: #32 · done by @metaxylen (#PRNUM)
+- [x] **T-303** Wire the real runner into the app · owner: DORUK · deps: T-208, T-301 · stretch · issue: #32 · done by @metaxylen (#149)
   - Files: `src/api/__init__.py`, `src/api/config.py`, `tests/test_integration_battle.py`
   - Steps: default `BATTLE_RUNNER = runner.start_battle` in `Config`, fake in `TestConfig`; integration test creates a battle through the API with `TestConfig` + the real runner + mock agents, waits for `finished` (poll `GET /api/battles/<id>` with a 10 s timeout) and checks the stream contains every expected event type.
   - Done when: the integration test passes three runs in a row.
