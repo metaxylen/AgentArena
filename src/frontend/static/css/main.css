@@ -121,6 +121,31 @@ pre {
   font-variant-numeric: tabular-nums;
 }
 
+/* T-503: loading, error and empty states (main.js showLoading / showError / showEmpty) */
+.aa-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.aa-state-loading,
+.aa-state-empty {
+  color: var(--muted);
+}
+
+.aa-state-empty {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r-1);
+}
+
+.aa-state-error .btn {
+  margin-left: auto;
+}
+
 .text-muted-custom {
   color: var(--muted) !important;
 }

@@ -69,7 +69,21 @@
   });
   }
 
-  window.AgentArena.loadTasks().then(render).catch(function () {
-    wrap.appendChild(el("p", "text-muted-custom", "The task list could not be loaded. Reload the page to try again."));
-  });
+  var api = window.AgentArena;
+
+  function load() {
+    api.showLoading(wrap, "Loading the tasks…");
+    api.loadTasks().then(function (tasks) {
+      wrap.textContent = "";
+      if (!tasks.length) {
+        api.showEmpty(wrap, "There are no tasks yet. Add one to data/tasks.json and restart the server.");
+        return;
+      }
+      render(tasks);
+    }).catch(function () {
+      api.showError(wrap, "The task list could not be loaded.", load);
+    });
+  }
+
+  load();
 })();

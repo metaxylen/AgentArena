@@ -226,16 +226,29 @@
   }
 
   function loadRows() {
+    const body = document.getElementById("leaderboardBody");
+    const chart = document.getElementById("eloChartContainer");
+    window.AgentArena.showLoading(body, "Loading the leaderboard…");
+    window.AgentArena.showLoading(chart, "Loading the chart…");
     return window.AgentArena.loadLeaderboard(state.category).then(function (rows) {
       currentRows = rows;
       renderAll();
     }).catch(function () {
-      window.AgentArena.showToast("The leaderboard could not be loaded. Reload the page to try again.", "danger");
+      window.AgentArena.showError(body, "The leaderboard could not be loaded.", loadRows);
+      if (chart) chart.textContent = "";
     });
   }
 
   function renderAll() {
     const rows = getSortedRows();
+    if (!rows.length) {
+      const empty = { href: "/arena", label: "Start a battle" };
+      window.AgentArena.showEmpty(document.getElementById("leaderboardBody"),
+        "No votes in this category yet. Battle a task from it and vote to put agents on the board.", empty);
+      const chart = document.getElementById("eloChartContainer");
+      if (chart) chart.textContent = "";
+      return;
+    }
     updateHeaderSortIndicators();
     renderTable(rows);
     renderEloChart(rows, true);

@@ -51,6 +51,19 @@
       return state.category === "all" || t.categoryKey === state.category;
     });
 
+    if (!filtered.length) {
+      var empty = el("div", "col-12");
+      els.taskGrid.appendChild(empty);
+      window.AgentArena.showEmpty(empty, "No task in this category.", {
+        label: "Show all tasks",
+        onClick: function () {
+          var all = els.filterGroup && els.filterGroup.querySelector('button[data-category="all"]');
+          if (all) all.click();
+        }
+      });
+      return;
+    }
+
     filtered.forEach(function (task) {
       var col = el("div", "col-12 col-md-6");
       var isSelected = task.id === state.selectedTaskId;
@@ -261,9 +274,14 @@
     renderSummary();
   }
 
-  Promise.all([window.AgentArena.loadTasks(), window.AgentArena.loadAgents()]).then(function (data) {
-    init(data[0], data[1]);
-  }).catch(function () {
-    if (els.taskGrid) els.taskGrid.appendChild(el("p", "text-muted-custom", "Tasks and agents could not be loaded. Reload the page to try again."));
-  });
+  function load() {
+    window.AgentArena.showLoading(els.taskGrid, "Loading tasks and agents…");
+    Promise.all([window.AgentArena.loadTasks(), window.AgentArena.loadAgents()]).then(function (data) {
+      init(data[0], data[1]);
+    }).catch(function () {
+      window.AgentArena.showError(els.taskGrid, "Tasks and agents could not be loaded.", load);
+    });
+  }
+
+  load();
 })();

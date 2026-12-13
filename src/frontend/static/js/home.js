@@ -116,18 +116,26 @@
     });
   }
 
-  Promise.all([api.loadLeaderboard("all"), api.fetchJson("/api/battles")]).then(function (d) {
-    renderTop(d[0]);
-    renderLatest(d[1].battles);
-  }).catch(function () {
-    /* one failed request must not leave the lists silently empty */
-    ["topThreeList", "latestBattlesList"].forEach(function (id) {
-      var list = document.getElementById(id);
-      if (!list || list.children.length) return;
-      list.appendChild(el("li", "text-muted-custom small py-2", "Could not load this list. Reload the page to try again."));
+  function loadLists() {
+    var topEl = document.getElementById("topThreeList");
+    var latestEl = document.getElementById("latestBattlesList");
+    api.showLoading(topEl, "Loading the top agents…");
+    api.showLoading(latestEl, "Loading the latest battles…");
+    Promise.all([api.loadLeaderboard("all"), api.fetchJson("/api/battles")]).then(function (d) {
+      if (topEl) topEl.textContent = "";
+      if (latestEl) latestEl.textContent = "";
+      if (d[0].length) renderTop(d[0]);
+      else api.showEmpty(topEl, "No agent has a rating yet.", { href: "/arena", label: "Start a battle" });
+      if (d[1].battles.length) renderLatest(d[1].battles);
+      else api.showEmpty(latestEl, "No battles yet. Be the first to start one.", { href: "/arena", label: "Start a battle" });
+    }).catch(function () {
+      /* one failed request must not leave the lists silently empty */
+      api.showError(topEl, "Could not load the top agents.", loadLists);
+      api.showError(latestEl, "Could not load the latest battles.", loadLists);
     });
-    window.AgentArena.showToast("Could not load the latest numbers. Reload the page to try again.", "danger");
-  });
+  }
+
+  loadLists();
 
   /* ---------- mini replay ---------- */
   var root = document.getElementById("miniReplay");
