@@ -1098,6 +1098,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
   - Done when: both poster sizes download as PNG, Copy image falls back to a download, the preview builds in about 1.5 s and is static under reduced motion, the 70/15/15 split adds up to the judge's score in Node tests; GIF and stills in the PR.
 - [x] **S-09** Elo history: a sparkline per leaderboard row, an "Elo over time" chart on the leaderboard and the agent card, rows that move after the visitor's vote (`GET /api/leaderboard/history`) · owner: ALP · issue: #160 · done by @metaxylen (#163)
 - [x] **S-10** Battle page as a live broadcast: start lights, live race with position changes, staged judge verdict and name reveal · owner: ALP · issue: #161 · done by @metaxylen (#164)
+- [x] **S-08** Home page first ten seconds: one-click quick battle, run-this-task on latest rows, the replay preview as the hero with a race strip and clock, a broadcast ticker of real arena stats, today's champion and podium · owner: ALP · issue: #158 · done by @metaxylen (#165)
 
 ---
 
