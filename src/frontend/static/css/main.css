@@ -913,6 +913,19 @@ button,
   color: var(--faint);
 }
 
+/* phones: one fact per line, no slash left alone on a line */
+@media (max-width: 575.98px) {
+  .aa-footer-line {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .aa-footer-sep {
+    display: none;
+  }
+}
+
 /* ---------- Source line on borrowed tasks (Arena Hard) ---------- */
 .task-source {
   font-size: 0.75rem;

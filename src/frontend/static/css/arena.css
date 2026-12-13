@@ -490,11 +490,12 @@
     flex: 0 0 auto;
   }
 
-  .arena-main {
-    padding-bottom: 96px;
+  /* room under the page for the fixed bar, so it never covers the footer's links;
+     and a focused control scrolls clear of it */
+  body:has(.arena-bar) {
+    padding-bottom: 76px;
   }
 
-  /* the fixed bar must not cover a control that receives keyboard focus */
   html:has(.arena-bar) {
     scroll-padding-bottom: 96px;
   }
