@@ -45,6 +45,10 @@ Printed from `app.url_map`:
 | `GET /api/leaderboard` | Leaderboard rows, overall or per category |
 | `GET /api/arena-reference` | The public Arena leaderboard snapshot |
 | `GET /api/stats` | Facts for the home page |
+| `GET /api/auth/me` | The signed-in user (or null) and a CSRF token |
+| `POST /api/auth/register` | Create an account and sign in (S-06) |
+| `POST /api/auth/login` | Sign in |
+| `POST /api/auth/logout` | Sign out; the visitor id stays |
 
 ## Two-minute talk
 

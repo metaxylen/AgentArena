@@ -1089,7 +1089,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
 
 - [x] **S-05** Dark theme with Bootstrap color modes · owner: YIGIT · promoted to the active plan as T-213-a and T-213-b (issues #63 and #95)
 
-- [ ] **S-06** Real accounts: register, login, logout with hashed passwords and CSRF protection (was T-408; adds Flask-WTF and `werkzeug.security`, a users store, `created_by` on battles) · owner: DORUK · issue: #44
+- [x] **S-06** Real accounts: register, login, logout with hashed passwords and CSRF protection (was T-408; adds Flask-WTF and `werkzeug.security`, a users store, `created_by` on battles) · owner: DORUK · issue: #44 · done by @metaxylen
 
 - [ ] **S-07** Wire the login and register demo pages to S-06 (was T-409) · owner: YIGIT · deps: S-06 · issue: #45
 
