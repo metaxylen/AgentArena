@@ -22,11 +22,11 @@
   gap: var(--sp-2);
 }
 
+/* the same small buttons as the battle header's 2x speed and Replay */
 .replay-buttons .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
 }
 
 .replay-play {
