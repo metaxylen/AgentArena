@@ -887,7 +887,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Steps: final CHANGELOG (new features, bug fixes, breaking changes since 0.1.0), tag, GitHub Release with screenshots; check that `main` installs and runs from a fresh clone on one teammate's machine.
   - Verify: `gh release view v1.0.0`
 
-- [x] **T-602** Demo script and slides · owner: YIGIT · deps: R-04, T-605 · M6 · issue: #56 · done by @metaxylen (#PRNUM)
+- [x] **T-602** Demo script and slides · owner: YIGIT · deps: R-04, T-605 · M6 · issue: #56 · done by @metaxylen (#133)
   - Files: `docs/demo-script.md` (new), slides (new, PDF in `docs/`); takes the backend part from `docs/demo-backend.md` (T-605)
   - Steps: a 7-10 minute demo order (problem, start a battle and watch it stream, judge and vote, leaderboard moves, dark mode, About page and architecture, git workflow evidence: PR list, per-person commit graph, releases, the plan's version history), who says what, and a fallback plan (the app needs no network or key, so the fallback is a second browser tab on `/battle/<id>` of a saved battle, plus a screen recording); say openly that battles are scripted and the real engine is a stretch goal. Slides: problem, solution, architecture, tech stack, team roles, git process, numbers from the repo (tasks, agents, tests, coverage, PRs, releases), lessons learned.
   - Verify: rehearsal in T-603
