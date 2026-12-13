@@ -64,6 +64,48 @@
     });
   }
 
+  /* T-508: places moved since the last visit, per category, kept in localStorage */
+  const MOVES_KEY = "aa-lb-ranks";
+  const baseRanks = {};
+
+  function readRanks() {
+    try { return JSON.parse(localStorage.getItem(MOVES_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+
+  function rememberRanks(byElo) {
+    const all = readRanks();
+    const ranks = {};
+    byElo.forEach(function (r, i) { ranks[r.id] = i + 1; });
+    all[state.category] = ranks;
+    try { localStorage.setItem(MOVES_KEY, JSON.stringify(all)); } catch (e) { /* private mode: no arrows */ }
+  }
+
+  function moveCell(prev, rank) {
+    const span = document.createElement("span");
+    if (!prev) {
+      span.className = "move move-same";
+      span.textContent = "\u2013";
+      span.title = "No earlier position on this device";
+      return span;
+    }
+    const d = prev - rank;
+    span.className = "move " + (d > 0 ? "move-up" : d < 0 ? "move-down" : "move-same");
+    span.textContent = d > 0 ? "\u25B2" + d : d < 0 ? "\u25BC" + (-d) : "\u2013";
+    span.title = d > 0 ? "Up " + d + " since your last visit" : d < 0 ? "Down " + (-d) + " since your last visit" : "Same place as your last visit";
+    const sr = document.createElement("span");
+    sr.className = "visually-hidden";
+    sr.textContent = d > 0 ? " (up " + d + ")" : d < 0 ? " (down " + (-d) + ")" : "";
+    span.appendChild(sr);
+    return span;
+  }
+
+  function td(className, text) {
+    const cell = document.createElement("td");
+    if (className) cell.className = className;
+    if (text != null) cell.textContent = text;
+    return cell;
+  }
+
   function renderTable(rows) {
     const tbody = document.getElementById("leaderboardBody");
     if (!tbody) return;
@@ -71,35 +113,44 @@
 
     /* Rank is the Elo order, not the row position: sorting by name must not renumber the agents */
     const byElo = currentRows.slice().sort(function (a, b) { return b.elo - a.elo; });
+    const leaderElo = byElo.length ? byElo[0].elo : 0;
+    /* compare with the ranks saved on the previous page view, read once per category, so
+       re-sorting the table on this view does not reset the arrows */
+    if (!(state.category in baseRanks)) baseRanks[state.category] = readRanks()[state.category] || {};
+    const before = baseRanks[state.category];
 
     rows.forEach(function (row) {
       const tr = document.createElement("tr");
-
-      // Rank
-      const tdRank = document.createElement("td");
-      const rankBadge = document.createElement("span");
       const rankNum = byElo.indexOf(row) + 1;
+      if (rankNum === 1) tr.className = "lb-leader";
+
+      // Position and movement
+      const tdRank = td("lb-pos");
+      const posWrap = document.createElement("div");
+      posWrap.className = "lb-pos-wrap";
+      const rankBadge = document.createElement("span");
       rankBadge.className = "lb-rank-badge tabular-nums" + (rankNum <= 3 ? " lb-rank-" + rankNum : "");
       rankBadge.textContent = String(rankNum);
-      tdRank.appendChild(rankBadge);
+      posWrap.appendChild(rankBadge);
+      posWrap.appendChild(moveCell(before[row.id], rankNum));
+      tdRank.appendChild(posWrap);
 
-      // Agent
-      const tdAgent = document.createElement("td");
+      // Agent: colour chip, name, provider
+      const tdAgent = td("lb-agent-cell");
+      tdAgent.style.setProperty("--chip", row.color);
       const agentWrap = document.createElement("div");
       agentWrap.className = "lb-agent";
-      const dot = document.createElement("span");
-      dot.className = "lane-dot";
-      dot.style.backgroundColor = row.color;
-      dot.setAttribute("aria-hidden", "true");
+      const text = document.createElement("div");
+      text.className = "lb-agent-text";
       const nameSpan = document.createElement("span");
-      nameSpan.className = "fw-semibold";
+      nameSpan.className = "lb-agent-name";
       nameSpan.textContent = row.name;
       const provBadge = document.createElement("span");
-      provBadge.className = "aa-badge aa-badge-neutral";
+      provBadge.className = "lb-agent-sub";
       provBadge.textContent = row.provider;
-      agentWrap.appendChild(dot);
-      agentWrap.appendChild(nameSpan);
-      agentWrap.appendChild(provBadge);
+      text.appendChild(nameSpan);
+      text.appendChild(provBadge);
+      agentWrap.appendChild(text);
 
       /* Same model family present in the public Arena text leaderboard: show its Arena score (reference only) */
       const ref = arenaReference;
@@ -107,36 +158,46 @@
       if (match) {
         const chip = document.createElement("span");
         chip.className = "aa-badge aa-badge-arena font-mono tabular-nums";
-        chip.textContent = "Arena: " + int.format(Math.round(match.score));
+        chip.textContent = "Arena " + int.format(Math.round(match.score));
         chip.title = match.model + ", Arena " + match.board + " score, rank " + match.rank + " (snapshot " + ref.dates.text + ")";
         agentWrap.appendChild(chip);
       }
       tdAgent.appendChild(agentWrap);
 
-      // Numeric cells
-      const cells = [
-        { text: int.format(row.elo), cls: "fw-bold font-mono tabular-nums" },
-        { text: int.format(row.battles), cls: "font-mono tabular-nums" },
-        { text: row.wins + "-" + row.losses + "-" + row.ties, cls: "font-mono tabular-nums" },
-        { text: dec1.format(row.winRate) + "%", cls: "font-mono tabular-nums" },
-        { text: dec1.format(row.avgScore), cls: "font-mono tabular-nums" },
-        { text: dec1.format(row.avgTime) + "s", cls: "font-mono tabular-nums" },
-        { text: usd4.format(row.avgCost), cls: "font-mono tabular-nums" },
-        { text: dec1.format(row.voteWinRate) + "%", cls: "font-mono tabular-nums" }
-      ];
-
       tr.appendChild(tdRank);
       tr.appendChild(tdAgent);
+      tr.appendChild(td("lb-num lb-elo font-mono tabular-nums", int.format(row.elo)));
+      tr.appendChild(td("lb-num lb-gap font-mono tabular-nums", rankNum === 1 ? "Leader" : "\u2212" + int.format(leaderElo - row.elo)));
+      tr.appendChild(td("lb-num font-mono tabular-nums", int.format(row.battles)));
+      tr.appendChild(td("lb-num font-mono tabular-nums", row.wins + "-" + row.losses + "-" + row.ties));
 
-      cells.forEach(function (c) {
-        const td = document.createElement("td");
-        td.className = c.cls;
-        td.textContent = c.text;
-        tr.appendChild(td);
-      });
+      const tdWin = td("lb-num font-mono tabular-nums");
+      const winWrap = document.createElement("div");
+      winWrap.className = "lb-rate";
+      const winBar = document.createElement("span");
+      winBar.className = "lb-rate-bar";
+      winBar.setAttribute("aria-hidden", "true");
+      winBar.style.setProperty("--p", String(Math.max(0, Math.min(100, row.winRate))));
+      winWrap.appendChild(winBar);
+      winWrap.appendChild(document.createTextNode(dec1.format(row.winRate) + "%"));
+      tdWin.appendChild(winWrap);
+      tr.appendChild(tdWin);
+
+      tr.appendChild(td("lb-num font-mono tabular-nums", dec1.format(row.avgScore)));
+      tr.appendChild(td("lb-num font-mono tabular-nums", dec1.format(row.avgTime) + "s"));
+      tr.appendChild(td("lb-num font-mono tabular-nums", usd4.format(row.avgCost)));
+      tr.appendChild(td("lb-num font-mono tabular-nums", dec1.format(row.voteWinRate) + "%"));
 
       tbody.appendChild(tr);
     });
+
+    rememberRanks(byElo);
+    const meta = document.getElementById("lbMeta");
+    if (meta) {
+      const battles = currentRows.reduce(function (n, r) { return n + r.battles; }, 0);
+      meta.textContent = currentRows.length + " agents \u00b7 " + int.format(battles) + " agent battles \u00b7 " +
+        (window.AgentArena.categoryLabels[state.category] || "All");
+    }
   }
 
   /* The chart is drawn in real pixels (1 SVG unit = 1 CSS px) so the text stays 13px
@@ -152,12 +213,12 @@
     const ns = "http://www.w3.org/2000/svg";
     const width = Math.max(260, Math.floor(container.clientWidth));
     const stacked = width < 560;
-    const rowHeight = stacked ? 50 : 34;
-    const labelWidth = stacked ? 0 : 150;
-    const valueWidth = 46;
+    const rowHeight = stacked ? 46 : 30;
+    const labelWidth = stacked ? 0 : 170;
+    const valueWidth = 52;
     const barX = labelWidth;
     const chartWidth = width - labelWidth - valueWidth - 8;
-    const barH = stacked ? 14 : 18;
+    const barH = stacked ? 12 : 14;
     const height = rows.length * rowHeight + 4;
 
     const minElo = 1200;
@@ -193,7 +254,7 @@
       bgBar.setAttribute("y", String(barY));
       bgBar.setAttribute("width", String(chartWidth));
       bgBar.setAttribute("height", String(barH));
-      bgBar.setAttribute("rx", "4");
+      bgBar.setAttribute("rx", "2");
       bgBar.setAttribute("class", "elo-track");
       svg.appendChild(bgBar);
 
@@ -206,7 +267,7 @@
       bar.setAttribute("y", String(barY));
       bar.setAttribute("width", String(barW));
       bar.setAttribute("height", String(barH));
-      bar.setAttribute("rx", "4");
+      bar.setAttribute("rx", "2");
       bar.setAttribute("fill", row.color);
       bar.style.animationDelay = (idx * 45) + "ms";
       svg.appendChild(bar);
@@ -217,7 +278,6 @@
       val.setAttribute("class", "elo-value");
       val.setAttribute("font-size", "13");
       val.setAttribute("font-weight", "700");
-      val.setAttribute("font-family", "ui-monospace, SFMono-Regular, Menlo, monospace");
       val.textContent = int.format(row.elo);
       svg.appendChild(val);
     });
