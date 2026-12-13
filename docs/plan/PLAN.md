@@ -953,7 +953,7 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
   - Done when: tests cover correct results, division by zero (`ok=False`), rejected input (`__import__('os')`), huge exponent.
   - Verify: `python -m pytest tests/test_tool_calculator.py -q`
 
-- [x] **T-202** File reader tool · owner: ALP · deps: T-103 · stretch · issue: #21 · done by @metaxylen (#PRNUM)
+- [x] **T-202** File reader tool · owner: ALP · deps: T-103 · stretch · issue: #21 · done by @metaxylen (#137)
   - Files: `src/agents/tools/file_reader.py`, `tests/test_tool_file_reader.py`
   - Steps: read only inside `ctx.task_files_dir`: resolve the path, reject if it is outside (`..`, absolute paths, symlinks pointing out), list files when the path is `.`, cap at 4,000 chars, text files only.
   - Done when: tests cover a normal read, `../../.env`, an absolute path, a symlink escape, a missing file, the size cap, and `task_files_dir=None`.
