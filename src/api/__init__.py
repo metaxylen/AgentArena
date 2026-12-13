@@ -40,6 +40,7 @@ def create_app(config_object=None):
         app.config["STREAM_TIME_SCALE"],
         battles_file=app.config["BATTLES_FILE"],
         battles_per_hour=app.config["BATTLES_PER_SESSION_PER_HOUR"],
+        tasks_per_hour=app.config["TASKS_PER_SESSION_PER_HOUR"],
     )
     # saved battles survive a restart (T-211); a fresh checkout warm-starts from the T-212 file
     store.load(warm_file=Path(app.config["DATA_DIR"]) / "demo_battles.json")

@@ -56,6 +56,12 @@ def tasks():
     return render_template("tasks.html")
 
 
+@pages.get("/tasks/new")
+def new_task():
+    """S-03: a visitor's own task, judge-only."""
+    return render_template("task_new.html")
+
+
 @pages.get("/login")
 def login():
     if current_user():  # already signed in: nothing to do on this page

@@ -32,12 +32,14 @@ Printed from `app.url_map`:
 | `GET /history` | Battle history with filters and pagination |
 | `GET /leaderboard` | Rankings with intervals and a head-to-head matrix, with the Arena reference |
 | `GET /tasks` | The task catalog |
+| `GET /tasks/new` | Submit a judge-only task (S-03) |
 | `GET /login` | Sign-in page (redirects to the arena when signed in) |
 | `GET /register` | Sign-up page (redirects to the arena when signed in) |
 | `GET /static/<path:filename>` | CSS, JS, images and vendored Bootstrap |
 | `GET /api/health` | Liveness check |
 | `GET /api/tasks` | Tasks, filtered by `?category=` |
 | `GET /api/tasks/<int:task_id>` | One task |
+| `POST /api/tasks` | Submit a judge-only task (rate limited per visitor) |
 | `GET /api/agents` | The agents |
 | `GET /api/agents/<int:agent_id>` | Agent card: ratings, record per opponent, recent battles |
 | `POST /api/battles` | Start a battle (rate limited per visitor) |

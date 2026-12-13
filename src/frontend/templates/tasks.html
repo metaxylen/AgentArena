@@ -10,9 +10,12 @@
         <div>
           <span class="aa-eyebrow">Catalog</span>
           <h1 class="aa-title">Tasks</h1>
-          <p>Every task has an automatic check or a judge rubric. The Arena-Hard prompts are scored by the judge alone.</p>
+          <p>Every task has an automatic check or a judge rubric. The Arena-Hard prompts and tasks visitors submit are scored by the judge alone.</p>
         </div>
-        <nav id="taskJump" class="aa-seg" aria-label="Jump to a category"></nav>
+        <div class="tasks-head-side">
+          <nav id="taskJump" class="aa-seg" aria-label="Jump to a category"></nav>
+          <a class="btn btn-primary btn-sm" href="{{ url_for('pages.new_task') }}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Submit a task</a>
+        </div>
       </header>
 
       <div id="tasksCatalogWrap" class="tasks-catalog"></div>

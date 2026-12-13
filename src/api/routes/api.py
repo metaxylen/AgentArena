@@ -14,7 +14,14 @@ from flask import (
 )
 
 from .. import error_response
-from ..demo_store import CATEGORIES, LEADERBOARD_CATEGORIES, MODES, is_id
+from ..demo_store import (
+    CATEGORIES,
+    DIFFICULTIES,
+    LEADERBOARD_CATEGORIES,
+    MODES,
+    VISITOR_CATEGORIES,
+    is_id,
+)
 from ..services.scoring import RANK_KEYS
 from .auth import current_user
 
@@ -43,6 +50,49 @@ def tasks():
             400, "bad_request", f"category must be one of {', '.join(CATEGORIES)}"
         )
     return jsonify({"tasks": store().tasks(category)})
+
+
+# what a visitor's task may hold (S-03); the store adds the judge-only check
+TITLE_CHARS = (4, 80)
+PROMPT_CHARS = (20, 1500)
+
+
+def _text(body, key, limits):
+    """The trimmed string `body[key]` when its length is within `limits`, else None."""
+    value = body.get(key)
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    return value if limits[0] <= len(value) <= limits[1] else None
+
+
+@api.post("/tasks")
+def submit_task():
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return error_response(400, "bad_request", "JSON object expected")
+    title = _text(body, "title", TITLE_CHARS)
+    if title is None:
+        return error_response(
+            400, "bad_request", f"title must be {TITLE_CHARS[0]} to {TITLE_CHARS[1]} characters"
+        )
+    prompt = _text(body, "prompt", PROMPT_CHARS)
+    if prompt is None:
+        return error_response(
+            400, "bad_request", f"prompt must be {PROMPT_CHARS[0]} to {PROMPT_CHARS[1]} characters"
+        )
+    category = body.get("category")
+    if category not in VISITOR_CATEGORIES:
+        return error_response(
+            400, "bad_request", f"category must be one of {', '.join(VISITOR_CATEGORIES)}"
+        )
+    difficulty = body.get("difficulty", "medium")
+    if difficulty not in DIFFICULTIES:
+        return error_response(
+            400, "bad_request", f"difficulty must be one of {', '.join(DIFFICULTIES)}"
+        )
+    fields = {"title": title, "prompt": prompt, "category": category, "difficulty": difficulty}
+    return jsonify({"task": store().submit_task(fields, visitor())}), 201
 
 
 @api.get("/tasks/<int:task_id>")

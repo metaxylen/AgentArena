@@ -15,7 +15,7 @@ from collections import deque
 from pathlib import Path
 
 from . import persistence
-from .demo_battles import build_battle
+from .demo_battles import VISITOR_SOLUTION, build_battle
 from .services import scoring
 
 log = logging.getLogger(__name__)
@@ -38,6 +38,13 @@ RATE_WINDOW_S = 3600  # battles per visitor are counted over the last hour (T-20
 FIELD = "__field__"
 # S-09: Elo points kept per agent and board; the oldest (the seeded curve first) drop out
 HISTORY_LIMIT = 200
+# Tasks visitors submit (S-03): judge-only, no files (so no file_qa), ids from 1001 so they
+# never meet the catalog's ids.
+VISITOR_TASK_FIRST_ID = 1001
+VISITOR_CATEGORIES = ("math", "code", "reasoning", "arena_hard")
+DIFFICULTIES = ("easy", "medium", "hard")
+VISITOR_TASK_CAP = 200  # the catalog stops growing here, so memory and the file stay small
+VISITOR_TASK_FIELDS = ("id", "title", "prompt", "category", "difficulty")
 
 # fields of the seed tuples in data/leaderboard_seed.json
 SEED_FIELDS = (
@@ -95,7 +102,9 @@ class DemoStoreError(Exception):
 
 
 class DemoStore:
-    def __init__(self, data_dir, time_scale=2.2, battles_file=None, battles_per_hour=None):
+    def __init__(
+        self, data_dir, time_scale=2.2, battles_file=None, battles_per_hour=None, tasks_per_hour=5
+    ):
         data_dir = Path(data_dir)
         self._battles_file = battles_file
         # None, 0 or a negative number = no limit
@@ -103,6 +112,10 @@ class DemoStore:
             battles_per_hour if battles_per_hour and battles_per_hour > 0 else None
         )
         self._created = {}  # visitor -> deque of creation times (memory only, T-208)
+        self._tasks_per_hour = tasks_per_hour if tasks_per_hour and tasks_per_hour > 0 else None
+        self._submitted = {}  # visitor -> deque of task submission times (S-03)
+        self._visitor_task_cap = VISITOR_TASK_CAP
+        self._next_task_id = VISITOR_TASK_FIRST_ID
         self._clock = time.monotonic  # tests replace it to move the rate window
         self._lock = threading.RLock()
         self.time_scale = time_scale
@@ -169,9 +182,10 @@ class DemoStore:
         battles included.
         """
         with self._lock:
+            catalog = [t for t in self._tasks if not t.get("submitted")]
             return {
-                "tasks": len(self._tasks),
-                "categories": len({t["category"] for t in self._tasks}),
+                "tasks": len(catalog),
+                "categories": len({t["category"] for t in catalog}),
                 "agents": len(self._agents),
                 "enabled_agents": sum(1 for a in self._agents if a["enabled"]),
                 "tools": len({tool for a in self._agents for tool in a["tools"]}),
@@ -203,7 +217,7 @@ class DemoStore:
                 raise DemoStoreError(
                     400, "bad_request", f"{', '.join(disabled)} is not available right now"
                 )
-            self._count_creation(visitor)
+            self._count(self._created, self._battles_per_hour, visitor, "battles")
             battle_id = self._next_id
             self._next_id += 1
             battle = self._build(battle_id, task, agents)
@@ -212,24 +226,53 @@ class DemoStore:
             self._save()
             return battle_id
 
-    def _count_creation(self, visitor):
+    def _count(self, created, limit, visitor, what):
         """Sliding one-hour window per visitor; raises 429 when the visitor is at the limit."""
-        if self._battles_per_hour is None or visitor is None:
+        if limit is None or visitor is None:
             return
         now = self._clock()
-        times = self._created.setdefault(visitor, deque())
+        times = created.setdefault(visitor, deque())
         while times and times[0] <= now - RATE_WINDOW_S:
             times.popleft()
-        if len(times) >= self._battles_per_hour:
+        if len(times) >= limit:
             # subtract the elapsed time first: `times[0] + window - now` can round above the window
             wait = min(RATE_WINDOW_S, max(1, math.ceil(RATE_WINDOW_S - (now - times[0]))))
             raise DemoStoreError(
                 429,
                 "rate_limited",
-                f"At most {self._battles_per_hour} battles per hour, try again in {wait} s",
+                f"At most {limit} {what} per hour, try again in {wait} s",
                 retry_after=wait,
             )
         times.append(now)
+
+    # ---------- tasks visitors submit (S-03) ----------
+
+    def submit_task(self, fields, visitor=None):
+        """Add a judge-only task from checked `fields` (title, prompt, category, difficulty).
+
+        At most `tasks_per_hour` per visitor (429) and `VISITOR_TASK_CAP` in all (409).
+        """
+        with self._lock:
+            if sum(1 for t in self._tasks if t.get("submitted")) >= self._visitor_task_cap:
+                raise DemoStoreError(409, "conflict", "The catalog is full, no new tasks for now")
+            self._count(self._submitted, self._tasks_per_hour, visitor, "tasks")
+            task = self._visitor_task({"id": self._next_task_id, **fields})
+            self._save()
+            return self._public_task(task)
+
+    def _visitor_task(self, fields):
+        """Add the task with its scripted demo answers; the caller holds the lock."""
+        task = {k: fields[k] for k in VISITOR_TASK_FIELDS}
+        task.update(
+            slug=f"visitor-{task['id']}",
+            check_type="judge_only",
+            submitted=True,
+            source={"label": "Submitted by a visitor"},
+            solution=VISITOR_SOLUTION,
+        )
+        self._tasks.append(task)
+        self._next_task_id = max(self._next_task_id, task["id"] + 1)
+        return task
 
     def _build(self, battle_id, task, agents):
         """Run the scripted battle and keep it; the same inputs always give the same battle."""
@@ -598,8 +641,9 @@ class DemoStore:
             }
             for b in self._battles.values()
         ]
+        tasks = [{k: t[k] for k in VISITOR_TASK_FIELDS} for t in self._tasks if t.get("submitted")]
         try:
-            persistence.write_battles(self._battles_file, self._next_id, battles)
+            persistence.write_battles(self._battles_file, self._next_id, battles, tasks)
         except OSError as err:
             # the battle still works in memory; only a restart would lose it
             log.error("Could not save battles to %s: %s", self._battles_file, err)
@@ -620,6 +664,19 @@ class DemoStore:
                 self._warm_start(persistence.read_warm_start(warm_file) or [])
 
     def _restore(self, saved):
+        for entry in saved.get("tasks") or []:  # before the battles that use them (S-03)
+            try:
+                if not is_id(entry["id"]) or entry["id"] < VISITOR_TASK_FIRST_ID:
+                    raise ValueError("not a visitor task id")
+                if entry["category"] not in VISITOR_CATEGORIES:
+                    raise ValueError("unknown category")
+                if entry["difficulty"] not in DIFFICULTIES:
+                    raise ValueError("unknown difficulty")
+                if not all(isinstance(entry[k], str) for k in ("title", "prompt")):
+                    raise ValueError("title and prompt must be strings")
+                self._visitor_task(entry)
+            except (KeyError, TypeError, ValueError) as err:
+                log.warning("Skipping saved task %r: %s", entry, err)
         votes = []
         for entry in saved["battles"]:
             try:

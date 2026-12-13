@@ -27,6 +27,7 @@ not carry over between commands.
 | `GET /api/health` | Liveness check |
 | `GET /api/tasks` | Task catalog, optional `?category=` |
 | `GET /api/tasks/<int:task_id>` | One task, never its expected answer |
+| `POST /api/tasks` | Submit a judge-only task |
 | `GET /api/agents` | Contestant agents |
 | `GET /api/agents/<int:agent_id>` | Agent card: profile, ratings, record per opponent, recent battles |
 | `GET /api/leaderboard` | Leaderboard rows, optional `?category=` and `?rank_by=` |
@@ -61,9 +62,9 @@ Every error under `/api/` has one shape and the matching status code:
 | 401 | `unauthorized` | Wrong username or password (the same message for an unknown username) |
 | 404 | `not_found` | Unknown task, agent, battle or API route |
 | 405 | `method_not_allowed` | Wrong method; the `Allow` header lists the right ones |
-| 409 | `conflict` | A second vote by the same visitor, a vote before the judge's verdict, or a username that is taken |
+| 409 | `conflict` | A second vote by the same visitor, a vote before the judge's verdict, a username that is taken, or a full catalog of visitor tasks |
 | 413 | `too_large` | Body above `MAX_CONTENT_LENGTH` (16 KiB) |
-| 429 | `rate_limited` | More than `BATTLES_PER_SESSION_PER_HOUR` (10) battles by one visitor in an hour; `Retry-After` gives the seconds to wait |
+| 429 | `rate_limited` | More than `BATTLES_PER_SESSION_PER_HOUR` (10) battles or `TASKS_PER_SESSION_PER_HOUR` (5) submitted tasks by one visitor in an hour; `Retry-After` gives the seconds to wait |
 | 500 | `server_error` | A bug; the traceback goes to the server log, never into the response |
 
 ```bash
@@ -80,7 +81,7 @@ curl -si -X DELETE $B/api/battles/1
 # {"error":{"code":"method_not_allowed","message":"That method is not allowed on this route"}}
 ```
 
-Page routes (`/`, `/arena`, `/battle/<id>`, `/battle/<id>/replay`, `/leaderboard`, `/tasks`, `/about`, `/login`,
+Page routes (`/`, `/arena`, `/battle/<id>`, `/battle/<id>/replay`, `/leaderboard`, `/history`, `/agents/<id>`, `/tasks`, `/tasks/new`, `/about`, `/login`,
 `/register`) keep HTML errors and the styled `404.html`.
 
 ## Catalog
@@ -106,6 +107,38 @@ curl -s $B/api/agents
 `category` is one of `math`, `code`, `file_qa`, `reasoning`, `arena_hard`; anything else is
 `400`. One agent has `enabled: false` and a `disabled_reason`; starting a battle with it is
 `400`.
+
+### Visitor tasks
+
+Anyone can add a task (S-03); it joins the catalog for everyone:
+
+```bash
+curl -s $J -X POST $B/api/tasks -H 'Content-Type: application/json' \
+  -d '{"title":"Plan a 3-day Ankara trip","prompt":"Plan three days in Ankara for a student on a small budget, with one museum a day.","category":"reasoning","difficulty":"easy"}'
+# {"task":{"category":"reasoning","check_type":"judge_only","difficulty":"easy","id":1001,
+#   "prompt":"Plan three days in Ankara ...","slug":"visitor-1001",
+#   "source":{"label":"Submitted by a visitor"},"submitted":true,
+#   "title":"Plan a 3-day Ankara trip"}}
+
+curl -s $J -X POST $B/api/tasks -H 'Content-Type: application/json' \
+  -d '{"title":"Files","prompt":"Read the attached CSV and sum column B please.","category":"file_qa"}'
+# {"error":{"code":"bad_request","message":"category must be one of math, code, reasoning, arena_hard"}}
+
+curl -s $J -X POST $B/api/battles -H 'Content-Type: application/json' \
+  -d '{"task_id":1001,"agent_ids":[1,2]}'
+# {"battle_id":13}
+```
+
+- `title` is 4 to 80 characters and `prompt` 20 to 1500, both trimmed; `category` is `math`,
+  `code`, `reasoning` or `arena_hard` (no `file_qa`: a visitor's task has no files);
+  `difficulty` is `easy`, `medium` (the default) or `hard`.
+- The task is always `check_type: "judge_only"`: there is no reference answer, so the judge
+  alone scores each answer and `check_passed` is `null`. In this demo the scripted agents
+  answer without tools, and their answers say that no model ran.
+- Ids start at 1001, so they never meet the catalog's. Tasks are saved in the battles file
+  (a `tasks` list), so they and their battles survive a restart.
+- At most `TASKS_PER_SESSION_PER_HOUR` (5) per visitor in an hour (`429` with `Retry-After`),
+  and 200 in all (`409`).
 
 ## Leaderboard, stats and Arena reference
 

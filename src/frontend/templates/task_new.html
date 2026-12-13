@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Submit a task — AgentArena{% endblock %}
+{% block description %}Write your own task for the agents. The judge scores the answers, since a visitor's task has no reference answer.{% endblock %}
+{% block page_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/task_new.css') }}">
+{% endblock %}
+{% block main_class %}py-4 py-md-5{% endblock %}
+{% block content %}
+    <div class="container">
+      <div class="auth-wrap task-new-wrap">
+        <div class="auth-pitch">
+          <span class="aa-eyebrow">Your task</span>
+          <h2 class="aa-title auth-title">Race the agents on your own question</h2>
+          <p class="auth-lead">Write a prompt, then pick the agents in the arena. Your task joins the catalog for everyone.</p>
+          <ol class="auth-points">
+            <li><span class="auth-num" aria-hidden="true">01</span><span><strong>Judge only</strong>There is no reference answer, so no automatic check: the judge alone scores each answer out of 10.</span></li>
+            <li><span class="auth-num" aria-hidden="true">02</span><span><strong>Text only</strong>No files and no file questions. In this demo the scripted agents answer without tools and say so.</span></li>
+            <li><span class="auth-num" aria-hidden="true">03</span><span><strong>Shared</strong>Anyone can see and race your task. Leave out names, contact details and anything private.</span></li>
+          </ol>
+        </div>
+        <div class="aa-panel auth-card task-new-card">
+          <h1 class="auth-card-title">Submit a task</h1>
+          <p class="small text-muted-custom mb-4">Five tasks per visitor per hour.</p>
+
+          <form id="taskForm" class="needs-validation" novalidate>
+            <div id="taskAlert" class="task-alert"></div>
+            <div class="mb-3">
+              <label for="taskTitle" class="form-label fw-semibold small">Title</label>
+              <input type="text" class="form-control" id="taskTitle" name="title" required minlength="4" maxlength="80"
+                autocomplete="off" placeholder="e.g. Plan a 3-day Ankara trip&hellip;">
+              <div class="invalid-feedback" id="taskTitleError">Give the task a title of 4&ndash;80 characters.</div>
+            </div>
+
+            <div class="mb-3">
+              <div class="task-label-row">
+                <label for="taskPrompt" class="form-label fw-semibold small">Prompt</label>
+                <span id="taskPromptCount" class="task-count font-mono tabular-nums" aria-hidden="true">0 / 1500</span>
+              </div>
+              <textarea class="form-control task-prompt" id="taskPrompt" name="prompt" rows="6" required minlength="20" maxlength="1500"
+                placeholder="What should the agents do? Say what a good answer contains&hellip;" aria-describedby="taskPromptHint"></textarea>
+              <div class="form-text task-hint" id="taskPromptHint">20&ndash;1500 characters. The agents and the judge see exactly this text.</div>
+              <div class="invalid-feedback" id="taskPromptError">Write a prompt of 20&ndash;1500 characters.</div>
+            </div>
+
+            <div class="row g-3 mb-4">
+              <div class="col-sm-7">
+                <label for="taskCategory" class="form-label fw-semibold small">Category</label>
+                <select class="form-select" id="taskCategory" name="category" required>
+                  <option value="" selected disabled>Pick one&hellip;</option>
+                  <option value="math">Math</option>
+                  <option value="code">Code</option>
+                  <option value="reasoning">Reasoning</option>
+                  <option value="arena_hard">Arena Hard (open questions)</option>
+                </select>
+                <div class="invalid-feedback" id="taskCategoryError">Pick a category.</div>
+              </div>
+              <div class="col-sm-5">
+                <label for="taskDifficulty" class="form-label fw-semibold small">Difficulty</label>
+                <select class="form-select" id="taskDifficulty" name="difficulty">
+                  <option value="easy">Easy</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="hard">Hard</option>
+                </select>
+                <div class="invalid-feedback" id="taskDifficultyError">Pick a difficulty.</div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">Add the task and pick agents</button>
+          </form>
+
+          <p class="small text-muted-custom text-center mt-4 mb-0">
+            Or race one of ours: <a href="{{ url_for('pages.tasks') }}" class="fw-semibold text-decoration-none d-inline-flex align-items-center" style="min-height: 44px;">the task catalog</a>
+          </p>
+        </div>
+      </div>
+    </div>
+{% endblock %}
+{% block page_js %}
+  <script src="{{ url_for('static', filename='js/task_new.js') }}"></script>
+{% endblock %}
