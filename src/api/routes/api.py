@@ -15,6 +15,7 @@ from flask import (
 
 from .. import error_response
 from ..demo_store import CATEGORIES, LEADERBOARD_CATEGORIES, MODES, is_id
+from ..services.scoring import RANK_KEYS
 
 api = Blueprint("api", __name__, url_prefix="/api")
 
@@ -63,7 +64,20 @@ def leaderboard():
         return error_response(
             400, "bad_request", f"category must be one of {', '.join(LEADERBOARD_CATEGORIES)}"
         )
-    return jsonify({"rows": store().leaderboard(category)})
+    rank_by = request.args.get("rank_by", "elo")
+    if rank_by not in RANK_KEYS:
+        return error_response(400, "bad_request", f"rank_by must be one of {', '.join(RANK_KEYS)}")
+    return jsonify({"rank_by": rank_by, "rows": store().leaderboard(category, rank_by)})
+
+
+@api.get("/leaderboard/matrix")
+def leaderboard_matrix():
+    category = request.args.get("category", "all")
+    if category not in LEADERBOARD_CATEGORIES:
+        return error_response(
+            400, "bad_request", f"category must be one of {', '.join(LEADERBOARD_CATEGORIES)}"
+        )
+    return jsonify(store().matrix(category))
 
 
 @api.get("/arena-reference")

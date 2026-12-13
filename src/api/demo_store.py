@@ -515,10 +515,54 @@ class DemoStore:
             self._intervals[board] = {s: bounds[s] + spread[s] for s in bounds}
         return self._intervals[board]
 
-    def leaderboard(self, category="all"):
+    def _board_battles(self, board):
+        """The judged battles a board counts: all of them, or the board's category."""
+        return [
+            b
+            for b in self._battles.values()
+            if b["finished"] and board in ("all", b["task"]["category"])
+        ]
+
+    def _efficiency(self, board):
+        """{slug: (steps_per_solve, judge_agreement)} from the board's battles (T-414)."""
+        runs, agreement = {}, {}
+        for battle in self._board_battles(board):
+            labels = {p["id"]: p["label"] for p in battle["participants"]}
+            votes = [
+                (labels.get(v["participant_id"]), battle["winner_label"])
+                for v in battle["votes"].values()
+            ]
+            for p in battle["participants"]:
+                runs.setdefault(p["agent"]["slug"], []).append(p)
+                agreement.setdefault(p["agent"]["slug"], []).extend(votes)
+        return {
+            slug: (
+                scoring.steps_per_solve(runs.get(slug, [])),
+                scoring.judge_agreement(agreement.get(slug, [])),
+            )
+            for slug in self._rows[board]
+        }
+
+    def matrix(self, category="all"):
+        """Pairwise vote record between the board's agents, in leaderboard order (T-414)."""
+        with self._lock:
+            rows = self.leaderboard(category)
+            slugs = [r["slug"] for r in rows]
+            games = [m for m in self._matches[category] if FIELD not in m[:2]]
+            cells = scoring.win_matrix(games, slugs)
+            return {
+                "category": category,
+                "agents": [
+                    {k: r[k] for k in ("agent_id", "slug", "display_name", "color")} for r in rows
+                ],
+                "cells": [[cells[a][b] for b in slugs] for a in slugs],
+            }
+
+    def leaderboard(self, category="all", rank_by="elo"):
         with self._lock:
             by_slug = {a["slug"]: a for a in self._agents}
             intervals = self._board_intervals(category)
+            efficiency = self._efficiency(category)
             rows = []
             for slug, row in self._rows[category].items():
                 agent = by_slug[slug]
@@ -546,4 +590,8 @@ class DemoStore:
                 )
                 low, high, best, worst = intervals[slug]
                 rows[-1].update(elo_ci_low=low, elo_ci_high=high, rank_low=best, rank_high=worst)
-            return sorted(rows, key=lambda r: r["elo"], reverse=True)
+                rows[-1]["quality_per_dollar"] = scoring.quality_per_dollar(
+                    row["avg_score"], row["avg_cost_usd"]
+                )
+                rows[-1]["steps_per_solve"], rows[-1]["judge_agreement"] = efficiency[slug]
+            return scoring.sort_rows(rows, rank_by)

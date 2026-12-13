@@ -28,7 +28,8 @@ not carry over between commands.
 | `GET /api/tasks` | Task catalog, optional `?category=` |
 | `GET /api/tasks/<int:task_id>` | One task, never its expected answer |
 | `GET /api/agents` | Contestant agents |
-| `GET /api/leaderboard` | Leaderboard rows, optional `?category=` |
+| `GET /api/leaderboard` | Leaderboard rows, optional `?category=` and `?rank_by=` |
+| `GET /api/leaderboard/matrix` | Pairwise vote record between agents, optional `?category=` |
 | `GET /api/stats` | Numbers behind the home page facts |
 | `GET /api/arena-reference` | Public Arena reference data from `data/arena/` |
 | `GET /api/battles` | Latest battles for the home page, blind per visitor |
@@ -140,7 +141,46 @@ moved onto the rating the row shows. The seed leaderboard has no match history, 
 win, loss and tie counts as one game against a stand-in opponent; each vote adds its real
 pairs. Best rank = 1 + the agents whose `elo_ci_low` is above this row's `elo_ci_high`; worst
 rank = the number of rows minus the agents whose `elo_ci_high` is below this row's
-`elo_ci_low`. The intervals are cached per board and recomputed after a vote. `battles` and `votes` in `/api/stats` count what visitors created,
+`elo_ci_low`. The intervals are cached per board and recomputed after a vote.
+
+**Efficiency rankings and judge agreement (T-414).** `?rank_by=` picks the order:
+`elo` (default), `quality_per_dollar` or `steps_per_solve`; anything else is `400`. The
+response echoes it: `{"rank_by": "elo", "rows": [...]}`. Every row also carries:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `quality_per_dollar` | float or null | `avg_score / avg_cost_usd`; `null` for a free agent |
+| `steps_per_solve` | float or null | Average steps of this agent's correct runs in the board's battles; `null` without one |
+| `judge_agreement` | float or null | Percent of human votes on this agent's battles that picked the judge's winner (a tie vote agrees with a tied verdict); `null` without votes |
+
+- `rank_by=quality_per_dollar`: free agents first, ordered by `avg_score` alone, then the rest
+  by `quality_per_dollar`, highest first.
+- `rank_by=steps_per_solve`: fewest steps first, agents without a solve last.
+- Ties in every order fall back to Elo. A category board counts only battles of that category.
+
+```bash
+curl -s "$B/api/leaderboard?rank_by=quality_per_dollar"   # after a few voted battles
+# {"rank_by":"quality_per_dollar","rows":[{"slug":"llama-local","avg_cost_usd":0,
+#   "quality_per_dollar":null,"steps_per_solve":null,"judge_agreement":null,...},
+#  {"slug":"mock-solver","avg_score":82,"avg_cost_usd":0.0001,"quality_per_dollar":820000.0,
+#   "steps_per_solve":2.5,"judge_agreement":100.0,...}, ...]}
+```
+
+**Win matrix (T-414).** `GET /api/leaderboard/matrix?category=all` (same categories as the
+leaderboard, `400` otherwise) returns the human-vote record of every agent against every
+other, the same pairs the vote Elo uses (`vote_pairs`). The seed leaderboard has no pairwise
+history, so a fresh start has only the warm-start votes.
+
+```bash
+curl -s "$B/api/leaderboard/matrix"
+# {"category":"all",
+#  "agents":[{"agent_id":1,"slug":"gemini-flash","display_name":"Gemini Flash","color":"#2F6BFF"}, ...],
+#  "cells":[[null,{"wins":1,"losses":0,"ties":0,"games":1,"win_rate":100.0}, ...], ...]}
+```
+
+`agents` is in leaderboard (Elo) order and `cells[i][j]` is the record of `agents[i]` against
+`agents[j]`: `cells[i][j].wins == cells[j][i].losses`. `win_rate` is a percent with a tie
+counting half, `null` when the pair never met. The diagonal is `null`. `battles` and `votes` in `/api/stats` count what visitors created,
 saved battles included.
 
 ## Battles

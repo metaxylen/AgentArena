@@ -282,3 +282,81 @@ def elo_table(battles: Iterable[dict]) -> dict[int, float]:
                     ra, rb, result_a, ELO_K
                 )
     return ratings
+
+
+RANK_KEYS = ("elo", "quality_per_dollar", "steps_per_solve")  # T-414
+
+
+def quality_per_dollar(avg_score: float, avg_cost_usd: float) -> float | None:
+    """Average final score per dollar of average cost; None for a free agent (T-414)."""
+    if avg_cost_usd <= 0:
+        return None
+    return round(avg_score / avg_cost_usd, 1)
+
+
+def steps_per_solve(runs: Iterable[dict]) -> float | None:
+    """Average `steps` of the runs whose `outcome` is "right", to 0.1; None without a solve."""
+    steps = [r["steps"] for r in runs if r["outcome"] == "right"]
+    return round(statistics.fmean(steps), 1) if steps else None
+
+
+def judge_agreement(votes: Iterable[tuple[str | None, str | None]]) -> float | None:
+    """Percent of (picked label, judge's winner label) pairs that match; None = tie on either
+    side, so a tie vote agrees with a tied verdict. None when there are no votes."""
+    votes = list(votes)
+    if not votes:
+        return None
+    return round(100 * sum(1 for pick, winner in votes if pick == winner) / len(votes), 1)
+
+
+def sort_rows(rows: list[dict], rank_by: str = "elo") -> list[dict]:
+    """Leaderboard rows ordered by one of RANK_KEYS, ties broken by Elo (T-414).
+
+    quality_per_dollar: free agents first, ordered by `avg_score` alone, then the rest by
+    score per dollar. steps_per_solve: fewest steps first, agents without a solve last.
+    """
+    if rank_by == "quality_per_dollar":
+
+        def key(r: dict) -> tuple:
+            qpd = r["quality_per_dollar"]
+            return (qpd is not None, -(r["avg_score"] if qpd is None else qpd), -r["elo"])
+    elif rank_by == "steps_per_solve":
+
+        def key(r: dict) -> tuple:
+            steps = r["steps_per_solve"]
+            return (steps is None, steps or 0, -r["elo"])
+    else:
+
+        def key(r: dict) -> tuple:
+            return (-r["elo"],)
+
+    return sorted(rows, key=key)
+
+
+def win_matrix(
+    matches: Iterable[Match], players: Sequence[Hashable]
+) -> dict[Hashable, dict[Hashable, dict | None]]:
+    """Pairwise record of every player against every other: cells[a][b] is a's side (T-414).
+
+    A cell has `wins`, `losses`, `ties`, `games` and `win_rate` (percent, a tie counts half,
+    None without games); the diagonal is None. Matches with an unknown player are skipped.
+    """
+    known = set(players)
+    cells: dict[Hashable, dict[Hashable, dict | None]] = {
+        a: {b: None if a == b else {"wins": 0, "losses": 0, "ties": 0} for b in players}
+        for a in players
+    }
+    for a, b, result_a in matches:
+        if a not in known or b not in known or a == b:
+            continue
+        for me, them, result in ((a, b, result_a), (b, a, 1 - result_a)):
+            cell: dict = cells[me][them]  # type: ignore[assignment]  # never the diagonal
+            cell["wins" if result == 1 else "losses" if result == 0 else "ties"] += 1
+    for row in cells.values():
+        for cell in row.values():
+            if cell is not None:
+                games = cell["wins"] + cell["losses"] + cell["ties"]
+                cell["games"] = games
+                points = cell["wins"] + cell["ties"] / 2
+                cell["win_rate"] = round(100 * points / games, 1) if games else None
+    return cells

@@ -43,6 +43,7 @@ Printed from `app.url_map`:
 | `POST /api/battles/<int:battle_id>/vote` | One blind vote per visitor |
 | `POST /api/battles/<int:battle_id>/votes` | Same as `/vote` (older name) |
 | `GET /api/leaderboard` | Leaderboard rows, overall or per category |
+| `GET /api/leaderboard/matrix` | Pairwise vote record between agents |
 | `GET /api/arena-reference` | The public Arena leaderboard snapshot |
 | `GET /api/stats` | Facts for the home page |
 
