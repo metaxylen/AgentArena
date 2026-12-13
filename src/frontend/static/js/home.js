@@ -493,7 +493,8 @@
     });
   }
 
-  /* ---------- Quick battle: draw a grid, light the four lane lights, go ---------- */
+  /* ---------- Quick battle: draw a grid, fill the four lanes, then hand over to the battle
+     page, whose start lights (S-10) are the one start sequence (R-05) ---------- */
   var qbBtn = $("quickBattle");
   var overlay = $("qbOverlay");
   var qb = { busy: false, target: null, ready: false, timers: [], opener: null };
@@ -542,11 +543,11 @@
   function runSequence() {
     if (reduced) { qb.ready = true; qbSet("qbStatus", "Starting the battle…"); return; }
     [1, 2, 3, 4].forEach(function (n) {
-      qb.timers.push(setTimeout(function () { qbLights(n); qbSet("qbStatus", "Lane lights " + n + " of 4"); }, 420 + n * 230));
+      qb.timers.push(setTimeout(function () { qbLights(n); qbSet("qbStatus", "Lane " + "ABCD".charAt(n - 1) + " on the grid"); }, 420 + n * 230));
     });
     qb.timers.push(setTimeout(function () {
       overlay.classList.add("is-go");
-      qbSet("qbStatus", "Lights out. Go.");
+      qbSet("qbStatus", "Grid set. To the start line.");
       qb.ready = true;
       qbGo();
     }, 420 + 5 * 230 + 120));

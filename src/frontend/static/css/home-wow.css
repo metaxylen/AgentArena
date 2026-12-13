@@ -930,10 +930,10 @@ body.qb-locked {
   border-color: var(--lane-color);
 }
 
-/* lights out: all four go dark at once, the status turns green */
+/* grid set: the four lanes stay lit and the status turns green; the start lights themselves
+   belong to the battle page (S-10), so a quick battle has one start sequence (R-05) */
 .qb-overlay.is-go .qb-lights span {
-  background: var(--surface-2);
-  border-color: var(--good);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--good);
 }
 
 .qb-status {
