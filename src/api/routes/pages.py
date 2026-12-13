@@ -79,3 +79,9 @@ def register():
 @pages.get("/about")
 def about():
     return render_template("about.html")
+
+
+@pages.get("/tv")
+def tv():
+    """S-11: Arena TV, a self-running full-screen loop for a projector (side-by-side battles)."""
+    return render_template("tv.html")
