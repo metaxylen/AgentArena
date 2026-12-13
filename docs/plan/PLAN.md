@@ -853,7 +853,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: CI fails when a new module without tests drops the total under 90 and passes on the PR itself.
   - Verify: `python -m pytest --cov=src --cov-fail-under=90`
 
-- [x] **T-507** API reference and backend notes · owner: DORUK · deps: T-502, T-311, T-211, T-208 · M5 · issue: #53 · done by @metaxylen (#PRNUM)
+- [x] **T-507** API reference and backend notes · owner: DORUK · deps: T-502, T-311, T-211, T-208 · M5 · issue: #53 · done by @metaxylen (#126)
   - Files: `docs/api.md` (new), `tests/test_api_docs.py` (new)
   - Steps:
     0. `tests/test_api_docs.py`: loop over the `app.url_map` rules whose path starts with `/api` and assert each path (with `<id>` as written in the rule) appears in `docs/api.md`.
