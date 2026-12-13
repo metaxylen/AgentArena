@@ -1098,6 +1098,9 @@
     renderInitialLayout();
     if (meta.voted || meta.mode === "side") revealAgentIdentities();
     clearStateBox();
+    /* R-05: the lanes are laid out, the stage no longer needs to hold their room */
+    var stage = $("raceStage");
+    if (stage) stage.classList.remove("is-pending");
     var run = ++runId;
     /* S-10: the stream opens on "lights out"; without broadcast.js it opens at once */
     setBattleStatus("On the grid", "status-judging");

@@ -59,3 +59,21 @@ def test_the_prompt_toggle_is_settled_before_the_battle_loads():
     sync = js.index("  function syncPromptToggle()")
     assert js.index("  syncPromptToggle();\n", sync) < js.index("  function loadBattle()")
     assert 'window.addEventListener("resize", syncPromptToggle);' in js
+
+
+# ---------- S-10: the race stage keeps its room while the battle loads ----------
+
+
+def test_the_race_stage_holds_the_loading_box_and_its_room_until_the_lanes_exist(client):
+    html = client.get(f"/battle/{make_battle(client)}").get_data(as_text=True)
+    stage = html[html.index('<div id="raceStage" class="race-stage is-pending">') :]
+    # the loading and error box sits inside the stage, before the running order
+    assert stage.index('id="battleStateBox"') < stage.index('id="raceBarTracks"')
+    css = _read("css/battle-broadcast.css")
+    assert ".race-stage.is-pending {\n  min-height: 100vh;\n}" in css
+    assert ".race-stage.is-pending > .race-bar-card {\n  display: none;\n}" in css
+    js = _read("js/battle.js")
+    start = js[js.index("  function startStream()") : js.index("  function openStream()")]
+    assert start.index("renderInitialLayout();") < start.index(
+        'stage.classList.remove("is-pending");'
+    )

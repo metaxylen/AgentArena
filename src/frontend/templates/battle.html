@@ -41,11 +41,12 @@
         </div>
       </section>
 
+      <!-- S-10: the race stage holds the start lights over the running order and the lanes.
+           R-05: it keeps the room of the lanes while it loads (is-pending), and the loading and
+           error box sits inside it, so nothing below jumps when the race is laid out -->
+      <div id="raceStage" class="race-stage is-pending">
       <!-- Loading and error states (T-503) -->
       <div id="battleStateBox" class="mb-3" hidden></div>
-
-      <!-- S-10: the race stage holds the start lights over the running order and the lanes -->
-      <div id="raceStage" class="race-stage">
       <!-- Running order: one row per lane, the step meter fills as the agent works -->
       <section class="race-bar-card" aria-labelledby="raceHeading">
         <div class="race-head">
