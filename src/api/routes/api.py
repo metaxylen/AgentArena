@@ -15,6 +15,7 @@ from flask import (
 
 from .. import error_response
 from ..demo_store import CATEGORIES, LEADERBOARD_CATEGORIES, is_id
+from .auth import current_user
 
 api = Blueprint("api", __name__, url_prefix="/api")
 
@@ -84,7 +85,9 @@ def create_battle():
     task_id = body.get("task_id")
     if not is_id(task_id):
         return error_response(400, "bad_request", "task_id must be a task id")
-    battle_id = store().create_battle(task_id, body.get("agent_ids"), visitor())
+    battle_id = store().create_battle(
+        task_id, body.get("agent_ids"), visitor(), created_by=current_user()
+    )
     return jsonify({"battle_id": battle_id}), 201
 
 

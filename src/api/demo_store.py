@@ -151,8 +151,10 @@ class DemoStore:
 
     # ---------- battles ----------
 
-    def create_battle(self, task_id, agent_ids, visitor=None):
-        """Create and keep a battle; at most `battles_per_hour` per visitor, else 429."""
+    def create_battle(self, task_id, agent_ids, visitor=None, created_by=None):
+        """Create and keep a battle; at most `battles_per_hour` per visitor, else 429.
+
+        `created_by` is the signed-in username (S-06), None for an anonymous visitor."""
         if not isinstance(agent_ids, list) or not all(is_id(i) for i in agent_ids):
             raise DemoStoreError(400, "bad_request", "agent_ids must be a list of agent ids")
         if len(set(agent_ids)) != len(agent_ids):
@@ -174,7 +176,7 @@ class DemoStore:
             self._count_creation(visitor)
             battle_id = self._next_id
             self._next_id += 1
-            self._build(battle_id, task, agents)
+            self._build(battle_id, task, agents)["created_by"] = created_by
             self._save()
             return battle_id
 
@@ -212,6 +214,7 @@ class DemoStore:
             "winner_label": winner,
             "finished": False,
             "votes": {},  # visitor -> vote record: one blind vote per visitor (T-208)
+            "created_by": None,  # the signed-in username that started it (S-06)
         }
         self._battles[battle_id] = battle
         return battle
@@ -232,6 +235,7 @@ class DemoStore:
                         k: task[k] for k in ("id", "title", "category", "difficulty", "prompt")
                     },
                     "voted": voted,
+                    "created_by": battle["created_by"],
                     "winner_label": battle["winner_label"] if battle["finished"] else None,
                     "max_steps": 8,
                 },
@@ -371,6 +375,7 @@ class DemoStore:
                 "agent_ids": b["agent_ids"],
                 "finished": b["finished"],
                 "votes": list(b["votes"].values()),
+                "created_by": b["created_by"],
             }
             for b in self._battles.values()
         ]
@@ -405,6 +410,8 @@ class DemoStore:
                     raise ValueError("unknown battle, task or agent id")
                 battle = self._build(entry["id"], task, agents)
                 battle["finished"] = entry["finished"] is True
+                created_by = entry.get("created_by")  # files from before S-06 have none
+                battle["created_by"] = created_by if isinstance(created_by, str) else None
                 ids = {p["id"] for p in battle["participants"]}
                 visitors = set()
                 for vote in entry["votes"]:

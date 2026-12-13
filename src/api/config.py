@@ -26,12 +26,16 @@ def _env_float(name, default):
 
 
 class Config:
+    # Signs the session cookie and the CSRF tokens. Set a long random value in .env for any
+    # shared deployment: `python -c "import secrets; print(secrets.token_hex(32))"`.
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-not-a-secret")
     PORT = _env_int("PORT", 5000)
     DEBUG = os.environ.get("FLASK_DEBUG") == "1"
 
     # Finished battles are saved here (T-102); None turns persistence off.
     BATTLES_FILE = os.environ.get("BATTLES_FILE", str(ROOT / "instance" / "battles.json"))
+    # Accounts (S-06): usernames and password hashes; None keeps them in memory only.
+    USERS_FILE = os.environ.get("USERS_FILE", str(ROOT / "instance" / "users.json"))
     DATA_DIR = ROOT / "data"
 
     # "mock" never calls a model provider; "live" uses the keys in .env.
@@ -55,6 +59,9 @@ class Config:
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
+    # CSRF tokens for the account routes (Flask-WTF, S-06) last as long as the session, so a
+    # login form left open for an hour still works.
+    WTF_CSRF_TIME_LIMIT = None
     # largest request body Flask accepts; larger ones get the JSON 413 (T-502)
     MAX_CONTENT_LENGTH = 16 * 1024
 
@@ -63,5 +70,6 @@ class TestConfig(Config):
     TESTING = True
     SECRET_KEY = "test-only"
     BATTLES_FILE = None
+    USERS_FILE = None
     AGENTARENA_MODE = "mock"
     STREAM_TIME_SCALE = 0
