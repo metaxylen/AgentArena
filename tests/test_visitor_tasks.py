@@ -181,3 +181,21 @@ def test_task_new_js_posts_json_and_opens_the_arena_with_the_task(client):
     js = client.get("/static/js/task_new.js").get_data(as_text=True)
     assert '"/api/tasks"' in js and "/arena?task=" in js
     assert ".innerHTML" not in js
+
+
+def test_a_visitor_task_run_reads_naturally(client):
+    """R-05: no "Scripted demo answer:" label, no "compute it" or "the output" lines for a prompt
+    that has no tools and nothing to compute."""
+    task_id = submit(client).get_json()["task"]["id"]
+    texts, answers = [], []
+    for _ in range(6):  # six battles, so every opener and wrap-up has a chance to show
+        events = read_stream(client, make_battle(client, task_id=task_id, agent_ids=(1, 2, 3, 4)))
+        texts += [e["data"].get("text", "") for e in events if e["type"] == "model_call"]
+        answers += [e["data"]["final_answer"] for e in events if e["type"] == "agent_finished"]
+    assert any(answers)
+    for answer in answers:
+        if answer:
+            assert answer.startswith("This is a demo, so no model wrote this answer. ")
+    joined = " ".join(texts + [a or "" for a in answers])
+    for stale in ("Scripted demo answer", "compute", "the output", "expected"):
+        assert stale not in joined
