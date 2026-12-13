@@ -29,8 +29,8 @@ Printed from `app.url_map`:
 | `GET /battle/<int:battle_id>` | Watch a battle, then vote |
 | `GET /leaderboard` | Elo, win rate and averages, with the Arena reference |
 | `GET /tasks` | The task catalog |
-| `GET /login` | Placeholder sign-in page |
-| `GET /register` | Placeholder sign-up page |
+| `GET /login` | Sign-in page (redirects to the arena when signed in) |
+| `GET /register` | Sign-up page (redirects to the arena when signed in) |
 | `GET /static/<path:filename>` | CSS, JS, images and vendored Bootstrap |
 | `GET /api/health` | Liveness check |
 | `GET /api/tasks` | Tasks, filtered by `?category=` |
