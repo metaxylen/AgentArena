@@ -82,9 +82,17 @@
   border-bottom: 1px solid var(--border);
 }
 
-/* R-05: keep the row's height while the figures load, so the chart below does not jump */
+/* R-05: keep the row's height while the figures load, so the chart below does not jump; the
+   loading line fills the whole strip */
 .ag-figures:empty {
   min-height: 92px;
+}
+
+.ag-figures > li.ag-fig-loading {
+  grid-column: 1 / -1;
+  justify-content: center;
+  min-height: calc(92px - 2px); /* the strip's two borders */
+  padding-left: 0;
 }
 
 .ag-figures li {
@@ -371,6 +379,12 @@
   }
 }
 
+/* R-05: the agent card's chart is 260 px plus its one-line caption; hold that while it loads so
+   the panels below stay put (the shared 280 px floor is for the leaderboard's taller chart) */
+#agentEloChart {
+  min-height: 287px;
+}
+
 /* ---------- responsive ---------- */
 @media (max-width: 991.98px) {
   .ag-grid {
@@ -383,6 +397,10 @@
 
   .ag-figures:empty {
     min-height: var(--ag-figures-mobile, 276px);
+  }
+
+  .ag-figures > li.ag-fig-loading {
+    min-height: calc(var(--ag-figures-mobile, 276px) - 2px);
   }
 
   .ag-figures li:first-child {

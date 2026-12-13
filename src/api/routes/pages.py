@@ -43,9 +43,11 @@ def leaderboard():
 @pages.get("/agents/<int:agent_id>")
 def agent(agent_id):
     """Agent card (T-415): the page reads GET /api/agents/<id>; an unknown id is the 404 page."""
-    if not any(a["id"] == agent_id for a in current_app.config["STORE"].agents()):
+    found = next((a for a in current_app.config["STORE"].agents() if a["id"] == agent_id), None)
+    if found is None:
         abort(404)
-    return render_template("agent.html", agent_id=agent_id)
+    # R-05: the header (name, model, tags) is rendered here, so it does not grow when the card loads
+    return render_template("agent.html", agent_id=agent_id, agent=found)
 
 
 @pages.get("/history")

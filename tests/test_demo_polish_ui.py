@@ -77,3 +77,36 @@ def test_the_race_stage_holds_the_loading_box_and_its_room_until_the_lanes_exist
     assert start.index("renderInitialLayout();") < start.index(
         'stage.classList.remove("is-pending");'
     )
+
+
+# ---------- T-415: the agent card header arrives with the page ----------
+
+
+def test_the_agent_card_header_is_rendered_on_the_server(client):
+    agent = client.get("/api/agents").get_json()["agents"][0]
+    html = client.get(f"/agents/{agent['id']}").get_data(as_text=True)
+    assert f'<h1 id="agentName" class="aa-title">{escape(agent["display_name"])}</h1>' in html
+    assert f'style="--chip: {agent["color"]}"' in html
+    assert f"{agent['model']}</p>" in html
+    assert '<span class="aa-badge ag-on">Enabled</span>' in html
+    assert html.count('<i class="bi bi-wrench" aria-hidden="true"></i>') == len(agent["tools"])
+    assert f"<title>{escape(agent['display_name'])} — Agent card — AgentArena</title>" in html
+    # the "of N agents" line keeps its height before the position is known
+    assert '<span id="agentPosOf" class="aa-label">&nbsp;</span>' in html
+
+
+def test_a_disabled_agent_shows_off_and_its_reason_without_a_script(client):
+    off = next(a for a in client.get("/api/agents").get_json()["agents"] if not a["enabled"])
+    html = client.get(f"/agents/{off['id']}").get_data(as_text=True)
+    assert '<span class="aa-badge ag-off" title="' in html
+    assert f'<span class="ag-off-reason">{escape(off["disabled_reason"])}</span>' in html
+
+
+def test_the_agent_card_loads_inside_the_figures_strip():
+    js = _read("js/agent.js")
+    load = js[js.index("  function load()") :]
+    assert 'api.showLoading(figures, "Loading the agent card\\u2026");' in load
+    assert 'figures.firstChild.className = "ag-fig-loading";' in load
+    css = _read("css/agent.css")
+    assert ".ag-figures > li.ag-fig-loading {" in css
+    assert "#agentEloChart {\n  min-height: 287px;\n}" in css
