@@ -7,7 +7,7 @@
      verdict(rows, name)       the staged judge verdict over a dimmed board; resolves when it is done
      flip(node, apply, delay)  turns a name block over and swaps its text at the edge
      reset()                   a replay: clears every timer and overlay
-   With prefers-reduced-motion every piece has a static equivalent: the start is one "GO" state,
+   With prefers-reduced-motion every piece has a static equivalent: the start is skipped (no plate),
    numbers jump to their value, rows swap without moving and the verdict is not staged.
 */
 (function () {
@@ -130,6 +130,12 @@
   function startLights(stage) {
     endLights();
     if (!stage) return Promise.resolve();
+    if (reduced()) {
+      /* the static equivalent (R-05): no plate over the running order, the race starts at once
+         and the status pill and the live region say so */
+      say("The race is on.");
+      return Promise.resolve();
+    }
     return new Promise(function (resolve) {
       var gantry = el("div", "bc-gantry");
       gantry.setAttribute("role", "group");
@@ -171,7 +177,7 @@
         say("Lights out. The race is on.");
         resolve();
         state.timers.push(setTimeout(function () { stage.classList.remove("bc-launch"); }, 900));
-        state.timers.push(setTimeout(function () { if (lights === state) endLights(); }, reduced() ? 900 : 360));
+        state.timers.push(setTimeout(function () { if (lights === state) endLights(); }, 360));
       }
 
       state.onKey = function (e) {
@@ -186,14 +192,6 @@
       document.addEventListener("keydown", state.onKey, true);
       skip.addEventListener("click", go);
 
-      if (reduced()) {
-        /* the static equivalent: one GO state, the race starts at once */
-        gantry.classList.add("is-static");
-        label.textContent = "GO";
-        go();
-        label.textContent = "GO";
-        return;
-      }
       stage.classList.add("bc-gridding");
       say("The race is about to start.");
       var plan = lightsSchedule();

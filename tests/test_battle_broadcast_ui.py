@@ -120,8 +120,6 @@ def test_reduced_motion_has_a_static_equivalent_for_every_piece():
         body = js[js.index(f"  function {fn}") :]
         body = body[: body.index("\n  }\n")]
         assert "reduced()" in body, fn
-    lights = js[js.index("  function startLights") :]
-    assert 'label.textContent = "GO";' in lights[: lights.index("  /* ---------- 2.")]
     css = _read("css/battle-broadcast.css")
     block = css[css.index("@media (prefers-reduced-motion: reduce)") :]
     pieces = (".bc-stamp", ".bc-lt", ".bc-board", ".bc-vrow.is-in", ".bc-flag", ".bc-gantry-plate")
@@ -204,3 +202,54 @@ def test_running_order_over_a_real_stream_ends_in_finish_order(client, task_id):
     assert done == sorted(done, key=lambda lab: got["st"][lab]["finish"])
     stopped = [lab for lab in got["order"] if got["st"][lab]["status"] in ("Error", "Step limit")]
     assert got["order"][len(got["order"]) - len(stopped) :] == stopped
+
+
+# R-05: with reduced motion the start used to leave a static "GO" plate over the running order
+# for 0.9 s; it now adds nothing to the stage and the race starts at once.
+_LIGHTS_DOM = """
+const nodes = {};
+function node(tag) {
+  return { tagName: tag, children: [], className: "", textContent: "", attrs: {},
+    classList: { add() {}, remove() {}, contains() { return false; } },
+    appendChild(c) { this.children.push(c); return c; }, setAttribute(k, v) { this.attrs[k] = v; },
+    addEventListener() {}, remove() {} };
+}
+nodes.liveAnnouncer = node("DIV");
+global.window = { AgentArena: {}, matchMedia: () => ({ matches: REDUCED }) };
+global.document = { getElementById: (id) => nodes[id] || null, createElement: node,
+  createTextNode: node, addEventListener() {}, removeEventListener() {}, body: node("BODY") };
+"""
+
+
+def _start_lights(reduced):
+    script = (
+        f"const REDUCED = {'true' if reduced else 'false'};\n"
+        + _LIGHTS_DOM
+        + _read("js/battle-broadcast.js")
+        + """
+const stage = node("DIV");
+let started = false;
+window.AgentArena.broadcast.startLights(stage).then(() => { started = true; });
+setTimeout(() => {
+  console.log(JSON.stringify({ started, children: stage.children.length,
+    said: nodes.liveAnnouncer.textContent }));
+  process.exit(0);
+}, 20);
+"""
+    )
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+@needs_node
+def test_reduced_motion_starts_the_race_at_once_without_covering_the_running_order():
+    got = _start_lights(reduced=True)
+    assert got == {"started": True, "children": 0, "said": "The race is on."}
+
+
+@needs_node
+def test_the_animated_start_puts_the_gantry_on_the_stage_and_waits_for_lights_out():
+    got = _start_lights(reduced=False)
+    assert got["started"] is False
+    assert got["children"] == 1
+    assert got["said"] == "The race is about to start."

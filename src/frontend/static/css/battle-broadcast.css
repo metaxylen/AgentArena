@@ -122,10 +122,6 @@
   color: #FFFFFF;
 }
 
-.bc-gantry.is-static .bc-gantry-plate {
-  animation: none;
-}
-
 /* lights out: a streak runs down every track and the lanes jump forward */
 .race-stage.bc-launch .race-track::before {
   content: "";
