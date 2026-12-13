@@ -27,6 +27,7 @@ def _env_float(name, default):
 
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-not-a-secret")
+    PORT = _env_int("PORT", 5000)
     DEBUG = os.environ.get("FLASK_DEBUG") == "1"
 
     # Finished battles are saved here (T-102); None turns persistence off.
@@ -50,10 +51,12 @@ class Config:
     WORKER_THREADS = _env_int("WORKER_THREADS", 8)
 
     # Demo stream: real milliseconds waited per millisecond of agent time; 0 = no waiting.
-    STREAM_TIME_SCALE = 2.2
+    STREAM_TIME_SCALE = _env_float("STREAM_TIME_SCALE", 2.2)
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
+    # largest request body Flask accepts; larger ones get the JSON 413 (T-502)
+    MAX_CONTENT_LENGTH = 16 * 1024
 
 
 class TestConfig(Config):
