@@ -30,6 +30,10 @@ WARM_VOTE_SPACING_S = 900
 DEMO_VISITOR = "demo"
 RATE_WINDOW_S = 3600  # battles per visitor are counted over the last hour (T-208)
 
+# T-412: the seed rows carry no match history, so each seeded win, loss and tie counts as one
+# game against this stand-in opponent; real votes add the real pairs on top.
+FIELD = "__field__"
+
 # fields of the seed tuples in data/leaderboard_seed.json
 SEED_FIELDS = (
     "elo",
@@ -62,6 +66,20 @@ def time_ago(seconds):
             return f"{int(seconds // size)}{unit} ago"
 
 
+def _seed_matches(rows):
+    """One game against FIELD per seeded win, loss and tie, spread evenly over the history.
+
+    Each agent's results are interleaved (not all wins first), and agents take turns, so the
+    replay does not drift one way before the other; the order is fixed, so the intervals are.
+    """
+    games = []
+    for slug, row in rows.items():
+        for result, count in ((1.0, row["wins"]), (0.0, row["losses"]), (0.5, row["ties"])):
+            games += [((i + 0.5) / count, slug, result) for i in range(count)]
+    games.sort(key=lambda g: g[0])
+    return [(slug, FIELD, result) for _, slug, result in games]
+
+
 class DemoStoreError(Exception):
     """A request the store refuses: carries the HTTP status and the API error code."""
 
@@ -90,6 +108,9 @@ class DemoStore:
         self._next_id = 1
         self._battles = {}
         self._rows = self._seed_rows(_load(data_dir / "leaderboard_seed.json"))
+        # board -> the games its ratings come from, and the cached intervals (T-412)
+        self._matches = {board: _seed_matches(rows) for board, rows in self._rows.items()}
+        self._intervals = {}
 
     # ---------- catalog ----------
 
@@ -355,8 +376,11 @@ class DemoStore:
     def _apply_vote(self, battle, participant_id):
         """Count the vote on the "all" board and on the battle's category board (T-402)."""
         category = battle["task"]["category"]
+        pairs = scoring.vote_pairs(battle["participants"], participant_id)
         for board in ["all"] + ([category] if category in self._rows else []):
             scoring.apply_vote(self._rows[board], battle["participants"], participant_id)
+            self._matches[board].extend(pairs)
+            self._intervals.pop(board, None)
 
     # ---------- saving and loading (T-211) ----------
 
@@ -462,9 +486,30 @@ class DemoStore:
                 boards[board][slug] = row
         return boards
 
+    def _board_intervals(self, board):
+        """{slug: (ci_low, ci_high, rank_low, rank_high)} for one board, cached until a vote.
+
+        The bootstrap replays the board's games (seed games plus vote pairs); its spread is
+        moved onto the rating the board shows, so the interval always sits around that rating.
+        """
+        if board not in self._intervals:
+            boot = scoring.elo_intervals(self._matches[board], k=scoring.DEMO_ELO_K)
+            bounds = {}
+            for slug, row in self._rows[board].items():
+                elo = round(row["elo"])
+                point, low, high = boot.get(slug, (0.0, 0.0, 0.0))
+                bounds[slug] = (
+                    min(elo, round(row["elo"] + low - point)),
+                    max(elo, round(row["elo"] + high - point)),
+                )
+            spread = scoring.rank_spread(bounds)
+            self._intervals[board] = {s: bounds[s] + spread[s] for s in bounds}
+        return self._intervals[board]
+
     def leaderboard(self, category="all"):
         with self._lock:
             by_slug = {a["slug"]: a for a in self._agents}
+            intervals = self._board_intervals(category)
             rows = []
             for slug, row in self._rows[category].items():
                 agent = by_slug[slug]
@@ -490,4 +535,6 @@ class DemoStore:
                         else 0.0,
                     }
                 )
+                low, high, best, worst = intervals[slug]
+                rows[-1].update(elo_ci_low=low, elo_ci_high=high, rank_low=best, rank_high=worst)
             return sorted(rows, key=lambda r: r["elo"], reverse=True)

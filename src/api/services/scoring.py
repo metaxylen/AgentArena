@@ -6,7 +6,9 @@ battles and `apply_vote` / `elo_update` for one human vote at a time (T-402).
 """
 
 import itertools
-from collections.abc import Iterable
+import random
+import statistics
+from collections.abc import Hashable, Iterable, Sequence
 
 from src.agents.types import Verdict
 
@@ -15,6 +17,10 @@ TIE_MARGIN = 0.5
 ELO_START = 1000
 ELO_K = 32
 DEMO_ELO_K = 16  # the running demo: one Elo step per human vote (section 10, "Demo behaviour")
+BOOTSTRAP_RESAMPLES = 200  # T-412: resamples per interval
+BOOTSTRAP_SEED = 461  # fixed, so the same games always give the same interval
+
+Match = tuple[Hashable, Hashable, float]  # (player a, player b, result for a: 1, 0.5 or 0)
 
 
 def _correctness(participant: dict, verdict: Verdict) -> float:
@@ -152,6 +158,20 @@ def apply_vote(
             row["wins"] += 1
         else:
             row["losses"] += 1
+    for slug_a, slug_b, result_a in vote_pairs(participants, participant_id):
+        row_a, row_b = rows[slug_a], rows[slug_b]
+        row_a["elo"], row_b["elo"] = elo_update(row_a["elo"], row_b["elo"], result_a, k)
+    if participant_id is not None:
+        pick = next(p for p in participants if p["id"] == participant_id)
+        rows[pick["agent"]["slug"]]["votes_won"] += 1
+
+
+def vote_pairs(participants: list[dict], participant_id: int | None) -> list[Match]:
+    """The pairwise results one vote stands for, as (slug a, slug b, result for a).
+
+    A tie is 0.5 for every pair; otherwise only the pairs with the pick tell something.
+    """
+    pairs: list[Match] = []
     for a, b in itertools.combinations(participants, 2):
         if participant_id is None:
             result_a = 0.5
@@ -161,11 +181,68 @@ def apply_vote(
             result_a = 0.0
         else:
             continue
-        row_a, row_b = rows[a["agent"]["slug"]], rows[b["agent"]["slug"]]
-        row_a["elo"], row_b["elo"] = elo_update(row_a["elo"], row_b["elo"], result_a, k)
-    if participant_id is not None:
-        pick = next(p for p in participants if p["id"] == participant_id)
-        rows[pick["agent"]["slug"]]["votes_won"] += 1
+        pairs.append((a["agent"]["slug"], b["agent"]["slug"], result_a))
+    return pairs
+
+
+def replay_elo(
+    matches: Sequence[Match], k: float = ELO_K, start: float = ELO_START
+) -> dict[Hashable, float]:
+    """Ratings after playing `matches` in order, every player starting at `start`."""
+    ratings: dict[Hashable, float] = {}
+    for a, b, result_a in matches:
+        ra, rb = ratings.get(a, float(start)), ratings.get(b, float(start))
+        ratings[a], ratings[b] = elo_update(ra, rb, result_a, k)
+    return ratings
+
+
+def elo_intervals(
+    matches: Sequence[Match],
+    k: float = ELO_K,
+    resamples: int = BOOTSTRAP_RESAMPLES,
+    seed: int = BOOTSTRAP_SEED,
+) -> dict[Hashable, tuple[float, float, float]]:
+    """95% bootstrap interval per player: {player: (rating, low, high)} (T-412).
+
+    `rating` is the replay of `matches` as played. Each resample draws len(matches) matches
+    with replacement, keeps them in their played order (Elo depends on the order) and replays
+    them; low and high are the 2.5th and 97.5th percentiles of those ratings, widened to
+    contain `rating` when the resamples all land on one side of it. The seed is fixed, so
+    the same matches always give the same interval.
+    """
+    points = replay_elo(matches, k)
+    if not matches:
+        return {}
+    rng = random.Random(seed)
+    samples: dict[Hashable, list[float]] = {player: [] for player in points}
+    indexes = range(len(matches))
+    for _ in range(resamples):
+        drawn = sorted(rng.choices(indexes, k=len(matches)))
+        ratings = replay_elo([matches[i] for i in drawn], k)
+        for player, values in samples.items():
+            values.append(ratings.get(player, float(ELO_START)))
+    result = {}
+    for player, values in samples.items():
+        cuts = statistics.quantiles(values, n=40, method="inclusive")  # steps of 2.5%
+        point = points[player]
+        result[player] = (point, min(cuts[0], point), max(cuts[-1], point))
+    return result
+
+
+def rank_spread(intervals: dict[Hashable, tuple[float, float]]) -> dict[Hashable, tuple[int, int]]:
+    """Best and worst rank each player can hold given its interval: {player: (best, worst)}.
+
+    `intervals` maps a player to (low, high). Best rank = 1 + the players surely above it
+    (their low is above its high); worst rank = the number of players minus those surely below
+    it. Two players whose intervals overlap can swap places, so their spreads overlap too.
+    """
+    total = len(intervals)
+    spread = {}
+    for player, (low, high) in intervals.items():
+        above = sum(1 for p, (lo, _) in intervals.items() if p != player and lo > high)
+        below = sum(1 for p, (_, hi) in intervals.items() if p != player and hi < low)
+        spread[player] = (1 + above, total - below)
+    return spread
 
 
 def _outcome(score_a: float, score_b: float) -> float:

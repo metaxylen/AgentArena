@@ -116,7 +116,31 @@ curl -s $B/api/arena-reference
 ```
 
 The leaderboard `category` is `all` or one of the task categories except `arena_hard`.
-Rows come sorted by Elo. `battles` and `votes` in `/api/stats` count what visitors created,
+Rows come sorted by Elo.
+
+**Intervals and rank spread (T-412).** Every row also carries:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `elo_ci_low` | int | Low end of the 95% interval of `elo` |
+| `elo_ci_high` | int | High end of the 95% interval of `elo` |
+| `rank_low` | int | Best rank the agent can hold given the intervals (1 = top) |
+| `rank_high` | int | Worst rank it can hold; show `rank_low`-`rank_high`, e.g. "1-4" |
+
+```bash
+curl -s "$B/api/leaderboard?category=all"
+# {"rows":[{"agent_id":1,...,"elo":1642,"elo_ci_high":1700,"elo_ci_low":1585,
+#   "rank_high":4,"rank_low":1,...}, ...]}
+```
+
+`elo_ci_low <= elo <= elo_ci_high` and `rank_low <= rank_high` always hold. The interval is a
+bootstrap: 200 resamples (fixed seed, so a reload gives the same numbers) of the board's games,
+replayed in their played order with the demo's K = 16, and the 2.5th and 97.5th percentiles,
+moved onto the rating the row shows. The seed leaderboard has no match history, so each seeded
+win, loss and tie counts as one game against a stand-in opponent; each vote adds its real
+pairs. Best rank = 1 + the agents whose `elo_ci_low` is above this row's `elo_ci_high`; worst
+rank = the number of rows minus the agents whose `elo_ci_high` is below this row's
+`elo_ci_low`. The intervals are cached per board and recomputed after a vote. `battles` and `votes` in `/api/stats` count what visitors created,
 saved battles included.
 
 ## Battles
