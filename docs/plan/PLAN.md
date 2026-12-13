@@ -892,7 +892,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Steps: a 7-10 minute demo order (problem, start a battle and watch it stream, judge and vote, leaderboard moves, dark mode, About page and architecture, git workflow evidence: PR list, per-person commit graph, releases, the plan's version history), who says what, and a fallback plan (the app needs no network or key, so the fallback is a second browser tab on `/battle/<id>` of a saved battle, plus a screen recording); say openly that battles are scripted and the real engine is a stretch goal. Slides: problem, solution, architecture, tech stack, team roles, git process, numbers from the repo (tasks, agents, tests, coverage, PRs, releases), lessons learned.
   - Verify: rehearsal in T-603
 
-- [ ] **T-605** Backend section of the demo script and the numbers slide · owner: DORUK · deps: R-04 · M6 · issue: #98
+- [x] **T-605** Backend section of the demo script and the numbers slide · owner: DORUK · deps: R-04 · M6 · issue: #98 · done by @metaxylen (#PRNUM)
   - Why: DORUK presents the backend, and the numbers must come from the real repo at the release candidate, not from memory.
   - Files: `docs/demo-backend.md` (new, about 60 lines)
   - Steps: (1) the route table printed from `app.url_map` with the one-line purpose of each route; (2) test count and coverage from `python -m pytest --cov=src -q`, the number of PRs, issues and releases from `gh`; (3) a two-minute talk for the backend: `DemoStore` and its lock, a battle built from its id, SSE with `Last-Event-ID`, the persistence file and `demo-reset`, the scoring module; (4) three questions the professor may ask about the backend with answers.
