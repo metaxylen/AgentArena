@@ -229,6 +229,7 @@
 
   function renderTable(rows) {
     const tbody = document.getElementById("leaderboardBody");
+    const curves = historyBySlug();
     if (!tbody) return;
     tbody.textContent = "";
 
@@ -244,6 +245,7 @@
 
     rows.forEach(function (row) {
       const tr = document.createElement("tr");
+      tr.dataset.slug = row.id;
       const rankNum = row.pos;
       if (rankNum === 1) tr.className = "lb-leader";
 
@@ -284,6 +286,11 @@
 
       tr.appendChild(tdRank);
       tr.appendChild(tdAgent);
+
+      /* S-09: the Elo trend, last 24 points in the agent's colour */
+      const tdTrend = td("lb-trend");
+      if (curves[row.id]) tdTrend.appendChild(EH.sparkline(curves[row.id]));
+      tr.appendChild(tdTrend);
 
       const tdSpread = td("lb-num lb-spread font-mono tabular-nums", spreadText(row));
       if (row.rankLow != null) {
@@ -592,9 +599,14 @@
     const chart = document.getElementById("eloChartContainer");
     window.AgentArena.showLoading(body, "Loading the leaderboard\u2026");
     window.AgentArena.showLoading(chart, "Loading the chart\u2026");
-    return window.AgentArena.loadLeaderboard(state.category, state.rankBy).then(function (rows) {
+    return Promise.all([
+      window.AgentArena.loadLeaderboard(state.category, state.rankBy),
+      EH.load(state.category).catch(function () { return null; })
+    ]).then(function (loaded) {
+      const rows = loaded[0];
       rows.forEach(function (row, i) { row.pos = i + 1; });
       currentRows = rows;
+      eloData = loaded[1];
       renderAll();
     }).catch(function () {
       window.AgentArena.showError(body, "The leaderboard could not be loaded.", loadRows);
@@ -616,6 +628,247 @@
     updateHeaderSortIndicators();
     renderTable(rows);
     renderEloChart(rows, true);
+    const arrived = pendingArrival != null && eloData ? EH.arrival(eloData.agents, pendingArrival) : null;
+    pendingArrival = null;
+    if (arrived && state.rankBy === "elo" && state.sortKey === "rank") {
+      lastArrival = arrived;
+      playArrival(arrived);
+    } else {
+      renderHistory(null);
+    }
+  }
+
+  /* ---------- S-09: Elo over time, and the board after the visitor's own vote ---------- */
+
+  const EH = window.AgentArena.eloHistory;
+  const ARRIVAL_KEY = "aa-voted-battle";
+  let eloData = null;
+  let historyChart = null;
+  let lastArrival = null;
+  let pendingArrival = readArrival();
+
+  /* ?from=battle/<id>, or the flag the battle page leaves after a vote (fresh for 15 minutes) */
+  function readArrival() {
+    const m = /^battle\/(\d+)$/.exec(new URLSearchParams(window.location.search).get("from") || "");
+    let id = m ? Number(m[1]) : null;
+    try {
+      const raw = sessionStorage.getItem(ARRIVAL_KEY);
+      sessionStorage.removeItem(ARRIVAL_KEY);
+      const flag = raw ? JSON.parse(raw) : null;
+      if (id == null && flag && Date.now() - flag.at < 15 * 60 * 1000) id = Number(flag.battle);
+    } catch (e) { /* no storage: only ?from= works */ }
+    return id;
+  }
+
+  function historyBySlug() {
+    const map = {};
+    if (eloData) eloData.agents.forEach(function (a) { map[a.slug] = a; });
+    return map;
+  }
+
+  function renderStory() {
+    const strap = document.getElementById("ehStory");
+    if (!strap) return;
+    const story = eloData ? EH.storyLine(eloData.agents, eloData.seed_rounds) : null;
+    strap.textContent = "";
+    if (!story) return;
+    function part(label, value, ink) {
+      const span = document.createElement("span");
+      span.className = "eh-story-part";
+      span.appendChild(document.createTextNode(label + " "));
+      const b = document.createElement("strong");
+      b.textContent = value;
+      if (ink) b.style.setProperty("--lane-ink", EH.laneInk(ink, document.documentElement.getAttribute("data-bs-theme") === "dark"));
+      span.appendChild(b);
+      strap.appendChild(span);
+    }
+    part("Leader", story.leader.display_name + (story.margin ? " by " + int.format(story.margin) : ""), story.leader.color);
+    if (story.mover && story.moverDelta) {
+      part("Biggest move since the first vote", story.mover.display_name + " " + EH.signed(story.moverDelta), story.mover.color);
+    }
+    part("Votes", int.format(story.votes));
+  }
+
+  function renderHistory(drawFrom, delay) {
+    const box = document.getElementById("ehChart");
+    if (!box) return;
+    renderStory();
+    if (!eloData) {
+      box.textContent = "";
+      return;
+    }
+    historyChart = EH.chart(box, eloData, {
+      drawFrom: drawFrom,
+      delay: delay,
+      onPick: function (slug) {
+        const row = currentRows.find(function (r) { return r.id === slug; });
+        if (row) window.location.href = "/agents/" + row.agentId;
+      }
+    });
+  }
+
+  function placeOf(order, slug) { return order.indexOf(slug) + 1; }
+
+  /* The vote's story in words: the banner above the board, also what a screen reader hears */
+  function renderArrivalBanner(arr) {
+    const box = document.getElementById("ehArrival");
+    if (!box) return;
+    const names = {};
+    const colors = {};
+    currentRows.forEach(function (r) { names[r.id] = r.name; colors[r.id] = r.color; });
+    const now = currentRows.slice().sort(function (a, b) { return a.pos - b.pos; }).map(function (r) { return r.id; });
+    const was = EH.rankOrder(arr.before, now);
+    const moved = arr.slugs.slice().sort(function (a, b) {
+      return (arr.after[b] - arr.before[b]) - (arr.after[a] - arr.before[a]);
+    });
+    const top = moved[0];
+    const gain = arr.after[top] - arr.before[top];
+    const climbed = placeOf(was, top) - placeOf(now, top);
+    let headline;
+    if (gain <= 0) headline = "A tie: the ratings moved closer together.";
+    else if (climbed > 0) headline = names[top] + " climbs to " + EH.ordinal(placeOf(now, top)) + ".";
+    else headline = names[top] + " gains " + int.format(gain) + " Elo and holds " + EH.ordinal(placeOf(now, top)) + ".";
+
+    box.textContent = "";
+    const head = document.createElement("div");
+    head.className = "eh-arrival-head";
+    const eyebrow = document.createElement("span");
+    eyebrow.className = "aa-eyebrow";
+    eyebrow.textContent = "Your vote just landed";
+    head.appendChild(eyebrow);
+    const h = document.createElement("p");
+    h.className = "eh-arrival-title";
+    h.textContent = headline;
+    head.appendChild(h);
+    box.appendChild(head);
+
+    const list = document.createElement("ul");
+    list.className = "eh-arrival-list";
+    moved.forEach(function (slug) {
+      const d = arr.after[slug] - arr.before[slug];
+      const li = document.createElement("li");
+      li.style.setProperty("--chip", colors[slug]);
+      const name = document.createElement("span");
+      name.className = "eh-arrival-name";
+      name.textContent = names[slug];
+      li.appendChild(name);
+      const elo = document.createElement("span");
+      elo.className = "font-mono tabular-nums eh-arrival-elo";
+      elo.textContent = int.format(arr.before[slug]) + " \u2192 " + int.format(arr.after[slug]);
+      li.appendChild(elo);
+      const delta = document.createElement("span");
+      delta.className = "eh-delta " + (d > 0 ? "is-up" : d < 0 ? "is-down" : "is-flat");
+      delta.textContent = EH.signed(d);
+      li.appendChild(delta);
+      const p0 = placeOf(was, slug), p1 = placeOf(now, slug);
+      const place = document.createElement("span");
+      place.className = "eh-arrival-place";
+      place.textContent = p0 === p1 ? EH.ordinal(p1) : EH.ordinal(p0) + " \u2192 " + EH.ordinal(p1);
+      li.appendChild(place);
+      list.appendChild(li);
+    });
+    box.appendChild(list);
+
+    const actions = document.createElement("div");
+    actions.className = "eh-arrival-actions";
+    const replay = document.createElement("button");
+    replay.type = "button";
+    replay.className = "btn btn-outline-secondary btn-sm";
+    replay.innerHTML = '<i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Replay';
+    replay.addEventListener("click", function () {
+      if (!lastArrival) return;
+      renderTable(getSortedRows());
+      playArrival(lastArrival, true);
+    });
+    replay.hidden = EH.reduceMotion;
+    actions.appendChild(replay);
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "btn btn-link-quiet btn-sm eh-arrival-close";
+    close.setAttribute("aria-label", "Dismiss");
+    close.innerHTML = '<i class="bi bi-x-lg" aria-hidden="true"></i>';
+    close.addEventListener("click", function () { box.hidden = true; });
+    actions.appendChild(close);
+    box.appendChild(actions);
+    box.hidden = false;
+  }
+
+  /* count a number from `from` to `to` in the element's text */
+  function countTo(node, from, to, delay, duration) {
+    if (!node) return;
+    node.textContent = int.format(from);
+    const start = performance.now() + delay;
+    function tick(now) {
+      const t = Math.max(0, Math.min(1, (now - start) / duration));
+      const eased = 1 - Math.pow(1 - t, 3);
+      node.textContent = int.format(Math.round(from + (to - from) * eased));
+      if (t < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* Arriving from a vote: the voted rows glide from their old places to their new ones (FLIP),
+     their Elo counts up, the new chart points draw in. Under reduced motion only the end state
+     shows, with the same deltas and the banner. */
+  function playArrival(arr, again) {
+    if (!again) renderArrivalBanner(arr);
+    renderHistory(arr.seq - 1, 250);
+    const tbody = document.getElementById("leaderboardBody");
+    if (!tbody) return;
+    const trs = Array.prototype.slice.call(tbody.querySelectorAll("tr[data-slug]"));
+    const now = trs.map(function (tr) { return tr.dataset.slug; });
+    const was = EH.rankOrder(arr.before, now);
+    const tops = trs.map(function (tr) { return tr.offsetTop; });
+    trs.forEach(function (tr, i) {
+      const slug = tr.dataset.slug;
+      const voted = arr.slugs.indexOf(slug) !== -1;
+      if (!voted) return;
+      const d = arr.after[slug] - arr.before[slug];
+      tr.classList.add("eh-voted");
+      const wrap = tr.querySelector(".lb-elo-wrap");
+      if (wrap) {
+        const chip = document.createElement("span");
+        chip.className = "eh-delta " + (d > 0 ? "is-up" : d < 0 ? "is-down" : "is-flat");
+        chip.textContent = EH.signed(d);
+        chip.title = "Elo change from your vote";
+        wrap.insertBefore(chip, wrap.firstChild);
+        if (!EH.reduceMotion) chip.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
+          { duration: 300, delay: 1500, easing: "ease-out", fill: "backwards" });
+      }
+      if (EH.reduceMotion) return;
+      const oldIndex = was.indexOf(slug);
+      const dy = tops[oldIndex] - tops[i];
+      /* first the number counts, then the row overtakes; a climber passes over the rows it beats */
+      tr.style.zIndex = d > 0 ? "5" : "3";
+      const lift = d > 0 ? " scale(1.012)" : "";
+      tr.animate([
+        { transform: "translateY(" + dy + "px)" },
+        { transform: "translateY(" + (dy / 2) + "px)" + lift, offset: 0.5 },
+        { transform: "none" }
+      ], { duration: 750, delay: 850, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "backwards" });
+      tr.querySelectorAll("td").forEach(function (cell) {
+        cell.animate([{ backgroundColor: "var(--eh-flash)" }, { backgroundColor: "var(--eh-flash)", offset: 0.6 }, { backgroundColor: "var(--surface)" }],
+          { duration: 2200, delay: 200, easing: "ease-out" });
+      });
+      const gap = tr.querySelector(".lb-gap");
+      if (gap) gap.animate([{ color: "transparent" }, { color: "transparent", offset: 0.99 }, {}], { duration: 1500 });
+      countTo(tr.querySelector(".lb-elo"), arr.before[slug], arr.after[slug], 250, 650);
+      const badge = tr.querySelector(".lb-rank-badge");
+      if (badge && oldIndex !== i) {
+        badge.textContent = String(oldIndex + 1);
+        setTimeout(function () {
+          badge.textContent = String(i + 1);
+          badge.animate([{ transform: "scale(1.35)" }, { transform: "none" }], { duration: 300, easing: "ease-out" });
+        }, 1200);
+      }
+      const spark = tr.querySelector(".eh-spark-line");
+      if (spark && spark.getTotalLength) {
+        const len = spark.getTotalLength();
+        spark.style.strokeDasharray = len + " " + len;
+        spark.animate([{ strokeDashoffset: len * 0.18 }, { strokeDashoffset: 0 }],
+          { duration: 700, delay: 300, easing: "ease-out", fill: "backwards" });
+      }
+    });
   }
 
   function pressOne(group, btn, attr) {
@@ -631,6 +884,7 @@
     const q = new URLSearchParams(window.location.search);
     if (state.category === "all") q.delete("category"); else q.set("category", state.category);
     if (state.rankBy === "elo") q.delete("rank_by"); else q.set("rank_by", state.rankBy);
+    q.delete("from");
     const s = q.toString();
     history.replaceState(null, "", window.location.pathname + (s ? "?" + s : "") + window.location.hash);
   }
@@ -650,6 +904,36 @@
     if (rankTabs && rb && Object.prototype.hasOwnProperty.call(RANKINGS, rb)) {
       state.rankBy = rb;
       pressOne(rankTabs, rankTabs.querySelector('button[data-rank="' + rb + '"]'), "data-rank");
+    }
+
+    if (params.has("from")) syncUrl();
+
+    /* a row under the pointer or the keyboard lights up its line in the chart */
+    const body = document.getElementById("leaderboardBody");
+    if (body) {
+      const hot = function (e) {
+        const tr = e.target.closest && e.target.closest("tr[data-slug]");
+        if (historyChart) historyChart.highlight(tr ? tr.dataset.slug : null);
+      };
+      body.addEventListener("mouseover", hot);
+      body.addEventListener("focusin", hot);
+      body.addEventListener("mouseleave", function () { if (historyChart) historyChart.highlight(null); });
+      body.addEventListener("focusout", function () { if (historyChart) historyChart.highlight(null); });
+    }
+    EH.onTheme(function () {
+      if (!currentRows.length) return;
+      renderTable(getSortedRows());
+      renderHistory(null);
+    });
+    const historyBox = document.getElementById("ehChart");
+    if (historyBox && window.ResizeObserver) {
+      let lastHistoryWidth = historyBox.clientWidth;
+      new ResizeObserver(function () {
+        const w = historyBox.clientWidth;
+        if (Math.abs(w - lastHistoryWidth) < 2) return;
+        lastHistoryWidth = w;
+        if (eloData) renderHistory(null);
+      }).observe(historyBox);
     }
 
     if (tabs) {
