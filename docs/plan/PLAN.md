@@ -1006,7 +1006,7 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
   - Done when: the integration test passes three runs in a row.
   - Verify: `for i in 1 2 3; do python -m pytest tests/test_integration_battle.py -q || break; done`
 
-- [ ] **T-401** Judge · owner: ALP · deps: T-204, T-205 · stretch · issue: #37
+- [x] **T-401** Judge · owner: ALP · deps: T-204, T-205 · stretch · issue: #37 · done by @metaxylen (#PRNUM)
   - Files: `src/agents/judge.py`, `tests/test_judge.py`
   - Steps:
     1. Deterministic checks of section 10 (`exact`, `numeric`, `contains`, `regex`).
