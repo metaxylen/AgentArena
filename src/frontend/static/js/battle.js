@@ -32,6 +32,8 @@
   var revealed = false;
   var winnerLabel = null;
   var finalScores = {};  /* lane label -> final score from judge_result, for the share card */
+  var eloBefore = null;
+  var eloReady = null;   /* the read of eloBefore, a promise */  /* display name -> Elo before the vote, read when the verdict arrives */
   var judgedShown = false;
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -77,6 +79,8 @@
     judgedShown = false;
     winnerLabel = null;
     finalScores = {};
+    eloBefore = null;
+    eloReady = null;
     document.dispatchEvent(new CustomEvent("aa:battle-reset"));
   }
 
@@ -118,6 +122,8 @@
         st.durationMs = v;
         var timeEl = $("laneTime-" + label);
         if (timeEl) timeEl.textContent = seconds(v);
+        var raceTime = $("raceTime-" + label);
+        if (raceTime) raceTime.textContent = seconds(v);
       }
     });
   }
@@ -130,6 +136,10 @@
     var count = $("raceCount-" + label);
     if (fill) fill.style.setProperty("--p", String(Math.min(100, Math.round((st.steps / meta.maxSteps) * 100))));
     if (count) count.textContent = st.steps + " / " + meta.maxSteps;
+    var time = $("raceTime-" + label);
+    if (time) time.textContent = seconds(st.durationMs);
+    var row = $("raceRow-" + label);
+    if (row) row.dataset.status = st.status;
   }
 
   function pillClassFor(status) {
@@ -314,17 +324,28 @@
 
   /* ---------- verdict ---------- */
 
+  /* the winner's mark: a small chequered flag */
   function crownSvg() {
     var ns = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("viewBox", "0 0 16 16");
     svg.setAttribute("class", "lane-crown");
     svg.setAttribute("role", "img");
     svg.setAttribute("aria-label", "Winner");
-    var path = document.createElementNS(ns, "path");
-    path.setAttribute("d", "M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5L3 7zm2.4 13h13.2v2H5.4v-2z");
-    path.setAttribute("fill", "currentColor");
-    svg.appendChild(path);
+    var pole = document.createElementNS(ns, "path");
+    pole.setAttribute("d", "M2 1h1.5v14H2z");
+    pole.setAttribute("fill", "currentColor");
+    svg.appendChild(pole);
+    var frame = document.createElementNS(ns, "path");
+    frame.setAttribute("d", "M3.5 2h11v7h-11z");
+    frame.setAttribute("fill", "none");
+    frame.setAttribute("stroke", "currentColor");
+    frame.setAttribute("stroke-width", "1");
+    svg.appendChild(frame);
+    var checks = document.createElementNS(ns, "path");
+    checks.setAttribute("d", "M3.5 2h2.75v2.33H3.5zM9 2h2.75v2.33H9zM6.25 4.33H9v2.34H6.25zM11.75 4.33h2.75v2.34h-2.75zM3.5 6.67h2.75V9H3.5zM9 6.67h2.75V9H9z");
+    checks.setAttribute("fill", "currentColor");
+    svg.appendChild(checks);
     return svg;
   }
 
@@ -332,8 +353,128 @@
   function checkBadge(passed) {
     if (passed === null) return { cls: "aa-badge-neutral", icon: "bi bi-hammer", text: "Judge scored" };
     return passed
-      ? { cls: "aa-badge-easy", icon: "bi bi-check-lg", text: "Check passed" }
-      : { cls: "aa-badge-hard", icon: "bi bi-x-lg", text: "Check failed" };
+      ? { cls: "aa-badge-pass", icon: "bi bi-check-lg", text: "Check passed" }
+      : { cls: "aa-badge-fail", icon: "bi bi-x-lg", text: "Check failed" };
+  }
+
+  /* The 70/15/15 split of each final score, worked out the way scoring.py does it: correctness
+     from the check (or judge_score / 10 on judge-only tasks), speed and cost against the fastest
+     and cheapest correct agent. Returns null for a lane whose sum does not match the judge's
+     final score, so the page never shows a split the server did not use. */
+  function scoreBreakdown(verdicts) {
+    var parts = {};
+    var right = labels.filter(function (l) {
+      var v = verdicts[l];
+      var st = laneState[l];
+      if (!v || st.status === "Error" || st.status === "Step limit") return false;
+      return v.passed === null ? (v.judgeScore || 0) >= 8 : v.passed === true;
+    });
+    var fastest = Math.min.apply(null, right.map(function (l) { return laneState[l].durationMs; }));
+    var cheapest = Math.min.apply(null, right.map(function (l) { return laneState[l].cost; }));
+    labels.forEach(function (l) {
+      var v = verdicts[l];
+      if (!v) return;
+      var st = laneState[l];
+      var c = 0;
+      if (st.status !== "Error" && st.status !== "Step limit") {
+        c = v.passed === null ? Math.min(Math.max((v.judgeScore || 0) / 10, 0), 1) : (v.passed ? 1 : 0);
+      }
+      var isRight = right.indexOf(l) !== -1;
+      var speed = isRight && st.durationMs > 0 ? fastest / st.durationMs : 0;
+      var cost = !isRight ? 0 : st.cost === cheapest ? 1 : (cheapest && st.cost ? cheapest / st.cost : 0);
+      var p = { correct: 70 * c, speed: 15 * speed, cost: 15 * cost };
+      parts[l] = Math.abs(p.correct + p.speed + p.cost - v.score) <= 0.3 ? p : null;
+    });
+    return parts;
+  }
+
+  function buildVerdictRow(label, pos, verdict, part, isWinner) {
+    var row = el("div", "verdict-row lane-" + label.toLowerCase() + (isWinner ? " is-winner" : ""));
+    row.dataset.lane = label;
+
+    row.appendChild(el("span", "verdict-pos font-mono tabular-nums", String(pos)));
+    var tag = el("span", "lane-tag", label);
+    tag.setAttribute("aria-hidden", "true");
+    row.appendChild(tag);
+
+    var who = el("div", "verdict-who");
+    var nameLine = el("div", "verdict-name-line");
+    var name = el("strong", "verdict-name", "Agent " + label);
+    name.id = "verdictName-" + label;
+    nameLine.appendChild(name);
+    if (isWinner) {
+      var pick = el("span", "verdict-pick");
+      pick.appendChild(crownSvg());
+      pick.appendChild(document.createTextNode("Judge's pick"));
+      nameLine.appendChild(pick);
+    }
+    who.appendChild(nameLine);
+    var check = checkBadge(verdict.passed);
+    var badge = el("span", "aa-badge " + check.cls);
+    badge.appendChild(icon(check.icon));
+    badge.appendChild(document.createTextNode(check.text));
+    var sub = el("div", "verdict-sub");
+    sub.appendChild(badge);
+    if (verdict.reason) sub.appendChild(el("span", "verdict-reason", verdict.reason));
+    who.appendChild(sub);
+    row.appendChild(who);
+
+    [["correct", 70, "Correctness"], ["speed", 15, "Speed"], ["cost", 15, "Cost"]].forEach(function (c) {
+      var cell = el("span", "verdict-part part-" + c[0] + " font-mono tabular-nums", part ? points(part[c[0]]) : "\u2013");
+      cell.setAttribute("data-label", c[2]);
+      cell.title = c[2] + " points, out of " + c[1];
+      row.appendChild(cell);
+    });
+
+    var final = el("div", "verdict-final");
+    final.appendChild(el("span", "verdict-score font-mono tabular-nums", points(verdict.score)));
+    var track = el("div", "score-bar-track");
+    track.setAttribute("aria-hidden", "true");
+    if (part) {
+      [["correct", "is-correct"], ["speed", "is-speed"], ["cost", "is-cost"]].forEach(function (c) {
+        var seg = el("span", "score-bar-fill " + c[1]);
+        seg.style.setProperty("--p", String(part[c[0]]));
+        track.appendChild(seg);
+      });
+    } else {
+      var fill = el("span", "score-bar-fill is-correct");
+      fill.style.setProperty("--p", String(verdict.score));
+      track.appendChild(fill);
+    }
+    final.appendChild(track);
+    row.appendChild(final);
+
+    var elo = el("span", "verdict-elo font-mono tabular-nums is-pending", "vote");
+    elo.id = "eloDelta-" + label;
+    elo.title = "The Elo change shows after your vote";
+    row.appendChild(elo);
+    return row;
+  }
+
+  function points(n) {
+    return (Math.round(n * 10) / 10).toFixed(1);
+  }
+
+  /* T-508: the Elo change of a vote, from the leaderboard before and after it */
+  function eloSnapshot() {
+    return window.AgentArena.loadLeaderboard("all").then(function (rows) {
+      var map = {};
+      rows.forEach(function (r) { map[r.name] = r.elo; });
+      return map;
+    });
+  }
+
+  function showEloDeltas(after) {
+    if (!eloBefore) return;
+    labels.forEach(function (label) {
+      var info = meta.participants[label];
+      var cell = $("eloDelta-" + label);
+      if (!info || !cell || eloBefore[info.realName] == null || after[info.realName] == null) return;
+      var d = after[info.realName] - eloBefore[info.realName];
+      cell.textContent = (d > 0 ? "+" : d < 0 ? "\u2212" : "\u00b1") + Math.abs(d);
+      cell.className = "verdict-elo font-mono tabular-nums " + (d > 0 ? "is-up" : d < 0 ? "is-down" : "is-flat");
+      cell.title = "Elo " + eloBefore[info.realName] + " \u2192 " + after[info.realName];
+    });
   }
 
   function renderResultsPanel(ev) {
@@ -346,7 +487,7 @@
     judgedShown = true;
     var verdicts = {};
     ev.verdicts.forEach(function (v) {
-      verdicts[v.label] = { score: v.final_score, passed: v.check_passed, reason: v.reason };
+      verdicts[v.label] = { score: v.final_score, passed: v.check_passed, judgeScore: v.judge_score, reason: v.reason };
       finalScores[v.label] = v.final_score;
     });
 
@@ -379,48 +520,23 @@
           crownSlot.appendChild(crown);
         }
       }
+    });
 
-      /* verdict row */
-      var row = el("div", "verdict-row" + (isWinner ? " is-winner" : ""));
-      row.dataset.lane = label;
-
-      var top = el("div", "verdict-top");
-      var who = el("div", "verdict-who");
-      who.appendChild(el("span", "lane-dot lane-dot-" + label.toLowerCase()));
-      var name = el("strong", null, "Agent " + label);
-      name.id = "verdictName-" + label;
-      who.appendChild(name);
-      top.appendChild(who);
-      top.appendChild(el("span", "verdict-score font-mono tabular-nums", verdict.score + " / 100"));
-
-      var badges = el("div", "verdict-badges");
-      var check = checkBadge(verdict.passed);
-      var pass = el("span", "aa-badge " + check.cls);
-      pass.appendChild(icon(check.icon));
-      pass.appendChild(document.createTextNode(check.text));
-      badges.appendChild(pass);
-      if (isWinner) {
-        var win = el("span", "aa-badge aa-badge-medium");
-        win.appendChild(icon("bi bi-trophy-fill"));
-        win.appendChild(document.createTextNode("Judge's pick"));
-        badges.appendChild(win);
-      }
-
-      var track = el("div", "score-bar-track");
-      var fill = el("div", "score-bar-fill");
-      fill.style.setProperty("--p", String(verdict.score));
-      fill.style.backgroundColor = laneColors[label];
-      track.appendChild(fill);
-
-      row.appendChild(top);
-      row.appendChild(badges);
-      row.appendChild(track);
-      row.appendChild(el("p", "verdict-reason", verdict.reason || ""));
-      scoresWrap.appendChild(row);
+    var parts = scoreBreakdown(verdicts);
+    var order = labels.filter(function (l) { return verdicts[l]; })
+      .sort(function (x, y) { return verdicts[y].score - verdicts[x].score; });
+    order.forEach(function (label, pos) {
+      scoresWrap.appendChild(buildVerdictRow(label, pos + 1, verdicts[label], parts[label], ev.winner_label === label));
     });
 
     panel.classList.remove("d-none");
     panel.classList.add("results-in");
+    var dock = $("voteDock");
+    if (dock) dock.classList.remove("d-none");
+    if (!meta.voted && !hasVoted) {
+      /* castVote waits for this read, so "before" is always read before the vote lands */
+      eloReady = eloSnapshot().then(function (map) { eloBefore = map; }).catch(function () { eloBefore = null; });
+    }
     var link = $("verdictLink");
     if (link) link.classList.remove("d-none");
     updateRestNotes();
@@ -472,6 +588,14 @@
   function showVoted(choice, already) {
     hasVoted = true;
     meta.voted = true;
+    var dock = $("voteDock");
+    if (dock) dock.classList.add("is-done");
+    if (already) {
+      labels.forEach(function (label) {
+        var cell = $("eloDelta-" + label);
+        if (cell) { cell.textContent = "\u2013"; cell.title = "Voted earlier"; }
+      });
+    }
     var buttons = $("voteButtons").querySelectorAll("button");
     buttons.forEach(function (b) {
       /* aria-disabled, not disabled: a disabled button drops keyboard focus to <body> */
@@ -541,13 +665,16 @@
     if (hasVoted || voting) return;
     voting = true;
     var participantId = choice === "tie" ? null : participantIds[choice];
-    window.AgentArena.fetchJson("/api/battles/" + battleId + "/vote", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ participant_id: participantId })
+    (eloReady || Promise.resolve()).then(function () {
+      return window.AgentArena.fetchJson("/api/battles/" + battleId + "/vote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ participant_id: participantId })
+      });
     }).then(function (body) {
       body.reveal.forEach(function (r) { setIdentity(r.label, r); });
       showVoted(choice, false);
+      return eloSnapshot().then(showEloDeltas).catch(function () { return null; });
     }).catch(function (err) {
       window.AgentArena.showToast(err.message, "danger");
     }).then(function () { voting = false; });
@@ -572,14 +699,20 @@
     choices.push({ value: "tie", text: "Tie", dot: null });
 
     choices.forEach(function (choice, idx) {
-      var btn = el("button", "btn btn-outline-secondary vote-btn");
+      var btn = el("button", "vote-btn");
       btn.type = "button";
       btn.dataset.value = choice.value;
       /* T-410: 1-4 vote for lane A-D, 0 or T for a tie; the hint is visual, aria-keyshortcuts tells screen readers */
       var keys = choice.value === "tie" ? "0 T" : String(idx + 1);
       btn.setAttribute("aria-keyshortcuts", keys);
-      if (choice.dot) btn.appendChild(el("span", "lane-dot " + choice.dot));
-      btn.appendChild(document.createTextNode(choice.text));
+      if (choice.dot) {
+        var t = el("span", "lane-tag lane-" + choice.value.toLowerCase(), choice.value);
+        t.setAttribute("aria-hidden", "true");
+        btn.appendChild(t);
+      } else {
+        btn.appendChild(el("span", "lane-tag lane-tie", "="));
+      }
+      btn.appendChild(el("span", "vote-text", choice.text));
       var kbd = el("kbd", "vote-kbd", choice.value === "tie" ? "0" : String(idx + 1));
       kbd.setAttribute("aria-hidden", "true");
       btn.appendChild(kbd);
@@ -628,16 +761,20 @@
   }
 
   function buildRaceRow(label) {
-    var row = el("div", "race-track-row");
+    var row = el("div", "race-track-row lane-" + label.toLowerCase());
+    row.id = "raceRow-" + label;
 
     var nameCol = el("div", "race-name");
     nameCol.id = "raceNameCol-" + label;
-    nameCol.appendChild(el("span", "lane-dot lane-dot-" + label.toLowerCase()));
+    var tag = el("span", "lane-tag", label);
+    tag.setAttribute("aria-hidden", "true");
+    nameCol.appendChild(tag);
     var nameSpan = el("span", null, "Agent " + label);
     nameSpan.id = "raceName-" + label;
     nameCol.appendChild(nameSpan);
 
     var track = el("div", "race-track");
+    track.style.setProperty("--n", String(meta.maxSteps));
     var fill = el("div", "race-fill lane-" + label.toLowerCase());
     fill.id = "raceFill-" + label;
     track.appendChild(fill);
@@ -645,9 +782,13 @@
     var count = el("div", "race-count tabular-nums font-mono", "0 / " + meta.maxSteps);
     count.id = "raceCount-" + label;
 
+    var time = el("div", "race-time tabular-nums font-mono", "0.00s");
+    time.id = "raceTime-" + label;
+
     row.appendChild(nameCol);
     row.appendChild(track);
     row.appendChild(count);
+    row.appendChild(time);
     return row;
   }
 
@@ -659,7 +800,9 @@
     btn.setAttribute("aria-pressed", idx === 0 ? "true" : "false");
     btn.setAttribute("aria-controls", "lane-" + label);
     var top = el("span", "d-inline-flex align-items-center gap-1");
-    top.appendChild(el("span", "lane-dot lane-dot-" + label.toLowerCase()));
+    var tabTag = el("span", "lane-tag lane-" + label.toLowerCase(), label);
+    tabTag.setAttribute("aria-hidden", "true");
+    top.appendChild(tabTag);
     var tabName = el("span");
     tabName.appendChild(el("span", "tab-word", "Agent "));
     tabName.appendChild(document.createTextNode(label));
@@ -674,7 +817,7 @@
   }
 
   function buildLane(label, idx) {
-    var lane = el("section", "battle-lane" + (idx === 0 ? " is-mobile-active" : ""));
+    var lane = el("section", "battle-lane lane-" + label.toLowerCase() + (idx === 0 ? " is-mobile-active" : ""));
     lane.id = "lane-" + label;
     lane.dataset.lane = label;
     lane.setAttribute("aria-labelledby", "laneName-" + label);
@@ -684,7 +827,9 @@
     var identity = el("div", "lane-identity");
     identity.id = "laneIdentity-" + label;
     var nameWrap = el("div", "lane-name-wrap");
-    nameWrap.appendChild(el("span", "lane-dot lane-dot-" + label.toLowerCase()));
+    var laneTag = el("span", "lane-tag lane-tag-lg", label);
+    laneTag.setAttribute("aria-hidden", "true");
+    nameWrap.appendChild(laneTag);
     var textWrap = el("div", "min-w-0");
     textWrap.style.minWidth = "0";
     var nameRow = el("div", "lane-name-row");
@@ -722,7 +867,7 @@
     });
 
     var score = el("div", "lane-score");
-    var scoreLeft = el("span", null, "Judge score");
+    var scoreLeft = el("span", "lane-score-label", "Score");
     var scoreRight = el("span", "d-inline-flex align-items-center gap-2");
     var scoreBadge = el("span");
     scoreBadge.id = "laneScoreBadge-" + label;
@@ -759,6 +904,8 @@
     var link = $("verdictLink");
 
     if (resultsPanel) { resultsPanel.classList.add("d-none"); resultsPanel.classList.remove("results-in"); }
+    var dock = $("voteDock");
+    if (dock) { dock.classList.add("d-none"); dock.classList.remove("is-done"); }
     if (link) link.classList.add("d-none");
     if (raceWrap) raceWrap.textContent = "";
     if (tabs) tabs.textContent = "";
