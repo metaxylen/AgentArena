@@ -70,7 +70,7 @@ curl -si -X DELETE $B/api/battles/1
 # {"error":{"code":"method_not_allowed","message":"That method is not allowed on this route"}}
 ```
 
-Page routes (`/`, `/arena`, `/battle/<id>`, `/leaderboard`, `/tasks`, `/about`, `/login`,
+Page routes (`/`, `/arena`, `/battle/<id>`, `/battle/<id>/replay`, `/leaderboard`, `/tasks`, `/about`, `/login`,
 `/register`) keep HTML errors and the styled `404.html`.
 
 ## Catalog

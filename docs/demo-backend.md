@@ -27,6 +27,7 @@ Printed from `app.url_map`:
 | `GET /about` | About page: architecture and a scoring example |
 | `GET /arena` | Pick a task and 2 to 4 agents |
 | `GET /battle/<int:battle_id>` | Watch a battle, then vote |
+| `GET /battle/<int:battle_id>/replay` | Replay a finished battle with a speed slider |
 | `GET /leaderboard` | Elo, win rate and averages, with the Arena reference |
 | `GET /tasks` | The task catalog |
 | `GET /login` | Placeholder sign-in page |

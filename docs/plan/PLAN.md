@@ -304,7 +304,7 @@ All JSON. Errors always look like `{"error": {"code": "not_found", "message": "B
 
 Routes the demo has that the table does not list: `GET /api/battles` (latest battles for the home page), `GET /api/arena-reference` (public Arena data, `data/arena/`) and `POST /api/battles/<id>/vote` (alias of `/votes`). Visitors (T-208): every visitor gets a random id in the session cookie; `voted` and the revealed names in `GET /api/battles/<id>` are per visitor, a second vote by the same visitor is `409`, and `POST /api/battles` answers `429 rate_limited` with a `Retry-After` header after `BATTLES_PER_SESSION_PER_HOUR` (10) battles by one visitor in the last hour (`0` or less means no limit). `GET /api/battles` lists each battle once (the newest vote first) and keeps it blind: until this visitor voted on it, `agents` and `winner` are `null` and `hidden` is `true`; afterwards it shows the names and this visitor's own pick. A visitor is one browser session: a client without the cookie is a new visitor on every request.
 
-Page routes (`routes/pages.py`): `/` home, `/arena`, `/battle/<id>`, `/leaderboard`, `/tasks`, `/about` (planned, T-312-a), and the demo-only `/login` and `/register` (the forms submit nowhere real and show a "demo only" toast).
+Page routes (`routes/pages.py`): `/` home, `/arena`, `/battle/<id>`, `/battle/<id>/replay` (S-04), `/leaderboard`, `/tasks`, `/about` (planned, T-312-a), and the demo-only `/login` and `/register` (the forms submit nowhere real and show a "demo only" toast).
 
 `GET /api/battles/<id>` shape:
 
@@ -1085,7 +1085,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
 
 - [ ] **S-03** Visitors submit their own tasks (judge-only check) · owner: DORUK + YIGIT · issue: #61
 
-- [ ] **S-04** Battle replay page with a speed slider · owner: YIGIT · issue: #62
+- [x] **S-04** Battle replay page with a speed slider · owner: YIGIT · issue: #62 · done by @metaxylen
 
 - [x] **S-05** Dark theme with Bootstrap color modes · owner: YIGIT · promoted to the active plan as T-213-a and T-213-b (issues #63 and #95)
 
