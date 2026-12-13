@@ -250,6 +250,61 @@
     });
   }
 
+  /* ---------- S-09: this agent's Elo over time, the rest of the board as ghosts ---------- */
+
+  var historySlug = null;
+  var historyCategory = "all";
+
+  function renderHistory() {
+    var box = $("agentEloChart");
+    if (!box || !historySlug) return;
+    api.showLoading(box, "Loading the Elo history\u2026");
+    var category = historyCategory;
+    api.eloHistory.load(category).then(function (data) {
+      if (category !== historyCategory) return;
+      api.eloHistory.chart(box, data, { focus: historySlug, height: 260 });
+      var me = data.agents.filter(function (a) { return a.slug === historySlug; })[0];
+      var note = $("agentEloNote");
+      if (note && me) {
+        var peak = Math.max.apply(null, me.points.map(function (p) { return p.elo; }));
+        var votes = me.points.filter(function (p) { return !p.seed; }).length;
+        note.textContent = "Peak " + int.format(peak) + " \u00b7 " + votes + (votes === 1 ? " vote" : " votes") + " on this board";
+      }
+    }).catch(function () {
+      api.showError(box, "The Elo history could not be loaded.", renderHistory);
+    });
+  }
+
+  function setupHistory(slug) {
+    var first = historySlug == null;
+    historySlug = slug;
+    renderHistory();
+    if (!first) return;
+    var tabs = $("agentEloTabs");
+    if (tabs) {
+      tabs.addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-category]");
+        if (!btn) return;
+        historyCategory = btn.dataset.category;
+        tabs.querySelectorAll("button[data-category]").forEach(function (b) {
+          b.classList.toggle("active", b === btn);
+          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+        });
+        renderHistory();
+      });
+    }
+    api.eloHistory.onTheme(renderHistory);
+    var box = $("agentEloChart");
+    if (box && window.ResizeObserver) {
+      var lastWidth = box.clientWidth;
+      new ResizeObserver(function () {
+        if (Math.abs(box.clientWidth - lastWidth) < 2) return;
+        lastWidth = box.clientWidth;
+        renderHistory();
+      }).observe(box);
+    }
+  }
+
   function load() {
     var box = $("agentState");
     box.hidden = false;
@@ -267,6 +322,7 @@
       renderAverages(card);
       renderOpponents(card);
       renderRecent(card);
+      setupHistory(card.agent.slug);
     }).catch(function (err) {
       api.showError(box, "The agent card could not be loaded. " + err.message, load);
     });

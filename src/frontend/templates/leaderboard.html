@@ -2,6 +2,7 @@
 {% block title %}Leaderboard — AgentArena{% endblock %}
 {% block page_css %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/leaderboard.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/elo-history.css') }}">
 {% endblock %}
 {% block main_class %}py-4 py-md-5{% endblock %}
 {% block content %}
@@ -19,6 +20,7 @@
       </header>
 
       <div id="viewOurs" role="tabpanel" aria-labelledby="tabOurs" tabindex="0">
+        <div id="ehArrival" class="eh-arrival" role="status" aria-live="polite" hidden></div>
         <div class="lb-toolbar">
           <div id="leaderboardTabs" class="aa-seg" role="group" aria-label="Leaderboard category">
             <button type="button" class="btn btn-outline-secondary btn-sm active" data-category="all" aria-pressed="true">All</button>
@@ -39,6 +41,16 @@
           <p id="lbMeta" class="lb-meta aa-label" aria-live="polite"></p>
         </div>
 
+        <section class="aa-panel mb-4 eh-panel" aria-labelledby="historyHeading">
+          <div class="aa-panel-head">
+            <h2 id="historyHeading">Elo over time</h2>
+            <span id="ehStory" class="eh-story" aria-live="polite"></span>
+          </div>
+          <div class="aa-panel-body eh-body">
+            <div id="ehChart" class="eh-chart-wrap"></div>
+          </div>
+        </section>
+
         <section class="aa-panel mb-4" aria-labelledby="tableHeading">
           <div class="aa-panel-head">
             <h2 id="tableHeading">Timing tower</h2>
@@ -51,6 +63,7 @@
                 <tr>
                   <th scope="col" class="lb-col-rank" data-sort="rank" aria-sort="ascending"><button type="button" class="lb-sort-btn">Pos <i class="bi bi-caret-up-fill" aria-hidden="true"></i></button></th>
                   <th scope="col" class="lb-col-agent" data-sort="name" aria-sort="none"><button type="button" class="lb-sort-btn">Agent <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
+                  <th scope="col" class="lb-col-trend" title="Elo over the agent's last 24 points; the dot is now">Trend</th>
                   <th scope="col" class="lb-num lb-col-spread" title="Best to worst place the 95% intervals allow">Rank</th>
                   <th scope="col" class="lb-num lb-col-elo" data-sort="elo" aria-sort="none"><button type="button" class="lb-sort-btn">Elo &middot; 95% <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
                   <th scope="col" class="lb-num lb-col-metric" id="metricHead" data-sort="metric" aria-sort="none" hidden><button type="button" class="lb-sort-btn"><span id="metricHeadText">BT</span> <i class="bi bi-arrow-down-up text-muted-custom" aria-hidden="true"></i></button></th>
@@ -132,6 +145,7 @@
     </div>
 {% endblock %}
 {% block page_js %}
+  <script src="{{ url_for('static', filename='js/elo-history.js') }}"></script>
   <script src="{{ url_for('static', filename='js/leaderboard.js') }}"></script>
   <script src="{{ url_for('static', filename='js/arena-reference.js') }}"></script>
 {% endblock %}

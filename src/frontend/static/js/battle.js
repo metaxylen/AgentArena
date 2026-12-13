@@ -680,6 +680,7 @@
     }).then(function (body) {
       body.reveal.forEach(function (r) { setIdentity(r.label, r); });
       showVoted(choice, false);
+      try { sessionStorage.setItem("aa-voted-battle", JSON.stringify({ battle: battleId, at: Date.now() })); } catch (e) { /* S-09: no arrival animation */ }
       return eloSnapshot().then(showEloDeltas).catch(function () { return null; });
     }).catch(function (err) {
       window.AgentArena.showToast(err.message, "danger");

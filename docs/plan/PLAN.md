@@ -1096,6 +1096,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
 - [x] **T-419-B** Race result poster: the T-419 card redone as a shareable 1200x630 and 1080x1350 image with a preview dialog, plus Open Graph and Twitter tags · owner: ALP · deps: T-419, T-508 · stretch · issue: #159 · done by @metaxylen (#162)
   - Files: `static/js/share.js`, `templates/_share_poster.html` (included by the share block of `battle.html`), `static/css/share.css`, `static/img/og-battle.png`, the head meta block of `base.html`
   - Done when: both poster sizes download as PNG, Copy image falls back to a download, the preview builds in about 1.5 s and is static under reduced motion, the 70/15/15 split adds up to the judge's score in Node tests; GIF and stills in the PR.
+- [x] **S-09** Elo history: a sparkline per leaderboard row, an "Elo over time" chart on the leaderboard and the agent card, rows that move after the visitor's vote (`GET /api/leaderboard/history`) · owner: ALP · issue: #160 · done by @metaxylen (#163)
 
 ---
 

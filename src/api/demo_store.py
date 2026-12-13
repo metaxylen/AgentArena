@@ -36,6 +36,8 @@ RATE_WINDOW_S = 3600  # battles per visitor are counted over the last hour (T-20
 # T-412: the seed rows carry no match history, so each seeded win, loss and tie counts as one
 # game against this stand-in opponent; real votes add the real pairs on top.
 FIELD = "__field__"
+# S-09: Elo points kept per agent and board; the oldest (the seeded curve first) drop out
+HISTORY_LIMIT = 200
 
 # fields of the seed tuples in data/leaderboard_seed.json
 SEED_FIELDS = (
@@ -115,6 +117,9 @@ class DemoStore:
         self._matches = {board: _seed_matches(rows) for board, rows in self._rows.items()}
         self._intervals = {}
         self._bt = {}  # board -> {slug: Bradley-Terry rating} (S-02), cached until a vote
+        self._history, self._seq = {}, {}  # S-09: board -> {slug: Elo points}, next x
+        for board, rows in self._rows.items():
+            self._seed_history(board, rows)
 
     # ---------- catalog ----------
 
@@ -477,14 +482,14 @@ class DemoStore:
     def _record_vote(self, battle, participant_id, visitor, at):
         """Count a vote everywhere it shows: the battle, the leaderboard rows, the latest list."""
         battle["votes"][visitor] = {"visitor": visitor, "participant_id": participant_id, "at": at}
-        self._apply_vote(battle, participant_id)
+        self._apply_vote(battle, participant_id, at)
         # one entry per battle: the newest vote moves it to the top (names are added per
         # visitor in `latest`, so nothing here can leak them)
         self._latest = [e for e in self._latest if e.get("battle_id") != battle["id"]]
         self._latest.insert(0, {"battle_id": battle["id"], "voted_at": at})
         del self._latest[MAX_LATEST:]
 
-    def _apply_vote(self, battle, participant_id):
+    def _apply_vote(self, battle, participant_id, at):
         """Count the vote on the "all" board and on the battle's category board (T-402)."""
         category = battle["task"]["category"]
         pairs = scoring.vote_pairs(battle["participants"], participant_id)
@@ -493,6 +498,80 @@ class DemoStore:
             self._matches[board].extend(pairs)
             self._intervals.pop(board, None)
             self._bt.pop(board, None)
+            self._add_points(board, battle, at)
+
+    # ---------- Elo history (S-09) ----------
+
+    def _seed_history(self, board, rows):
+        """The seeded curve of every agent on `board`, x from 0 to SEED_ROUNDS.
+
+        See `scoring.seed_history`: derived from the seeded wins, losses and ties alone, so a
+        fresh demo already has curves. Seed points carry no battle and no time.
+        """
+        self._history[board] = {
+            slug: deque(
+                (
+                    {"seq": x, "battle_id": None, "at": None, "elo": elo, "seed": True}
+                    for x, elo in points
+                ),
+                maxlen=HISTORY_LIMIT,
+            )
+            for slug, points in scoring.seed_history(rows).items()
+        }
+        self._seq[board] = scoring.SEED_ROUNDS + 1
+
+    def _add_points(self, board, battle, at):
+        """One point per agent of the battle, all at the board's next x (one vote, one step).
+
+        The history is not written to the battles file: `_restore` replays the saved votes in
+        the order they were cast, which rebuilds the same points, so the file stays version 1.
+        """
+        seq = self._seq[board]
+        self._seq[board] += 1
+        for p in battle["participants"]:
+            slug = p["agent"]["slug"]
+            self._history[board][slug].append(
+                {
+                    "seq": seq,
+                    "battle_id": battle["id"],
+                    "at": at,
+                    "elo": self._rows[board][slug]["elo"],
+                    "seed": False,
+                }
+            )
+
+    def elo_history(self, category="all", visitor=None):
+        """Every agent's Elo points on a board, oldest first, in leaderboard order.
+
+        A point names its battle only when `visitor` voted on it: a blind battle someone else
+        voted on shows the Elo move (as the leaderboard itself does) but not which battle it was.
+        """
+        with self._lock:
+            rows = self.leaderboard(category)
+            history = self._history[category]
+            mine = {
+                b["id"]
+                for b in self._battles.values()
+                if visitor is not None and visitor in b["votes"]
+            }
+            return {
+                "category": category,
+                "seed_rounds": scoring.SEED_ROUNDS,
+                "agents": [
+                    {
+                        **{k: r[k] for k in ("agent_id", "slug", "display_name", "color", "elo")},
+                        "points": [
+                            {
+                                **p,
+                                "elo": round(p["elo"]),
+                                "battle_id": p["battle_id"] if p["battle_id"] in mine else None,
+                            }
+                            for p in history[r["slug"]]
+                        ],
+                    }
+                    for r in rows
+                ],
+            }
 
     # ---------- saving and loading (T-211) ----------
 
