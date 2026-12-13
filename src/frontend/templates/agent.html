@@ -4,6 +4,7 @@
 {% block page_css %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/leaderboard.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/agent.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/elo-history.css') }}">
 {% endblock %}
 {% block main_class %}pt-3 pt-md-4 pb-4 pb-md-5{% endblock %}
 {% block content %}
@@ -28,6 +29,23 @@
       <div id="agentState" class="mb-3" hidden></div>
 
       <ul id="agentFigures" class="ag-figures" aria-label="Key figures"></ul>
+
+      <section class="aa-panel mb-4 eh-panel" aria-labelledby="eloHistoryHeading">
+        <div class="aa-panel-head">
+          <h2 id="eloHistoryHeading">Elo over time</h2>
+          <span id="agentEloNote" class="eh-story"></span>
+        </div>
+        <div class="aa-panel-body eh-body">
+          <div id="agentEloTabs" class="aa-seg mb-2" role="group" aria-label="Elo history category">
+            <button type="button" class="btn btn-outline-secondary btn-sm active" data-category="all" aria-pressed="true">All</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="math" aria-pressed="false">Math</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="code" aria-pressed="false">Code</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="file_qa" aria-pressed="false">File QA</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="reasoning" aria-pressed="false">Reasoning</button>
+          </div>
+          <div id="agentEloChart" class="eh-chart-wrap"></div>
+        </div>
+      </section>
 
       <div class="ag-grid">
         <div class="ag-col">
@@ -80,5 +98,6 @@
     </div>
 {% endblock %}
 {% block page_js %}
+  <script src="{{ url_for('static', filename='js/elo-history.js') }}"></script>
   <script src="{{ url_for('static', filename='js/agent.js') }}"></script>
 {% endblock %}
