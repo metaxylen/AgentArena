@@ -768,7 +768,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: both pages score 90 or more in both modes and the PR lists the numbers and what was changed.
   - Verify: `python scripts/check_frontend.py` and the Lighthouse numbers in the PR
 
-- [x] **T-306** Integration day and demo checklist · owner: ALP · deps: T-208, T-311, T-312-a, T-312-b, T-305-a, T-305-b · M3 · issue: #35 done by @metaxylen (#PRNUM)
+- [x] **T-306** Integration day and demo checklist · owner: ALP · deps: T-208, T-311, T-312-a, T-312-b, T-305-a, T-305-b · M3 · issue: #35 done by @metaxylen (#120)
   - Steps: all three run the full demo flow on their own machines from a fresh clone, following a written checklist (home, arena with 2 and 4 agents, watch a battle, refresh mid-battle, open it in two tabs, vote, vote from a second browser, leaderboard changes, restart the server and check the leaderboard kept the votes, `flask --app run demo-reset`, dark mode, About page, 390 px phone view); every problem becomes an issue labelled `bug` with steps to reproduce and an owner; fixes are new `T-3xx` lines.
   - Done when: no open `bug` issue blocks the M3 goal.
   - Verify: `gh issue list --label bug --milestone "M3 Live battle"`
