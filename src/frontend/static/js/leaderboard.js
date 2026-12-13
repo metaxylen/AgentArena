@@ -980,7 +980,7 @@
     });
 
     /* the Arena reference file is only needed for the small "Arena: 1,417" chips next to our agents */
-    window.AgentArena.fetchJson("/api/arena-reference").then(function (ref) { arenaReference = ref; }).catch(function () {}).then(loadRows);
+    window.AgentArena.arenaReference().then(function (ref) { arenaReference = ref; }).catch(function () {}).then(loadRows);
     loadMatrix();
 
     var chartBox = document.getElementById("eloChartContainer");

@@ -13,7 +13,7 @@
   function load() {
     var body = document.getElementById("arenaBody");
     window.AgentArena.showLoading(body, "Loading the Arena reference…");
-    window.AgentArena.fetchJson("/api/arena-reference").then(start).catch(function () {
+    window.AgentArena.arenaReference().then(start).catch(function () {
       window.AgentArena.showError(body, "The Arena reference data could not be loaded.", load);
     });
   }

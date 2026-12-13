@@ -198,3 +198,22 @@ def test_navbar_order_and_active_item_per_page(client):
         html = client.get(page).get_data(as_text=True)
         assert f'aria-current="page" href="{active}"' in html, page
     assert 'aria-current="page"' not in client.get("/battle/999/replay").get_data(as_text=True)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node is not installed")
+def test_the_arena_reference_is_fetched_once_and_refetched_after_a_failure():
+    main = (STATIC / "js" / "main.js").read_text(encoding="utf-8")
+    start = main.index("  var arenaReferencePromise")
+    end = main.index("  window.AgentArena = {")
+    script = (
+        "var calls = 0, fail = true;\n"
+        "function fetchJson() { calls++; return fail ? Promise.reject(new Error('x'))"
+        " : Promise.resolve({ok: 1}); }\n"
+        + main[start:end]
+        + "arenaReference().catch(function () {\n"
+        "  fail = false;\n"
+        "  return Promise.all([arenaReference(), arenaReference()]);\n"
+        "}).then(function (r) { console.log(JSON.stringify({calls: calls, ok: r[0].ok})); });\n"
+    )
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    assert json.loads(out.stdout) == {"calls": 2, "ok": 1}

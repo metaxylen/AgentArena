@@ -222,7 +222,21 @@
     return placeState(target, box);
   }
 
+  /* R-05: the leaderboard's Arena chips and its Arena tab both need the reference file; one
+     request serves both, and a failed one is dropped so "Try again" asks the server again */
+  var arenaReferencePromise = null;
+  function arenaReference() {
+    if (!arenaReferencePromise) {
+      arenaReferencePromise = fetchJson("/api/arena-reference").catch(function (err) {
+        arenaReferencePromise = null;
+        throw err;
+      });
+    }
+    return arenaReferencePromise;
+  }
+
   window.AgentArena = {
+    arenaReference: arenaReference,
     showToast: showToast,
     getCategoryBadgeClass: getCategoryBadgeClass,
     getDifficultyBadgeClass: getDifficultyBadgeClass,
