@@ -195,3 +195,19 @@ def test_a_limit_of_zero_or_less_means_no_limit():
         _app, a, _b = two_visitors(config)
         for _ in range(12):
             assert make_battle(a)
+
+
+def test_answers_and_scores_stay_hidden_until_the_verdict():
+    """T-307: a pending battle shows no final answer and no score; the stream's verdict does."""
+    _app, a, b = two_visitors()
+    battle_id = make_battle(a, agent_ids=(1, 2))
+
+    pending = state(b, battle_id)
+    assert pending["battle"]["status"] == "pending"
+    assert all(p["final_answer"] is None and p["score"] is None for p in pending["participants"])
+
+    read_stream(a, battle_id)
+    finished = state(b, battle_id)
+    assert finished["battle"]["status"] == "finished"
+    assert all(p["score"] is not None for p in finished["participants"])
+    assert any(p["final_answer"] for p in finished["participants"])
