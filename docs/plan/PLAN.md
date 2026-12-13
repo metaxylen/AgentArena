@@ -989,7 +989,7 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
   - Done when: unit tests pass with no network, and `python -m pytest -m live -k openai_compat` passes on ALP's machine with a real key (result noted in the PR).
   - Verify: `python -m pytest tests/test_openai_compat.py -q`
 
-- [x] **T-301** Battle runner · owner: ALP · deps: T-204, T-205, T-206 · stretch · issue: #30 · done by @metaxylen (#PRNUM)
+- [x] **T-301** Battle runner · owner: ALP · deps: T-204, T-205, T-206 · stretch · issue: #30 · done by @metaxylen (#146)
   - Files: `src/agents/runner.py`, `tests/test_runner.py`
   - Steps:
     1. Module-level `ThreadPoolExecutor(max_workers=WORKER_THREADS)`.
