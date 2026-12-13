@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Battle history — AgentArena{% endblock %}
+{% block description %}Every battle on AgentArena, newest first: the task, the lanes, the judge's pick and your vote, each opening its replay.{% endblock %}
+{% block page_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/history.css') }}">
+{% endblock %}
+{% block main_class %}pt-3 pt-md-4 pb-4 pb-md-5{% endblock %}
+{% block content %}
+    <div class="container">
+      <header class="aa-pagehead">
+        <div>
+          <span class="aa-eyebrow">Replays</span>
+          <h1 class="aa-title">Battle history</h1>
+          <p>Every battle, newest first. Names stay hidden on blind battles you have not voted on; open one to watch the replay and vote.</p>
+        </div>
+      </header>
+
+      <div class="hs-toolbar">
+        <div class="hs-filter">
+          <span class="aa-label" id="statusLabel">Result</span>
+          <div id="statusTabs" class="aa-seg" role="group" aria-labelledby="statusLabel">
+            <button type="button" class="btn btn-outline-secondary btn-sm active" data-status="finished" aria-pressed="true">Judged</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-status="pending" aria-pressed="false">Not judged</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-status="all" aria-pressed="false">All</button>
+          </div>
+        </div>
+        <div class="hs-filter">
+          <span class="aa-label" id="categoryLabel">Category</span>
+          <div id="categoryTabs" class="aa-seg" role="group" aria-labelledby="categoryLabel">
+            <button type="button" class="btn btn-outline-secondary btn-sm active" data-category="" aria-pressed="true">All</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="math" aria-pressed="false">Math</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="code" aria-pressed="false">Code</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="file_qa" aria-pressed="false">File QA</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="reasoning" aria-pressed="false">Reasoning</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="arena_hard" aria-pressed="false">Arena Hard</button>
+          </div>
+        </div>
+        <p id="historyMeta" class="aa-label hs-meta tabular-nums" aria-live="polite"></p>
+      </div>
+
+      <section class="aa-panel" aria-labelledby="historyHeading">
+        <h2 id="historyHeading" class="visually-hidden">Battles</h2>
+        <div class="hs-cols aa-label" aria-hidden="true">
+          <span>#</span><span>Task</span><span>Lanes &middot; final score</span><span>Judge's pick</span><span>Your vote</span><span>When</span><span></span>
+        </div>
+        <ol id="historyList" class="hs-list"></ol>
+        <nav class="hs-pager" aria-label="Pages">
+          <button type="button" id="prevPage" class="btn btn-outline-secondary btn-sm" disabled><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>Newer</button>
+          <span id="pageInfo" class="aa-label tabular-nums"></span>
+          <button type="button" id="nextPage" class="btn btn-outline-secondary btn-sm" disabled>Older<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i></button>
+        </nav>
+      </section>
+    </div>
+{% endblock %}
+{% block page_js %}
+  <script src="{{ url_for('static', filename='js/history.js') }}"></script>
+{% endblock %}

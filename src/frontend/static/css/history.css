@@ -1,0 +1,306 @@
+/* AgentArena — battle history (history.html, T-417)
+   A dense results sheet: one row per battle, lane chips with each final score, the judge's pick
+   and the visitor's vote. The whole row is a link to the replay. */
+
+.hs-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-5);
+  margin-bottom: var(--sp-3);
+}
+
+.hs-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.hs-filter > .aa-label {
+  font-size: 0.625rem;
+}
+
+.hs-meta {
+  margin: 0 0 0 auto;
+}
+
+.hs-cols,
+.hs-row {
+  display: grid;
+  grid-template-columns: 4ch minmax(0, 1.25fr) minmax(0, 1.6fr) minmax(0, 0.85fr) minmax(0, 0.85fr) 9ch 16px;
+  column-gap: var(--sp-4);
+  align-items: center;
+}
+
+.hs-cols {
+  padding: var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 0.625rem;
+  color: var(--muted);
+}
+
+.hs-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hs-row {
+  min-height: 64px;
+  padding: var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  border-left: 2px solid transparent;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.hs-row:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.hs-id {
+  font-size: 0.8125rem;
+  color: var(--faint);
+}
+
+.hs-task {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hs-task-title {
+  font-weight: 600;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hs-task-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+.hs-side {
+  color: var(--ink);
+  border-color: var(--ink-2);
+}
+
+/* lanes: a chip per lane with its name and final score; the judge's pick is outlined */
+.hs-lanes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+}
+
+.hs-lane {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 6px 2px 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  font-size: 0.8125rem;
+}
+
+.hs-lane .lane-tag {
+  width: 20px;
+  height: 20px;
+  font-size: 0.875rem;
+}
+
+.hs-lane.is-pick {
+  border-color: var(--good);
+}
+
+.hs-lane-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.hs-lane-score {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.hs-lane.is-pick .hs-lane-score {
+  color: var(--good);
+  font-weight: 700;
+}
+
+.hs-pick,
+.hs-vote {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.hs-pick .lane-tag,
+.hs-vote .lane-tag {
+  width: 20px;
+  height: 20px;
+  font-size: 0.875rem;
+}
+
+.hs-pick-name,
+.hs-vote-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.hs-pick.is-none,
+.hs-vote.is-na {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.hs-pick.is-live {
+  color: var(--live);
+}
+
+.hs-vote.is-open {
+  color: var(--ink-2);
+  font-weight: 500;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hs-vote .lane-tag.lane-tie {
+  background: var(--muted);
+}
+
+.hs-agree {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.hs-agree.is-yes {
+  color: var(--good);
+}
+
+.hs-when {
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.hs-go {
+  color: var(--faint);
+}
+
+.hs-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+}
+
+@media (hover: hover) {
+  .hs-row:hover {
+    background: var(--row-hover);
+    border-left-color: var(--ink);
+  }
+
+  .hs-row:hover .hs-go {
+    color: var(--ink);
+  }
+}
+
+/* ---------- below desktop: each battle becomes a two-line card ---------- */
+@media (max-width: 991.98px) {
+  .hs-cols {
+    display: none;
+  }
+
+  .hs-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "task when"
+      "lanes lanes"
+      "pick vote";
+    row-gap: var(--sp-2);
+    padding: var(--sp-3);
+  }
+
+  .hs-id {
+    display: none;
+  }
+
+  .hs-task { grid-area: task; }
+  .hs-when { grid-area: when; align-self: start; }
+  .hs-lanes { grid-area: lanes; }
+  .hs-pick { grid-area: pick; }
+  .hs-vote { grid-area: vote; justify-content: flex-end; }
+
+  .hs-pick::before {
+    content: "Judge";
+    margin-right: 2px;
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .hs-vote:not(.is-open):not(.is-na)::before {
+    content: "You";
+    margin-right: 2px;
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .hs-go {
+    display: none;
+  }
+
+  .hs-meta {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .hs-toolbar {
+    gap: var(--sp-2);
+  }
+
+  .hs-filter {
+    flex-wrap: wrap;
+  }
+
+  .hs-lane-name {
+    max-width: 14ch;
+  }
+
+  .hs-task-title {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}

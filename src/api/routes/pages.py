@@ -27,6 +27,12 @@ def leaderboard():
     return render_template("leaderboard.html")
 
 
+@pages.get("/history")
+def history():
+    """Battle history (T-417): filters and paging run in the page over GET /api/battles/history."""
+    return render_template("history.html")
+
+
 @pages.get("/tasks")
 def tasks():
     return render_template("tasks.html")
