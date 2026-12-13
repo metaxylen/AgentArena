@@ -7,6 +7,23 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="{% block description %}Run two to four AI agents on the same task, watch every step live, and vote blind on the answers.{% endblock %}">
   <title>{% block title %}AgentArena{% endblock %}</title>
+  {# Link previews (T-419-B): Open Graph and Twitter tags with one static image. A per-battle
+     image would need a server-side renderer, a new dependency, so battles share this one. #}
+  {% set og_title = "Battle " ~ battle_id ~ " on AgentArena" if battle_id is defined else self.title() %}
+  {% set og_text = "Up to four AI agents raced on one task. Replay it, see the judge's 70/15/15 scores and vote blind." if battle_id is defined else self.description() %}
+  <meta property="og:site_name" content="AgentArena">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ og_title }}">
+  <meta property="og:description" content="{{ og_text }}">
+  <meta property="og:url" content="{{ request.base_url }}">
+  <meta property="og:image" content="{{ url_for('static', filename='img/og-battle.png', _external=True) }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="AgentArena: up to four AI agents race on one task, scored 70 correctness, 15 speed, 15 cost">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ og_title }}">
+  <meta name="twitter:description" content="{{ og_text }}">
+  <meta name="twitter:image" content="{{ url_for('static', filename='img/og-battle.png', _external=True) }}">
   <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230F1012'/%3E%3Cpath d='M0 0h4v4H0zM8 0h4v4H8zM4 4h4v4H4zM12 4h4v4h-4zM0 8h4v4H0zM8 8h4v4H8zM4 12h4v4H4zM12 12h4v4h-4z' fill='%23ECEDEF'/%3E%3C/svg%3E">
   <link rel="preload" href="{{ url_for('static', filename='fonts/inter-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>

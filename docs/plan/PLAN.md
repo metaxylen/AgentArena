@@ -257,7 +257,7 @@ src/
   frontend/
     templates/  base.html index.html arena.html battle.html leaderboard.html login.html register.html tasks.html 404.html about.html (T-312-a)
     static/css/ main.css arena.css battle.css leaderboard.css about.css (T-312-a)
-    static/js/  main.js arena.js stream.js battle.js leaderboard.js theme.js (T-213-a) share.js (T-419)
+    static/js/  main.js arena.js stream.js battle.js leaderboard.js theme.js (T-213-a) share.js (T-419, T-419-B)
     static/img/
 tests/
   conftest.py                   app, client, fresh-store fixtures (T-101)
@@ -1092,6 +1092,10 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
 - [ ] **S-06** Real accounts: register, login, logout with hashed passwords and CSRF protection (was T-408; adds Flask-WTF and `werkzeug.security`, a users store, `created_by` on battles) · owner: DORUK · issue: #44
 
 - [ ] **S-07** Wire the login and register demo pages to S-06 (was T-409) · owner: YIGIT · deps: S-06 · issue: #45
+
+- [ ] **T-419-B** Race result poster: the T-419 card redone as a shareable 1200x630 and 1080x1350 image with a preview dialog, plus Open Graph and Twitter tags · owner: ALP · deps: T-419, T-508 · stretch · issue: #159
+  - Files: `static/js/share.js`, `templates/_share_poster.html` (included by the share block of `battle.html`), `static/css/share.css`, `static/img/og-battle.png`, the head meta block of `base.html`
+  - Done when: both poster sizes download as PNG, Copy image falls back to a download, the preview builds in about 1.5 s and is static under reduced motion, the 70/15/15 split adds up to the judge's score in Node tests; GIF and stills in the PR.
 
 ---
 

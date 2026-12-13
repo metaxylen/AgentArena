@@ -80,17 +80,7 @@
         </div>
         <div id="judgeScoresWrap" class="verdict-grid"></div>
 
-        <div id="sharePanel" class="share-panel" hidden>
-          <p class="mb-0">Keep this result: a card with the scores and the winner, or a link to this battle.</p>
-          <div class="d-flex flex-wrap gap-2">
-            <button id="shareDownloadBtn" type="button" class="btn btn-outline-secondary btn-sm">
-              <i class="bi bi-download me-1" aria-hidden="true"></i>Download result card
-            </button>
-            <button id="shareCopyBtn" type="button" class="btn btn-outline-secondary btn-sm">
-              <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>Copy link
-            </button>
-          </div>
-        </div>
+        {% include "_share_poster.html" %}
 
         <div class="vote-foot">
           <a href="{{ url_for('pages.arena') }}" class="link-arrow">Start another battle &rarr;</a>

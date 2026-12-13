@@ -1,0 +1,277 @@
+/* Result poster (T-419-B): the share panel with its thumbnail and the preview dialog.
+   Race control tokens from main.css; the poster itself is drawn on a canvas by share.js. */
+
+/* ---------- panel under the classification ---------- */
+.poster-panel {
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.poster-thumb {
+  position: relative;
+  flex: 0 0 auto;
+  width: 228px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-1);
+  background: var(--bg);
+  overflow: hidden;
+  cursor: zoom-in;
+  transition: transform 0.16s var(--ease-out), border-color 0.16s var(--ease-out);
+}
+
+.poster-thumb canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.poster-thumb:hover {
+  border-color: var(--ink);
+  transform: translateY(-2px);
+}
+
+.poster-thumb:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.poster-thumb-tag {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-1);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.75rem;
+}
+
+.poster-panel-copy {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: var(--sp-2);
+  align-items: flex-start;
+}
+
+/* ---------- preview dialog ---------- */
+.poster-dialog {
+  width: min(1080px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-pop);
+  overflow: auto;
+}
+
+.poster-dialog.is-portrait {
+  width: min(640px, calc(100vw - 32px));
+}
+
+.poster-dialog::backdrop {
+  background: rgba(8, 9, 10, 0.78);
+}
+
+.poster-dialog[open] {
+  animation: posterIn 0.34s var(--ease-out) both;
+}
+
+.poster-dialog[open]::backdrop {
+  animation: posterFade 0.24s linear both;
+}
+
+@keyframes posterIn {
+  from {
+    transform: translateY(28px) scale(0.97);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes posterFade {
+  from {
+    opacity: 0;
+  }
+}
+
+.poster-frame {
+  display: flex;
+  flex-direction: column;
+}
+
+/* a strip of chequer over the bar, the same flag as the poster's header */
+.poster-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+  padding: calc(var(--sp-3) + 8px) var(--sp-4) var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  background:
+    repeating-conic-gradient(var(--ink) 0 25%, transparent 0 50%) 0 0 / 8px 8px no-repeat,
+    var(--surface);
+  background-size: 8px 8px, auto;
+  background-repeat: repeat-x, no-repeat;
+}
+
+.poster-dialog-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.poster-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-left: auto;
+}
+
+.poster-seg {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-1);
+  overflow: hidden;
+}
+
+.poster-seg button {
+  min-height: 32px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.poster-seg button + button {
+  border-left: 1px solid var(--border-strong);
+}
+
+.poster-seg button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.poster-seg button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.poster-close {
+  flex: 0 0 auto;
+}
+
+[data-bs-theme="dark"] .poster-close {
+  filter: invert(1) grayscale(1) brightness(2);
+}
+
+.poster-stage {
+  position: relative;
+  padding: var(--sp-4);
+  background: var(--bg);
+}
+
+.poster-stage canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(100vh - 220px);
+  margin: 0 auto;
+  object-fit: contain;
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.poster-dialog.is-portrait .poster-stage canvas {
+  width: auto;
+  max-width: 100%;
+}
+
+.poster-skip {
+  position: absolute;
+  right: calc(var(--sp-4) + 10px);
+  bottom: calc(var(--sp-4) + 8px);
+  padding: 2px 6px;
+  background: var(--surface);
+  color: var(--faint);
+  pointer-events: none;
+  animation: posterSkip 1.7s linear both;
+}
+
+@keyframes posterSkip {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.poster-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+.poster-status {
+  margin: 0 0 0 auto;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+@media (max-width: 575.98px) {
+  .poster-thumb {
+    width: 100%;
+  }
+
+  .poster-toggles {
+    margin-left: 0;
+  }
+
+  .poster-status {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster-dialog[open],
+  .poster-dialog[open]::backdrop {
+    animation: none;
+  }
+
+  .poster-skip {
+    display: none;
+  }
+
+  .poster-thumb {
+    transition: none;
+  }
+
+  .poster-thumb:hover {
+    transform: none;
+  }
+}
