@@ -896,6 +896,13 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: a teammate who did not write it follows it on a fresh clone and the app runs.
   - Verify: a README cannot be tested by a command, so the reviewer follows it on a fresh clone and pastes the commands they ran and the page they reached into the review
 
+- [ ] **T-508** Race control redesign of every page · owner: ALP · deps: T-503, T-419 · M5 · issue: #151
+  - Why: the professors judge the project mostly by its interface; the pages still look like a generic template, not like a live race between agents.
+  - Files: `templates/*.html`, `static/css/*.css`, `static/js/*.js`, `static/fonts/` (new, vendored OFL fonts), `docs/screenshots/redesign/`
+  - Steps: one visual system borrowed from motorsport timing screens and LMArena: graphite dark theme and a paper light theme, condensed display face, mono numbers, lane colours A-D at WCAG AA on both; home with a live battle preview and a top-5 timing tower; arena with a dense task list and lane slots; battle with side-by-side lanes, a sticky vote bar, the score breakdown and the Elo change after the vote; leaderboard as a timing tower. The backend and the API stay unchanged.
+  - Done when: before and after screenshots of home, arena, battle (live and voted) and leaderboard in dark and light are in the PR, and every existing test still passes.
+  - Verify: `python scripts/check_frontend.py` and `python -m pytest -q`
+
 - [ ] **R-04** Release `v0.9.0` (release candidate) · owner: ALP · deps: T-502, T-504, T-507, T-503, T-506, R-03 · M5 · issue: #54
 
 ### Phase 6: Release and demo (M6, W6)
