@@ -929,7 +929,7 @@ Shared rules for every code task (not repeated below): write the test first and 
 
 - [x] **T-604** Demo data · owner: DORUK · deps: T-505 · M6 · issue: #58 · not needed: merged into T-211 (loader and warm start) and T-212 (the data file)
 
-- [ ] **R-05** Demo integration and end-to-end QA · owner: ALP · deps: T-508, S-03, S-04, S-07, S-08, S-09, S-10, T-419-B, T-501, T-108 · M6 · issue: #166
+- [x] **R-05** Demo integration and end-to-end QA · owner: ALP · deps: T-508, S-03, S-04, S-07, S-08, S-09, S-10, T-419-B, T-501, T-108 · M6 · issue: #166 · done by @metaxylen (#167)
   - Why: the open feature PRs were built in parallel; nobody has seen them run together, and the demo needs the whole product on one branch.
   - Files: `release/demo-integration` (merge commits only, plus small fixes listed in the PR), `docs/screenshots/demo/`
   - Steps: merge every open feature PR in stack order; browser QA at 1440 and 390 px, dark and light, through every page; fix console errors, broken links and visual drift between pages; one navbar and footer.
