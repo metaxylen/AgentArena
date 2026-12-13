@@ -23,7 +23,9 @@ def test_each_finished_agent_is_announced(client):
     assert 'announce("Agent " + label + " finished in "' in js[finished : finished + 400]
 
 
-def test_chart_text_alternative_ranks_by_elo(client):
+def test_chart_text_alternative_reads_in_ranking_order(client):
+    # T-415: the chart follows the chosen ranking, so its text alternative reads in that order
     js = _js(client, "leaderboard.js")
-    assert "highest first" in js
-    assert "b.elo - a.elo" in js[js.index("function renderEloChart") :]
+    chart = js[js.index("function renderEloChart") :]
+    assert "in ranking order" in chart
+    assert "a.pos - b.pos" in chart

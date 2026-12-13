@@ -4,6 +4,7 @@ Page routes keep Flask's own pages, and the styled 404.html for an unknown page.
 """
 
 from flask import jsonify, render_template, request
+from flask_wtf.csrf import CSRFError
 from werkzeug.exceptions import HTTPException, InternalServerError
 
 from .demo_store import DemoStoreError
@@ -11,6 +12,7 @@ from .demo_store import DemoStoreError
 # HTTP status -> the `code` field the frontend switches on
 CODES = {
     400: "bad_request",
+    401: "unauthorized",
     404: "not_found",
     405: "method_not_allowed",
     409: "conflict",
@@ -44,6 +46,13 @@ def register(app):
         if err.retry_after is not None:
             response[0].headers["Retry-After"] = str(err.retry_after)
         return response
+
+    @app.errorhandler(CSRFError)
+    def csrf_error(err):
+        # a missing, expired or foreign token on an account route (S-06): fetch a new one
+        if not is_api():
+            return err
+        return error_response(400, "csrf_failed", "Missing or invalid CSRF token, reload the page")
 
     @app.errorhandler(404)
     def not_found(err):

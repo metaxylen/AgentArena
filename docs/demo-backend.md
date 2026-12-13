@@ -4,17 +4,17 @@ The backend part of the demo script and the numbers for the slides (T-605). T-60
 
 ## Numbers
 
-Measured on 2026-12-13 on the release candidate: `main` with the open PRs #117 to #131 merged locally. Re-run the commands on `main` after those PRs merge and before the demo, and update the table.
+Measured on 2026-12-13 on `release/demo-integration` (#167: every open feature PR merged together). Re-run the commands on `main` once those PRs merge and before the demo, and update the table and `MEASURED` in `scripts/build_slides.py`.
 
 | Number | Value | Command |
 |---|---|---|
-| Routes | 22 (13 JSON, 8 pages, 1 static) | `python -c "from src.api import create_app; print(len(list(create_app().url_map.iter_rules())))"` |
-| Tests | 453 passed | `python -m pytest --cov=src -q` |
-| Coverage of `src` | 99.77 percent (862 statements, 2 missed); CI fails under 90 | `python -m pytest --cov=src -q --cov-report=term` |
+| Routes | 35 (22 JSON, 12 pages, 1 static) | `python -c "from src.api import create_app; print(len(list(create_app().url_map.iter_rules())))"` |
+| Tests | 912 passed, 1 deselected (`live`), in 54 test files | `python -m pytest --cov=src -q` |
+| Coverage of `src` | 99.68 percent (2159 statements, 7 missed); CI fails under 90 | `python -m pytest --cov=src -q --cov-report=term` |
 | Tasks in the catalog | 22 | `python -c "import json; print(len(json.load(open('data/tasks.json'))))"` |
 | Agents | 7 | `python -c "import json; print(len(json.load(open('data/agents.json'))))"` |
-| Merged PRs | 32 (13 open) | `gh api "search/issues?q=repo:metaxylen/AgentArena+is:pr+is:merged" --jq .total_count` |
-| Issues | 43 closed, 43 open | `gh api "search/issues?q=repo:metaxylen/AgentArena+is:issue+is:closed" --jq .total_count` |
+| Pull requests | 75 (41 merged, 34 open) | `gh api "search/issues?q=repo:metaxylen/AgentArena+is:pr+is:merged" --jq .total_count` |
+| Issues | 52 closed, 41 open | `gh api "search/issues?q=repo:metaxylen/AgentArena+is:issue+is:closed" --jq .total_count` |
 | Releases | 1 (`v0.2.0`) | `gh api repos/metaxylen/AgentArena/releases --jq length` |
 
 ## Routes
@@ -25,26 +25,40 @@ Printed from `app.url_map`:
 |---|---|
 | `GET /` | Home page with live facts and the latest battles |
 | `GET /about` | About page: architecture and a scoring example |
+| `GET /agents/<int:agent_id>` | Agent card: ratings with intervals, categories, opponents, last battles |
 | `GET /arena` | Pick a task and 2 to 4 agents |
-| `GET /battle/<int:battle_id>` | Watch a battle, then vote |
-| `GET /leaderboard` | Elo, win rate and averages, with the Arena reference |
+| `GET /battle/<int:battle_id>` | Watch a battle, then vote (blind) or just watch (side by side) |
+| `GET /battle/<int:battle_id>/replay` | Replay a finished battle with a speed slider |
+| `GET /history` | Battle history with filters and pagination |
+| `GET /leaderboard` | Rankings with intervals and a head-to-head matrix, with the Arena reference |
 | `GET /tasks` | The task catalog |
-| `GET /login` | Placeholder sign-in page |
-| `GET /register` | Placeholder sign-up page |
+| `GET /tasks/new` | Submit a judge-only task (S-03) |
+| `GET /tv` | Arena TV: a self-running full-screen loop of battles, standings and head to head (S-11) |
+| `GET /login` | Sign-in page (redirects to the arena when signed in) |
+| `GET /register` | Sign-up page (redirects to the arena when signed in) |
 | `GET /static/<path:filename>` | CSS, JS, images and vendored Bootstrap |
 | `GET /api/health` | Liveness check |
 | `GET /api/tasks` | Tasks, filtered by `?category=` |
 | `GET /api/tasks/<int:task_id>` | One task |
+| `POST /api/tasks` | Submit a judge-only task (rate limited per visitor) |
 | `GET /api/agents` | The agents |
+| `GET /api/agents/<int:agent_id>` | Agent card: ratings, record per opponent, recent battles |
 | `POST /api/battles` | Start a battle (rate limited per visitor) |
 | `GET /api/battles` | The latest battles, blind until voted |
+| `GET /api/battles/history` | Battle history with filters and paging, blind until voted |
 | `GET /api/battles/<int:battle_id>` | One battle; answers and scores only after the verdict |
 | `GET /api/battles/<int:battle_id>/stream` | The battle's steps as Server-Sent Events |
 | `POST /api/battles/<int:battle_id>/vote` | One blind vote per visitor |
 | `POST /api/battles/<int:battle_id>/votes` | Same as `/vote` (older name) |
 | `GET /api/leaderboard` | Leaderboard rows, overall or per category |
+| `GET /api/leaderboard/matrix` | Pairwise vote record between agents |
+| `GET /api/leaderboard/history` | Elo points per agent over time, seeded curves first |
 | `GET /api/arena-reference` | The public Arena leaderboard snapshot |
 | `GET /api/stats` | Facts for the home page |
+| `GET /api/auth/me` | The signed-in user (or null) and a CSRF token |
+| `POST /api/auth/register` | Create an account and sign in (S-06) |
+| `POST /api/auth/login` | Sign in |
+| `POST /api/auth/logout` | Sign out; the visitor id stays |
 
 ## Two-minute talk
 

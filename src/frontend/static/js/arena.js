@@ -11,10 +11,20 @@
 
   var DEFAULT_SLUGS = ["gemini-flash", "mock-guesser", "qwen-coder"];
 
+  var LETTERS = ["A", "B", "C", "D"];
+
   var state = {
+    query: "",
     category: "all",
     selectedTaskId: null,
-    selectedAgentIds: []
+    selectedAgentIds: [],
+    mode: "blind"
+  };
+
+  /* T-411: "blind" (default) hides the names until the vote; "side" shows them and takes no vote */
+  var MODE_NOTES = {
+    blind: "Agents stay anonymous until you vote.",
+    side: "Side by side: names are shown, there is no vote and the leaderboard does not change."
   };
 
   function $(id) { return document.getElementById(id); }
@@ -28,6 +38,8 @@
 
   var els = {
     filterGroup: $("categoryFilterGroup"),
+    search: $("taskSearch"),
+    taskCount: $("taskCount"),
     taskGrid: $("taskGrid"),
     agentList: $("agentList"),
     agentCounter: $("agentCounter"),
@@ -36,27 +48,41 @@
     startBtn: $("startBattleBtn"),
     startBtnBar: $("startBattleBtnBar"),
     barTask: $("barTask"),
-    barAgents: $("barAgents")
+    barAgents: $("barAgents"),
+    modePick: $("modePick"),
+    modeNote: $("modeNote")
   };
 
   function getQueryTaskId() {
     return params.get("task");
   }
 
+  function matches(task) {
+    if (state.category !== "all" && task.categoryKey !== state.category) return false;
+    if (!state.query) return true;
+    return (task.title + " " + task.prompt).toLowerCase().indexOf(state.query) !== -1;
+  }
+
+  /* one row per task, a dense list like a timing sheet; the whole row is the toggle button */
   function renderTasks() {
     if (!els.taskGrid) return;
     els.taskGrid.textContent = "";
 
-    var filtered = tasks.filter(function (t) {
-      return state.category === "all" || t.categoryKey === state.category;
-    });
+    var filtered = tasks.filter(matches);
+    if (els.taskCount) {
+      els.taskCount.textContent = filtered.length === tasks.length
+        ? tasks.length + " tasks"
+        : filtered.length + " of " + tasks.length + " tasks";
+    }
 
     if (!filtered.length) {
-      var empty = el("div", "col-12");
+      var empty = el("div", "task-empty");
       els.taskGrid.appendChild(empty);
-      window.AgentArena.showEmpty(empty, "No task in this category.", {
+      window.AgentArena.showEmpty(empty, "No task matches this filter.", {
         label: "Show all tasks",
         onClick: function () {
+          state.query = "";
+          if (els.search) els.search.value = "";
           var all = els.filterGroup && els.filterGroup.querySelector('button[data-category="all"]');
           if (all) all.click();
         }
@@ -65,42 +91,42 @@
     }
 
     filtered.forEach(function (task) {
-      var col = el("div", "col-12 col-md-6");
       var isSelected = task.id === state.selectedTaskId;
 
-      var btn = el("button", "task-select-card" + (isSelected ? " is-selected" : ""));
+      var btn = el("button", "task-row" + (isSelected ? " is-selected" : ""));
       btn.type = "button";
       btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
       btn.dataset.taskId = String(task.id);
 
-      var topRow = el("div", "d-flex align-items-center justify-content-between gap-2 mb-2 w-100");
-      var badges = el("div", "d-flex align-items-center gap-2 flex-wrap");
-      badges.appendChild(el("span", "aa-badge " + window.AgentArena.getCategoryBadgeClass(task.category), task.category));
-      badges.appendChild(el("span", "aa-badge " + window.AgentArena.getDifficultyBadgeClass(task.difficulty), task.difficulty));
+      var mark = el("span", "task-mark");
+      mark.setAttribute("aria-hidden", "true");
+      btn.appendChild(mark);
+      btn.appendChild(el("span", "task-id font-mono tabular-nums", String(task.id).padStart(2, "0")));
 
-      var check = document.createElement("i");
-      check.className = isSelected ? "bi bi-check-circle-fill text-primary" : "bi bi-circle text-muted-custom";
-      check.setAttribute("aria-hidden", "true");
+      var main = el("span", "task-main");
+      main.appendChild(el("span", "task-select-title", task.title));
+      main.appendChild(el("span", "task-prompt-preview", task.prompt));
+      if (task.source) main.appendChild(el("span", "task-source", task.source.label));
+      btn.appendChild(main);
 
-      topRow.appendChild(badges);
-      topRow.appendChild(check);
-
-      btn.appendChild(topRow);
-      btn.appendChild(el("span", "task-select-title", task.title));
-      btn.appendChild(el("span", "task-prompt-preview", task.prompt));
-      if (task.source) btn.appendChild(el("span", "task-source mt-2", task.source.label));
+      var cat = el("span", "task-cell task-cat");
+      cat.appendChild(el("span", "aa-badge " + window.AgentArena.getCategoryBadgeClass(task.category), task.category));
+      btn.appendChild(cat);
+      var diff = el("span", "task-cell task-diff");
+      diff.appendChild(el("span", "aa-badge " + window.AgentArena.getDifficultyBadgeClass(task.difficulty), task.difficulty));
+      btn.appendChild(diff);
+      btn.appendChild(el("span", "task-check font-mono", task.checkType));
 
       btn.addEventListener("click", function () {
         state.selectedTaskId = task.id;
         renderTasks();
         renderSummary();
-        /* renderTasks rebuilt every card; give focus back so keyboard users do not land on <body> */
+        /* renderTasks rebuilt every row; give focus back so keyboard users do not land on <body> */
         var again = els.taskGrid.querySelector('button[data-task-id="' + task.id + '"]');
         if (again) again.focus({ preventScroll: true });
       });
 
-      col.appendChild(btn);
-      els.taskGrid.appendChild(col);
+      els.taskGrid.appendChild(btn);
     });
   }
 
@@ -145,12 +171,20 @@
       });
 
       var text = el("div", "agent-text");
-      text.appendChild(el("div", "agent-name", agent.name));
+      var nameRow = el("div", "agent-name");
+      var slot = state.selectedAgentIds.indexOf(agent.id);
+      if (slot !== -1) {
+        var tag = el("span", "lane-tag lane-" + LETTERS[slot].toLowerCase(), LETTERS[slot]);
+        tag.setAttribute("aria-label", "lane " + LETTERS[slot]);
+        nameRow.appendChild(tag);
+      }
+      nameRow.appendChild(document.createTextNode(agent.name));
+      text.appendChild(nameRow);
       text.appendChild(el("div", "agent-model font-mono", agent.model));
       if (!agent.enabled && agent.disabledReason) {
         text.appendChild(el("div", "agent-reason", agent.disabledReason));
       } else if (locked) {
-        text.appendChild(el("div", "agent-model", "Limit reached: untick another agent first"));
+        text.appendChild(el("div", "agent-model", "Grid full: free a lane first"));
       }
 
       main.appendChild(checkbox);
@@ -162,7 +196,7 @@
     });
 
     if (els.agentCounter) {
-      els.agentCounter.textContent = state.selectedAgentIds.length + " of " + MAX_AGENTS + " selected";
+      els.agentCounter.textContent = state.selectedAgentIds.length + " of " + MAX_AGENTS + " lanes";
     }
   }
 
@@ -177,27 +211,43 @@
     if (els.barAgents) {
       els.barAgents.textContent = count < MIN_AGENTS
         ? "Pick " + (MIN_AGENTS - count) + " more agent" + (MIN_AGENTS - count === 1 ? "" : "s")
-        : count + " agents";
+        : count + " agents \u00b7 " + (state.mode === "side" ? "side by side" : "blind");
     }
+    if (els.modeNote) els.modeNote.textContent = MODE_NOTES[state.mode];
 
     if (els.summaryAgents) {
       els.summaryAgents.textContent = "";
-      if (count === 0) {
-        els.summaryAgents.appendChild(el("span", "text-muted-custom small", "Pick two to four agents"));
-      } else {
-        var letters = ["A", "B", "C", "D"];
-        var dots = ["lane-dot-a", "lane-dot-b", "lane-dot-c", "lane-dot-d"];
-        state.selectedAgentIds.forEach(function (id, idx) {
-          var agent = agents.find(function (a) { return a.id === id; });
-          if (!agent) return;
-          var chip = el("span", "aa-badge aa-badge-neutral");
-          chip.style.whiteSpace = "normal";
-          chip.style.minWidth = "0";
-          chip.appendChild(el("span", "lane-dot " + dots[idx]));
-          chip.appendChild(el("span", "wrap-anywhere", letters[idx] + ": " + agent.name));
-          els.summaryAgents.appendChild(chip);
-        });
-      }
+      LETTERS.forEach(function (letter, idx) {
+        var id = state.selectedAgentIds[idx];
+        var agent = id != null ? agents.find(function (a) { return a.id === id; }) : null;
+        var li = el("li", "slot lane-" + letter.toLowerCase() + (agent ? " is-filled" : ""));
+        li.appendChild(el("span", "lane-tag", letter));
+        var info = el("span", "slot-info");
+        if (agent) {
+          info.appendChild(el("span", "slot-name wrap-anywhere", agent.name));
+          info.appendChild(el("span", "slot-model font-mono", agent.provider + " · " + agent.model));
+          li.appendChild(info);
+          var remove = el("button", "slot-remove");
+          remove.type = "button";
+          remove.setAttribute("aria-label", "Remove " + agent.name + " from lane " + letter);
+          var x = document.createElement("i");
+          x.className = "bi bi-x-lg";
+          x.setAttribute("aria-hidden", "true");
+          remove.appendChild(x);
+          remove.addEventListener("click", function () {
+            state.selectedAgentIds = state.selectedAgentIds.filter(function (sid) { return sid !== id; });
+            renderAgents();
+            renderSummary();
+            var next = els.summaryAgents.querySelector(".slot-remove") || els.agentList.querySelector("input:not(:disabled)");
+            if (next) next.focus();
+          });
+          li.appendChild(remove);
+        } else {
+          info.appendChild(el("span", "slot-empty", idx < MIN_AGENTS ? "Empty lane, needs an agent" : "Empty lane, optional"));
+          li.appendChild(info);
+        }
+        els.summaryAgents.appendChild(li);
+      });
     }
 
     var ready = Boolean(task) && count >= MIN_AGENTS && count <= MAX_AGENTS;
@@ -214,7 +264,7 @@
     window.AgentArena.fetchJson("/api/battles", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ task_id: state.selectedTaskId, agent_ids: state.selectedAgentIds })
+      body: JSON.stringify({ task_id: state.selectedTaskId, agent_ids: state.selectedAgentIds, mode: state.mode })
     }).then(function (body) {
       window.AgentArena.showToast("Battle created. Connecting to the live lanes…", "success");
       window.location.href = "/battle/" + body.battle_id;
@@ -235,16 +285,19 @@
   });
 
   function bindEvents() {
-    if (els.filterGroup) {
-      els.filterGroup.addEventListener("click", function (e) {
-        var btn = e.target.closest("button[data-category]");
-        if (!btn) return;
-        state.category = btn.dataset.category;
-        els.filterGroup.querySelectorAll("button[data-category]").forEach(function (b) {
-          var active = b === btn;
-          b.classList.toggle("active", active);
-          b.setAttribute("aria-pressed", active ? "true" : "false");
-        });
+    /* the category chips: chips.js, the same row as on the tasks, history and leaderboard pages */
+    window.AgentArena.chips.bind(els.filterGroup, "data-category", function (value) {
+      state.category = value;
+      var q = new URLSearchParams(window.location.search);
+      if (value === "all") q.delete("category"); else q.set("category", value);
+      var qs = q.toString();
+      history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : ""));
+      renderTasks();
+    });
+
+    if (els.search) {
+      els.search.addEventListener("input", function () {
+        state.query = els.search.value.trim().toLowerCase();
         renderTasks();
       });
     }
@@ -252,6 +305,14 @@
     [els.startBtn, els.startBtnBar].forEach(function (b) {
       if (b) b.addEventListener("click", function () { startBattle(b); });
     });
+
+    if (els.modePick) {
+      els.modePick.addEventListener("change", function (e) {
+        if (e.target.name !== "battleMode") return;
+        state.mode = e.target.value === "side" ? "side" : "blind";
+        renderSummary();
+      });
+    }
   }
 
   function init(loadedTasks, loadedAgents) {
@@ -260,6 +321,16 @@
     state.selectedAgentIds = DEFAULT_SLUGS.map(function (slug) {
       return agents.find(function (a) { return a.slug === slug && a.enabled; });
     }).filter(Boolean).map(function (a) { return a.id; });
+
+    /* ?mode=side preselects side by side, so a link can open the arena in that mode */
+    if (params.get("mode") === "side") state.mode = "side";
+    var picked = els.modePick && els.modePick.querySelector('input[value="' + state.mode + '"]');
+    if (picked) picked.checked = true;
+
+    /* ?category= opens the list filtered, as on the tasks, history and leaderboard pages */
+    if (window.AgentArena.chips.press(els.filterGroup, "data-category", params.get("category"))) {
+      state.category = params.get("category");
+    }
 
     var preselect = Number(getQueryTaskId());
     if (preselect && tasks.some(function (t) { return t.id === preselect; })) {

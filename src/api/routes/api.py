@@ -14,7 +14,16 @@ from flask import (
 )
 
 from .. import error_response
-from ..demo_store import CATEGORIES, LEADERBOARD_CATEGORIES, is_id
+from ..demo_store import (
+    CATEGORIES,
+    DIFFICULTIES,
+    LEADERBOARD_CATEGORIES,
+    MODES,
+    VISITOR_CATEGORIES,
+    is_id,
+)
+from ..services.scoring import RANK_KEYS
+from .auth import current_user
 
 api = Blueprint("api", __name__, url_prefix="/api")
 
@@ -43,6 +52,49 @@ def tasks():
     return jsonify({"tasks": store().tasks(category)})
 
 
+# what a visitor's task may hold (S-03); the store adds the judge-only check
+TITLE_CHARS = (4, 80)
+PROMPT_CHARS = (20, 1500)
+
+
+def _text(body, key, limits):
+    """The trimmed string `body[key]` when its length is within `limits`, else None."""
+    value = body.get(key)
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    return value if limits[0] <= len(value) <= limits[1] else None
+
+
+@api.post("/tasks")
+def submit_task():
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return error_response(400, "bad_request", "JSON object expected")
+    title = _text(body, "title", TITLE_CHARS)
+    if title is None:
+        return error_response(
+            400, "bad_request", f"title must be {TITLE_CHARS[0]} to {TITLE_CHARS[1]} characters"
+        )
+    prompt = _text(body, "prompt", PROMPT_CHARS)
+    if prompt is None:
+        return error_response(
+            400, "bad_request", f"prompt must be {PROMPT_CHARS[0]} to {PROMPT_CHARS[1]} characters"
+        )
+    category = body.get("category")
+    if category not in VISITOR_CATEGORIES:
+        return error_response(
+            400, "bad_request", f"category must be one of {', '.join(VISITOR_CATEGORIES)}"
+        )
+    difficulty = body.get("difficulty", "medium")
+    if difficulty not in DIFFICULTIES:
+        return error_response(
+            400, "bad_request", f"difficulty must be one of {', '.join(DIFFICULTIES)}"
+        )
+    fields = {"title": title, "prompt": prompt, "category": category, "difficulty": difficulty}
+    return jsonify({"task": store().submit_task(fields, visitor())}), 201
+
+
 @api.get("/tasks/<int:task_id>")
 def task(task_id):
     found = store().task(task_id)
@@ -56,6 +108,14 @@ def agents():
     return jsonify({"agents": store().agents()})
 
 
+@api.get("/agents/<int:agent_id>")
+def agent_card(agent_id):
+    found = store().agent_card(agent_id, visitor())
+    if found is None:
+        return error_response(404, "not_found", f"Agent {agent_id} does not exist")
+    return jsonify(found)
+
+
 @api.get("/leaderboard")
 def leaderboard():
     category = request.args.get("category", "all")
@@ -63,7 +123,31 @@ def leaderboard():
         return error_response(
             400, "bad_request", f"category must be one of {', '.join(LEADERBOARD_CATEGORIES)}"
         )
-    return jsonify({"rows": store().leaderboard(category)})
+    rank_by = request.args.get("rank_by", "elo")
+    if rank_by not in RANK_KEYS:
+        return error_response(400, "bad_request", f"rank_by must be one of {', '.join(RANK_KEYS)}")
+    return jsonify({"rank_by": rank_by, "rows": store().leaderboard(category, rank_by)})
+
+
+@api.get("/leaderboard/matrix")
+def leaderboard_matrix():
+    category = request.args.get("category", "all")
+    if category not in LEADERBOARD_CATEGORIES:
+        return error_response(
+            400, "bad_request", f"category must be one of {', '.join(LEADERBOARD_CATEGORIES)}"
+        )
+    return jsonify(store().matrix(category))
+
+
+@api.get("/leaderboard/history")
+def leaderboard_history():
+    """Elo points per agent over time (S-09); battle ids only for the visitor's own votes."""
+    category = request.args.get("category", "all")
+    if category not in LEADERBOARD_CATEGORIES:
+        return error_response(
+            400, "bad_request", f"category must be one of {', '.join(LEADERBOARD_CATEGORIES)}"
+        )
+    return jsonify(store().elo_history(category, visitor()))
 
 
 @api.get("/arena-reference")
@@ -76,6 +160,34 @@ def latest_battles():
     return jsonify({"battles": store().latest(visitor())})
 
 
+HISTORY_STATUSES = ("finished", "pending", "all")
+MAX_HISTORY_LIMIT = 100
+
+
+@api.get("/battles/history")
+def battle_history():
+    args = request.args
+    status = args.get("status", "finished")
+    if status not in HISTORY_STATUSES:
+        return error_response(
+            400, "bad_request", f"status must be one of {', '.join(HISTORY_STATUSES)}"
+        )
+    category = args.get("category") or None
+    if category is not None and category not in CATEGORIES:
+        return error_response(
+            400, "bad_request", f"category must be one of {', '.join(CATEGORIES)}"
+        )
+    try:
+        limit, offset = int(args.get("limit", 20)), int(args.get("offset", 0))
+    except ValueError:
+        return error_response(400, "bad_request", "limit and offset must be whole numbers")
+    if not 1 <= limit <= MAX_HISTORY_LIMIT or offset < 0:
+        return error_response(
+            400, "bad_request", f"limit must be 1 to {MAX_HISTORY_LIMIT}, offset 0 or more"
+        )
+    return jsonify(store().history(visitor(), status, category, limit, offset))
+
+
 @api.post("/battles")
 def create_battle():
     body = request.get_json(silent=True)
@@ -84,7 +196,14 @@ def create_battle():
     task_id = body.get("task_id")
     if not is_id(task_id):
         return error_response(400, "bad_request", "task_id must be a task id")
-    battle_id = store().create_battle(task_id, body.get("agent_ids"), visitor())
+    mode = body.get("mode", "blind")
+    if mode not in MODES:
+        return error_response(400, "bad_request", f"mode must be one of {', '.join(MODES)}")
+    battle_id = store().create_battle(
+        task_id, body.get("agent_ids"), visitor(), mode, created_by=current_user()
+    )
+    if store().engine == "real":  # the real engine fills the battle in its own threads (T-303)
+        current_app.config["BATTLE_RUNNER"](battle_id, store())
     return jsonify({"battle_id": battle_id}), 201
 
 
@@ -127,6 +246,8 @@ def stream(battle_id):
     except ValueError:
         return error_response(400, "bad_request", "Last-Event-ID and speed must be numbers")
     scale = store().time_scale / speed
+    if store().is_live(battle_id):
+        return _event_stream(live_events(battle_id, start))
 
     @stream_with_context
     def generate():
@@ -145,8 +266,39 @@ def stream(battle_id):
                 store().mark_finished(battle_id)
             yield sse(event_id, event)
 
+    return _event_stream(generate())
+
+
+def live_events(battle_id, start, poll_s=0.1):
+    """A real battle's events as the engine appends them, until `battle_finished` or a
+    quiet period of LIVE_STREAM_TIMEOUT_S (T-303). No pacing: they arrive in real time."""
+    app = current_app._get_current_object()
+    timeout = app.config["LIVE_STREAM_TIMEOUT_S"]
+
+    @stream_with_context
+    def generate():
+        sent, quiet_since = start, time.monotonic()
+        while time.monotonic() - quiet_since < timeout:
+            events = store().events(battle_id)
+            if sent >= len(events) and events and events[-1]["type"] == "battle_finished":
+                return  # a reconnect after the end: nothing left to send
+            for event_id in range(sent, len(events)):
+                event = events[event_id]
+                if event["type"] == "battle_started":
+                    event = {**event, "time_scale": 1}
+                yield sse(event_id, event)
+                if event["type"] == "battle_finished":
+                    return
+            if len(events) > sent:
+                sent, quiet_since = len(events), time.monotonic()
+            time.sleep(poll_s)
+
+    return generate()
+
+
+def _event_stream(body):
     return Response(
-        generate(),
+        body,
         mimetype="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

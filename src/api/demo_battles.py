@@ -84,6 +84,38 @@ LIMIT_RETRIES = (
 )
 
 
+# The script for a task a visitor submitted (S-03). Such a task has no reference answer and no
+# files, so the demo agents answer without tools and the judge alone scores the answer. The
+# answers say plainly, in a sentence a visitor reads without a second look, that no model ran.
+VISITOR_SOLUTION = {
+    "plan": "There is no reference answer, so I will answer the prompt part by part.",
+    "steps": [],
+    "wrap": "I have covered every part of the prompt.",
+    "answer": "This is a demo, so no model wrote this answer. With live agents, the full "
+    "answer to your prompt appears here.",
+    "wrong": "This is a demo, so no model wrote this answer. This lane plays an agent that "
+    "leaves part of your prompt unanswered.",
+    "guess": "Answering straight from the prompt, without tools.",
+}
+
+# A visitor's prompt can be about anything, so its runs open and close without the "compute it"
+# and "the output" lines of the catalog categories (R-05). Same tuple sizes as the catalog's, so
+# a battle id still reads the same from its random stream.
+VISITOR_OPENERS = (
+    "Let me read the prompt carefully first.",
+    "I will take the prompt one part at a time.",
+    "First, what exactly is being asked.",
+)
+VISITOR_WRAP_UPS = {
+    "right": ("", " That should answer it.", " Ready to submit."),
+    "wrong": (
+        "I may have missed a part, but I will answer with what I have.",
+        "Not sure I covered everything; I will submit it anyway.",
+        "Good enough, I will submit this.",
+    ),
+}
+
+
 def _answer_for(rng, agent, task, tools_ok):
     """Pick how the run ends: 'right', 'wrong', 'error' or 'limit'.
 
@@ -107,6 +139,8 @@ def _run_agent(rng, task, agent, label):
     tools_ok = needed <= set(agent["tools"])
     outcome = _answer_for(rng, agent, task, tools_ok)
     error_kind = rng.choice(ERROR_KINDS) if outcome == "error" else None
+    if error_kind in ("timeout", "bad_arguments") and not solution["steps"]:
+        error_kind = "rate_limit"  # no tool step to fail on: the provider refuses instead
     guesses = not tools_ok or agent["slug"] == "mock-guesser"
     speed = agent["speed"]
     price = agent["usd_per_1k_tokens"] / 1000
@@ -176,7 +210,12 @@ def _run_agent(rng, task, agent, label):
         finish(solution["answer"] if outcome == "right" else solution["wrong"])
         return events, "right" if outcome == "right" else "wrong", cost(), step, clock
 
-    opener = rng.choice(PLAN_OPENERS.get(task["category"], PLAN_OPENERS["arena_hard"]))
+    if task.get("submitted"):
+        openers, wrap_ups = VISITOR_OPENERS, VISITOR_WRAP_UPS
+    else:
+        openers = PLAN_OPENERS.get(task["category"], PLAN_OPENERS["arena_hard"])
+        wrap_ups = WRAP_UPS
+    opener = rng.choice(openers)
     model_call(f"{opener} {solution['plan']}", first=True)
 
     if outcome == "limit":
@@ -184,8 +223,9 @@ def _run_agent(rng, task, agent, label):
         steps = solution["steps"]
         index = 0
         while step < MAX_STEPS:
-            tool_call(steps[index % len(steps)])
-            index += 1
+            if steps:
+                tool_call(steps[index % len(steps)])
+                index += 1
             if step < MAX_STEPS:
                 model_call(rng.choice(LIMIT_RETRIES))
         finish(None, status="limit")
@@ -214,15 +254,19 @@ def _run_agent(rng, task, agent, label):
         return events, "error", cost(), step, clock
     if outcome == "right":
         wrap = solution["wrap"].format(out=last_output.splitlines()[-1] if last_output else "")
-        model_call(wrap + rng.choice(WRAP_UPS["right"]))
+        model_call(wrap + rng.choice(wrap_ups["right"]))
     else:
-        model_call(rng.choice(WRAP_UPS["wrong"]))
+        model_call(rng.choice(wrap_ups["wrong"]))
     finish(solution["answer"] if outcome == "right" else solution["wrong"])
     return events, outcome, cost(), step, clock
 
 
 def _verdict_reason(outcome, task, run_ms, steps):
     solution = task["solution"]
+    if task.get("submitted") and outcome in ("right", "wrong"):
+        if outcome == "right":
+            return f"The judge rated the answer complete. Took {run_ms / 1000:.2f}s."
+        return "The judge found parts of the prompt unanswered. There is no reference answer."
     if outcome == "right":
         plural = "s" if steps != 1 else ""
         seconds = run_ms / 1000

@@ -1,36 +1,96 @@
-/* AgentArena — leaderboard table and SVG Elo chart (leaderboard.html) */
+/* AgentArena — leaderboard (leaderboard.html)
+   A timing tower: position with the places moved, a colour chip per agent, Elo and the gap to
+   the leader, then the stats. The Arena reference tab shares the table style. */
 
-.lb-table {
-  margin-bottom: 0;
-  font-size: 0.875rem;
-  --bs-table-bg: var(--surface);
-  --bs-table-hover-bg: #F4F6FA;
+.lb-pagehead {
+  align-items: flex-end;
+  margin-bottom: var(--sp-4);
+  padding-bottom: 0;
+  border-bottom: 1px solid var(--border);
 }
 
-.lb-table thead th {
-  background-color: var(--bg);
+.lb-pagehead > div:first-child {
+  padding-bottom: var(--sp-4);
+}
+
+/* ---------- view tabs: our leaderboard / Arena reference ---------- */
+.lb-views {
+  display: flex;
+  gap: var(--sp-1);
+  align-self: flex-end;
+  margin-bottom: -1px;
+  overflow-x: auto;
+}
+
+.lb-view-tab {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 var(--sp-4);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
   color: var(--muted);
-  font-weight: 600;
-  border-bottom: 1px solid var(--border);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   white-space: nowrap;
-  padding: 10px 12px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.lb-view-tab.is-active {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+.lb-view-sub {
+  margin-left: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--muted);
+}
+
+#viewOurs:focus-visible,
+#viewArena:focus-visible { outline-offset: 4px; }
+
+.lb-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+  margin-bottom: var(--sp-3);
+}
+
+.lb-meta {
+  margin: 0;
+}
+
+/* ---------- table ---------- */
+.lb-table .lb-num {
+  text-align: right;
+}
+
+.lb-table thead .lb-num .lb-sort-btn {
+  flex-direction: row-reverse;
 }
 
 .lb-sort-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 32px;
+  min-height: 30px;
   padding: 0;
   background: none;
   border: 0;
   color: inherit;
-  font-weight: 600;
-  transition: color 0.15s ease, transform 0.16s var(--ease-out);
-}
-
-.lb-sort-btn:active {
-  transform: scale(0.97);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
 }
 
 .lb-table thead th[aria-sort="ascending"],
@@ -39,45 +99,136 @@
 }
 
 .lb-table tbody td {
-  padding: 12px;
+  padding: 9px 12px;
   vertical-align: middle;
   border-color: var(--border);
   white-space: nowrap;
 }
 
-.lb-agent {
+.lb-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.lb-table tbody tr:hover > td {
+  background: var(--row-hover);
+}
+
+.lb-pos-wrap {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
 }
 
+.lb-pos-wrap .move {
+  min-width: 3ch;
+}
+
 .lb-rank-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
+  display: inline-block;
+  min-width: 1.6ch;
+  font-family: var(--font-display);
   font-weight: 700;
-  font-size: 0.8125rem;
-  background-color: var(--bg);
+  font-size: 1.375rem;
+  line-height: 1;
+  text-align: right;
   color: var(--ink);
 }
 
-.lb-rank-1 { background-color: var(--warning-soft); color: #946500; }
-.lb-rank-2 { background-color: #EBEEF2; color: #3D4450; }
-.lb-rank-3 { background-color: var(--lane-b-soft); color: #B34609; }
+.lb-rank-1 { color: var(--ink); }
+.lb-rank-2,
+.lb-rank-3 { color: var(--ink-2); }
+
+/* the agent's colour as a bar on the left edge of the cell */
+.lb-agent-cell {
+  position: relative;
+  padding-left: 18px !important;
+}
+
+.lb-agent-cell::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  background: var(--chip, var(--muted));
+}
+
+.lb-agent {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.lb-agent-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lb-agent-name {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.lb-agent-sub {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.lb-elo {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.lb-gap {
+  color: var(--muted);
+}
+
+.lb-leader .lb-gap {
+  color: var(--good);
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lb-rate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+.lb-rate-bar {
+  position: relative;
+  width: 44px;
+  height: 4px;
+  background: var(--surface-2);
+}
+
+.lb-rate-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--p, 0) * 1%);
+  background: var(--ink-2);
+}
 
 .lb-hint {
   margin: 0;
-  padding: var(--sp-2) var(--sp-4);
+  padding: var(--sp-2) var(--sp-3);
   font-size: 0.8125rem;
   color: var(--muted);
-  background-color: var(--bg);
   border-bottom: 1px solid var(--border);
 }
 
 .lb-scroll {
+  position: relative;
   overscroll-behavior-x: contain;
 }
 
@@ -85,7 +236,7 @@
   outline-offset: -2px;
 }
 
-/* Chart */
+/* ---------- Elo chart ---------- */
 .elo-chart-wrap {
   width: 100%;
 }
@@ -95,6 +246,20 @@
   width: 100%;
   height: auto;
   overflow: visible;
+}
+
+.elo-chart-svg .elo-label {
+  fill: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.elo-chart-svg .elo-value {
+  fill: var(--ink);
+  font-family: var(--font-mono);
+}
+
+.elo-chart-svg .elo-track {
+  fill: var(--surface-2);
 }
 
 .elo-bar {
@@ -110,8 +275,323 @@
   from { transform: scaleX(0); }
 }
 
-/* Phones: keep rank and agent visible while the numbers scroll */
+/* ---------- T-415: rank by ---------- */
+.lb-toolbar > .aa-seg,
+.lb-rankby {
+  flex: 0 0 auto;
+}
+
+.lb-rankby {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.lb-rankby .aa-label {
+  font-size: 0.625rem;
+  white-space: nowrap;
+}
+
+/* ---------- T-413: rank spread and the Elo whisker ---------- */
+.lb-spread {
+  color: var(--ink-2);
+}
+
+.lb-elo-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+.lb-elo-wrap .lb-elo {
+  min-width: 4.2ch;
+}
+
+.lb-whisker .ci-range {
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+}
+
+.lb-whisker .ci-dot {
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+
+.lb-metric {
+  font-weight: 700;
+}
+
+.lb-free {
+  color: var(--good);
+  border-color: currentColor;
+}
+
+/* battles over its W-L-T record */
+.lb-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.2;
+}
+
+.lb-stack-sub {
+  font-size: 0.6875rem;
+  color: var(--muted);
+}
+
+.lb-agent-name {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .lb-agent-name:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--border-strong);
+  }
+}
+
+/* ---------- chart and matrix, side by side on wide screens ---------- */
+.lb-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--gap-panel);
+  align-items: start;
+}
+
+.elo-chart-svg .elo-ci {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.elo-chart-svg .elo-bar.is-free {
+  opacity: 0.45;
+}
+
+/* ---------- T-415: head-to-head matrix ---------- */
+.matrix-wrap {
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.matrix {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  margin: -2px;
+  font-size: 0.8125rem;
+}
+
+.matrix-corner {
+  font-size: 0.5625rem;
+  vertical-align: bottom;
+  padding: 0 var(--sp-2) var(--sp-1) 0;
+  white-space: nowrap;
+}
+
+.matrix-col {
+  position: relative;
+  min-width: 58px;
+  padding: 0 2px 6px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-align: center;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+.matrix-col::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 2px;
+  background: var(--chip, var(--muted));
+}
+
+.matrix-row {
+  position: relative;
+  padding: 0 var(--sp-3) 0 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.matrix-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  background: var(--chip, var(--muted));
+}
+
+.matrix-row a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .matrix-row a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.matrix-cell {
+  height: 44px;
+  min-width: 58px;
+  padding: 2px 4px;
+  border-radius: 2px;
+  text-align: center;
+  vertical-align: middle;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-2);
+}
+
+/* shade: --s percent of the tone over the panel surface */
+.matrix-cell.is-win {
+  background: color-mix(in srgb, var(--good) calc(var(--s, 30) * 1%), var(--surface));
+}
+
+.matrix-cell.is-loss {
+  background: color-mix(in srgb, var(--ink-2) calc(var(--s, 30) * 0.45%), var(--surface));
+}
+
+.matrix-cell.is-none {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.matrix-cell.is-self {
+  background: repeating-linear-gradient(135deg, var(--surface-2) 0 3px, var(--surface) 3px 7px);
+}
+
+.matrix-pct {
+  display: block;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.matrix-rec {
+  display: block;
+  font-size: 0.625rem;
+  color: var(--ink-2);
+}
+
+/* strong green shades take the page colour as text, so the figures keep their contrast in both themes */
+.matrix-cell.is-strong .matrix-pct,
+.matrix-cell.is-strong .matrix-rec {
+  color: var(--bg);
+}
+
+.matrix-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  margin-top: var(--sp-3);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--muted);
+}
+
+.matrix-scale {
+  width: 140px;
+  height: 8px;
+  border-radius: 2px;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--ink-2) 40%, var(--surface)),
+    var(--surface-2) 50%,
+    color-mix(in srgb, var(--good) 90%, var(--surface)));
+}
+
+.matrix-legend-none {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: var(--sp-2);
+}
+
+.matrix-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+.matrix-swatch.is-none {
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+/* ---------- Arena reference ---------- */
+.arena-intro {
+  max-width: 76ch;
+  font-size: 0.875rem;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.ci-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.ci-num { min-width: 96px; }
+
+.ci-whisker { display: block; flex-shrink: 0; overflow: visible; }
+.ci-track { stroke: var(--border-strong); stroke-width: 1; }
+.ci-range { stroke: var(--muted); stroke-width: 1.75; stroke-linecap: butt; }
+.ci-dot { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; }
+
+.arena-more {
+  padding: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+
+.aa-badge-arena {
+  color: var(--muted);
+  border-color: var(--border-strong);
+  border-style: dashed;
+}
+
+/* ---------- phones: rank and agent stay put while the numbers scroll ---------- */
+@media (max-width: 1199.98px) {
+  .lb-lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 767.98px) {
+  .lb-rankby {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .lb-rankby .aa-seg {
+    min-width: 0;
+  }
+
+  .lb-pagehead > div:first-child {
+    padding-bottom: var(--sp-2);
+  }
+
+  .aa-panel-head > .aa-label {
+    display: none;
+  }
+
   .lb-col-rank,
   .lb-table td:first-child {
     position: sticky;
@@ -119,11 +599,11 @@
     z-index: 2;
     width: 64px;
     min-width: 64px;
-    background-color: var(--surface);
+    background: var(--surface);
   }
 
   .lb-table thead .lb-col-rank {
-    background-color: var(--bg);
+    background: var(--surface-2);
   }
 
   .lb-col-agent,
@@ -132,13 +612,13 @@
     left: 64px;
     z-index: 2;
     min-width: 150px;
-    background-color: var(--surface);
+    background: var(--surface);
     box-shadow: 1px 0 0 var(--border);
     white-space: normal;
   }
 
   .lb-table thead .lb-col-agent {
-    background-color: var(--bg);
+    background: var(--surface-2);
   }
 
   .lb-agent {
@@ -151,7 +631,6 @@
     min-width: 44px;
   }
 
-  /* the Arena table has plain headers; keep the same header height, narrower sticky columns so the score shows */
   #arenaTable thead th { padding-top: 12px; padding-bottom: 12px; }
   #arenaTable .lb-col-rank,
   #arenaTable td:first-child { width: 52px; min-width: 52px; padding-left: 8px; padding-right: 8px; }
@@ -161,109 +640,14 @@
   .lb-view-tab { padding: 0 var(--sp-3); }
 }
 
-/* View tabs: our leaderboard / Arena reference */
-.lb-views {
-  display: flex;
-  gap: var(--sp-1);
-  margin-bottom: var(--sp-5);
-  border-bottom: 1px solid var(--border);
-  overflow-x: auto;
-}
-
-.lb-view-tab {
-  flex: 0 0 auto;
-  min-height: 44px;
-  padding: 0 var(--sp-4);
-  background: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  color: var(--muted);
-  font-weight: 600;
-  white-space: nowrap;
-  transition: color 0.15s ease, border-color 0.15s ease, transform 0.16s var(--ease-out);
-}
-
-.lb-view-tab:active { transform: scale(0.97); }
-
-.lb-view-tab.is-active {
-  color: var(--ink);
-  border-bottom-color: var(--accent);
-}
-
-.lb-view-sub {
-  margin-left: 4px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--muted);
-}
-
-#viewOurs:focus-visible,
-#viewArena:focus-visible { outline-offset: 4px; }
-
-/* Arena reference */
-.arena-intro { max-width: 62ch; text-wrap: pretty; }
-
-.ci-cell {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-}
-
-.ci-num { min-width: 96px; }
-
-.ci-whisker { display: block; flex-shrink: 0; overflow: visible; }
-.ci-track { stroke: var(--border); stroke-width: 1; }
-.ci-range { stroke: var(--muted); stroke-width: 1.75; stroke-linecap: round; }
-.ci-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 1.5; }
-
-.arena-more {
-  padding: var(--sp-3) var(--sp-4);
-  border-top: 1px solid var(--border);
-}
-
-/* Arena score chip next to our own agents */
-.aa-badge-arena {
-  background-color: var(--surface);
-  color: var(--muted);
-  border-color: var(--border-strong);
-  font-weight: 600;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .elo-chart-svg.is-animating .elo-bar {
     animation: none;
   }
 }
 
-/* Dark mode (T-213-b): the colours written above get a dark value here */
-[data-bs-theme="dark"] .lb-table {
-  --bs-table-hover-bg: #1D222C;
+.aa-panel-body > .lb-hint {
+  padding: 0 0 var(--sp-2);
+  border-bottom: 0;
 }
 
-[data-bs-theme="dark"] .lb-rank-1 {
-  color: #E8B84A;
-}
-
-[data-bs-theme="dark"] .lb-rank-2 {
-  background-color: #222833;
-  color: #C9CFDA;
-}
-
-[data-bs-theme="dark"] .lb-rank-3 {
-  color: #FF9A5C;
-}
-
-/* Elo chart (leaderboard.js): labels and values follow the text colour */
-.elo-chart-svg .elo-label,
-.elo-chart-svg .elo-value {
-  fill: var(--ink);
-}
-
-.elo-chart-svg .elo-track {
-  fill: #EEF0F4;
-}
-
-[data-bs-theme="dark"] .elo-chart-svg .elo-track {
-  fill: #222833;
-}

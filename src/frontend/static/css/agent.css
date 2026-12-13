@@ -1,0 +1,485 @@
+/* AgentArena — agent card (agent.html, T-415)
+   The agent's colour runs down the left of the header like a lane; the key figures are a
+   timing-screen strip; the panels reuse the leaderboard table, whisker and rate bar. */
+
+.ag-back {
+  margin-bottom: var(--sp-2);
+  font-size: 0.8125rem;
+  text-decoration: none;
+}
+
+.ag-head {
+  position: relative;
+  padding-left: var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+
+.ag-head::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: var(--sp-5);
+  width: 4px;
+  background: var(--chip, var(--muted));
+}
+
+.ag-id {
+  min-width: 0;
+}
+
+.ag-model {
+  margin: var(--sp-1) 0 var(--sp-2) !important;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.ag-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.ag-on {
+  color: var(--good);
+  border-color: currentColor;
+}
+
+.ag-off {
+  color: var(--bad);
+  border-color: currentColor;
+}
+
+.ag-off-reason {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.ag-pos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.ag-pos-num {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 3.5rem;
+  line-height: 0.95;
+  color: var(--ink);
+}
+
+/* ---------- figures strip ---------- */
+.ag-figures {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(4, minmax(0, 1fr));
+  margin: 0 0 var(--sp-5);
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+/* R-05: keep the row's height while the figures load, so the chart below does not jump; the
+   loading line fills the whole strip */
+.ag-figures:empty {
+  min-height: 92px;
+}
+
+.ag-figures > li.ag-fig-loading {
+  grid-column: 1 / -1;
+  justify-content: center;
+  min-height: calc(92px - 2px); /* the strip's two borders */
+  padding-left: 0;
+}
+
+.ag-figures li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.ag-figures li:first-child {
+  padding-left: 0;
+}
+
+.ag-figures li + li {
+  border-left: 1px solid var(--border);
+}
+
+.ag-fig-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ag-fig-value {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--ink);
+}
+
+.ag-fig-sub {
+  font-size: 0.6875rem;
+  color: var(--muted);
+}
+
+.ag-fig-elo {
+  display: grid !important;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: "label label" "value whisker" "sub sub";
+  column-gap: var(--sp-3);
+  align-items: center;
+}
+
+.ag-fig-elo .ag-fig-label { grid-area: label; }
+.ag-fig-elo .ag-fig-value { grid-area: value; }
+.ag-fig-elo .ci-whisker { grid-area: whisker; }
+.ag-fig-elo .ag-fig-sub { grid-area: sub; }
+
+/* ---------- panels ---------- */
+.ag-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--gap-panel);
+  align-items: start;
+}
+
+.ag-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-panel);
+  min-width: 0;
+}
+
+.ag-panel-link {
+  text-decoration: none;
+}
+
+.ag-cat-link {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ag-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ag-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+
+.ag-stat {
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+.ag-stat:nth-child(-n + 3) {
+  border-top: 0;
+}
+
+.ag-stat:not(:nth-child(3n + 1)) {
+  border-left: 1px solid var(--border);
+}
+
+.ag-stat dt {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ag-stat dd {
+  margin: 2px 0 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ag-stat-sub {
+  display: block;
+  font-size: 0.6875rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* head to head: name, record, a meter split at 50%, the rate */
+.ag-opps,
+.ag-recent {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ag-opp {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5ch 120px 6ch;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 44px;
+  padding: var(--sp-2) var(--sp-4) var(--sp-2) 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ag-opp:last-child {
+  border-bottom: 0;
+}
+
+.ag-opp::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  background: var(--chip, var(--muted));
+}
+
+.ag-opp-name {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-opp-rec {
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-align: right;
+}
+
+.ag-opp-meter {
+  position: relative;
+  height: 6px;
+  background: var(--surface-2);
+}
+
+.ag-opp-meter::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: var(--border-strong);
+}
+
+.ag-opp-meter::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--p, 0) * 1%);
+  background: var(--ink-2);
+}
+
+.ag-opp-meter.is-ahead::after {
+  background: var(--good);
+}
+
+.ag-opp-rate {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+/* recent battles: each row opens the replay */
+.ag-battle {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 5ch auto;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 56px;
+  padding: var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.ag-recent li:last-child .ag-battle {
+  border-bottom: 0;
+}
+
+.ag-battle:focus-visible {
+  outline-offset: -2px;
+}
+
+.ag-battle-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ag-battle-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-battle-sub {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-battle-res {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.ag-battle-res.is-win {
+  color: var(--good);
+}
+
+.ag-battle-score {
+  font-weight: 700;
+  text-align: right;
+}
+
+.ag-battle-go {
+  color: var(--faint);
+}
+
+@media (hover: hover) {
+  .ag-battle:hover {
+    background: var(--row-hover);
+  }
+
+  .ag-battle:hover .ag-battle-go {
+    color: var(--ink);
+  }
+
+  .ag-opp-name:hover,
+  .ag-cat-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* R-05: the agent card's chart is 260 px plus its one-line caption; hold that while it loads so
+   the panels below stay put (the shared 280 px floor is for the leaderboard's taller chart) */
+#agentEloChart {
+  min-height: 287px;
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 991.98px) {
+  .ag-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ag-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ag-figures:empty {
+    min-height: var(--ag-figures-mobile, 276px);
+  }
+
+  .ag-figures > li.ag-fig-loading {
+    min-height: calc(var(--ag-figures-mobile, 276px) - 2px);
+  }
+
+  .ag-figures li:first-child {
+    grid-column: 1 / -1;
+    padding-left: 0;
+  }
+
+  .ag-figures li + li {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .ag-figures li:nth-child(odd):not(:first-child) {
+    border-left: 1px solid var(--border);
+  }
+
+  .ag-figures li:nth-child(even) {
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .ag-pos-num {
+    font-size: 2.5rem;
+  }
+
+  .ag-head {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+
+  .ag-fig-value {
+    font-size: 1.625rem;
+  }
+
+  .ag-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ag-stat:nth-child(3) {
+    border-top: 1px solid var(--border);
+  }
+
+  .ag-stat:not(:nth-child(3n + 1)) {
+    border-left: 0;
+  }
+
+  .ag-stat:nth-child(even) {
+    border-left: 1px solid var(--border);
+  }
+
+  .ag-opp {
+    grid-template-columns: minmax(0, 1fr) 5.5ch 56px 6ch;
+    padding-right: var(--sp-3);
+  }
+
+  .ag-battle {
+    grid-template-columns: auto minmax(0, 1fr) 5ch;
+    padding: var(--sp-2) var(--sp-3);
+  }
+
+  .ag-battle-res,
+  .ag-battle-go {
+    display: none;
+  }
+}
+
+/* phones: the category table keeps its four columns inside the card */
+@media (max-width: 575.98px) {
+  .ag-table .lb-whisker {
+    width: 56px;
+  }
+
+  .ag-table .lb-rate-bar {
+    display: none;
+  }
+
+  .ag-table th,
+  .ag-table td {
+    padding-left: var(--sp-2);
+    padding-right: var(--sp-2);
+  }
+}

@@ -2,6 +2,33 @@
 
 All notable changes to this project are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+The race control release, as integrated on `release/demo-integration` (#167): every page redesigned, the battle as a live broadcast, rankings with intervals and history, accounts, replay, visitor tasks and the real agent engine. The README, demo script and slides of 0.9.0 and 1.0.0 (#130, #133) are covered in those entries.
+
+### Added
+- Race control design for every page: graphite dark and warm paper light themes, lane colours A to D, vendored Barlow Condensed, Inter and JetBrains Mono, a timing-tower leaderboard and one navbar order on every page (#152, T-508).
+- Battle as a live broadcast: a five-light start gantry that opens the stream on lights out, a live timing tower that re-sorts on overtakes with token and cost tickers, a verdict read out from last place to first with the 70/15/15 bars, and names that flip lane by lane after the vote with the Elo change (#164, S-10).
+- Home page quick battle (`Q`) with a grid draw, "Run this task" on the latest rows, the latest battle as the hero with a race strip, an arena ticker and "Today in the arena" with the champion, podium and closest rivalry (#165, S-08).
+- Race result poster: 1200x630 and 1080x1350 images in Graphite and Paper with a preview dialog, download, copy image, copy link, native share, and Open Graph and Twitter tags (#162, T-419-B).
+- Elo history: `GET /api/leaderboard/history`, a sparkline per leaderboard row, an "Elo over time" chart on the leaderboard and the agent card, and a leaderboard that shows what a vote just changed (#163, S-09).
+- Stats pages: blind or side-by-side battle modes, 95% bootstrap interval whiskers and rank spread, *Rank by* Elo, Bradley-Terry, score per dollar or steps per solve, a head-to-head win matrix, the agent card page `/agents/<id>` and the battle history page `/history` (#157, #138, #140, #143, #145; T-411 to T-417, S-02).
+- Accounts: register, sign in and sign out with salted password hashes and CSRF tokens, saved to `instance/users.json` (`USERS_FILE`); battles record `created_by` (#153, #154, S-06, S-07).
+- Battle replay page `/battle/<id>/replay` with a 0.25x to 8x speed slider and a timeline (#155, S-04).
+- Visitor tasks: `/tasks/new` and `POST /api/tasks` for judge-only tasks, limited by `TASKS_PER_SESSION_PER_HOUR` (#156, S-03).
+- The real agent engine behind `ENGINE=real`: mock and scripted model clients, a calculator, a file reader and a Python tool, the agent loop with step, time and token limits, an OpenAI-compatible client with pricing, the threaded battle runner, the judge with deterministic checks and a mock mode, and judging and scoring inside the runner; `AGENTARENA_MODE=mock` by default (#135 to #149; T-104, T-201 to T-205, T-301, T-303, T-401, T-403).
+- Prompts, temperature and the judge flag in `data/agents.json` (#144, T-108).
+- Gzip for pages, CSS, JS and JSON, with per-ETag caching of static files (#167, R-05).
+
+### Changed
+- The demo docs follow the redesign: README features, screenshots, architecture and settings, a minute-by-minute run sheet with Q&A in `docs/demo-script.md`, and a rebuilt 12-slide deck in the product look with measured numbers (T-602-B).
+- Judged real-engine runs carry an outcome, so the leaderboard and history stats also work after an `ENGINE=real` battle (#167, T-303).
+- A quick battle hands the start lights over to the battle page instead of running two start sequences (#167, S-08).
+
+### Security
+- Security review of the Python tool, the file reader and the judge (`docs/security.md`). `python_exec` now runs under a PEP 578 audit hook that refuses files outside its folder, sockets, new processes, signals and `ctypes`, and its output goes to a size-capped file; before, model-written code could read the app's `.env` and stop the server (#150, T-501).
+- Account forms and `/api/auth` routes use CSRF tokens; passwords are stored as salted hashes only (#153, S-06).
+
 ## [0.2.0] - 2026-12-11
 
 The first runnable version: the demo app with saved battles, dark mode and 22 tasks.

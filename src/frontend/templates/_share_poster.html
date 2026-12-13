@@ -1,0 +1,59 @@
+{# Result poster (T-419-B): the share panel under the classification and the preview dialog.
+   Hidden until the vote reveals the names; static/js/share.js draws both canvases. #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/share.css') }}">
+<div id="sharePanel" class="share-panel poster-panel" hidden>
+  <button id="posterThumb" type="button" class="poster-thumb" aria-label="Open the result poster">
+    <canvas id="posterThumbCanvas" width="1200" height="630" aria-hidden="true"></canvas>
+    <span class="poster-thumb-tag" aria-hidden="true"><i class="bi bi-arrows-angle-expand"></i></span>
+  </button>
+  <div class="poster-panel-copy">
+    <span class="aa-label">Result poster</span>
+    <p class="mb-0">The classification as an image to post: podium, split, times and the judge against your vote.</p>
+    <div class="d-flex flex-wrap gap-2">
+      <button id="sharePosterBtn" type="button" class="btn btn-primary btn-sm">
+        <i class="bi bi-flag me-1" aria-hidden="true"></i>Open poster
+      </button>
+      <button id="shareCopyBtn" type="button" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>Copy link
+      </button>
+    </div>
+  </div>
+</div>
+
+<dialog id="posterDialog" class="poster-dialog" aria-labelledby="posterDialogTitle">
+  <div class="poster-frame">
+    <div class="poster-bar">
+      <h2 id="posterDialogTitle" class="poster-dialog-title">Result poster</h2>
+      <div class="poster-toggles">
+        <div class="poster-seg" role="group" aria-label="Poster size">
+          <button type="button" data-poster-format="landscape" aria-pressed="true">1200&times;630</button>
+          <button type="button" data-poster-format="portrait" aria-pressed="false">1080&times;1350</button>
+        </div>
+        <div class="poster-seg" role="group" aria-label="Poster style">
+          <button type="button" data-poster-theme="graphite" aria-pressed="true">Graphite</button>
+          <button type="button" data-poster-theme="paper" aria-pressed="false">Paper</button>
+        </div>
+      </div>
+      <button id="posterCloseBtn" type="button" class="btn-close poster-close" aria-label="Close the poster"></button>
+    </div>
+    <div class="poster-stage">
+      <canvas id="posterCanvas" width="1200" height="630" role="img" aria-label="Result poster of this battle"></canvas>
+      <span class="poster-skip aa-label" aria-hidden="true">Click or press a key to skip</span>
+    </div>
+    <div class="poster-actions">
+      <button id="posterDownloadBtn" type="button" class="btn btn-primary btn-sm">
+        <i class="bi bi-download me-1" aria-hidden="true"></i>Download PNG
+      </button>
+      <button id="posterCopyBtn" type="button" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copy image
+      </button>
+      <button id="posterLinkBtn" type="button" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>Copy link
+      </button>
+      <button id="posterShareBtn" type="button" class="btn btn-outline-secondary btn-sm" hidden>
+        <i class="bi bi-box-arrow-up me-1" aria-hidden="true"></i>Share
+      </button>
+      <p id="posterStatus" class="poster-status" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</dialog>

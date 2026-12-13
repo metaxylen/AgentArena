@@ -1,13 +1,13 @@
 /* AgentArena — light and dark mode (T-213-a)
    Loaded in <head> without defer, so the theme is set before the first paint and a
    dark-mode visitor never sees a white flash. The choice is kept in localStorage
-   under "aa-theme"; with no saved choice the system setting decides. */
+   under "aa-theme". The race control design is dark-first (T-508): with no saved choice
+   the page starts dark, and the navbar toggle switches to the light "paper" theme. */
 (function () {
   "use strict";
 
   var KEY = "aa-theme";
   var root = document.documentElement;
-  var system = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
   // localStorage throws in some private windows; the theme then lasts for this page only.
   function saved() {
@@ -28,7 +28,7 @@
   }
 
   function preferred() {
-    return saved() || (system && system.matches ? "dark" : "light");
+    return saved() || "dark";
   }
 
   /** Put `theme` ("light" or "dark") on <html>, the browser bar colour and the toggle. */
@@ -37,7 +37,7 @@
     // The browser bar takes the navbar colour. Before main.css has loaded --surface is
     // empty, so the first call keeps the meta tag's value and the DOMContentLoaded call sets it.
     var bar = document.querySelector('meta[name="theme-color"]');
-    var surface = getComputedStyle(root).getPropertyValue("--surface").trim();
+    var surface = getComputedStyle(root).getPropertyValue("--bg").trim();
     if (bar && surface) bar.setAttribute("content", surface);
 
     var button = document.getElementById("themeToggle");
@@ -63,10 +63,4 @@
     });
   });
 
-  // Follow a system change only while the visitor has not picked a mode here.
-  if (system && system.addEventListener) {
-    system.addEventListener("change", function () {
-      if (!saved()) apply(preferred());
-    });
-  }
 })();

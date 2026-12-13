@@ -32,8 +32,13 @@
   var revealed = false;
   var winnerLabel = null;
   var finalScores = {};  /* lane label -> final score from judge_result, for the share card */
+  var eloBefore = null;
+  var eloReady = null;   /* the read of eloBefore, a promise */  /* display name -> Elo before the vote, read when the verdict arrives */
   var judgedShown = false;
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* S-10: the broadcast layer (battle-broadcast.js); the page still works without it */
+  var bc = window.AgentArena.broadcast || null;
+  var runId = 0;  /* a replay during the start lights must not open the older run's stream */
 
   var t0 = 0;
   var battleDone = false;
@@ -64,6 +69,22 @@
     return (ms / 1000).toFixed(2) + "s";
   }
 
+  /* S-10: a number that counts up to its new value (or is just written without broadcast.js) */
+  function setNum(node, value, fmt) {
+    if (!node) return;
+    if (bc) bc.count(node, value, fmt);
+    else node.textContent = fmt(value);
+  }
+
+  function tokensText(n) { return nf.format(Math.round(n)); }
+  function costText(n) { return usd.format(n); }
+
+  /* the lane's name as the audience may see it: "Agent A" until the reveal */
+  function displayName(label) {
+    var info = meta && meta.participants[label];
+    return revealed && info ? info.realName : "Agent " + label;
+  }
+
   /* ---------- state ---------- */
 
   function resetState() {
@@ -77,6 +98,9 @@
     judgedShown = false;
     winnerLabel = null;
     finalScores = {};
+    eloBefore = null;
+    eloReady = null;
+    if (bc) bc.reset();
     document.dispatchEvent(new CustomEvent("aa:battle-reset"));
   }
 
@@ -106,7 +130,7 @@
 
   function setClock(ms) {
     var c = $("battleClockVal");
-    if (c) c.textContent = seconds(ms);
+    if (c) c.textContent = bc ? bc.clockText(ms) : seconds(ms);
   }
 
   function tick() {
@@ -118,6 +142,8 @@
         st.durationMs = v;
         var timeEl = $("laneTime-" + label);
         if (timeEl) timeEl.textContent = seconds(v);
+        var raceTime = $("raceTime-" + label);
+        if (raceTime) raceTime.textContent = seconds(v);
       }
     });
   }
@@ -130,6 +156,12 @@
     var count = $("raceCount-" + label);
     if (fill) fill.style.setProperty("--p", String(Math.min(100, Math.round((st.steps / meta.maxSteps) * 100))));
     if (count) count.textContent = st.steps + " / " + meta.maxSteps;
+    var time = $("raceTime-" + label);
+    if (time) time.textContent = seconds(st.durationMs);
+    setNum($("raceTok-" + label), st.tokens, tokensText);
+    setNum($("raceCost-" + label), st.cost, costText);
+    var row = $("raceRow-" + label);
+    if (row) row.dataset.status = st.status;
   }
 
   function pillClassFor(status) {
@@ -155,10 +187,8 @@
     if (timeEl) timeEl.textContent = seconds(st.durationMs);
     var stepsEl = $("laneSteps-" + label);
     if (stepsEl) stepsEl.textContent = String(st.steps);
-    var tokensEl = $("laneTokens-" + label);
-    if (tokensEl) tokensEl.textContent = nf.format(st.tokens);
-    var costEl = $("laneCost-" + label);
-    if (costEl) costEl.textContent = usd.format(st.cost);
+    setNum($("laneTokens-" + label), st.tokens, tokensText);
+    setNum($("laneCost-" + label), st.cost, costText);
 
     updateRaceBar(label);
   }
@@ -314,17 +344,28 @@
 
   /* ---------- verdict ---------- */
 
+  /* the winner's mark: a small chequered flag */
   function crownSvg() {
     var ns = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("viewBox", "0 0 16 16");
     svg.setAttribute("class", "lane-crown");
     svg.setAttribute("role", "img");
     svg.setAttribute("aria-label", "Winner");
-    var path = document.createElementNS(ns, "path");
-    path.setAttribute("d", "M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5L3 7zm2.4 13h13.2v2H5.4v-2z");
-    path.setAttribute("fill", "currentColor");
-    svg.appendChild(path);
+    var pole = document.createElementNS(ns, "path");
+    pole.setAttribute("d", "M2 1h1.5v14H2z");
+    pole.setAttribute("fill", "currentColor");
+    svg.appendChild(pole);
+    var frame = document.createElementNS(ns, "path");
+    frame.setAttribute("d", "M3.5 2h11v7h-11z");
+    frame.setAttribute("fill", "none");
+    frame.setAttribute("stroke", "currentColor");
+    frame.setAttribute("stroke-width", "1");
+    svg.appendChild(frame);
+    var checks = document.createElementNS(ns, "path");
+    checks.setAttribute("d", "M3.5 2h2.75v2.33H3.5zM9 2h2.75v2.33H9zM6.25 4.33H9v2.34H6.25zM11.75 4.33h2.75v2.34h-2.75zM3.5 6.67h2.75V9H3.5zM9 6.67h2.75V9H9z");
+    checks.setAttribute("fill", "currentColor");
+    svg.appendChild(checks);
     return svg;
   }
 
@@ -332,8 +373,145 @@
   function checkBadge(passed) {
     if (passed === null) return { cls: "aa-badge-neutral", icon: "bi bi-hammer", text: "Judge scored" };
     return passed
-      ? { cls: "aa-badge-easy", icon: "bi bi-check-lg", text: "Check passed" }
-      : { cls: "aa-badge-hard", icon: "bi bi-x-lg", text: "Check failed" };
+      ? { cls: "aa-badge-pass", icon: "bi bi-check-lg", text: "Check passed" }
+      : { cls: "aa-badge-fail", icon: "bi bi-x-lg", text: "Check failed" };
+  }
+
+  /* The 70/15/15 split of each final score, worked out the way scoring.py does it: correctness
+     from the check (or judge_score / 10 on judge-only tasks), speed and cost against the fastest
+     and cheapest correct agent. Returns null for a lane whose sum does not match the judge's
+     final score, so the page never shows a split the server did not use. */
+  function scoreBreakdown(verdicts) {
+    var parts = {};
+    var right = labels.filter(function (l) {
+      var v = verdicts[l];
+      var st = laneState[l];
+      if (!v || st.status === "Error" || st.status === "Step limit") return false;
+      return v.passed === null ? (v.judgeScore || 0) >= 8 : v.passed === true;
+    });
+    var fastest = Math.min.apply(null, right.map(function (l) { return laneState[l].durationMs; }));
+    var cheapest = Math.min.apply(null, right.map(function (l) { return laneState[l].cost; }));
+    labels.forEach(function (l) {
+      var v = verdicts[l];
+      if (!v) return;
+      var st = laneState[l];
+      var c = 0;
+      if (st.status !== "Error" && st.status !== "Step limit") {
+        c = v.passed === null ? Math.min(Math.max((v.judgeScore || 0) / 10, 0), 1) : (v.passed ? 1 : 0);
+      }
+      var isRight = right.indexOf(l) !== -1;
+      var speed = isRight && st.durationMs > 0 ? fastest / st.durationMs : 0;
+      var cost = !isRight ? 0 : st.cost === cheapest ? 1 : (cheapest && st.cost ? cheapest / st.cost : 0);
+      var p = { correct: 70 * c, speed: 15 * speed, cost: 15 * cost };
+      parts[l] = Math.abs(p.correct + p.speed + p.cost - v.score) <= 0.3 ? p : null;
+    });
+    return parts;
+  }
+
+  function buildVerdictRow(label, pos, verdict, part, isWinner) {
+    var row = el("div", "verdict-row lane-" + label.toLowerCase() + (isWinner ? " is-winner" : ""));
+    row.dataset.lane = label;
+
+    row.appendChild(el("span", "verdict-pos font-mono tabular-nums", String(pos)));
+    var tag = el("span", "lane-tag", label);
+    tag.setAttribute("aria-hidden", "true");
+    row.appendChild(tag);
+
+    var who = el("div", "verdict-who");
+    var nameLine = el("div", "verdict-name-line");
+    var known = revealed && meta.participants[label];
+    var name = el("strong", "verdict-name", known ? known.realName + " (Agent " + label + ")" : "Agent " + label);
+    name.id = "verdictName-" + label;
+    nameLine.appendChild(name);
+    if (isWinner) {
+      var pick = el("span", "verdict-pick");
+      pick.appendChild(crownSvg());
+      pick.appendChild(document.createTextNode("Judge's pick"));
+      nameLine.appendChild(pick);
+    }
+    who.appendChild(nameLine);
+    var check = checkBadge(verdict.passed);
+    var badge = el("span", "aa-badge " + check.cls);
+    badge.appendChild(icon(check.icon));
+    badge.appendChild(document.createTextNode(check.text));
+    var sub = el("div", "verdict-sub");
+    sub.appendChild(badge);
+    if (verdict.reason) sub.appendChild(el("span", "verdict-reason", verdict.reason));
+    who.appendChild(sub);
+    row.appendChild(who);
+
+    [["correct", 70, "Correctness", "Correct"], ["speed", 15, "Speed", "Speed"], ["cost", 15, "Cost", "Cost"]].forEach(function (c) {
+      var cell = el("span", "verdict-part part-" + c[0] + " font-mono tabular-nums", part ? points(part[c[0]]) : "\u2013");
+      cell.setAttribute("data-label", c[2]);
+      cell.setAttribute("data-short", c[3]);
+      cell.title = c[2] + " points, out of " + c[1];
+      row.appendChild(cell);
+    });
+
+    var final = el("div", "verdict-final");
+    final.appendChild(el("span", "verdict-score font-mono tabular-nums", points(verdict.score)));
+    var track = el("div", "score-bar-track");
+    track.setAttribute("aria-hidden", "true");
+    if (part) {
+      [["correct", "is-correct"], ["speed", "is-speed"], ["cost", "is-cost"]].forEach(function (c) {
+        var seg = el("span", "score-bar-fill " + c[1]);
+        seg.style.setProperty("--p", String(part[c[0]]));
+        track.appendChild(seg);
+      });
+    } else {
+      var fill = el("span", "score-bar-fill is-correct");
+      fill.style.setProperty("--p", String(verdict.score));
+      track.appendChild(fill);
+    }
+    final.appendChild(track);
+    row.appendChild(final);
+
+    var side = meta.mode === "side";
+    var elo = el("span", "verdict-elo font-mono tabular-nums is-pending", side ? "\u2013" : "vote");
+    elo.id = "eloDelta-" + label;
+    elo.title = side ? "Side-by-side battles take no vote and do not change the Elo" : "The Elo change shows after your vote";
+    row.appendChild(elo);
+    return row;
+  }
+
+  function points(n) {
+    return (Math.round(n * 10) / 10).toFixed(1);
+  }
+
+  /* T-508: the Elo change of a vote, from the leaderboard before and after it */
+  function eloSnapshot() {
+    return window.AgentArena.loadLeaderboard("all").then(function (rows) {
+      var map = {};
+      rows.forEach(function (r) { map[r.name] = r.elo; });
+      return map;
+    });
+  }
+
+  function showEloDeltas(after) {
+    if (!eloBefore) return;
+    labels.forEach(function (label) {
+      var info = meta.participants[label];
+      var cell = $("eloDelta-" + label);
+      if (!info || !cell || eloBefore[info.realName] == null || after[info.realName] == null) return;
+      var d = after[info.realName] - eloBefore[info.realName];
+      var tone = d > 0 ? "is-up" : d < 0 ? "is-down" : "is-flat";
+      var fmt = function (x) { return (d > 0 ? "+" : d < 0 ? "\u2212" : "\u00b1") + Math.abs(Math.round(x)); };
+      cell.className = "verdict-elo font-mono tabular-nums " + tone;
+      cell.title = "Elo " + eloBefore[info.realName] + " \u2192 " + after[info.realName];
+      if (!bc) { cell.textContent = fmt(d); return; }
+      /* S-10: the change counts up, in the table and next to the revealed name */
+      bc.count(cell, d, fmt, { from: 0, ms: 900, delay: 550 });
+      var scoreLabel = $("lane-" + label) && $("lane-" + label).querySelector(".lane-score-label");
+      if (!scoreLabel || $("laneElo-" + label)) return;
+      var chip = el("span", "bc-elo-chip font-mono tabular-nums " + tone);
+      chip.title = cell.title;
+      var num = el("span", null, fmt(0));
+      num.id = "laneElo-" + label;
+      chip.appendChild(num);
+      chip.appendChild(el("span", "bc-elo-unit", " Elo"));
+      scoreLabel.appendChild(chip);
+      bc.count(num, d, fmt, { from: 0, ms: 900, delay: 550 });
+    });
   }
 
   function renderResultsPanel(ev) {
@@ -346,7 +524,7 @@
     judgedShown = true;
     var verdicts = {};
     ev.verdicts.forEach(function (v) {
-      verdicts[v.label] = { score: v.final_score, passed: v.check_passed, reason: v.reason };
+      verdicts[v.label] = { score: v.final_score, passed: v.check_passed, judgeScore: v.judge_score, reason: v.reason };
       finalScores[v.label] = v.final_score;
     });
 
@@ -379,54 +557,45 @@
           crownSlot.appendChild(crown);
         }
       }
+    });
 
-      /* verdict row */
-      var row = el("div", "verdict-row" + (isWinner ? " is-winner" : ""));
-      row.dataset.lane = label;
-
-      var top = el("div", "verdict-top");
-      var who = el("div", "verdict-who");
-      who.appendChild(el("span", "lane-dot lane-dot-" + label.toLowerCase()));
-      var name = el("strong", null, "Agent " + label);
-      name.id = "verdictName-" + label;
-      who.appendChild(name);
-      top.appendChild(who);
-      top.appendChild(el("span", "verdict-score font-mono tabular-nums", verdict.score + " / 100"));
-
-      var badges = el("div", "verdict-badges");
-      var check = checkBadge(verdict.passed);
-      var pass = el("span", "aa-badge " + check.cls);
-      pass.appendChild(icon(check.icon));
-      pass.appendChild(document.createTextNode(check.text));
-      badges.appendChild(pass);
-      if (isWinner) {
-        var win = el("span", "aa-badge aa-badge-medium");
-        win.appendChild(icon("bi bi-trophy-fill"));
-        win.appendChild(document.createTextNode("Judge's pick"));
-        badges.appendChild(win);
-      }
-
-      var track = el("div", "score-bar-track");
-      var fill = el("div", "score-bar-fill");
-      fill.style.setProperty("--p", String(verdict.score));
-      fill.style.backgroundColor = laneColors[label];
-      track.appendChild(fill);
-
-      row.appendChild(top);
-      row.appendChild(badges);
-      row.appendChild(track);
-      row.appendChild(el("p", "verdict-reason", verdict.reason || ""));
-      scoresWrap.appendChild(row);
+    var parts = scoreBreakdown(verdicts);
+    var order = labels.filter(function (l) { return verdicts[l]; })
+      .sort(function (x, y) { return verdicts[y].score - verdicts[x].score; });
+    order.forEach(function (label, pos) {
+      scoresWrap.appendChild(buildVerdictRow(label, pos + 1, verdicts[label], parts[label], ev.winner_label === label));
     });
 
     panel.classList.remove("d-none");
     panel.classList.add("results-in");
+    var dock = $("voteDock");
+    var side = meta.mode === "side";
+    var showDock = function () {
+      if (!dock || side) return;
+      dock.classList.remove("d-none");
+      if (bc) dock.classList.add("bc-dock-in");
+    };
+    /* S-10: the verdict is staged over the dimmed board first; the vote dock slides in after it */
+    if (bc) {
+      bc.verdict(order.map(function (label, pos) {
+        var v = verdicts[label];
+        return { label: label, pos: pos + 1, score: v.score, part: parts[label], passed: v.passed, isWinner: ev.winner_label === label };
+      }), ev.winner_label, displayName).then(showDock);
+    } else {
+      showDock();
+    }
+    var sideNote = $("sideNote");
+    if (sideNote) sideNote.hidden = !side;
+    if (!side && !meta.voted && !hasVoted) {
+      /* castVote waits for this read, so "before" is always read before the vote lands */
+      eloReady = eloSnapshot().then(function (map) { eloBefore = map; }).catch(function () { eloBefore = null; });
+    }
     var link = $("verdictLink");
     if (link) link.classList.remove("d-none");
     updateRestNotes();
     var winnerName = !winnerLabel ? null : revealed ? meta.participants[winnerLabel].realName : "Agent " + winnerLabel;
     announce("Judging finished. " + (winnerName ? "The judge picked " + winnerName + "." : "The judge found no clear winner.") +
-      (hasVoted ? "" : " Cast your vote below."));
+      (hasVoted || side ? "" : " Cast your vote below."));
     if (!winnerName) {
       var verdictHeading = $("verdictHeading");
       if (verdictHeading) verdictHeading.textContent = "Judge verdict: no clear winner";
@@ -439,31 +608,49 @@
     meta.participants[label] = { label: label, realName: who.display_name, model: who.model, provider: who.provider };
   }
 
-  function revealAgentIdentities() {
+  /* S-10: with `animate` (a fresh vote) each lane turns over in turn, and the real name lands
+     at the edge of the turn */
+  function revealAgentIdentities(animate) {
     revealed = true;
-    labels.forEach(function (label) {
+    labels.forEach(function (label, idx) {
       var info = meta.participants[label];
       if (!info) return;
       var identityEl = $("laneIdentity-" + label);
-      if (identityEl) {
+      var lane = function () {
+        var nameEl = $("laneName-" + label);
+        if (nameEl) { nameEl.textContent = info.realName; nameEl.title = info.realName; }
+        var modelEl = $("laneModel-" + label);
+        if (modelEl) {
+          modelEl.textContent = info.provider + " \u00b7 " + info.model;
+          modelEl.title = info.provider + " \u00b7 " + info.model;
+          modelEl.classList.add("font-mono");
+        }
+      };
+      var race = function () {
+        var raceNameEl = $("raceName-" + label);
+        if (raceNameEl) raceNameEl.textContent = info.realName;
+        var raceNameCol = $("raceNameCol-" + label);
+        if (raceNameCol) raceNameCol.title = info.realName;
+      };
+      var verdict = function () {
+        var verdictName = $("verdictName-" + label);
+        if (verdictName) verdictName.textContent = info.realName + " (Agent " + label + ")";
+      };
+      if (animate && bc) {
+        var delay = idx * 180;
+        bc.flip(identityEl && identityEl.querySelector(".lane-name-wrap"), lane, delay);
+        bc.flip($("raceNameCol-" + label), race, delay + 60);
+        bc.flip($("verdictName-" + label), verdict, delay + 120);
+        return;
+      }
+      if (animate && identityEl) {
         identityEl.classList.remove("is-flipping");
         void identityEl.offsetWidth;
         identityEl.classList.add("is-flipping");
       }
-      var nameEl = $("laneName-" + label);
-      if (nameEl) { nameEl.textContent = info.realName; nameEl.title = info.realName; }
-      var modelEl = $("laneModel-" + label);
-      if (modelEl) {
-        modelEl.textContent = info.provider + " \u00b7 " + info.model;
-        modelEl.title = info.provider + " \u00b7 " + info.model;
-        modelEl.classList.add("font-mono");
-      }
-      var raceNameEl = $("raceName-" + label);
-      if (raceNameEl) raceNameEl.textContent = info.realName;
-      var raceNameCol = $("raceNameCol-" + label);
-      if (raceNameCol) raceNameCol.title = info.realName;
-      var verdictName = $("verdictName-" + label);
-      if (verdictName) verdictName.textContent = info.realName + " (Agent " + label + ")";
+      lane();
+      race();
+      verdict();
     });
   }
 
@@ -472,6 +659,14 @@
   function showVoted(choice, already) {
     hasVoted = true;
     meta.voted = true;
+    var dock = $("voteDock");
+    if (dock) dock.classList.add("is-done");
+    if (already) {
+      labels.forEach(function (label) {
+        var cell = $("eloDelta-" + label);
+        if (cell) { cell.textContent = "\u2013"; cell.title = "Voted earlier"; }
+      });
+    }
     var buttons = $("voteButtons").querySelectorAll("button");
     buttons.forEach(function (b) {
       /* aria-disabled, not disabled: a disabled button drops keyboard focus to <body> */
@@ -481,7 +676,7 @@
         b.insertBefore(icon("bi bi-check-lg"), b.firstChild);
       }
     });
-    revealAgentIdentities();
+    revealAgentIdentities(!already);
 
     var feedback = $("voteFeedback");
     if (feedback) {
@@ -541,13 +736,17 @@
     if (hasVoted || voting) return;
     voting = true;
     var participantId = choice === "tie" ? null : participantIds[choice];
-    window.AgentArena.fetchJson("/api/battles/" + battleId + "/vote", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ participant_id: participantId })
+    (eloReady || Promise.resolve()).then(function () {
+      return window.AgentArena.fetchJson("/api/battles/" + battleId + "/vote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ participant_id: participantId })
+      });
     }).then(function (body) {
       body.reveal.forEach(function (r) { setIdentity(r.label, r); });
       showVoted(choice, false);
+      try { sessionStorage.setItem("aa-voted-battle", JSON.stringify({ battle: battleId, at: Date.now() })); } catch (e) { /* S-09: no arrival animation */ }
+      return eloSnapshot().then(showEloDeltas).catch(function () { return null; });
     }).catch(function (err) {
       window.AgentArena.showToast(err.message, "danger");
     }).then(function () { voting = false; });
@@ -572,14 +771,20 @@
     choices.push({ value: "tie", text: "Tie", dot: null });
 
     choices.forEach(function (choice, idx) {
-      var btn = el("button", "btn btn-outline-secondary vote-btn");
+      var btn = el("button", "vote-btn");
       btn.type = "button";
       btn.dataset.value = choice.value;
       /* T-410: 1-4 vote for lane A-D, 0 or T for a tie; the hint is visual, aria-keyshortcuts tells screen readers */
       var keys = choice.value === "tie" ? "0 T" : String(idx + 1);
       btn.setAttribute("aria-keyshortcuts", keys);
-      if (choice.dot) btn.appendChild(el("span", "lane-dot " + choice.dot));
-      btn.appendChild(document.createTextNode(choice.text));
+      if (choice.dot) {
+        var t = el("span", "lane-tag lane-" + choice.value.toLowerCase(), choice.value);
+        t.setAttribute("aria-hidden", "true");
+        btn.appendChild(t);
+      } else {
+        btn.appendChild(el("span", "lane-tag lane-tie", "="));
+      }
+      btn.appendChild(el("span", "vote-text", choice.text));
       var kbd = el("kbd", "vote-kbd", choice.value === "tie" ? "0" : String(idx + 1));
       kbd.setAttribute("aria-hidden", "true");
       btn.appendChild(kbd);
@@ -592,6 +797,7 @@
      visitor types in a field or holds a modifier (Ctrl+1 switches browser tabs) */
   document.addEventListener("keydown", function (e) {
     if (hasVoted || voting || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (meta && meta.mode === "side") return;
     var panel = $("resultsPanel");
     if (!panel || panel.classList.contains("d-none")) return;
     var t = e.target;
@@ -628,16 +834,24 @@
   }
 
   function buildRaceRow(label) {
-    var row = el("div", "race-track-row");
+    var row = el("div", "race-track-row lane-" + label.toLowerCase());
+    row.id = "raceRow-" + label;
+
+    /* S-10: live position, and token and cost tickers, broadcast timing-tower style */
+    var pos = el("span", "race-pos font-mono tabular-nums", "P" + (labels.indexOf(label) + 1));
+    pos.id = "racePos-" + label;
 
     var nameCol = el("div", "race-name");
     nameCol.id = "raceNameCol-" + label;
-    nameCol.appendChild(el("span", "lane-dot lane-dot-" + label.toLowerCase()));
+    var tag = el("span", "lane-tag", label);
+    tag.setAttribute("aria-hidden", "true");
+    nameCol.appendChild(tag);
     var nameSpan = el("span", null, "Agent " + label);
     nameSpan.id = "raceName-" + label;
     nameCol.appendChild(nameSpan);
 
     var track = el("div", "race-track");
+    track.style.setProperty("--n", String(meta.maxSteps));
     var fill = el("div", "race-fill lane-" + label.toLowerCase());
     fill.id = "raceFill-" + label;
     track.appendChild(fill);
@@ -645,9 +859,23 @@
     var count = el("div", "race-count tabular-nums font-mono", "0 / " + meta.maxSteps);
     count.id = "raceCount-" + label;
 
+    var time = el("div", "race-time tabular-nums font-mono", "0.00s");
+    time.id = "raceTime-" + label;
+
+    var tok = el("div", "race-tok tabular-nums font-mono", "0");
+    tok.id = "raceTok-" + label;
+    tok.title = "Tokens used";
+    var cost = el("div", "race-cost tabular-nums font-mono", "$0.0000");
+    cost.id = "raceCost-" + label;
+    cost.title = "Cost so far";
+
+    row.appendChild(pos);
     row.appendChild(nameCol);
     row.appendChild(track);
+    row.appendChild(tok);
+    row.appendChild(cost);
     row.appendChild(count);
+    row.appendChild(time);
     return row;
   }
 
@@ -659,7 +887,9 @@
     btn.setAttribute("aria-pressed", idx === 0 ? "true" : "false");
     btn.setAttribute("aria-controls", "lane-" + label);
     var top = el("span", "d-inline-flex align-items-center gap-1");
-    top.appendChild(el("span", "lane-dot lane-dot-" + label.toLowerCase()));
+    var tabTag = el("span", "lane-tag lane-" + label.toLowerCase(), label);
+    tabTag.setAttribute("aria-hidden", "true");
+    top.appendChild(tabTag);
     var tabName = el("span");
     tabName.appendChild(el("span", "tab-word", "Agent "));
     tabName.appendChild(document.createTextNode(label));
@@ -674,7 +904,7 @@
   }
 
   function buildLane(label, idx) {
-    var lane = el("section", "battle-lane" + (idx === 0 ? " is-mobile-active" : ""));
+    var lane = el("section", "battle-lane lane-" + label.toLowerCase() + (idx === 0 ? " is-mobile-active" : ""));
     lane.id = "lane-" + label;
     lane.dataset.lane = label;
     lane.setAttribute("aria-labelledby", "laneName-" + label);
@@ -684,7 +914,9 @@
     var identity = el("div", "lane-identity");
     identity.id = "laneIdentity-" + label;
     var nameWrap = el("div", "lane-name-wrap");
-    nameWrap.appendChild(el("span", "lane-dot lane-dot-" + label.toLowerCase()));
+    var laneTag = el("span", "lane-tag lane-tag-lg", label);
+    laneTag.setAttribute("aria-hidden", "true");
+    nameWrap.appendChild(laneTag);
     var textWrap = el("div", "min-w-0");
     textWrap.style.minWidth = "0";
     var nameRow = el("div", "lane-name-row");
@@ -703,8 +935,14 @@
     var statusPill = el("span", "status-pill aa-badge-neutral", "Waiting");
     statusPill.id = "laneStatus-" + label;
 
+    var lanePos = el("span", "lane-pos font-mono tabular-nums", "P" + (idx + 1));
+    lanePos.id = "lanePos-" + label;
+    lanePos.title = "Position in the running order";
+    var right = el("span", "lane-identity-right");
+    right.appendChild(lanePos);
+    right.appendChild(statusPill);
     identity.appendChild(nameWrap);
-    identity.appendChild(statusPill);
+    identity.appendChild(right);
 
     var metrics = el("div", "lane-metrics tabular-nums");
     [
@@ -722,7 +960,7 @@
     });
 
     var score = el("div", "lane-score");
-    var scoreLeft = el("span", null, "Judge score");
+    var scoreLeft = el("span", "lane-score-label", "Score");
     var scoreRight = el("span", "d-inline-flex align-items-center gap-2");
     var scoreBadge = el("span");
     scoreBadge.id = "laneScoreBadge-" + label;
@@ -759,6 +997,8 @@
     var link = $("verdictLink");
 
     if (resultsPanel) { resultsPanel.classList.add("d-none"); resultsPanel.classList.remove("results-in"); }
+    var dock = $("voteDock");
+    if (dock) { dock.classList.add("d-none"); dock.classList.remove("is-done"); }
     if (link) link.classList.add("d-none");
     if (raceWrap) raceWrap.textContent = "";
     if (tabs) tabs.textContent = "";
@@ -793,7 +1033,8 @@
     }
     if (ev.type === "judge_result") {
       renderResultsPanel(ev);
-      if (meta.voted) showVoted(null, true);
+      if (meta.mode === "side") publishResult();
+      else if (meta.voted) showVoted(null, true);
       return;
     }
     if (ev.type === "battle_finished") {
@@ -840,6 +1081,7 @@
     }
 
     updateLaneMetrics(label);
+    if (bc) bc.race(ev, laneState, displayName);
     var card = buildStepCard(ev);
     if (card) appendStepCard(label, card);
     if (ev.type === "agent_finished" || ev.type === "agent_error") updateRestNotes();
@@ -854,10 +1096,21 @@
     closeStream();
     resetState();
     renderInitialLayout();
-    if (meta.voted) revealAgentIdentities();
-    setBattleStatus("Connecting", "status-judging");
+    if (meta.voted || meta.mode === "side") revealAgentIdentities();
     clearStateBox();
+    /* R-05: the lanes are laid out, the stage no longer needs to hold their room */
+    var stage = $("raceStage");
+    if (stage) stage.classList.remove("is-pending");
+    var run = ++runId;
+    /* S-10: the stream opens on "lights out"; without broadcast.js it opens at once */
+    setBattleStatus("On the grid", "status-judging");
+    (bc ? bc.startLights($("raceStage")) : Promise.resolve()).then(function () {
+      if (run === runId) openStream();
+    });
+  }
 
+  function openStream() {
+    setBattleStatus("Connecting", "status-judging");
     source = new EventSource("/api/battles/" + battleId + "/stream?speed=" + speedMultiplier);
     connectTimer = setTimeout(function () {
       closeStream();
@@ -915,13 +1168,17 @@
     diffEl.className = "aa-badge " + window.AgentArena.getDifficultyBadgeClass(difficulty);
     if (promptEl) promptEl.textContent = task.prompt;
     if (maxLabel) maxLabel.textContent = "Steps used, max " + meta.maxSteps;
+    var modeEl = $("battleMode");
+    if (modeEl) {
+      modeEl.hidden = false;
+      modeEl.textContent = meta.mode === "side" ? "Side by side" : "Blind";
+      modeEl.className = "aa-badge mode-badge" + (meta.mode === "side" ? " is-side" : "");
+      modeEl.title = meta.mode === "side" ? "Names shown from the start, no vote, not counted on the leaderboard"
+        : "Names hidden until you vote";
+    }
 
     if (promptToggle && promptEl) {
-      var syncToggle = function () {
-        var open = promptEl.classList.contains("is-open");
-        var clipped = promptEl.scrollHeight > promptEl.clientHeight + 1;
-        promptToggle.classList.toggle("d-none", !open && !clipped);
-      };
+      syncPromptToggle();
       promptToggle.addEventListener("click", function () {
         var open = promptEl.classList.toggle("is-open");
         promptToggle.textContent = open ? "Show less" : "Show full prompt";
@@ -937,8 +1194,6 @@
           promptEl.removeAttribute("aria-label");
         }
       });
-      syncToggle();
-      window.addEventListener("resize", syncToggle);
     }
 
     if (replayBtn) replayBtn.addEventListener("click", startStream);
@@ -953,6 +1208,19 @@
     }
   }
 
+  /* "Show full prompt" only when the two-line prompt is clipped. The server renders the prompt,
+     so this runs before the first data arrives and the link never pops in or out (R-05). */
+  function syncPromptToggle() {
+    var promptEl = $("battleTaskPrompt");
+    var promptToggle = $("promptToggle");
+    if (!promptEl || !promptToggle) return;
+    var open = promptEl.classList.contains("is-open");
+    var clipped = promptEl.scrollHeight > promptEl.clientHeight + 1;
+    promptToggle.classList.toggle("d-none", !open && !clipped);
+  }
+  syncPromptToggle();
+  window.addEventListener("resize", syncPromptToggle);
+
   function loadBattle() {
     window.AgentArena.showLoading(stateBox(), "Loading the battle…");
     window.AgentArena.fetchJson("/api/battles/" + battleId).then(startBattle).catch(function (err) {
@@ -963,7 +1231,11 @@
   function startBattle(state) {
     clearStateBox();
     labels = [];
-    meta = { task: state.battle.task, maxSteps: state.battle.max_steps, voted: state.battle.voted, participants: {} };
+    meta = {
+      task: state.battle.task, maxSteps: state.battle.max_steps, voted: state.battle.voted, participants: {},
+      /* T-411: "side" battles show the names from the start and take no vote */
+      mode: state.battle.mode === "side" ? "side" : "blind"
+    };
     state.participants.forEach(function (p) {
       labels.push(p.label);
       participantIds[p.label] = p.id;

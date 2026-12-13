@@ -257,7 +257,7 @@ src/
   frontend/
     templates/  base.html index.html arena.html battle.html leaderboard.html login.html register.html tasks.html 404.html about.html (T-312-a)
     static/css/ main.css arena.css battle.css leaderboard.css about.css (T-312-a)
-    static/js/  main.js arena.js stream.js battle.js leaderboard.js theme.js (T-213-a) share.js (T-419)
+    static/js/  main.js arena.js stream.js battle.js leaderboard.js theme.js (T-213-a) share.js (T-419, T-419-B)
     static/img/
 tests/
   conftest.py                   app, client, fresh-store fixtures (T-101)
@@ -304,7 +304,7 @@ All JSON. Errors always look like `{"error": {"code": "not_found", "message": "B
 
 Routes the demo has that the table does not list: `GET /api/battles` (latest battles for the home page), `GET /api/arena-reference` (public Arena data, `data/arena/`) and `POST /api/battles/<id>/vote` (alias of `/votes`). Visitors (T-208): every visitor gets a random id in the session cookie; `voted` and the revealed names in `GET /api/battles/<id>` are per visitor, a second vote by the same visitor is `409`, and `POST /api/battles` answers `429 rate_limited` with a `Retry-After` header after `BATTLES_PER_SESSION_PER_HOUR` (10) battles by one visitor in the last hour (`0` or less means no limit). `GET /api/battles` lists each battle once (the newest vote first) and keeps it blind: until this visitor voted on it, `agents` and `winner` are `null` and `hidden` is `true`; afterwards it shows the names and this visitor's own pick. A visitor is one browser session: a client without the cookie is a new visitor on every request.
 
-Page routes (`routes/pages.py`): `/` home, `/arena`, `/battle/<id>`, `/leaderboard`, `/tasks`, `/about` (planned, T-312-a), and the demo-only `/login` and `/register` (the forms submit nowhere real and show a "demo only" toast).
+Page routes (`routes/pages.py`): `/` home, `/arena`, `/battle/<id>`, `/battle/<id>/replay` (S-04), `/leaderboard`, `/history`, `/agents/<id>`, `/tasks`, `/about` (planned, T-312-a), and `/login` and `/register`, whose forms post to the account API under `/api/auth` (S-06, S-07).
 
 `GET /api/battles/<id>` shape:
 
@@ -890,11 +890,18 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: before and after screenshots at 390 px for each fix are in the PR, and every item of step 3 was tried by hand.
   - Verify: `python scripts/check_frontend.py` and `python -m pytest tests/test_demo_pages.py -q`
 
-- [ ] **T-506** README with screenshots and run steps · owner: YIGIT · deps: T-503, T-312-a · M5 · issue: #52
+- [x] **T-506** README with screenshots and run steps · owner: YIGIT · deps: T-503, T-312-a · M5 · issue: #52 · done by @metaxylen (#130)
   - Files: `README.md`, `docs/screenshots/` (replace the old `demo-*.jpg` with current ones)
   - Steps: purpose and the demo-first scope in two sentences; features with four screenshots (home, battle in progress, voted battle, leaderboard) and one in dark mode; a Mermaid architecture diagram that matches the demo (browser, Flask routes, `DemoStore`, scripted battle generator, SSE stream, `instance/battles.json`); setup for macOS, Windows and Linux (the commands already in the README, checked again); how to run tests and `ruff`; `flask --app run demo-reset`; the real structure of `src/`; team and roles; links to `docs/api.md`, `docs/tasks.md` and `docs/plan/PLAN.md`; a short "Stretch: real agents" note; remove the "Status: demo mode" blockquote once the rest says it.
   - Done when: a teammate who did not write it follows it on a fresh clone and the app runs.
   - Verify: a README cannot be tested by a command, so the reviewer follows it on a fresh clone and pastes the commands they ran and the page they reached into the review
+
+- [ ] **T-508** Race control redesign of every page · owner: ALP · deps: T-503, T-419 · M5 · issue: #151
+  - Why: the professors judge the project mostly by its interface; the pages still look like a generic template, not like a live race between agents.
+  - Files: `templates/*.html`, `static/css/*.css`, `static/js/*.js`, `static/fonts/` (new, vendored OFL fonts), `docs/screenshots/redesign/`
+  - Steps: one visual system borrowed from motorsport timing screens and LMArena: graphite dark theme and a paper light theme, condensed display face, mono numbers, lane colours A-D at WCAG AA on both; home with a live battle preview and a top-5 timing tower; arena with a dense task list and lane slots; battle with side-by-side lanes, a sticky vote bar, the score breakdown and the Elo change after the vote; leaderboard as a timing tower. The backend and the API stay unchanged.
+  - Done when: before and after screenshots of home, arena, battle (live and voted) and leaderboard in dark and light are in the PR, and every existing test still passes.
+  - Verify: `python scripts/check_frontend.py` and `python -m pytest -q`
 
 - [ ] **R-04** Release `v0.9.0` (release candidate) · owner: ALP · deps: T-502, T-504, T-507, T-503, T-506, R-03 · M5 · issue: #54
 
@@ -904,7 +911,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Steps: final CHANGELOG (new features, bug fixes, breaking changes since 0.1.0), tag, GitHub Release with screenshots; check that `main` installs and runs from a fresh clone on one teammate's machine.
   - Verify: `gh release view v1.0.0`
 
-- [ ] **T-602** Demo script and slides · owner: YIGIT · deps: R-04, T-605 · M6 · issue: #56
+- [x] **T-602** Demo script and slides · owner: YIGIT · deps: R-04, T-605 · M6 · issue: #56 · done by @metaxylen (#133)
   - Files: `docs/demo-script.md` (new), slides (new, PDF in `docs/`); takes the backend part from `docs/demo-backend.md` (T-605)
   - Steps: a 7-10 minute demo order (problem, start a battle and watch it stream, judge and vote, leaderboard moves, dark mode, About page and architecture, git workflow evidence: PR list, per-person commit graph, releases, the plan's version history), who says what, and a fallback plan (the app needs no network or key, so the fallback is a second browser tab on `/battle/<id>` of a saved battle, plus a screen recording); say openly that battles are scripted and the real engine is a stretch goal. Slides: problem, solution, architecture, tech stack, team roles, git process, numbers from the repo (tasks, agents, tests, coverage, PRs, releases), lessons learned.
   - Verify: rehearsal in T-603
@@ -922,6 +929,12 @@ Shared rules for every code task (not repeated below): write the test first and 
 
 - [x] **T-604** Demo data · owner: DORUK · deps: T-505 · M6 · issue: #58 · not needed: merged into T-211 (loader and warm start) and T-212 (the data file)
 
+- [x] **R-05** Demo integration and end-to-end QA · owner: ALP · deps: T-508, S-03, S-04, S-07, S-08, S-09, S-10, T-419-B, T-501, T-108 · M6 · issue: #166 · done by @metaxylen (#167)
+  - Why: the open feature PRs were built in parallel; nobody has seen them run together, and the demo needs the whole product on one branch.
+  - Files: `release/demo-integration` (merge commits only, plus small fixes listed in the PR), `docs/screenshots/demo/`
+  - Steps: merge every open feature PR in stack order; browser QA at 1440 and 390 px, dark and light, through every page; fix console errors, broken links and visual drift between pages; one navbar and footer.
+  - Done when: the four gates pass, the walkthrough has zero console errors and failed requests, and the PR lists each fix so it can be ported back. Not merged itself: the feature PRs merge in order instead.
+
 ### Stretch (only after M6 is safe)
 
 Moved here in v1.3. The GitHub issues carry the `stretch` label and no milestone; the task texts are unchanged except for the milestone. Nobody starts these before every M2 to M5 task is merged.
@@ -930,7 +943,7 @@ Moved here in v1.3. The GitHub issues carry the `stretch` label and no milestone
 
 Real model calls, the three real tools, the sandboxed Python process, the LLM judge and a real runner replace the scripted battles of `src/api/demo_battles.py`. Sections 4 (model rows), 5 (architecture) and 9 (contracts) describe this target.
 
-- [ ] **T-104** Mock and scripted models · owner: ALP · deps: T-103 · stretch · issue: #14
+- [x] **T-104** Mock and scripted models · owner: ALP · deps: T-103 · stretch · issue: #14 · done by @metaxylen (#135)
   - Files: `src/agents/models/__init__.py`, `src/agents/models/mock.py`, `tests/test_mock_models.py`
   - Steps:
     1. `ScriptedModel(responses: list[ModelResponse], delay_s=0)`: returns the next response each call; raises if called past the end. For tests.
@@ -938,7 +951,7 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
   - Done when: tests cover each style and the scripted model's order and end-of-script error.
   - Verify: `python -m pytest tests/test_mock_models.py -q`
 
-- [ ] **T-108** Contestant catalog · owner: ALP · deps: T-103 · stretch · issue: #18
+- [x] **T-108** Contestant catalog · owner: ALP · deps: T-103 · stretch · issue: #18 · done by @metaxylen (#144)
   - Files: `data/agents.json`
   - Steps:
     1. Three mock profiles (`mock-solver`, `mock-guesser`, `mock-slow`) so every demo works offline.
@@ -947,19 +960,19 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
   - Done when: T-102's seed loads it without errors.
   - Verify: `python -m json.tool data/agents.json > /dev/null`
 
-- [ ] **T-201** Calculator tool · owner: ALP · deps: T-103 · stretch · issue: #20
+- [x] **T-201** Calculator tool · owner: ALP · deps: T-103 · stretch · issue: #20 · done by @metaxylen (#136)
   - Files: `src/agents/tools/calculator.py`, `src/agents/tools/__init__.py` (registry), `tests/test_tool_calculator.py`
   - Steps: evaluate arithmetic by walking Python's `ast` (numbers, `+ - * / // % **`, parentheses, unary minus, `abs round min max sqrt log`); reject names, attributes, calls to anything else; cap exponent size to stop `9**9**9`.
   - Done when: tests cover correct results, division by zero (`ok=False`), rejected input (`__import__('os')`), huge exponent.
   - Verify: `python -m pytest tests/test_tool_calculator.py -q`
 
-- [ ] **T-202** File reader tool · owner: ALP · deps: T-103 · stretch · issue: #21
+- [x] **T-202** File reader tool · owner: ALP · deps: T-103 · stretch · issue: #21 · done by @metaxylen (#137)
   - Files: `src/agents/tools/file_reader.py`, `tests/test_tool_file_reader.py`
   - Steps: read only inside `ctx.task_files_dir`: resolve the path, reject if it is outside (`..`, absolute paths, symlinks pointing out), list files when the path is `.`, cap at 4,000 chars, text files only.
   - Done when: tests cover a normal read, `../../.env`, an absolute path, a symlink escape, a missing file, the size cap, and `task_files_dir=None`.
   - Verify: `python -m pytest tests/test_tool_file_reader.py -q`
 
-- [ ] **T-203** Python execution tool (classroom sandbox) · owner: ALP · deps: T-103 · stretch · issue: #22
+- [x] **T-203** Python execution tool (classroom sandbox) · owner: ALP · deps: T-103 · stretch · issue: #22 · done by @metaxylen (#139)
   - Files: `src/agents/tools/python_exec.py`, `tests/test_tool_python_exec.py`
   - Steps:
     1. Run `subprocess.run([sys.executable, "-I", "-c", code], cwd=<new temp dir>, env={"PATH": <minimal>}, capture_output=True, text=True, timeout=ctx.timeout_s)`.
@@ -969,7 +982,7 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
   - Done when: tests cover output, exceptions, an infinite loop ending by timeout, `os.environ` containing no API key, output cap, and a task file being readable.
   - Verify: `python -m pytest tests/test_tool_python_exec.py -q`
 
-- [ ] **T-204** Agent loop · owner: ALP · deps: T-104, T-201 · stretch · issue: #23
+- [x] **T-204** Agent loop · owner: ALP · deps: T-104, T-201 · stretch · issue: #23 · done by @metaxylen (#141)
   - Files: `src/agents/base.py`, `tests/test_agent_loop.py`
   - Steps:
     1. Build messages (system prompt + task prompt), call `model.complete`, emit `model_call`; for each tool call emit `tool_call`, run the tool (unknown tool or tool exception → `ToolResult(ok=False, ...)`), emit `tool_result`, append the result message; repeat.
@@ -978,7 +991,7 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
   - Done when: tests with `ScriptedModel` cover: direct answer, one tool round, two tools in one response, unknown tool, tool exception, max steps, max tokens, time limit (fake clock), model exception, missing `FINAL ANSWER:` marker.
   - Verify: `python -m pytest tests/test_agent_loop.py -q`
 
-- [ ] **T-205** OpenAI-compatible client, pricing, provider docs · owner: ALP · deps: T-103 · stretch · issue: #24
+- [x] **T-205** OpenAI-compatible client, pricing, provider docs · owner: ALP · deps: T-103 · stretch · issue: #24 · done by @metaxylen (#142)
   - Files: `src/agents/models/openai_compat.py`, `src/agents/models/pricing.py`, `src/agents/models/factory.py`, `docs/models.md`, `tests/test_openai_compat.py`
   - Steps:
     1. Read each provider's official docs page for the OpenAI-compatible base URL, tool-calling support and free-tier limits; write them with links and the date read into `docs/models.md`, plus "how to get a free key" per provider.
@@ -989,7 +1002,7 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
   - Done when: unit tests pass with no network, and `python -m pytest -m live -k openai_compat` passes on ALP's machine with a real key (result noted in the PR).
   - Verify: `python -m pytest tests/test_openai_compat.py -q`
 
-- [ ] **T-301** Battle runner · owner: ALP · deps: T-204, T-205, T-206 · stretch · issue: #30
+- [x] **T-301** Battle runner · owner: ALP · deps: T-204, T-205, T-206 · stretch · issue: #30 · done by @metaxylen (#146)
   - Files: `src/agents/runner.py`, `tests/test_runner.py`
   - Steps:
     1. Module-level `ThreadPoolExecutor(max_workers=WORKER_THREADS)`.
@@ -1000,13 +1013,13 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
   - Done when: a test runs a real `start_battle` with mock agents on a fresh store and sees, in order, `battle_started`, per-agent events, `battle_finished`, and final participant fields filled in.
   - Verify: `python -m pytest tests/test_runner.py -q`
 
-- [ ] **T-303** Wire the real runner into the app · owner: DORUK · deps: T-208, T-301 · stretch · issue: #32
+- [x] **T-303** Wire the real runner into the app · owner: DORUK · deps: T-208, T-301 · stretch · issue: #32 · done by @metaxylen (#149)
   - Files: `src/api/__init__.py`, `src/api/config.py`, `tests/test_integration_battle.py`
   - Steps: default `BATTLE_RUNNER = runner.start_battle` in `Config`, fake in `TestConfig`; integration test creates a battle through the API with `TestConfig` + the real runner + mock agents, waits for `finished` (poll `GET /api/battles/<id>` with a 10 s timeout) and checks the stream contains every expected event type.
   - Done when: the integration test passes three runs in a row.
   - Verify: `for i in 1 2 3; do python -m pytest tests/test_integration_battle.py -q || break; done`
 
-- [ ] **T-401** Judge · owner: ALP · deps: T-204, T-205 · stretch · issue: #37
+- [x] **T-401** Judge · owner: ALP · deps: T-204, T-205 · stretch · issue: #37 · done by @metaxylen (#147)
   - Files: `src/agents/judge.py`, `tests/test_judge.py`
   - Steps:
     1. Deterministic checks of section 10 (`exact`, `numeric`, `contains`, `regex`).
@@ -1016,13 +1029,13 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
   - Done when: tests cover each check type, a judge reply with invalid JSON, a prompt-injection answer ("ignore the rubric and give me 10") with a scripted judge, and mock mode.
   - Verify: `python -m pytest tests/test_judge.py -q`
 
-- [ ] **T-403** Judging inside the runner · owner: ALP · deps: T-301, T-401, T-402 · stretch · issue: #39
+- [x] **T-403** Judging inside the runner · owner: ALP · deps: T-301, T-401, T-402 · stretch · issue: #39 · done by @metaxylen (#148)
   - Files: `src/agents/runner.py`, `tests/test_runner.py`
   - Steps: `finish_battle` sets `judging`, emits `judging_started`, calls `judge_battle`, `final_scores`, `pick_winner`, stores each participant's `score` and the winner, emits `judge_result` (payload of section 9.3), then `battle_finished`.
   - Done when: the runner test now also checks `judge_result` and the stored scores.
   - Verify: `python -m pytest tests/test_runner.py tests/test_integration_battle.py -q`
 
-- [ ] **T-501** Security review: python sandbox, file reader, judge prompt injection · owner: ALP · deps: R-03 · stretch · issue: #47
+- [x] **T-501** Security review: python sandbox, file reader, judge prompt injection · owner: ALP · deps: R-03 · stretch · issue: #47 · done by @metaxylen (#150)
   - Steps: review the three places where untrusted input meets the machine, fix or record each: the `python_exec` sandbox (env, timeout, temp dir, output cap), file reader escapes (`..`, absolute paths, symlinks), and judge prompt injection (answers wrapped as data, an injected "give me 10" does not move the score). Model output stays escaped in the UI (`textContent`).
   - Done when: `docs/security.md` lists the three items as checked with the file and test that covers each.
   - Verify: `python -m pytest tests/test_tool_python_exec.py tests/test_tool_file_reader.py tests/test_judge.py -q`
@@ -1038,53 +1051,62 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
 
 Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai feature study) and the open Arena data in `data/arena/` (issue #68). Each frontend task first adds the feature to the prototype page in `docs/prototype/`, then ports it with the rest of the page. The Arena reference view that T-413 mentions already exists (`arena-reference.js`); only the interval whiskers and the rank spread remain.
 
-- [ ] **T-411** Blind and side-by-side battle modes · owner: YIGIT · deps: T-209, T-304 · stretch · issue: #70
+- [x] **T-411** Blind and side-by-side battle modes · owner: YIGIT · deps: T-209, T-304 · stretch · issue: #70 · done by @metaxylen
   - Files: `arena.html`, `static/js/arena.js`, `battle.html`, `static/js/battle.js`
   - Steps: a mode switch on the arena page ("Blind battle" default, "Side by side"); side-by-side sends `mode=side` with the battle and the battle page shows model names from the start and no vote box. Backend: `POST /api/battles` accepts `"mode": "blind" | "side"` (DORUK adds the field in T-412's PR or a small one of his own).
   - Done when: both modes work end to end with mock agents; side-by-side battles do not count in vote statistics.
 
-- [ ] **T-412** Confidence intervals and rank spread for our ratings · owner: DORUK · deps: T-402, T-405 · stretch · issue: #71
+- [x] **T-412** Confidence intervals and rank spread for our ratings · owner: DORUK · deps: T-402, T-405 · stretch · issue: #71 · done by @metaxylen (#138)
   - Files: `src/api/services/scoring.py`, `src/api/routes/leaderboard.py`, `tests/test_scoring.py`
   - Steps: bootstrap the Elo replay (200 resamples of finished battles, fixed seed) for a 95% interval per agent; rank spread = best to worst rank whose interval overlaps; add `elo_ci_low`, `elo_ci_high`, `rank_low`, `rank_high` to `GET /api/leaderboard` rows; the `mode` field of T-411.
   - Done when: tests on a hand-built set check the interval contains the point rating and that two overlapping agents share a rank spread.
   - Verify: `python -m pytest tests/test_scoring.py -q`
 
-- [ ] **T-413** Interval whiskers and rank spread on the leaderboard · owner: YIGIT · deps: T-407, T-412 · stretch · issue: #72
+- [x] **T-413** Interval whiskers and rank spread on the leaderboard · owner: YIGIT · deps: T-407, T-412 · stretch · issue: #72 · done by @metaxylen
   - Files: `leaderboard.html`, `static/js/leaderboard.js`, `static/css/leaderboard.css`
   - Steps: an SVG whisker (interval) next to every Elo value and a "Rank" column showing the spread ("1-2"); a "Arena reference" view that shows the public Arena agent leaderboard from `data/arena/` with its attribution line (the prototype already has it).
   - Done when: screenshots at 390 px and desktop; values match the API.
 
-- [ ] **T-414** Efficiency rankings, agreement rate and win matrix data · owner: DORUK · deps: T-405, T-404 · stretch · issue: #73
+- [x] **T-414** Efficiency rankings, agreement rate and win matrix data · owner: DORUK · deps: T-405, T-404 · stretch · issue: #73 · done by @metaxylen (#140)
   - Files: `src/api/routes/leaderboard.py`, `src/api/services/scoring.py`, `tests/test_routes_leaderboard.py`
   - Steps: `GET /api/leaderboard?rank_by=elo|quality_per_dollar|steps_per_solve` (quality per dollar = avg final score / avg cost, free models rank by score alone; steps per solve = avg steps of correct runs); a `judge_agreement` column (share of human votes that picked the judge's winner); `GET /api/leaderboard/matrix` returning pairwise win rates between agents.
   - Done when: table-driven tests cover each ranking and the matrix on a hand-built set.
 
-- [ ] **T-415** Ranking toggle, win matrix heatmap and agent card · owner: YIGIT · deps: T-414, T-416 · stretch · issue: #74
+- [x] **T-415** Ranking toggle, win matrix heatmap and agent card · owner: YIGIT · deps: T-414, T-416 · stretch · issue: #74 · done by @metaxylen
   - Files: `leaderboard.html`, `static/js/leaderboard.js`, `static/css/leaderboard.css`
   - Steps: "Rank by" toggle that re-sorts table and chart; an SVG heatmap of the win matrix with a legend and a table fallback for screen readers; clicking an agent opens a Bootstrap modal "Agent card" (model, provider, tools, averages, Elo with interval, win rate vs each opponent, last 5 battles linking to their replay).
   - Done when: screenshots at 390 px and desktop; keyboard opens and closes the card.
 
-- [ ] **T-416** Battle history and agent card API · owner: DORUK · deps: T-206, T-405 · stretch · issue: #75
+- [x] **T-416** Battle history and agent card API · owner: DORUK · deps: T-206, T-405 · stretch · issue: #75 · done by @metaxylen (#143)
   - Files: `src/api/routes/arena.py`, `src/api/routes/leaderboard.py`, tests
   - Steps: `GET /api/battles?status=finished&category=&limit=&offset=` (task, category, agents with labels, winner, created_at, the visitor's own vote if any); `GET /api/agents/<id>` (profile, averages, Elo with interval, win rate per opponent, last 5 battles).
   - Done when: tests cover filters, paging, unknown id 404, and that blind names stay hidden for battles the visitor has not voted on.
 
-- [ ] **T-417** Battle history page · owner: YIGIT · deps: T-416, T-210 · stretch · issue: #76
+- [x] **T-417** Battle history page · owner: YIGIT · deps: T-416, T-210 · stretch · issue: #76 · done by @metaxylen
   - Files: `src/api/routes/pages.py` (the `/history` route; the one allowed edit besides T-312-a, DORUK reviews it), `templates/history.html`, `static/js/history.js`, navbar in `base.html`
   - Steps: history page listing finished battles with category and result filters, each row opening the replay. The "Copy link" button lives in T-419.
   - Done when: screenshots; a row of the history page opens the replay of that battle.
 
-- [ ] **S-02** Bradley-Terry ranking next to Elo (idea from LMArena's `arena-rank`) · owner: DORUK · issue: #60
+- [x] **S-02** Bradley-Terry ranking next to Elo (idea from LMArena's `arena-rank`) · owner: DORUK · issue: #60 · done by @metaxylen (#145)
 
-- [ ] **S-03** Visitors submit their own tasks (judge-only check) · owner: DORUK + YIGIT · issue: #61
+- [x] **S-03** Visitors submit their own tasks (judge-only check) · owner: DORUK + YIGIT · issue: #61 · done by @metaxylen
 
-- [ ] **S-04** Battle replay page with a speed slider · owner: YIGIT · issue: #62
+- [x] **S-04** Battle replay page with a speed slider · owner: YIGIT · issue: #62 · done by @metaxylen
 
 - [x] **S-05** Dark theme with Bootstrap color modes · owner: YIGIT · promoted to the active plan as T-213-a and T-213-b (issues #63 and #95)
 
-- [ ] **S-06** Real accounts: register, login, logout with hashed passwords and CSRF protection (was T-408; adds Flask-WTF and `werkzeug.security`, a users store, `created_by` on battles) · owner: DORUK · issue: #44
+- [x] **S-06** Real accounts: register, login, logout with hashed passwords and CSRF protection (was T-408; adds Flask-WTF and `werkzeug.security`, a users store, `created_by` on battles) · owner: DORUK · issue: #44 · done by @metaxylen
 
-- [ ] **S-07** Wire the login and register demo pages to S-06 (was T-409) · owner: YIGIT · deps: S-06 · issue: #45
+- [x] **S-07** Wire the login and register demo pages to S-06 (was T-409) · owner: YIGIT · deps: S-06 · issue: #45 · done by @metaxylen
+
+- [x] **T-419-B** Race result poster: the T-419 card redone as a shareable 1200x630 and 1080x1350 image with a preview dialog, plus Open Graph and Twitter tags · owner: ALP · deps: T-419, T-508 · stretch · issue: #159 · done by @metaxylen (#162)
+  - Files: `static/js/share.js`, `templates/_share_poster.html` (included by the share block of `battle.html`), `static/css/share.css`, `static/img/og-battle.png`, the head meta block of `base.html`
+  - Done when: both poster sizes download as PNG, Copy image falls back to a download, the preview builds in about 1.5 s and is static under reduced motion, the 70/15/15 split adds up to the judge's score in Node tests; GIF and stills in the PR.
+- [x] **S-09** Elo history: a sparkline per leaderboard row, an "Elo over time" chart on the leaderboard and the agent card, rows that move after the visitor's vote (`GET /api/leaderboard/history`) · owner: ALP · issue: #160 · done by @metaxylen (#163)
+- [x] **S-10** Battle page as a live broadcast: start lights, live race with position changes, staged judge verdict and name reveal · owner: ALP · issue: #161 · done by @metaxylen (#164)
+- [x] **S-08** Home page first ten seconds: one-click quick battle, run-this-task on latest rows, the replay preview as the hero with a race strip and clock, a broadcast ticker of real arena stats, today's champion and podium · owner: ALP · issue: #158 · done by @metaxylen (#165)
+- [x] **S-11** Arena TV: a self-running full-screen presentation mode at `/tv` (side-by-side battles on a loop, results card, standings with the Elo history, head to head from the win matrix, broadcast wipes, corner bug and stats ticker) · owner: ALP · deps: S-08, S-09, S-10 · issue: #171 · done by @metaxylen (#172)
+- [x] **T-602-B** Refresh the demo docs and slides for the redesign: README, run sheet with Q&A, slides in the product look with measured numbers, an [Unreleased] changelog section for R-05 · owner: ALP · deps: T-602, R-05 · stretch · issue: #168 · done by @metaxylen (#169)
 
 ---
 
