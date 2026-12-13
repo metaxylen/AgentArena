@@ -1175,11 +1175,7 @@
     }
 
     if (promptToggle && promptEl) {
-      var syncToggle = function () {
-        var open = promptEl.classList.contains("is-open");
-        var clipped = promptEl.scrollHeight > promptEl.clientHeight + 1;
-        promptToggle.classList.toggle("d-none", !open && !clipped);
-      };
+      syncPromptToggle();
       promptToggle.addEventListener("click", function () {
         var open = promptEl.classList.toggle("is-open");
         promptToggle.textContent = open ? "Show less" : "Show full prompt";
@@ -1195,8 +1191,6 @@
           promptEl.removeAttribute("aria-label");
         }
       });
-      syncToggle();
-      window.addEventListener("resize", syncToggle);
     }
 
     if (replayBtn) replayBtn.addEventListener("click", startStream);
@@ -1210,6 +1204,19 @@
       });
     }
   }
+
+  /* "Show full prompt" only when the two-line prompt is clipped. The server renders the prompt,
+     so this runs before the first data arrives and the link never pops in or out (R-05). */
+  function syncPromptToggle() {
+    var promptEl = $("battleTaskPrompt");
+    var promptToggle = $("promptToggle");
+    if (!promptEl || !promptToggle) return;
+    var open = promptEl.classList.contains("is-open");
+    var clipped = promptEl.scrollHeight > promptEl.clientHeight + 1;
+    promptToggle.classList.toggle("d-none", !open && !clipped);
+  }
+  syncPromptToggle();
+  window.addEventListener("resize", syncPromptToggle);
 
   function loadBattle() {
     window.AgentArena.showLoading(stateBox(), "Loading the battle…");

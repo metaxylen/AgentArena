@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Live Battle — AgentArena{% endblock %}
+{% block title %}{{ battle.task.title }} — Live battle — AgentArena{% endblock %}
 {% block page_css %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/battle.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/battle-broadcast.css') }}">
@@ -12,21 +12,24 @@
       <!-- Battle header: task on the left, race clock and controls on the right -->
       <section class="battle-header" aria-labelledby="battleTaskTitle">
         <div class="battle-head-main">
+          {%- set task = battle.task %}
+          {%- set cat = {"math": "Math", "code": "Code", "file_qa": "File QA", "reasoning": "Reasoning", "arena_hard": "Arena Hard"}.get(task.category, task.category) %}
+          {%- set cat_class = {"math": "math", "code": "code", "file_qa": "fileqa", "reasoning": "reasoning", "arena_hard": "arenahard"}.get(task.category, "neutral") %}
           <div class="battle-meta">
             <span class="aa-eyebrow">Battle {{ battle_id }}</span>
-            <span id="battleTaskCategory" class="aa-badge aa-badge-math">Math</span>
-            <span id="battleTaskDifficulty" class="aa-badge aa-badge-medium">Medium</span>
-            <span id="battleMode" class="aa-badge mode-badge" hidden></span>
+            <span id="battleTaskCategory" class="aa-badge aa-badge-{{ cat_class }}">{{ cat }}</span>
+            <span id="battleTaskDifficulty" class="aa-badge aa-badge-{{ task.difficulty }}">{{ task.difficulty|capitalize }}</span>
+            <span id="battleMode" class="aa-badge mode-badge{% if battle.mode == 'side' %} is-side{% endif %}" title="{{ 'Names shown from the start, no vote, not counted on the leaderboard' if battle.mode == 'side' else 'Names hidden until you vote' }}">{{ "Side by side" if battle.mode == "side" else "Blind" }}</span>
           </div>
-          <h1 id="battleTaskTitle" class="battle-title">Loading the battle&hellip;</h1>
-          <p id="battleTaskPrompt" class="battle-prompt"></p>
+          <h1 id="battleTaskTitle" class="battle-title">{{ task.title }}</h1>
+          <p id="battleTaskPrompt" class="battle-prompt">{{ task.prompt }}</p>
           <button id="promptToggle" type="button" class="step-more" aria-expanded="false">Show full prompt</button>
         </div>
         <div class="battle-control">
           <div class="battle-clockbox">
             <span class="aa-label">Race clock</span>
-            <span class="battle-clock" aria-hidden="true"><strong id="battleClockVal" class="font-mono tabular-nums">0.00s</strong></span>
-            <span id="battleStatusPill" class="status-pill status-running">Running</span>
+            <span class="battle-clock" aria-hidden="true"><strong id="battleClockVal" class="font-mono tabular-nums">0:00.0</strong></span>
+            <span id="battleStatusPill" class="status-pill status-judging">Loading</span>
           </div>
           <div class="battle-buttons">
             <button id="speedToggleBtn" type="button" class="btn btn-outline-secondary btn-sm" aria-pressed="false">2x speed</button>

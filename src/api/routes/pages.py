@@ -19,9 +19,12 @@ def arena():
 
 @pages.get("/battle/<int:battle_id>")
 def battle(battle_id):
-    if current_app.config["STORE"].battle(battle_id) is None:
+    """The header (task, badges, mode) is rendered here so it does not move when battle.js
+    takes over; the race itself still comes from the API and the stream."""
+    state = current_app.config["STORE"].battle(battle_id)
+    if state is None:
         abort(404)
-    return render_template("battle.html", battle_id=battle_id)
+    return render_template("battle.html", battle_id=battle_id, battle=state["battle"])
 
 
 @pages.get("/battle/<int:battle_id>/replay")

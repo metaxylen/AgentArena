@@ -1,0 +1,61 @@
+"""R-05 polish: layout that holds still while pages load, and the fixes found in the QA pass.
+
+Each test names the feature task it belongs to, so it can move back with its fix.
+"""
+
+from html import escape
+from pathlib import Path
+
+from tests.demo_helpers import make_battle
+
+STATIC = Path(__file__).resolve().parent.parent / "src" / "frontend" / "static"
+
+
+def _read(rel):
+    return (STATIC / rel).read_text(encoding="utf-8").replace("\r\n", "\n")
+
+
+# ---------- T-508: the battle header is rendered on the server ----------
+
+
+def test_the_battle_header_arrives_with_the_page(client):
+    html = client.get(f"/battle/{make_battle(client)}").get_data(as_text=True)
+    task = client.get("/api/tasks/1").get_json()["task"]
+    assert f'<h1 id="battleTaskTitle" class="battle-title">{escape(task["title"])}</h1>' in html
+    assert f'class="battle-prompt">{escape(task["prompt"])}</p>' in html
+    assert '<span id="battleTaskCategory" class="aa-badge aa-badge-math">Math</span>' in html
+    assert 'class="aa-badge aa-badge-medium">Medium</span>' in html
+    assert ">Blind</span>" in html
+    assert f"<title>{escape(task['title'])} — Live battle — AgentArena</title>" in html
+    # the clock starts in the format the broadcast layer keeps, so its width does not change
+    assert ">0:00.0</strong>" in html
+    assert "Loading the battle&hellip;</h1>" not in html
+
+
+def test_a_side_by_side_battle_says_so_before_any_script_runs(client):
+    resp = client.post("/api/battles", json={"task_id": 1, "agent_ids": [1, 2], "mode": "side"})
+    html = client.get(f"/battle/{resp.get_json()['battle_id']}").get_data(as_text=True)
+    assert 'class="aa-badge mode-badge is-side"' in html
+    assert ">Side by side</span>" in html
+
+
+def test_a_visitor_task_title_is_escaped_in_the_server_rendered_header(client):
+    body = {
+        "title": "<b>bold</b> trip plan",
+        "prompt": "Plan <script>alert(1)</script> three days in Ankara on a budget.",
+        "category": "reasoning",
+    }
+    task_id = client.post("/api/tasks", json=body).get_json()["task"]["id"]
+    html = client.get(f"/battle/{make_battle(client, task_id=task_id, agent_ids=(1, 2))}").get_data(
+        as_text=True
+    )
+    assert "<b>bold</b>" not in html
+    assert "&lt;b&gt;bold&lt;/b&gt; trip plan" in html
+    assert "<script>alert(1)</script>" not in html
+
+
+def test_the_prompt_toggle_is_settled_before_the_battle_loads():
+    js = _read("js/battle.js")
+    sync = js.index("  function syncPromptToggle()")
+    assert js.index("  syncPromptToggle();\n", sync) < js.index("  function loadBattle()")
+    assert 'window.addEventListener("resize", syncPromptToggle);' in js
