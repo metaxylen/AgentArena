@@ -879,7 +879,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: a teammate who did not write it follows it on a fresh clone and the app runs.
   - Verify: a README cannot be tested by a command, so the reviewer follows it on a fresh clone and pastes the commands they ran and the page they reached into the review
 
-- [x] **R-04** Release `v0.9.0` (release candidate) · owner: ALP · deps: T-502, T-504, T-507, T-503, T-506, R-03 · M5 · issue: #54 · done by @metaxylen (#130)
+- [ ] **R-04** Release `v0.9.0` (release candidate) · owner: ALP · deps: T-502, T-504, T-507, T-503, T-506, R-03 · M5 · issue: #54
 
 ### Phase 6: Release and demo (M6, W6)
 
