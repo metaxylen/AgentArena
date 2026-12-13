@@ -1083,7 +1083,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
 
 - [ ] **S-02** Bradley-Terry ranking next to Elo (idea from LMArena's `arena-rank`) · owner: DORUK · issue: #60
 
-- [ ] **S-03** Visitors submit their own tasks (judge-only check) · owner: DORUK + YIGIT · issue: #61
+- [x] **S-03** Visitors submit their own tasks (judge-only check) · owner: DORUK + YIGIT · issue: #61 · done by @metaxylen
 
 - [ ] **S-04** Battle replay page with a speed slider · owner: YIGIT · issue: #62
 
