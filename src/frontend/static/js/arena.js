@@ -11,7 +11,10 @@
 
   var DEFAULT_SLUGS = ["gemini-flash", "mock-guesser", "qwen-coder"];
 
+  var LETTERS = ["A", "B", "C", "D"];
+
   var state = {
+    query: "",
     category: "all",
     selectedTaskId: null,
     selectedAgentIds: []
@@ -28,6 +31,8 @@
 
   var els = {
     filterGroup: $("categoryFilterGroup"),
+    search: $("taskSearch"),
+    taskCount: $("taskCount"),
     taskGrid: $("taskGrid"),
     agentList: $("agentList"),
     agentCounter: $("agentCounter"),
@@ -43,20 +48,32 @@
     return params.get("task");
   }
 
+  function matches(task) {
+    if (state.category !== "all" && task.categoryKey !== state.category) return false;
+    if (!state.query) return true;
+    return (task.title + " " + task.prompt).toLowerCase().indexOf(state.query) !== -1;
+  }
+
+  /* one row per task, a dense list like a timing sheet; the whole row is the toggle button */
   function renderTasks() {
     if (!els.taskGrid) return;
     els.taskGrid.textContent = "";
 
-    var filtered = tasks.filter(function (t) {
-      return state.category === "all" || t.categoryKey === state.category;
-    });
+    var filtered = tasks.filter(matches);
+    if (els.taskCount) {
+      els.taskCount.textContent = filtered.length === tasks.length
+        ? tasks.length + " tasks"
+        : filtered.length + " of " + tasks.length + " tasks";
+    }
 
     if (!filtered.length) {
-      var empty = el("div", "col-12");
+      var empty = el("div", "task-empty");
       els.taskGrid.appendChild(empty);
-      window.AgentArena.showEmpty(empty, "No task in this category.", {
+      window.AgentArena.showEmpty(empty, "No task matches this filter.", {
         label: "Show all tasks",
         onClick: function () {
+          state.query = "";
+          if (els.search) els.search.value = "";
           var all = els.filterGroup && els.filterGroup.querySelector('button[data-category="all"]');
           if (all) all.click();
         }
@@ -65,42 +82,42 @@
     }
 
     filtered.forEach(function (task) {
-      var col = el("div", "col-12 col-md-6");
       var isSelected = task.id === state.selectedTaskId;
 
-      var btn = el("button", "task-select-card" + (isSelected ? " is-selected" : ""));
+      var btn = el("button", "task-row" + (isSelected ? " is-selected" : ""));
       btn.type = "button";
       btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
       btn.dataset.taskId = String(task.id);
 
-      var topRow = el("div", "d-flex align-items-center justify-content-between gap-2 mb-2 w-100");
-      var badges = el("div", "d-flex align-items-center gap-2 flex-wrap");
-      badges.appendChild(el("span", "aa-badge " + window.AgentArena.getCategoryBadgeClass(task.category), task.category));
-      badges.appendChild(el("span", "aa-badge " + window.AgentArena.getDifficultyBadgeClass(task.difficulty), task.difficulty));
+      var mark = el("span", "task-mark");
+      mark.setAttribute("aria-hidden", "true");
+      btn.appendChild(mark);
+      btn.appendChild(el("span", "task-id font-mono tabular-nums", String(task.id).padStart(2, "0")));
 
-      var check = document.createElement("i");
-      check.className = isSelected ? "bi bi-check-circle-fill text-primary" : "bi bi-circle text-muted-custom";
-      check.setAttribute("aria-hidden", "true");
+      var main = el("span", "task-main");
+      main.appendChild(el("span", "task-select-title", task.title));
+      main.appendChild(el("span", "task-prompt-preview", task.prompt));
+      if (task.source) main.appendChild(el("span", "task-source", task.source.label));
+      btn.appendChild(main);
 
-      topRow.appendChild(badges);
-      topRow.appendChild(check);
-
-      btn.appendChild(topRow);
-      btn.appendChild(el("span", "task-select-title", task.title));
-      btn.appendChild(el("span", "task-prompt-preview", task.prompt));
-      if (task.source) btn.appendChild(el("span", "task-source mt-2", task.source.label));
+      var cat = el("span", "task-cell task-cat");
+      cat.appendChild(el("span", "aa-badge " + window.AgentArena.getCategoryBadgeClass(task.category), task.category));
+      btn.appendChild(cat);
+      var diff = el("span", "task-cell task-diff");
+      diff.appendChild(el("span", "aa-badge " + window.AgentArena.getDifficultyBadgeClass(task.difficulty), task.difficulty));
+      btn.appendChild(diff);
+      btn.appendChild(el("span", "task-check font-mono", task.checkType));
 
       btn.addEventListener("click", function () {
         state.selectedTaskId = task.id;
         renderTasks();
         renderSummary();
-        /* renderTasks rebuilt every card; give focus back so keyboard users do not land on <body> */
+        /* renderTasks rebuilt every row; give focus back so keyboard users do not land on <body> */
         var again = els.taskGrid.querySelector('button[data-task-id="' + task.id + '"]');
         if (again) again.focus({ preventScroll: true });
       });
 
-      col.appendChild(btn);
-      els.taskGrid.appendChild(col);
+      els.taskGrid.appendChild(btn);
     });
   }
 
@@ -145,12 +162,20 @@
       });
 
       var text = el("div", "agent-text");
-      text.appendChild(el("div", "agent-name", agent.name));
+      var nameRow = el("div", "agent-name");
+      var slot = state.selectedAgentIds.indexOf(agent.id);
+      if (slot !== -1) {
+        var tag = el("span", "lane-tag lane-" + LETTERS[slot].toLowerCase(), LETTERS[slot]);
+        tag.setAttribute("aria-label", "lane " + LETTERS[slot]);
+        nameRow.appendChild(tag);
+      }
+      nameRow.appendChild(document.createTextNode(agent.name));
+      text.appendChild(nameRow);
       text.appendChild(el("div", "agent-model font-mono", agent.model));
       if (!agent.enabled && agent.disabledReason) {
         text.appendChild(el("div", "agent-reason", agent.disabledReason));
       } else if (locked) {
-        text.appendChild(el("div", "agent-model", "Limit reached: untick another agent first"));
+        text.appendChild(el("div", "agent-model", "Grid full: free a lane first"));
       }
 
       main.appendChild(checkbox);
@@ -162,7 +187,7 @@
     });
 
     if (els.agentCounter) {
-      els.agentCounter.textContent = state.selectedAgentIds.length + " of " + MAX_AGENTS + " selected";
+      els.agentCounter.textContent = state.selectedAgentIds.length + " of " + MAX_AGENTS + " lanes";
     }
   }
 
@@ -182,22 +207,37 @@
 
     if (els.summaryAgents) {
       els.summaryAgents.textContent = "";
-      if (count === 0) {
-        els.summaryAgents.appendChild(el("span", "text-muted-custom small", "Pick two to four agents"));
-      } else {
-        var letters = ["A", "B", "C", "D"];
-        var dots = ["lane-dot-a", "lane-dot-b", "lane-dot-c", "lane-dot-d"];
-        state.selectedAgentIds.forEach(function (id, idx) {
-          var agent = agents.find(function (a) { return a.id === id; });
-          if (!agent) return;
-          var chip = el("span", "aa-badge aa-badge-neutral");
-          chip.style.whiteSpace = "normal";
-          chip.style.minWidth = "0";
-          chip.appendChild(el("span", "lane-dot " + dots[idx]));
-          chip.appendChild(el("span", "wrap-anywhere", letters[idx] + ": " + agent.name));
-          els.summaryAgents.appendChild(chip);
-        });
-      }
+      LETTERS.forEach(function (letter, idx) {
+        var id = state.selectedAgentIds[idx];
+        var agent = id != null ? agents.find(function (a) { return a.id === id; }) : null;
+        var li = el("li", "slot lane-" + letter.toLowerCase() + (agent ? " is-filled" : ""));
+        li.appendChild(el("span", "lane-tag", letter));
+        var info = el("span", "slot-info");
+        if (agent) {
+          info.appendChild(el("span", "slot-name wrap-anywhere", agent.name));
+          info.appendChild(el("span", "slot-model font-mono", agent.provider + " · " + agent.model));
+          li.appendChild(info);
+          var remove = el("button", "slot-remove");
+          remove.type = "button";
+          remove.setAttribute("aria-label", "Remove " + agent.name + " from lane " + letter);
+          var x = document.createElement("i");
+          x.className = "bi bi-x-lg";
+          x.setAttribute("aria-hidden", "true");
+          remove.appendChild(x);
+          remove.addEventListener("click", function () {
+            state.selectedAgentIds = state.selectedAgentIds.filter(function (sid) { return sid !== id; });
+            renderAgents();
+            renderSummary();
+            var next = els.summaryAgents.querySelector(".slot-remove") || els.agentList.querySelector("input:not(:disabled)");
+            if (next) next.focus();
+          });
+          li.appendChild(remove);
+        } else {
+          info.appendChild(el("span", "slot-empty", idx < MIN_AGENTS ? "Empty lane, needs an agent" : "Empty lane, optional"));
+          li.appendChild(info);
+        }
+        els.summaryAgents.appendChild(li);
+      });
     }
 
     var ready = Boolean(task) && count >= MIN_AGENTS && count <= MAX_AGENTS;
@@ -245,6 +285,13 @@
           b.classList.toggle("active", active);
           b.setAttribute("aria-pressed", active ? "true" : "false");
         });
+        renderTasks();
+      });
+    }
+
+    if (els.search) {
+      els.search.addEventListener("input", function () {
+        state.query = els.search.value.trim().toLowerCase();
         renderTasks();
       });
     }

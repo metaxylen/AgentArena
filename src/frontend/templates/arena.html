@@ -6,19 +6,27 @@
 {% block main_class %}py-4 py-md-5 arena-main{% endblock %}
 {% block content %}
     <div class="container">
-      <div class="mb-4">
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-          <h1 class="h3 fw-bold mb-0">Configure a new battle</h1>
-          
+      <header class="aa-pagehead">
+        <div>
+          <p class="aa-eyebrow mb-2">New battle</p>
+          <h1 class="aa-title">Set the grid</h1>
+          <p>Pick one task, then put two to four agents in lanes A to D. They race on the same prompt at the same time.</p>
         </div>
-        <p class="text-muted-custom mb-0">Select one task and two to four agents to race side by side.</p>
-      </div>
+      </header>
 
-      <div class="row g-4">
-        <div class="col-12 col-lg-8">
-          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-            <h2 class="h5 fw-bold mb-0">1. Choose a task</h2>
-            <div id="categoryFilterGroup" class="d-flex flex-wrap gap-2" role="group" aria-label="Filter tasks by category">
+      <div class="arena-grid">
+        <section class="aa-panel arena-tasks" aria-labelledby="tasksHeading">
+          <div class="aa-panel-head">
+            <h2 id="tasksHeading"><span class="arena-stepno">1</span>Task</h2>
+            <span id="taskCount" class="aa-label tabular-nums"></span>
+          </div>
+          <div class="arena-toolbar">
+            <label class="visually-hidden" for="taskSearch">Search tasks</label>
+            <div class="arena-search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input id="taskSearch" type="search" class="form-control form-control-sm" placeholder="Search tasks&hellip;" autocomplete="off" spellcheck="false">
+            </div>
+            <div id="categoryFilterGroup" class="aa-seg" role="group" aria-label="Filter tasks by category">
               <button type="button" class="btn btn-outline-secondary btn-sm active" data-category="all" aria-pressed="true">All</button>
               <button type="button" class="btn btn-outline-secondary btn-sm" data-category="math" aria-pressed="false">Math</button>
               <button type="button" class="btn btn-outline-secondary btn-sm" data-category="code" aria-pressed="false">Code</button>
@@ -27,38 +35,36 @@
               <button type="button" class="btn btn-outline-secondary btn-sm" data-category="arena_hard" aria-pressed="false">Arena Hard</button>
             </div>
           </div>
-
-          <div id="taskGrid" class="row g-3"></div>
-        </div>
-
-        <div class="col-12 col-lg-4">
-          <div class="arena-summary-sticky d-flex flex-column gap-3">
-            <section class="aa-card-sm" aria-labelledby="agentsHeading">
-              <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
-                <h2 id="agentsHeading" class="h6 fw-bold mb-0">2. Pick agents</h2>
-                <span id="agentCounter" class="small text-muted-custom tabular-nums" role="status">2 of 4 selected</span>
-              </div>
-              <div id="agentList" class="d-flex flex-column gap-2"></div>
-            </section>
-
-            <section class="aa-card-sm arena-summary-card" aria-labelledby="summaryHeading">
-              <h2 id="summaryHeading" class="h6 fw-bold mb-3">Battle summary</h2>
-              <div class="mb-3">
-                <div class="small text-muted-custom mb-1">Task</div>
-                <div id="summaryTask" class="fw-semibold small wrap-anywhere">No task selected yet</div>
-              </div>
-              <div class="mb-3">
-                <div class="small text-muted-custom mb-1">Lanes</div>
-                <div id="summaryAgents" class="d-flex flex-wrap gap-2"></div>
-              </div>
-              <button id="startBattleBtn" type="button" class="btn btn-primary w-100 btn-lg" disabled>
-                <i class="bi bi-lightning-charge-fill me-1" aria-hidden="true"></i>Start battle
-              </button>
-              <p class="small text-muted-custom text-center mt-2 mb-0">
-                Agents stay anonymous until you vote.
-              </p>
-            </section>
+          <div class="task-cols aa-label" aria-hidden="true">
+            <span></span><span>#</span><span>Task</span><span>Category</span><span>Level</span><span>Check</span>
           </div>
+          <div id="taskGrid" class="task-list"></div>
+        </section>
+
+        <div class="arena-side">
+          <section class="aa-panel" aria-labelledby="agentsHeading">
+            <div class="aa-panel-head">
+              <h2 id="agentsHeading"><span class="arena-stepno">2</span>Grid</h2>
+              <span id="agentCounter" class="aa-label tabular-nums" role="status">2 of 4 selected</span>
+            </div>
+            <ol id="summaryAgents" class="slot-list" aria-label="Lanes"></ol>
+            <div class="arena-sub aa-label">Agents</div>
+            <div id="agentList" class="agent-list"></div>
+          </section>
+
+          <section class="aa-panel arena-summary-card" aria-labelledby="summaryHeading">
+            <div class="aa-panel-head">
+              <h2 id="summaryHeading"><span class="arena-stepno">3</span>Start</h2>
+            </div>
+            <div class="aa-panel-body">
+              <div class="aa-label mb-1">Task</div>
+              <div id="summaryTask" class="arena-summary-task wrap-anywhere">No task selected yet</div>
+              <button id="startBattleBtn" type="button" class="btn btn-primary btn-lg btn-go w-100" disabled>
+                <i class="bi bi-play-fill me-1" aria-hidden="true"></i>Start battle
+              </button>
+              <p class="arena-note">Agents stay anonymous until you vote.</p>
+            </div>
+          </section>
         </div>
       </div>
     </div>
@@ -68,8 +74,8 @@
         <strong id="barTask">No task selected yet</strong>
         <span id="barAgents" class="text-muted-custom">2 agents</span>
       </div>
-      <button id="startBattleBtnBar" type="button" class="btn btn-primary" disabled>
-        <i class="bi bi-lightning-charge-fill me-1" aria-hidden="true"></i>Start battle
+      <button id="startBattleBtnBar" type="button" class="btn btn-primary btn-go" disabled>
+        <i class="bi bi-play-fill me-1" aria-hidden="true"></i>Start
       </button>
     </div>
 {% endblock %}
