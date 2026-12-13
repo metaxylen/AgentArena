@@ -291,8 +291,8 @@
     if (item.meta) card.appendChild(el("span", "bc-lt-meta font-mono tabular-nums", item.meta));
     host.textContent = "";
     host.appendChild(card);
-    later(function () { card.classList.add("is-out"); }, 2300);
-    later(function () { card.remove(); nextLowerThird(); }, 2600);
+    later(function () { card.classList.add("is-out"); }, 2000);
+    later(function () { card.remove(); nextLowerThird(); }, 2300);
   }
 
   function onRace(ev, laneState, nameOf) {
@@ -319,7 +319,9 @@
     var order = raceOrder(stateFor(laneState), prev);
     var changed = order.join() !== prev.join();
     if (changed || !race.order) moveRows(order, prev);
-    if (changed && order[0] !== prev[0] && laneState[order[0]].status === "Running" && race.leadCalls < 2) {
+    /* a real overtake only: the old leader had already taken a step */
+    if (changed && order[0] !== prev[0] && laneState[order[0]].status === "Running" &&
+        laneState[prev[0]].steps > 0 && race.leadCalls < 2) {
       race.leadCalls += 1;
       lowerThird({ label: order[0], kicker: "New leader", title: nameOf(order[0]) + " takes P1 from " + nameOf(prev[0]),
         meta: "step " + laneState[order[0]].steps });
@@ -384,8 +386,15 @@
     return row;
   }
 
+  function clearLowerThirds() {
+    race.lowerQueue = [];
+    var host = $("bcLowerThirds");
+    if (host) host.textContent = "";
+  }
+
   function verdict(rows, winner, nameOf) {
     endVerdict();
+    clearLowerThirds();
     if (!rows.length) return Promise.resolve();
     if (reduced()) {
       if (winner) flagWinner(winner);
@@ -484,8 +493,7 @@
     }
     timers.forEach(clearTimeout);
     timers = [];
-    var host = $("bcLowerThirds");
-    if (host) host.textContent = "";
+    clearLowerThirds();
     newRace();
   }
 
