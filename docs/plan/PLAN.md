@@ -959,7 +959,7 @@ Real model calls, the three real tools, the sandboxed Python process, the LLM ju
   - Done when: tests cover a normal read, `../../.env`, an absolute path, a symlink escape, a missing file, the size cap, and `task_files_dir=None`.
   - Verify: `python -m pytest tests/test_tool_file_reader.py -q`
 
-- [x] **T-203** Python execution tool (classroom sandbox) · owner: ALP · deps: T-103 · stretch · issue: #22 · done by @metaxylen (#PRNUM)
+- [x] **T-203** Python execution tool (classroom sandbox) · owner: ALP · deps: T-103 · stretch · issue: #22 · done by @metaxylen (#139)
   - Files: `src/agents/tools/python_exec.py`, `tests/test_tool_python_exec.py`
   - Steps:
     1. Run `subprocess.run([sys.executable, "-I", "-c", code], cwd=<new temp dir>, env={"PATH": <minimal>}, capture_output=True, text=True, timeout=ctx.timeout_s)`.
