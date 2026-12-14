@@ -574,7 +574,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: tests show it passes a clean template and fails a template with a jQuery CDN tag.
   - Verify: `python scripts/check_frontend.py && python -m pytest tests/test_check_frontend.py -q`
 
-- [ ] **T-006-ALP** Onboarding and first commit · owner: ALP · deps: T-003 · M0 · issue: #8
+- [x] **T-006-ALP** Onboarding and first commit · owner: ALP · deps: T-003 · M0 · issue: #8 done by @metaxylen (#117)
 - [x] **T-006-DORUK** Onboarding and first commit · owner: DORUK · deps: T-001, T-003 · M0 · issue: #9 done by @DorukSanchezz (#86)
 - [x] **T-006-YIGIT** Onboarding and first commit · owner: YIGIT · deps: T-001, T-003 · M0 · issue: #10 done by @yigitbc (#85)
   - Same steps for all three (each person does their own):
