@@ -29,6 +29,55 @@ The race control release, as integrated on `release/demo-integration` (#167): ev
 - Security review of the Python tool, the file reader and the judge (`docs/security.md`). `python_exec` now runs under a PEP 578 audit hook that refuses files outside its folder, sockets, new processes, signals and `ctypes`, and its output goes to a size-capped file; before, model-written code could read the app's `.env` and stop the server (#150, T-501).
 - Account forms and `/api/auth` routes use CSRF tokens; passwords are stored as salted hashes only (#153, S-06).
 
+## [1.0.0] - Unreleased
+
+The demo release: everything in 0.9.0 plus the material for the class demo.
+
+### Added
+- `docs/demo-backend.md`: the backend talk, the route table checked against the app, and the numbers for the slides, each with its command (#132, T-605).
+- `docs/demo-script.md` and the slides in `docs/slides/` (pptx and pdf, built by `scripts/build_slides.py`): a timed demo order, who says what and a fallback plan (#133, T-602).
+
+## [0.9.0] - Unreleased
+
+Release candidate: hardening. API errors are JSON with a stable shape, every page shows loading, empty and error states, CI holds coverage at 90 percent, and the API and README are written up.
+
+### Added
+- JSON error handlers for every `/api/` route (400, 404, 405, 413, 429, 500) with a `code` and a message, and a 16 KB request body limit (#124, T-502).
+- Loading, empty and error states with retry on every page, and a connect timeout on the live battle (#129, T-503).
+- `docs/api.md`: every route, error code and a curl example, with a test that keeps it in step with the app (#126, T-507).
+- README rewritten for the demo: features, screenshots, architecture, setup on macOS, Linux and Windows, tests (#130, T-506).
+
+### Changed
+- CI fails when test coverage of `src` drops under 90 percent (#125, T-504).
+
+## [0.4.0] - Unreleased
+
+Judge and ranking polish: a result card to keep after the vote. The other M4 tasks (scoring module, vote shortcuts and judge agreement, battle variety) merged before the 0.3.0 tag and are listed there.
+
+### Added
+- Result card after the vote: a 1200 x 630 PNG with the task, each agent's score bar and the judge's pick, in the current colour mode, plus a copy-link button (#127, T-419).
+
+## [0.3.0] - Unreleased
+
+Visitors, stats and accessibility: each visitor gets one blind vote, the home page shows live facts, and the battle and leaderboard pages work with a keyboard and a screen reader.
+
+### Added
+- Visitor sessions with one blind vote per visitor and a battle rate limit with `Retry-After` (#108, T-208).
+- `GET /api/stats` and the home page facts filled from it (#107, #113, T-311, T-312-b).
+- About page with the architecture diagram and a scoring example (#110, T-312-a).
+- Vote shortcuts, judge agreement and the step-limit ending on the battle page (#114, T-410).
+- Step-limit endings, three error kinds and varied phrasing in the scripted battles (#116, T-418).
+- `scripts/smoke_demo.py` and `docs/demo-checklist.md`: a scripted end-to-end check of the demo and its run log (#120, T-306).
+
+### Changed
+- Demo scoring and Elo moved into `src/api/services/scoring.py` (#115, T-402).
+- `PORT` and `STREAM_TIME_SCALE` are read through `Config`, and `.env.example` lists them (#122, T-308).
+
+### Fixed
+- Accessibility and keyboard pass on every page: focus ring on the theme toggle, form errors announced, finishes announced on the battle page, the Elo chart's text alternative ranked by rating (#111, #112, T-305-a, T-305-b).
+- The latest battles list stays blind, one entry per battle (#108, T-208).
+- A battle that has not finished no longer shows answers or scores to a visitor who reads it early (#121, T-307).
+
 ## [0.2.0] - 2026-12-11
 
 The first runnable version: the demo app with saved battles, dark mode and 22 tasks.
