@@ -788,7 +788,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: `grep -rn "os.environ" src/ run.py` prints only lines of `config.py`, and a test shows both values follow the environment.
   - Verify: `python -m pytest tests/test_config.py -q`
 
-- [ ] **R-02** Release `v0.3.0` · owner: YIGIT · deps: T-208, T-311, T-312-a, T-312-b, T-305-a, T-305-b, T-306, T-307, T-308 · M3 · issue: #36
+- [x] **R-02** Release `v0.3.0` · owner: YIGIT · deps: T-208, T-311, T-312-a, T-312-b, T-305-a, T-305-b, T-306, T-307, T-308 · M3 · issue: #36 done by @yigitbc (#174)
   - Steps and verify: as R-01 with `v0.3.0`; the notes include a screenshot of a live battle in each color mode.
 
 ### Phase 4: Scoring, generator and vote polish (M4, W4)

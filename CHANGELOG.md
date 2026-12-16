@@ -57,9 +57,9 @@ Judge and ranking polish: a result card to keep after the vote. The other M4 tas
 ### Added
 - Result card after the vote: a 1200 x 630 PNG with the task, each agent's score bar and the judge's pick, in the current colour mode, plus a copy-link button (#127, T-419).
 
-## [0.3.0] - Unreleased
+## [0.3.0] - 2026-12-16
 
-Visitors, stats and accessibility: each visitor gets one blind vote, the home page shows live facts, and the battle and leaderboard pages work with a keyboard and a screen reader.
+Visitors, stats and accessibility: each visitor gets one blind vote, the home page shows live facts, and the battle and leaderboard pages work with a keyboard and a screen reader. Tagged on `a0edc54`, the merge of #122 and the last M3 change on `main`; the PRs merged after it (#124 on) belong to 0.4.0 and 0.9.0.
 
 ### Added
 - Visitor sessions with one blind vote per visitor and a battle rate limit with `Retry-After` (#108, T-208).
