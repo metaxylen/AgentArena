@@ -1,6 +1,7 @@
 """Python execution tool (T-203): output, errors, timeout, empty env, cap, task files."""
 
 import os
+import sys
 import time
 from pathlib import Path
 
@@ -12,6 +13,9 @@ from src.agents.types import ToolContext
 
 REPO = Path(__file__).resolve().parents[1]
 posix = pytest.mark.skipif(os.name != "posix", reason="resource limits are Unix only")
+no_memory_cap = pytest.mark.skipif(
+    sys.platform == "darwin", reason="macOS rejects RLIMIT_AS, so no memory cap is applied there"
+)
 
 
 def run(code, files=None, timeout=5):
@@ -153,6 +157,7 @@ def test_runs_in_a_fresh_temp_folder():
 
 
 @posix
+@no_memory_cap
 def test_memory_limit_stops_a_huge_allocation():
     result = run("x = bytearray(2 * 1024 ** 3)\nprint('allocated')")
     assert not result.ok
