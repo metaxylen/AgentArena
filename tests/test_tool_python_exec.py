@@ -1,17 +1,21 @@
 """Python execution tool (T-203): output, errors, timeout, empty env, cap, task files."""
 
 import os
+import sys
 import time
 from pathlib import Path
 
 import pytest
 
-from src.agents.tools import REGISTRY
+from src.agents.tools import REGISTRY, python_exec
 from src.agents.tools.python_exec import OUTPUT_LIMIT, PythonExec, sandbox_env
 from src.agents.types import ToolContext
 
 REPO = Path(__file__).resolve().parents[1]
 posix = pytest.mark.skipif(os.name != "posix", reason="resource limits are Unix only")
+no_memory_cap = pytest.mark.skipif(
+    sys.platform == "darwin", reason="macOS rejects RLIMIT_AS, so no memory cap is applied there"
+)
 
 
 def run(code, files=None, timeout=5):
@@ -153,6 +157,7 @@ def test_runs_in_a_fresh_temp_folder():
 
 
 @posix
+@no_memory_cap
 def test_memory_limit_stops_a_huge_allocation():
     result = run("x = bytearray(2 * 1024 ** 3)\nprint('allocated')")
     assert not result.ok
@@ -177,3 +182,30 @@ def test_a_killed_process_says_so():
     result = run("import signal; signal.raise_signal(signal.SIGKILL)")
     assert not result.ok
     assert result.output == "(no output)\nKilled by signal 9 (a CPU or memory limit)"
+
+
+class _FakeResource:
+    RLIMIT_CPU, RLIMIT_AS, RLIMIT_FSIZE, RLIMIT_CORE = "cpu", "as", "fsize", "core"
+
+    def __init__(self):
+        self.calls = []
+
+    def setrlimit(self, which, limits):
+        self.calls.append((which, limits))
+
+
+def test_memory_limit_support_follows_the_platform():
+    assert python_exec.MEMORY_LIMIT_SUPPORTED == (sys.platform != "darwin")
+
+
+@pytest.mark.parametrize("supported", [True, False])
+def test_child_limits_set_rlimit_as_only_when_supported(monkeypatch, supported):
+    fake = _FakeResource()
+    monkeypatch.setattr(python_exec, "resource", fake)
+    monkeypatch.setattr(python_exec, "MEMORY_LIMIT_SUPPORTED", supported)
+    python_exec._limits(5)()
+    limited = [which for which, _ in fake.calls]
+    assert ("as" in limited) is supported
+    assert {"cpu", "fsize", "core"} <= set(limited)  # the other caps never depend on the gate
+    if supported:
+        assert ("as", (python_exec.MEMORY_BYTES, python_exec.MEMORY_BYTES)) in fake.calls
