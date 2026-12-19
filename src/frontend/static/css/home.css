@@ -430,9 +430,29 @@
   color: var(--ink);
 }
 
+/* a battle waiting for your vote reads as a button: the whole row opens it */
 .latest-result.is-hidden {
-  color: var(--muted);
-  font-weight: 500;
+  justify-self: start;
+  align-self: center;
+  padding: 5px 12px;
+  background: var(--accent);
+  border-radius: 999px;
+  color: var(--accent-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.latest-result.is-hidden::after {
+  content: " \2192";
+}
+
+.latest-list .aa-row:hover .latest-result.is-hidden,
+.latest-list .aa-row:focus-visible .latest-result.is-hidden {
+  background: var(--accent-hover);
 }
 
 .latest-when {

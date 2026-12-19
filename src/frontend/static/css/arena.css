@@ -84,6 +84,24 @@
   overscroll-behavior: contain;
 }
 
+.task-more {
+  position: sticky;
+  bottom: 0;
+  padding: var(--sp-2) var(--sp-4);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  background: linear-gradient(to top, var(--surface) 55%, transparent);
+  pointer-events: none;
+}
+
+.task-more[hidden] {
+  display: none;
+}
+
 .task-row {
   width: 100%;
   min-height: 56px;

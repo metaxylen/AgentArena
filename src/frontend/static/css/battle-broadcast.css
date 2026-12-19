@@ -312,12 +312,54 @@
   grid-row: 1;
 }
 
+/* in the tower the stamp is only a small flag at the end of the track: the position is already
+   in the POS column, and the bar must stay visible to show how far each agent got */
 .bc-stamp-sm {
   grid-column: 3;
   grid-row: 1;
   justify-self: end;
   z-index: 1;
-  margin-right: -4px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  transform: none;
+}
+
+.bc-stamp-sm .bc-check {
+  width: 16px;
+  height: 16px;
+  background-size: 8px 8px;
+}
+
+.bc-stamp-sm .bc-stamp-words {
+  display: none;
+}
+
+.bc-stamp-sm.is-dnf {
+  padding: 1px 5px;
+  border: 1px dashed var(--bad);
+  background: var(--surface);
+}
+
+.bc-stamp-sm.is-dnf .bc-stamp-words {
+  display: inline-flex;
+}
+
+.bc-stamp-sm.is-dnf .bc-stamp-kicker {
+  display: none;
+}
+
+.bc-stamp-sm.is-dnf strong {
+  font-size: 0.75rem;
+}
+
+.bc-stamp-sm.is-p1,
+.bc-stamp-sm.is-p1 .bc-check {
+  background-color: transparent;
+}
+
+.bc-stamp-sm.is-p1 .bc-check {
+  background-image: repeating-conic-gradient(var(--ink) 0 25%, var(--surface) 0 50%);
 }
 
 /* on the lane card it covers the status corner */
@@ -328,26 +370,28 @@
 
 .bc-stamp-lg {
   position: absolute;
-  top: 13px;
+  top: 12px;
   right: 10px;
   z-index: 3;
-  padding: 4px 9px 4px 4px;
+  padding: 3px 8px 3px 3px;
+  transform: rotate(-3deg);
 }
 
 .bc-stamp-lg .bc-check {
-  width: 28px;
-  height: 28px;
-  background-size: 14px 14px;
+  width: 22px;
+  height: 22px;
+  background-size: 11px 11px;
 }
 
+/* one line, so the stamp stays inside the header and never reaches the TIME / COST grid below */
 .bc-stamp-lg .bc-stamp-words {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 5px;
 }
 
 .bc-stamp-lg strong {
-  font-size: 1.375rem;
+  font-size: 1.125rem;
 }
 
 /* first across the line: the stamp turns over to solid */
@@ -892,5 +936,13 @@
 
   .bc-vrow.is-in .bc-vbar i {
     animation: none;
+  }
+}
+
+/* touch screens have no Esc key: the hint would only confuse */
+@media (pointer: coarse) {
+  .bc-skip kbd,
+  .bc-gantry .bc-skip kbd {
+    display: none;
   }
 }

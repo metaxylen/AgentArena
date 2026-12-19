@@ -254,7 +254,7 @@
     var width = Math.max(300, Math.floor(container.clientWidth));
     var narrow = width < 640;
     var height = opts.height || (narrow ? 260 : 300);
-    var m = { top: 30, right: narrow ? 100 : 148, bottom: 34, left: 44 };
+    var m = { top: 30, right: narrow ? 112 : 148, bottom: 34, left: 44 };
     var x0 = m.left, x1 = width - m.right;
     var y0 = m.top, y1 = height - m.bottom;
     var pad = Math.max(12, (maxElo - minElo) * 0.06);
@@ -272,11 +272,16 @@
       svgEl("rect", { x: x0, y: y0, width: Math.max(0, split - x0), height: y1 - y0, class: "eh-seed-zone" }, svg);
       var seedLabel = svgEl("text", { x: x0 + 8, y: y0 + 14, class: "eh-zone-label" }, svg);
       seedLabel.textContent = narrow ? "Seeded" : "Seeded record";
+      /* on a phone the shaded zone is narrow: its name would run into the votes label */
+      if (narrow && split - x0 < 96) seedLabel.setAttribute("display", "none");
     }
+    var tiny = width < 480; /* the "N votes" label would sit on a series line; the header already says Votes N */
     if (firstVote != null) {
       svgEl("line", { x1: split, y1: y0 - 8, x2: split, y2: y1, class: "eh-split" }, svg);
-      var votesLabel = svgEl("text", { x: split + 8, y: y0 + 14, class: "eh-zone-label is-votes" }, svg);
-      votesLabel.textContent = voteSeqs.length + (voteSeqs.length === 1 ? " vote" : " votes") + (narrow ? "" : " since the demo started");
+      if (!tiny) {
+        var votesLabel = svgEl("text", { x: split + 8, y: y0 + 14, class: "eh-zone-label is-votes" }, svg);
+        votesLabel.textContent = voteSeqs.length + (voteSeqs.length === 1 ? " vote" : " votes") + (narrow ? "" : " since the demo started");
+      }
     }
 
     niceTicks(lo, hi, narrow ? 4 : 5).forEach(function (t) {
@@ -359,7 +364,8 @@
         svgEl("path", { d: "M" + (x1 + 5) + " " + ends[i] + "L" + (x1 + 10) + " " + spread[i], class: "eh-leader-line" }, lg);
       }
       var name = svgEl("text", { x: x1 + 13, y: spread[i] + 4, class: "eh-label-name" }, lg);
-      var short = narrow && a.display_name.length > 11 ? a.display_name.slice(0, 10) + "…" : a.display_name;
+      /* the Elo figure is hidden on narrow screens, so the whole name gets its room */
+      var short = narrow && a.display_name.length > 14 ? a.display_name.slice(0, 13) + "…" : a.display_name;
       name.textContent = short;
       var val = svgEl("text", { x: width - 2, y: spread[i] + 4, class: "eh-label-elo", "text-anchor": "end" }, lg);
       val.textContent = int.format(a.elo);
