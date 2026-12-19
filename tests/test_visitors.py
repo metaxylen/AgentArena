@@ -5,7 +5,9 @@ Two test clients of one app are two visitors: each keeps its own session cookie.
 
 import json
 
-from src.api import create_app
+import pytest
+
+from src.api import create_app, demo_store
 from src.api.config import TestConfig
 from tests.demo_helpers import make_battle, read_stream
 
@@ -85,6 +87,37 @@ def test_the_eleventh_battle_in_an_hour_is_rate_limited():
     assert resp.get_json()["error"]["message"]
     assert 1 <= int(resp.headers["Retry-After"]) <= 3600
     assert make_battle(b)  # the limit is per visitor
+
+
+@pytest.mark.parametrize(
+    "seconds, text",
+    [
+        (1, "in 1 second"),
+        (30, "in 30 seconds"),
+        (59, "in 59 seconds"),
+        (60, "in 1 minute"),
+        (61, "in 2 minutes"),
+        (2859, "in 48 minutes"),
+        (3600, "in 60 minutes"),
+    ],
+)
+def test_the_wait_is_said_in_plain_units(seconds, text):
+    assert demo_store.human_wait(seconds) == text
+
+
+def test_the_rate_limit_message_is_human_and_keeps_the_seconds():
+    app, a, _b = two_visitors()
+    now = [1000.0]
+    app.config["STORE"]._clock = lambda: now[0]
+    for _ in range(10):
+        make_battle(a)
+    now[0] += 3600 - 2859  # the first battle leaves the window 2859 s from now
+    resp = a.post("/api/battles", json={"task_id": 1, "agent_ids": [1, 2]})
+    assert resp.status_code == 429
+    message = resp.get_json()["error"]["message"]
+    assert message == "At most 10 battles per hour, try again in 48 minutes"
+    assert " s" not in message
+    assert resp.headers["Retry-After"] == "2859"
 
 
 def test_the_rate_window_slides_after_an_hour():

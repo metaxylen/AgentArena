@@ -93,6 +93,15 @@ def _seed_matches(rows):
     return [(slug, FIELD, result) for _, slug, result in games]
 
 
+def human_wait(seconds):
+    """A wait as people say it: "30 seconds", "1 minute", "48 minutes" (minutes round up)."""
+    if seconds < 60:
+        n, unit = max(1, int(seconds)), "second"
+    else:
+        n, unit = math.ceil(seconds / 60), "minute"
+    return f"in {n} {unit}{'' if n == 1 else 's'}"
+
+
 class DemoStoreError(Exception):
     """A request the store refuses: carries the HTTP status and the API error code."""
 
@@ -133,6 +142,9 @@ class DemoStore(LiveBattles):
         self._tasks = _load(data_dir / "tasks.json")
         self._agents = _load(data_dir / "agents.json")
         self._latest = []  # {battle_id, voted_at}, newest vote first (votes and warm start)
+        # warm-start battles whose result every visitor sees on the home list, so a first
+        # visit shows some outcomes; the rest stay blind until the visitor votes
+        self._showcase = set()
         self.arena_reference = _load(data_dir / "arena" / "reference.json")
         self._next_id = 1
         self._battles = {}
@@ -255,7 +267,7 @@ class DemoStore(LiveBattles):
             raise DemoStoreError(
                 429,
                 "rate_limited",
-                f"At most {limit} {what} per hour, try again in {wait} s",
+                f"At most {limit} {what} per hour, try again {human_wait(wait)}",
                 retry_after=wait,
             )
         times.append(now)
@@ -387,6 +399,8 @@ class DemoStore(LiveBattles):
     def _public_latest(self, entry, visitor, now):
         battle = self._battles[entry["battle_id"]]
         vote = battle["votes"].get(visitor) if visitor is not None else None
+        if vote is None and battle["id"] in self._showcase:
+            vote = battle["votes"].get(DEMO_VISITOR)  # the seeded verdict, not this visitor's
         public = {
             "id": f"b-{battle['id']}",
             "task_id": battle["task"]["id"],
@@ -662,6 +676,7 @@ class DemoStore(LiveBattles):
                 "created_at": b["created_at"],
                 "votes": list(b["votes"].values()),
                 "created_by": b["created_by"],
+                "showcase": b["id"] in self._showcase,
             }
             for b in self._battles.values()
             if not b.get("live")  # a real run cannot be rebuilt from its inputs
@@ -724,6 +739,8 @@ class DemoStore(LiveBattles):
                     battle["created_at"] = min(float(v["at"]) for v in entry["votes"])
                 created_by = entry.get("created_by")  # files from before S-06 have none
                 battle["created_by"] = created_by if isinstance(created_by, str) else None
+                if entry.get("showcase") is True:
+                    self._showcase.add(entry["id"])
                 ids = {p["id"] for p in battle["participants"]}
                 visitors = set()
                 for vote in entry["votes"]:
@@ -770,6 +787,8 @@ class DemoStore(LiveBattles):
             at = first_vote_at + WARM_VOTE_SPACING_S * number
             battle["created_at"] = at - 60
             self._record_vote(battle, pick["id"] if pick else None, DEMO_VISITOR, at)
+            if entry.get("showcase") is True:
+                self._showcase.add(battle["id"])
 
     def _seed_rows(self, seed):
         boards = {}
