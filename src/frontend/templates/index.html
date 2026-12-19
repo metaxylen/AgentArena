@@ -23,7 +23,7 @@
       <div class="home-grid">
         <section class="home-intro" aria-labelledby="heroTitle">
           <p class="aa-eyebrow mb-3"><span class="live-dot" aria-hidden="true"></span>Live AI agent battles</p>
-          <h1 id="heroTitle" class="home-title">Same task.<br>Four agents.<br><span class="home-title-dim">One finish line.</span></h1>
+          <h1 id="heroTitle" class="home-title">Same task.<br><span id="heroLaneCount">Four</span> agents.<br><span class="home-title-dim">One finish line.</span></h1>
           <p class="home-lead">Tool-using agents race on one task while every model call, tool call and answer streams in side by side. A judge scores them; you vote blind before the names are revealed.</p>
           <div class="home-actions qb-actions">
             <button id="quickBattle" type="button" class="btn btn-primary btn-lg btn-go qb-btn" aria-describedby="quickBattleNote">
@@ -32,7 +32,7 @@
             </button>
             <a href="{{ url_for('pages.arena') }}" class="btn-link-quiet qb-alt">Or pick the task and agents<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
           </div>
-          <p id="quickBattleNote" class="qb-note font-mono">Random task &middot; four agents &middot; blind vote &middot; starts at once</p>
+          <p id="quickBattleNote" class="qb-note font-mono">Random task &middot; <span id="qbNoteCount">four</span> agents &middot; blind vote &middot; starts at once</p>
           <ul id="heroFacts" class="home-facts" aria-label="The arena in numbers"></ul>
         </section>
 
@@ -125,7 +125,7 @@
       <p id="qbMeta" class="qb-meta font-mono"></p>
       <ol id="qbGrid" class="qb-grid" aria-hidden="true"></ol>
       <div class="qb-lights" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-      <p id="qbStatus" class="qb-status font-mono" aria-live="polite">Picking a task and four agents</p>
+      <p id="qbStatus" class="qb-status font-mono" aria-live="polite">Picking a task and the agents</p>
       <button id="qbSkip" type="button" class="btn btn-outline-secondary btn-sm qb-skip">Skip to the battle <kbd>Esc</kbd></button>
     </div>
   </div>

@@ -135,7 +135,20 @@
   var FACTS = [["battles", "battles run"], ["votes", "votes cast"], ["tasks", "tasks"], ["agents", "agents"],
     ["categories", "categories"], ["tools", "tools"]];
 
+  /* a quick battle seats up to four agents; the hero and its note say how many the catalog
+     actually has (never "four" with only two or three enabled) */
+  var COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four"];
+  function renderLaneCount(agentCount) {
+    if (agentCount == null || agentCount < 2) return;
+    var word = COUNT_WORDS[Math.min(4, agentCount)];
+    var hero = $("heroLaneCount");
+    var note = $("qbNoteCount");
+    if (hero) hero.textContent = word;
+    if (note) note.textContent = word.toLowerCase();
+  }
+
   function renderFacts(facts) {
+    renderLaneCount(facts.agents);
     var factsEl = $("heroFacts");
     if (!factsEl) return;
     factsEl.textContent = "";
@@ -565,7 +578,7 @@
     qbSet("qbMode", (opts.rerun ? "Run this task" : "Quick battle") + " · blind");
     qbSet("qbTitle", "Drawing the grid…");
     qbSet("qbMeta", "");
-    qbSet("qbStatus", "Picking a task and four agents");
+    qbSet("qbStatus", "Picking a task and the agents");
     $("qbGrid").textContent = "";
     qbLights(0);
     overlay.hidden = false;
