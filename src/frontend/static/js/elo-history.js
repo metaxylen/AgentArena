@@ -254,7 +254,7 @@
     var width = Math.max(300, Math.floor(container.clientWidth));
     var narrow = width < 640;
     var height = opts.height || (narrow ? 260 : 300);
-    var m = { top: 30, right: narrow ? 100 : 148, bottom: 34, left: 44 };
+    var m = { top: 30, right: narrow ? 112 : 148, bottom: 34, left: 44 };
     var x0 = m.left, x1 = width - m.right;
     var y0 = m.top, y1 = height - m.bottom;
     var pad = Math.max(12, (maxElo - minElo) * 0.06);
@@ -359,7 +359,8 @@
         svgEl("path", { d: "M" + (x1 + 5) + " " + ends[i] + "L" + (x1 + 10) + " " + spread[i], class: "eh-leader-line" }, lg);
       }
       var name = svgEl("text", { x: x1 + 13, y: spread[i] + 4, class: "eh-label-name" }, lg);
-      var short = narrow && a.display_name.length > 11 ? a.display_name.slice(0, 10) + "…" : a.display_name;
+      /* the Elo figure is hidden on narrow screens, so the whole name gets its room */
+      var short = narrow && a.display_name.length > 14 ? a.display_name.slice(0, 13) + "…" : a.display_name;
       name.textContent = short;
       var val = svgEl("text", { x: width - 2, y: spread[i] + 4, class: "eh-label-elo", "text-anchor": "end" }, lg);
       val.textContent = int.format(a.elo);
