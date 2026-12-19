@@ -47,9 +47,8 @@ MEMORY_LIMIT_SUPPORTED = sys.platform != "darwin"
 def _warn_no_memory_cap() -> None:  # once per process, not once per tool call
     if not MEMORY_LIMIT_SUPPORTED:
         log.warning(
-            "python_exec: %s cannot cap memory (RLIMIT_AS); only CPU, file-size and "
-            "timeout limits apply",
-            sys.platform,
+            "python_exec: macOS rejects RLIMIT_AS, so the 512 MB memory cap is not applied; "
+            "only the CPU, file-size and timeout limits apply",
         )
 
 

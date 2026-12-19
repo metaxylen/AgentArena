@@ -153,7 +153,7 @@ python scripts/check_frontend.py          # only HTML, CSS, JS and Bootstrap in 
 python scripts/smoke_demo.py              # end-to-end check against a running python run.py
 ```
 
-912 tests in 54 test files, about 35 seconds. The frontend's pure helpers (race clock, start-light schedule, running order, verdict order, poster split, Elo chart) run in Node against real streamed battles and are skipped when Node is not installed. The one deselected test is marked `live`: it would call a real model API and only runs with `-m live`.
+The full suite takes about 35 seconds. The frontend's pure helpers (race clock, start-light schedule, running order, verdict order, poster split, Elo chart) run in Node against real streamed battles and are skipped when Node is not installed. The one deselected test is marked `live`: it would call a real model API and only runs with `-m live`.
 
 **macOS note:** macOS rejects `RLIMIT_AS`, so `python_exec` runs there without the 512 MB memory cap (CPU time, file size, core dumps and the wall-clock timeout still apply, and a warning is logged once). `test_memory_limit_stops_a_huge_allocation` is skipped on macOS; every other test runs. Linux and CI keep the full limits. Details: [`docs/security.md`](docs/security.md).
 
