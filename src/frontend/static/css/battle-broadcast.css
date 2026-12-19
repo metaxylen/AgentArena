@@ -938,3 +938,11 @@
     animation: none;
   }
 }
+
+/* touch screens have no Esc key: the hint would only confuse */
+@media (pointer: coarse) {
+  .bc-skip kbd,
+  .bc-gantry .bc-skip kbd {
+    display: none;
+  }
+}

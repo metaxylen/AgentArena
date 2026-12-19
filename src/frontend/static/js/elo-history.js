@@ -272,6 +272,8 @@
       svgEl("rect", { x: x0, y: y0, width: Math.max(0, split - x0), height: y1 - y0, class: "eh-seed-zone" }, svg);
       var seedLabel = svgEl("text", { x: x0 + 8, y: y0 + 14, class: "eh-zone-label" }, svg);
       seedLabel.textContent = narrow ? "Seeded" : "Seeded record";
+      /* on a phone the shaded zone is narrow: its name would run into the votes label */
+      if (narrow && split - x0 < 96) seedLabel.setAttribute("display", "none");
     }
     if (firstVote != null) {
       svgEl("line", { x1: split, y1: y0 - 8, x2: split, y2: y1, class: "eh-split" }, svg);
