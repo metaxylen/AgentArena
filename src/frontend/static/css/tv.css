@@ -1514,7 +1514,10 @@ body.tv-body {
   text-align: center;
 }
 
-/* ---------- phones held upright ---------- */
+/* ---------- phones held upright ----------
+   tv.js turns the stage into a tall 520px-wide page (--tv-w x --tv-h) and scales it to the screen
+   width, so 1 stage px is 0.75 screen px on a 390px phone. Every scene is stacked in one
+   column; nothing is rotated. A bar at the bottom replaces the keys. */
 .tv-touchbar {
   display: none;
 }
@@ -1524,7 +1527,12 @@ body.tv-body {
 }
 
 .tv-root.is-portrait .tv-stage {
-  transform: rotate(90deg) scale(var(--tv-scale, 1));
+  --tv-pad: 16px;
+  --tv-top: 112px;
+  --tv-bottom: 52px;
+  width: var(--tv-w, 520px);
+  height: var(--tv-h, 960px);
+  margin: calc(var(--tv-h, 960px) / -2) 0 0 calc(var(--tv-w, 520px) / -2);
 }
 
 .tv-root.is-portrait .tv-hint {
@@ -1562,6 +1570,153 @@ body.tv-body {
   border: 1px solid #34363C;
   border-radius: var(--r-1);
 }
+
+/* corner bug and rail: two compact lines */
+.tv-root.is-portrait .tv-bug { top: 14px; height: 40px; }
+.tv-root.is-portrait .tv-bug > * { padding: 0 12px; }
+.tv-root.is-portrait .tv-bug-mark { width: 40px; border-width: 10px; background-size: 10px 10px; padding: 0; }
+.tv-root.is-portrait .tv-bug-brand { font-size: 20px; }
+.tv-root.is-portrait .tv-bug-live { font-size: 16px; gap: 6px; }
+.tv-root.is-portrait .tv-bug-live i { width: 10px; height: 10px; }
+.tv-root.is-portrait .tv-bug-clock { display: none; }
+.tv-root.is-portrait .tv-bug-no { font-size: 16px; }
+.tv-root.is-portrait .tv-rail { top: 66px; left: var(--tv-pad); gap: 0; justify-content: space-between; }
+.tv-root.is-portrait .tv-rail li { font-size: 15px; letter-spacing: 0.04em; padding-bottom: 8px; }
+.tv-root.is-portrait .tv-kicker { font-size: 15px; }
+.tv-root.is-portrait .tv-tag { width: 30px; height: 30px; font-size: 20px; }
+
+.tv-root.is-portrait .tv-scene-head { flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.tv-root.is-portrait .tv-scene-title { font-size: 52px; }
+.tv-root.is-portrait .tv-scene-sub { order: 3; margin-left: 0; width: 100%; font-size: 15px; }
+
+/* 1. battle: slate */
+.tv-root.is-portrait .tv-battle { grid-template-rows: auto auto minmax(0, 1fr); gap: 14px; }
+.tv-root.is-portrait .tv-slate { padding: 0; }
+.tv-root.is-portrait .tv-slate .tv-kicker { font-size: 17px; }
+.tv-root.is-portrait .tv-slate-title { max-width: none; margin: 10px 0 12px; font-size: 56px; }
+.tv-root.is-portrait .tv-slate-prompt { max-width: none; margin-bottom: 28px; font-size: 18px; -webkit-line-clamp: 4; }
+.tv-root.is-portrait .tv-slate-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+.tv-root.is-portrait .tv-slate-lane { flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px; border-top-width: 6px; }
+.tv-root.is-portrait .tv-slate-lane .tv-tag { width: 44px; height: 44px; font-size: 30px; }
+.tv-root.is-portrait .tv-slate-who strong { font-size: 28px; }
+.tv-root.is-portrait .tv-slate-who span { font-size: 14px; }
+
+/* 1. battle: header, running order, lanes */
+.tv-root.is-portrait .tv-race-head { gap: 12px; }
+.tv-root.is-portrait .tv-race-title { font-size: 30px; }
+.tv-root.is-portrait .tv-race-status { font-size: 15px; }
+.tv-root.is-portrait .tv-race-clock { font-size: 40px; }
+.tv-root.is-portrait .tv-stage .race-cols,
+.tv-root.is-portrait .tv-stage .race-track-row,
+.tv-root.is-portrait .race-cols,
+.tv-root.is-portrait .race-track-row { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 12px; }
+.tv-root.is-portrait .race-cols { display: none; }
+.tv-root.is-portrait .tv-row { height: auto; padding: 10px 14px 12px; box-shadow: inset 6px 0 0 var(--lane-color); }
+.tv-root.is-portrait .tv-row > :nth-child(1) { grid-column: 1; grid-row: 1; }
+.tv-root.is-portrait .tv-row > :nth-child(2) { grid-column: 2; grid-row: 1; }
+.tv-root.is-portrait .tv-row > :nth-child(7) { grid-column: 3; grid-row: 1; padding-right: 30px; }
+.tv-root.is-portrait .tv-row > :nth-child(3) { grid-column: 1 / -1; grid-row: 2; margin-top: 4px; }
+.tv-root.is-portrait .tv-row > :nth-child(4),
+.tv-root.is-portrait .tv-row > :nth-child(5),
+.tv-root.is-portrait .tv-row > :nth-child(6) { display: none; }
+.tv-root.is-portrait .tv-stage .tv-row .race-pos { font-size: 30px; }
+.tv-root.is-portrait .tv-who { gap: 10px; }
+.tv-root.is-portrait .tv-name { font-size: 26px; }
+.tv-root.is-portrait .tv-model { font-size: 13px; margin-top: 2px; }
+.tv-root.is-portrait .tv-track { height: 14px; }
+.tv-root.is-portrait .tv-num { font-size: 20px; }
+.tv-root.is-portrait .tv-stage .bc-stamp-sm { zoom: 1; }
+.tv-root.is-portrait .tv-stage .bc-stamp-lg { zoom: 0.8; top: 8px; right: 8px; }
+.tv-root.is-portrait .tv-battle .bc-gantry { top: 150px; }
+.tv-root.is-portrait .tv-battle .bc-gantry-plate { zoom: 1.2; }
+.tv-root.is-portrait .tv-lanes { grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 10px; }
+.tv-root.is-portrait .tv-lane { padding: 10px 12px 12px; border-top-width: 5px; }
+.tv-root.is-portrait .tv-lane-head { gap: 8px; }
+.tv-root.is-portrait .tv-lane-head .tv-tag { width: 24px; height: 24px; font-size: 16px; }
+.tv-root.is-portrait .tv-lane-name { font-size: 20px; }
+.tv-root.is-portrait .tv-lane-status { font-size: 12px; letter-spacing: 0.06em; }
+.tv-root.is-portrait .tv-feed { gap: 6px; margin-top: 8px; }
+.tv-root.is-portrait .tv-lane-kicker { font-size: 12px; }
+.tv-root.is-portrait .tv-lane-text { font-size: 14px; }
+.tv-root.is-portrait .tv-feed-item.is-code .tv-lane-text { font-size: 13px; }
+.tv-root.is-portrait .tv-feed-item:last-child .tv-lane-text { font-size: 15px; -webkit-line-clamp: 3; }
+.tv-root.is-portrait .tv-feed-item.is-code:last-child .tv-lane-text { font-size: 13px; }
+.tv-root.is-portrait .tv-feed-item.is-final:last-child .tv-lane-text { font-size: 20px; }
+.tv-root.is-portrait .tv-feed-item:not(:nth-last-child(-n+2)) { display: none; }
+
+/* overlays */
+.tv-root.is-portrait .tv-stage .bc-lower-thirds { zoom: 1; left: var(--tv-pad); right: var(--tv-pad); bottom: calc(var(--tv-bottom) + 10px); }
+.tv-root.is-portrait .tv-stage .bc-board { zoom: 1; }
+
+/* 2. results */
+.tv-root.is-portrait .tv-results { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; gap: 14px; align-content: start; }
+.tv-root.is-portrait .tv-res-hero { padding: 26px 20px 14px; border-left-width: 8px; }
+.tv-root.is-portrait .tv-res-flag { height: 12px; background-size: 12px 12px; }
+.tv-root.is-portrait .tv-res-word { margin-top: 12px; font-size: 20px; }
+.tv-root.is-portrait .tv-res-name { font-size: 60px; }
+.tv-root.is-portrait .tv-res-model { font-size: 16px; }
+.tv-root.is-portrait .tv-res-score { margin-top: 18px; }
+.tv-root.is-portrait .tv-res-score strong { font-size: 64px; }
+.tv-root.is-portrait .tv-res-score span { font-size: 24px; }
+.tv-root.is-portrait .tv-res-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; margin-top: 10px; }
+.tv-root.is-portrait .tv-res-facts dt { font-size: 13px; }
+.tv-root.is-portrait .tv-res-facts dd { font-size: 22px; }
+.tv-root.is-portrait .tv-res-reason { font-size: 15px; -webkit-line-clamp: 3; }
+.tv-root.is-portrait .tv-res-listhead { font-size: 14px; }
+.tv-root.is-portrait .tv-res-row { grid-template-columns: 36px 30px minmax(0, 1fr) 72px 64px; height: 76px; gap: 8px; padding: 0 8px; }
+.tv-root.is-portrait .tv-res-pos { font-size: 28px; }
+.tv-root.is-portrait .tv-res-who strong { font-size: 22px; }
+.tv-root.is-portrait .tv-res-check { font-size: 13px; }
+.tv-root.is-portrait .tv-res-bar { height: 10px; }
+.tv-root.is-portrait .tv-res-val { font-size: 22px; }
+.tv-root.is-portrait .tv-res-note { font-size: 14px; }
+
+/* 3. standings */
+.tv-root.is-portrait .tv-standings { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); gap: 14px; }
+.tv-root.is-portrait .tv-st-row { grid-template-columns: 34px 8px minmax(0, 1fr) 84px; height: 54px; gap: 10px; padding: 0 8px; }
+.tv-root.is-portrait .tv-st-row .eh-spark-svg,
+.tv-root.is-portrait .tv-st-row > :nth-child(4) { display: none; }
+.tv-root.is-portrait .tv-st-pos { font-size: 28px; }
+.tv-root.is-portrait .tv-st-chip { margin: 10px 0; }
+.tv-root.is-portrait .tv-st-who strong { font-size: 24px; }
+.tv-root.is-portrait .tv-st-who span { font-size: 13px; }
+.tv-root.is-portrait .tv-st-elo strong { font-size: 28px; }
+.tv-root.is-portrait .tv-st-elo span { font-size: 12px; }
+.tv-root.is-portrait .tv-chart-wrap { padding: 12px 14px; overflow: hidden; }
+.tv-root.is-portrait .tv-chart { zoom: 1; }
+
+/* 4. head to head */
+.tv-root.is-portrait .tv-h2h { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; gap: 14px; align-content: start; }
+.tv-root.is-portrait .tv-rivalry { padding: 20px 16px; }
+.tv-root.is-portrait .tv-rv-face { gap: 10px; }
+.tv-root.is-portrait .tv-rv-chip { width: 60px; height: 8px; }
+.tv-root.is-portrait .tv-rv-name { font-size: 30px; }
+.tv-root.is-portrait .tv-rv-rate { font-size: 13px; }
+.tv-root.is-portrait .tv-rv-score strong { font-size: 84px; }
+.tv-root.is-portrait .tv-rv-score span { font-size: 44px; }
+.tv-root.is-portrait .tv-rv-tug { height: 16px; margin-top: 20px; }
+.tv-root.is-portrait .tv-rv-line { font-size: 15px; }
+.tv-root.is-portrait .tv-h2h-empty { font-size: 20px; }
+.tv-root.is-portrait .tv-mx { border-spacing: 4px; }
+.tv-root.is-portrait .tv-mx caption { font-size: 13px; white-space: normal; }
+.tv-root.is-portrait .tv-mx th:first-child { width: 96px; }
+.tv-root.is-portrait .tv-mx-col { height: 36px; font-size: 13px; }
+.tv-root.is-portrait .tv-mx-row { padding: 0 6px; font-size: 14px; border-left-width: 4px; }
+.tv-root.is-portrait .tv-mx-cell { height: 56px; }
+.tv-root.is-portrait .tv-mx-cell strong { font-size: 20px; }
+.tv-root.is-portrait .tv-mx-cell span { font-size: 12px; }
+.tv-root.is-portrait .tv-mx-cell.is-none { font-size: 18px; }
+
+/* ticker and wipe */
+.tv-root.is-portrait .tv-ticker { height: 44px; }
+.tv-root.is-portrait .tv-ticker-tag { gap: 8px; padding: 0 14px 0 var(--tv-pad); font-size: 16px; }
+.tv-root.is-portrait .tv-ticker-tag::before { width: 14px; height: 14px; background-size: 7px 7px; }
+.tv-root.is-portrait .tv-tick { gap: 8px; padding-right: 24px; }
+.tv-root.is-portrait .tv-tick:first-child { padding-left: 24px; }
+.tv-root.is-portrait .tv-tick-label { font-size: 13px; }
+.tv-root.is-portrait .tv-tick-value { font-size: 15px; }
+.tv-root.is-portrait .tv-wipe-band b span { font-size: 64px; }
+.tv-root.is-portrait .tv-wipe-band b span::after { height: 12px; margin-top: 10px; background-size: 12px 12px; }
 
 /* ---------- keyframes ---------- */
 @keyframes tvHold {

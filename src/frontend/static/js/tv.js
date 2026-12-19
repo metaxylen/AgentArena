@@ -162,15 +162,27 @@
   /* ---------- the stage: 1920x1080, scaled to the window ---------- */
 
   var stage = $("tvStage");
-  /* a phone held upright: turn the stage sideways so it fills the width instead of floating
-     as a thin strip, and leave a bar at the bottom for the touch controls */
+  /* a phone held upright: the stage is redrawn as a tall 520px-wide page (tv.css, .is-portrait)
+     that is scaled to the screen width and as tall as the screen allows, with a bar at the
+     bottom for the touch controls. Nothing is rotated. */
   var BAR = 72;
+  var PORTRAIT_W = 520;
+  var stageW = 1920;
   function fit() {
     var portrait = window.innerWidth < 768 && window.innerHeight > window.innerWidth;
     root.classList.toggle("is-portrait", portrait);
-    var s = portrait
-      ? Math.min((window.innerHeight - BAR) / 1920, window.innerWidth / 1080)
-      : Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    var s;
+    if (portrait) {
+      s = window.innerWidth / PORTRAIT_W;
+      stageW = PORTRAIT_W;
+      stage.style.setProperty("--tv-w", PORTRAIT_W + "px");
+      stage.style.setProperty("--tv-h", Math.floor((window.innerHeight - BAR) / s) + "px");
+    } else {
+      s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      stageW = 1920;
+      stage.style.removeProperty("--tv-w");
+      stage.style.removeProperty("--tv-h");
+    }
     stage.style.setProperty("--tv-scale", String(s));
   }
   fit();
@@ -323,12 +335,12 @@
     return new Promise(function (resolve) {
       wipeEl.classList.add("is-on");
       /* the band is 3020px: 4 stripes, the 2300px panel, 4 stripes (tv.css). At -550px the
-         skewed panel covers the whole 1920px stage. */
+         skewed panel covers the whole stage (1920px, or 520px in portrait). */
       var anim = band.animate([
         { transform: "translateX(-3020px)", easing: "cubic-bezier(0.55, 0, 0.35, 1)" },
         { transform: "translateX(-550px)", offset: 0.42 },
         { transform: "translateX(-550px)", offset: 0.58, easing: "cubic-bezier(0.65, 0, 0.45, 1)" },
-        { transform: "translateX(1920px)" }
+        { transform: "translateX(" + stageW + "px)" }
       ], { duration: 1500 });
       setTimeout(function () { swap(); show(name); }, 750);
       anim.onfinish = function () { wipeEl.classList.remove("is-on"); resolve(); };
