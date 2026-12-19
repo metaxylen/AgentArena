@@ -197,6 +197,18 @@
   text-transform: uppercase;
 }
 
+.lb-leader-tag {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--good);
+  border: 1px solid var(--good);
+  border-radius: var(--r-1);
+}
+
 .lb-rate {
   display: inline-flex;
   align-items: center;

@@ -272,6 +272,14 @@
       text.appendChild(provBadge);
       agentWrap.appendChild(text);
 
+      /* the Gap column is hidden on mid-width screens, so the leader is also marked here */
+      if (rankNum === 1) {
+        const tag = document.createElement("span");
+        tag.className = "lb-leader-tag";
+        tag.textContent = "Leader";
+        agentWrap.appendChild(tag);
+      }
+
       /* Same model family present in the public Arena text leaderboard: show its Arena score (reference only) */
       const ref = arenaReference;
       const match = ref && ref.matches && ref.matches[row.id];
