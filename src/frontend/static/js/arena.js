@@ -128,6 +128,31 @@
 
       els.taskGrid.appendChild(btn);
     });
+
+    /* the list scrolls inside its card: a sticky strip says how many tasks are still below */
+    var more = el("div", "task-more");
+    more.setAttribute("aria-hidden", "true");
+    els.taskGrid.appendChild(more);
+    updateTaskMore();
+  }
+
+  function updateTaskMore() {
+    var list = els.taskGrid;
+    var more = list && list.querySelector(".task-more");
+    if (!more) return;
+    var rows = list.querySelectorAll(".task-row");
+    var edge = list.scrollTop + list.clientHeight;
+    var below = 0;
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].offsetTop + rows[i].offsetHeight / 2 > edge) below++;
+    }
+    more.textContent = below + " more below \u00b7 scroll";
+    more.hidden = below === 0;
+  }
+
+  if (els.taskGrid) {
+    els.taskGrid.addEventListener("scroll", updateTaskMore, { passive: true });
+    window.addEventListener("resize", updateTaskMore);
   }
 
   function renderAgents() {
