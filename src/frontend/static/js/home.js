@@ -141,10 +141,15 @@
   function renderLaneCount(agentCount) {
     if (agentCount == null || agentCount < 2) return;
     var word = COUNT_WORDS[Math.min(4, agentCount)];
-    var hero = $("heroLaneCount");
     var note = $("qbNoteCount");
-    if (hero) hero.textContent = word;
     if (note) note.textContent = word.toLowerCase();
+  }
+
+  /* the hero count is the number of lanes in the replay on screen, so the headline never
+     claims four agents over a three-lane race */
+  function renderHeroLanes(laneCount) {
+    var hero = $("heroLaneCount");
+    if (hero && laneCount >= 2) hero.textContent = COUNT_WORDS[Math.min(4, laneCount)];
   }
 
   function renderFacts(facts) {
@@ -916,6 +921,7 @@
   }
 
   function resetView(labels, maxSteps, title) {
+    renderHeroLanes(labels.length);
     pv.maxSteps = maxSteps;
     buildLanes(labels, maxSteps);
     body.classList.remove("is-fading");
