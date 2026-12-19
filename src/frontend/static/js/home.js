@@ -135,15 +135,9 @@
   var FACTS = [["battles", "battles run"], ["votes", "votes cast"], ["tasks", "tasks"], ["agents", "agents"],
     ["categories", "categories"], ["tools", "tools"]];
 
-  /* a quick battle seats up to four agents; the hero and its note say how many the catalog
-     actually has (never "four" with only two or three enabled) */
+  /* the note under Quick battle says "up to four agents" (static, always true: a quick battle seats
+     as many as the catalog has, to four); only the hero follows the lanes of the replay */
   var COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four"];
-  function renderLaneCount(agentCount) {
-    if (agentCount == null || agentCount < 2) return;
-    var word = COUNT_WORDS[Math.min(4, agentCount)];
-    var note = $("qbNoteCount");
-    if (note) note.textContent = word.toLowerCase();
-  }
 
   /* the hero count is the number of lanes in the replay on screen, so the headline never
      claims four agents over a three-lane race */
@@ -153,7 +147,6 @@
   }
 
   function renderFacts(facts) {
-    renderLaneCount(facts.agents);
     var factsEl = $("heroFacts");
     if (!factsEl) return;
     factsEl.textContent = "";

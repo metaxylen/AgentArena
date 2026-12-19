@@ -275,10 +275,13 @@
       /* on a phone the shaded zone is narrow: its name would run into the votes label */
       if (narrow && split - x0 < 96) seedLabel.setAttribute("display", "none");
     }
+    var tiny = width < 480; /* the "N votes" label would sit on a series line; the header already says Votes N */
     if (firstVote != null) {
       svgEl("line", { x1: split, y1: y0 - 8, x2: split, y2: y1, class: "eh-split" }, svg);
-      var votesLabel = svgEl("text", { x: split + 8, y: y0 + 14, class: "eh-zone-label is-votes" }, svg);
-      votesLabel.textContent = voteSeqs.length + (voteSeqs.length === 1 ? " vote" : " votes") + (narrow ? "" : " since the demo started");
+      if (!tiny) {
+        var votesLabel = svgEl("text", { x: split + 8, y: y0 + 14, class: "eh-zone-label is-votes" }, svg);
+        votesLabel.textContent = voteSeqs.length + (voteSeqs.length === 1 ? " vote" : " votes") + (narrow ? "" : " since the demo started");
+      }
     }
 
     niceTicks(lo, hi, narrow ? 4 : 5).forEach(function (t) {
