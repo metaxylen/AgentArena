@@ -1225,6 +1225,7 @@ body.tv-body {
 }
 
 .tv-mx caption {
+  display: table-caption; /* .tv-kicker sets block, which would wedge the caption into the first column */
   caption-side: top;
   padding: 0 0 6px 6px;
   font-size: 18px;
