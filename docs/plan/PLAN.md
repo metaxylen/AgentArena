@@ -929,7 +929,7 @@ Shared rules for every code task (not repeated below): write the test first and 
 
 - [x] **T-604** Demo data · owner: DORUK · deps: T-505 · M6 · issue: #58 · not needed: merged into T-211 (loader and warm start) and T-212 (the data file)
 
-- [x] **T-604-B** Demo history on every start, live latest-battle links, Elo scale text, low-sample metrics · owner: ALP · deps: T-604, R-05 · stretch · issue: #176 · done by @metaxylen (#PR)
+- [x] **T-604-B** Demo history on every start, live latest-battle links, Elo scale text, low-sample metrics · owner: ALP · deps: T-604, R-05 · stretch · issue: #176 · done by @metaxylen (#179)
   - Why: the product audit found the home list linking to battles that 404, a first load with 0 battles and 0 votes, About saying Elo starts at 1000 while the board sits near 1500, and Judge agreement 0.0% from 2 votes.
   - Files: `src/api/demo_store.py`, `src/api/config.py`, `src/api/__init__.py`, `src/api/services/scoring.py`, `data/latest_battles.json` (removed), `src/frontend/templates/about.html`, `src/frontend/static/js/{agent,main,battle}.js`, `tests/test_demo_seed.py`
   - Done when: every battle the latest list names opens, a first load shows seeded battles and votes, and the new tests pass.
