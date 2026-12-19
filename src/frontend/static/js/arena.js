@@ -341,8 +341,21 @@
 
     bindEvents();
     renderTasks();
+    revealSelectedTask();
     renderAgents();
     renderSummary();
+  }
+
+  /* a task opened from a link (?task=) can sit below the fold of the scrolling list: bring it
+     into view inside the list only, without moving the page */
+  function revealSelectedTask() {
+    var row = els.taskGrid && els.taskGrid.querySelector(".task-row.is-selected");
+    if (!row) return;
+    var box = row.parentElement;
+    while (box && box !== document.body && box.scrollHeight <= box.clientHeight + 1) box = box.parentElement;
+    if (!box || box === document.body) return;
+    var top = row.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    box.scrollTop = Math.max(0, top - (box.clientHeight - row.offsetHeight) / 2);
   }
 
   function load() {

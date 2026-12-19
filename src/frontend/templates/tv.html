@@ -115,6 +115,12 @@
     </div>
   </div>
 </div>
+{# phones in portrait: the stage turns sideways to fill the screen and these buttons replace the keys #}
+<nav id="tvTouchbar" class="tv-touchbar" aria-label="Arena TV controls">
+  <button type="button" data-key=" " id="tvTouchPause">Pause</button>
+  <button type="button" data-key="n">Next</button>
+  <a href="{{ url_for('pages.home') }}">Exit</a>
+</nav>
 <p class="visually-hidden">Arena TV plays by itself. Keys: Space pauses, N skips to the next scene, F toggles full screen, Escape leaves. TV battles run side by side: they take no vote and never change the Elo.</p>
 <div id="liveAnnouncer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
 <noscript><p class="tv-noscript">Arena TV needs JavaScript. The <a href="{{ url_for('pages.leaderboard') }}">leaderboard</a> works without it.</p></noscript>

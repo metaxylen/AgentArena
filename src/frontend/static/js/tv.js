@@ -162,8 +162,15 @@
   /* ---------- the stage: 1920x1080, scaled to the window ---------- */
 
   var stage = $("tvStage");
+  /* a phone held upright: turn the stage sideways so it fills the width instead of floating
+     as a thin strip, and leave a bar at the bottom for the touch controls */
+  var BAR = 72;
   function fit() {
-    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    var portrait = window.innerWidth < 768 && window.innerHeight > window.innerWidth;
+    root.classList.toggle("is-portrait", portrait);
+    var s = portrait
+      ? Math.min((window.innerHeight - BAR) / 1920, window.innerWidth / 1080)
+      : Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
     stage.style.setProperty("--tv-scale", String(s));
   }
   fit();
@@ -981,6 +988,8 @@
     if (value) { pausedAt = performance.now(); paused = true; }
     else { pausedTotal += performance.now() - pausedAt; paused = false; }
     root.classList.toggle("is-paused", paused);
+    var pb = $("tvTouchPause");
+    if (pb) pb.textContent = paused ? "Play" : "Pause";
     renderOnAir();
     say(paused ? "Paused." : "Playing.");
   }
@@ -1004,6 +1013,13 @@
     showHint();
     if (handled) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
+
+  /* touch controls: the same actions as the keys */
+  document.querySelectorAll("#tvTouchbar button[data-key]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: b.getAttribute("data-key") }));
+    });
+  });
 
   showHint();
   run();

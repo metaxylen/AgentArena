@@ -903,6 +903,12 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: before and after screenshots of home, arena, battle (live and voted) and leaderboard in dark and light are in the PR, and every existing test still passes.
   - Verify: `python scripts/check_frontend.py` and `python -m pytest -q`
 
+- [x] **T-509** Palette without green, race page and leaderboard layout fixes · owner: YIGIT · deps: T-508 · M5 · issue: #177 · done by @metaxylen (#PR)
+  - Why: the lead banned green and teal from the UI; the product audit found a clipped leaderboard table, a FINISH stamp that hides the progress bar, and a lane note that reads "Finished 1st" for a wrong answer.
+  - Files: `static/css/main.css`, `static/css/leaderboard.css`, `static/css/battle-broadcast.css`, `static/css/tv.css`, `static/css/elo-history.css`, `static/js/battle.js`, `static/js/tv.js`, `static/js/elo-history.js`, `static/js/arena.js`, `static/js/share.js`, `templates/tv.html`
+  - Done when: no hex colour with hue 90-190 outside the vendored Bootstrap file, the leaderboard table fits at 1440, the stamp never covers stats or the bar, and before and after screenshots are in the PR.
+  - Verify: `python scripts/check_frontend.py` and `python -m pytest -q`
+
 - [ ] **R-04** Release `v0.9.0` (release candidate) · owner: ALP · deps: T-502, T-504, T-507, T-503, T-506, R-03 · M5 · issue: #54
 
 ### Phase 6: Release and demo (M6, W6)
