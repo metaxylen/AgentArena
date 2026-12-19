@@ -183,10 +183,10 @@ def test_a_battle_voted_by_two_visitors_is_listed_once():
     assert ids[:2] == [f"b-{first}", f"b-{second}"]
 
 
-def test_seed_entries_of_the_latest_list_stay_visible():
+def test_the_latest_list_starts_empty_without_a_seed_list():
+    """T-604-B: every entry is a real battle, so a store with no battles lists none."""
     _app, a, _b = two_visitors()
-    entries = a.get("/api/battles").get_json()["battles"]
-    assert entries and all(e["hidden"] is False and e["agents"] and e["winner"] for e in entries)
+    assert a.get("/api/battles").get_json()["battles"] == []
 
 
 def test_a_limit_of_zero_or_less_means_no_limit():

@@ -113,7 +113,8 @@
       /* stretch fields (T-412, T-414, S-02); null where the server leaves them out */
       agentId: r.agent_id, eloLow: nz(r.elo_ci_low), eloHigh: nz(r.elo_ci_high), rankLow: nz(r.rank_low),
       rankHigh: nz(r.rank_high), bt: nz(r.bt_rating), qpd: nz(r.quality_per_dollar), steps: nz(r.steps_per_solve),
-      agreement: nz(r.judge_agreement)
+      /* a handful of votes says nothing: below 5 the column stays empty (T-604-B) */
+      agreement: (r.judge_agreement_votes == null || r.judge_agreement_votes >= 5) ? nz(r.judge_agreement) : null
     };
   }
 

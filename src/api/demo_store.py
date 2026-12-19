@@ -132,7 +132,7 @@ class DemoStore(LiveBattles):
         self.engine_config = engine_config or {}
         self._tasks = _load(data_dir / "tasks.json")
         self._agents = _load(data_dir / "agents.json")
-        self._latest = _load(data_dir / "latest_battles.json")
+        self._latest = []  # {battle_id, voted_at}, newest vote first (votes and warm start)
         self.arena_reference = _load(data_dir / "arena" / "reference.json")
         self._next_id = 1
         self._battles = {}
@@ -377,16 +377,14 @@ class DemoStore(LiveBattles):
 
         A battle the visitor has not voted on keeps the vote blind: `agents` and `winner` are
         None and `hidden` is True. After their own vote they see the names and their own pick.
-        The seed entries from data/latest_battles.json are not battles anyone can vote on, so
-        they always show.
+        Every entry is a real battle, so each link opens (T-604-B: the old static seed list named
+        battles that never existed).
         """
         with self._lock:
             now = time.time()
             return [self._public_latest(entry, visitor, now) for entry in self._latest]
 
     def _public_latest(self, entry, visitor, now):
-        if "battle_id" not in entry:  # a seed entry
-            return {**entry, "hidden": False}
         battle = self._battles[entry["battle_id"]]
         vote = battle["votes"].get(visitor) if visitor is not None else None
         public = {
@@ -532,6 +530,11 @@ class DemoStore(LiveBattles):
                 raise DemoStoreError(
                     400, "bad_request", "participant_id is not part of this battle"
                 )
+            overall = self._rows["all"]
+            before = {
+                p["agent"]["slug"]: round(overall[p["agent"]["slug"]]["elo"])
+                for p in battle["participants"]
+            }
             self._record_vote(battle, participant_id, visitor, time.time())
             self._save()
             return [
@@ -540,6 +543,11 @@ class DemoStore(LiveBattles):
                     "display_name": p["agent"]["display_name"],
                     "model": p["agent"]["model"],
                     "provider": p["agent"]["provider"],
+                    # the move on the overall board, so the page can say what the vote did
+                    "elo_before": before[p["agent"]["slug"]],
+                    "elo_after": round(overall[p["agent"]["slug"]]["elo"]),
+                    "elo_change": round(overall[p["agent"]["slug"]]["elo"])
+                    - before[p["agent"]["slug"]],
                 }
                 for p in battle["participants"]
             ]
@@ -665,13 +673,18 @@ class DemoStore(LiveBattles):
             # the battle still works in memory; only a restart would lose it
             log.error("Could not save battles to %s: %s", self._battles_file, err)
 
-    def load(self, warm_file=None):
+    def load(self, warm_file=None, seed_in_memory=False):
         """Bring back the saved battles, or warm-start from `warm_file` when nothing was saved.
 
-        Only runs with a `battles_file`. A corrupt file starts clean (and is not warm-started,
-        so a reset is always explicit). Loading never writes: the next battle or vote does.
+        With a `battles_file`, a corrupt file starts clean (and is not warm-started, so a reset
+        is always explicit). Without one, `seed_in_memory` still warm-starts, so a demo run with
+        saving off has history too; tests leave it off and start empty. Loading never writes:
+        the next battle or vote does.
         """
         if not self._battles_file:
+            if seed_in_memory and warm_file is not None:
+                with self._lock:
+                    self._warm_start(persistence.read_warm_start(warm_file) or [])
             return
         saved = persistence.read_battles(self._battles_file)
         with self._lock:
@@ -816,7 +829,7 @@ class DemoStore(LiveBattles):
         ]
 
     def _efficiency(self, board):
-        """{slug: (steps_per_solve, judge_agreement)} from the board's battles (T-414)."""
+        """{slug: (steps_per_solve, judge_agreement, votes behind it)} per board (T-414)."""
         runs, agreement = {}, {}
         for battle in self._board_battles(board):
             labels = {p["id"]: p["label"] for p in battle["participants"]}
@@ -831,6 +844,7 @@ class DemoStore(LiveBattles):
             slug: (
                 scoring.steps_per_solve(runs.get(slug, [])),
                 scoring.judge_agreement(agreement.get(slug, [])),
+                len(agreement.get(slug, [])),
             )
             for slug in self._rows[board]
         }
@@ -886,6 +900,10 @@ class DemoStore(LiveBattles):
                 rows[-1]["quality_per_dollar"] = scoring.quality_per_dollar(
                     row["avg_score"], row["avg_cost_usd"]
                 )
-                rows[-1]["steps_per_solve"], rows[-1]["judge_agreement"] = efficiency[slug]
+                (
+                    rows[-1]["steps_per_solve"],
+                    rows[-1]["judge_agreement"],
+                    rows[-1]["judge_agreement_votes"],
+                ) = efficiency[slug]
                 rows[-1]["bt_rating"] = bt[slug]
             return scoring.sort_rows(rows, rank_by)

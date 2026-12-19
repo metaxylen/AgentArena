@@ -929,6 +929,11 @@ Shared rules for every code task (not repeated below): write the test first and 
 
 - [x] **T-604** Demo data · owner: DORUK · deps: T-505 · M6 · issue: #58 · not needed: merged into T-211 (loader and warm start) and T-212 (the data file)
 
+- [x] **T-604-B** Demo history on every start, live latest-battle links, Elo scale text, low-sample metrics · owner: ALP · deps: T-604, R-05 · stretch · issue: #176 · done by @metaxylen (#PR)
+  - Why: the product audit found the home list linking to battles that 404, a first load with 0 battles and 0 votes, About saying Elo starts at 1000 while the board sits near 1500, and Judge agreement 0.0% from 2 votes.
+  - Files: `src/api/demo_store.py`, `src/api/config.py`, `src/api/__init__.py`, `src/api/services/scoring.py`, `data/latest_battles.json` (removed), `src/frontend/templates/about.html`, `src/frontend/static/js/{agent,main,battle}.js`, `tests/test_demo_seed.py`
+  - Done when: every battle the latest list names opens, a first load shows seeded battles and votes, and the new tests pass.
+
 - [x] **R-05** Demo integration and end-to-end QA · owner: ALP · deps: T-508, S-03, S-04, S-07, S-08, S-09, S-10, T-419-B, T-501, T-108 · M6 · issue: #166 · done by @metaxylen (#167)
   - Why: the open feature PRs were built in parallel; nobody has seen them run together, and the demo needs the whole product on one branch.
   - Files: `release/demo-integration` (merge commits only, plus small fixes listed in the PR), `docs/screenshots/demo/`
