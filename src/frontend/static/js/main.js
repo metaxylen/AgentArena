@@ -114,7 +114,7 @@
       agentId: r.agent_id, eloLow: nz(r.elo_ci_low), eloHigh: nz(r.elo_ci_high), rankLow: nz(r.rank_low),
       rankHigh: nz(r.rank_high), bt: nz(r.bt_rating), qpd: nz(r.quality_per_dollar), steps: nz(r.steps_per_solve),
       /* a handful of votes says nothing: below 5 the column stays empty (T-604-B) */
-      agreement: (r.judge_agreement_votes == null || r.judge_agreement_votes >= 5) ? nz(r.judge_agreement) : null
+      agreement: (r.judge_agreement_votes == null || r.judge_agreement_votes >= r.judge_agreement_min_votes) ? nz(r.judge_agreement) : null
     };
   }
 

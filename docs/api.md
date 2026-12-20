@@ -196,7 +196,8 @@ response echoes it: `{"rank_by": "elo", "rows": [...]}`. Every row also carries:
 | `quality_per_dollar` | float or null | `avg_score / avg_cost_usd`; `null` for a free agent |
 | `steps_per_solve` | float or null | Average steps of this agent's correct runs in the board's battles; `null` without one |
 | `judge_agreement` | float or null | Percent of human votes on this agent's battles that picked the judge's winner (a tie vote agrees with a tied verdict); `null` without votes |
-| `judge_agreement_votes` | int | How many votes that percentage rests on; the pages show it only from 5 votes (`MIN_AGREEMENT_VOTES`) |
+| `judge_agreement_votes` | int | How many votes that percentage rests on; the pages show it only from `judge_agreement_min_votes` votes (5, `MIN_AGREEMENT_VOTES`) |
+| `judge_agreement_min_votes` | int | The vote minimum the pages apply to `judge_agreement` |
 
 - `rank_by=quality_per_dollar`: free agents first, ordered by `avg_score` alone, then the rest
   by `quality_per_dollar`, highest first.

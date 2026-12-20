@@ -134,6 +134,7 @@ def test_leaderboard_rows_count_the_votes_behind_judge_agreement(client):
     rows = {r["agent_id"]: r for r in client.get("/api/leaderboard").get_json()["rows"]}
     assert all(rows[i]["judge_agreement_votes"] == 1 for i in (1, 2, 3))
     assert MIN_AGREEMENT_VOTES == 5
+    assert all(r["judge_agreement_min_votes"] == MIN_AGREEMENT_VOTES for r in rows.values())
 
 
 def test_about_page_matches_the_elo_scale_of_the_code():
@@ -145,9 +146,22 @@ def test_about_page_matches_the_elo_scale_of_the_code():
 
 def test_agent_card_labels_a_metric_with_too_few_votes():
     js = (ROOT / "src" / "frontend" / "static" / "js" / "agent.js").read_text(encoding="utf-8")
-    assert "judge_agreement_votes" in js and "needs" in js
+    assert "judge_agreement_min_votes" in js and "needs" in js
+    assert not re.search(r">= 5\b", js)
 
 
 def test_leaderboard_table_hides_agreement_below_the_vote_minimum():
     js = (ROOT / "src" / "frontend" / "static" / "js" / "main.js").read_text(encoding="utf-8")
-    assert "judge_agreement_votes" in js
+    assert "judge_agreement_min_votes" in js
+    assert not re.search(r">= 5\b", js)
+
+
+def test_history_reports_side_for_a_battle_whose_result_is_public(seeded):
+    rows = seeded.get("/api/battles/history?limit=50").get_json()["battles"]
+    shown = {int(b["id"].removeprefix("b-")) for b in _rows(seeded) if not b["hidden"]}
+    by_id = {r["id"]: r for r in rows}
+    assert shown
+    for battle_id in shown:
+        assert by_id[battle_id]["mode"] == "side"
+        assert all(p["display_name"] for p in by_id[battle_id]["participants"])
+    assert any(r["mode"] == "blind" for r in rows)

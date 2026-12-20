@@ -124,9 +124,9 @@
     list.appendChild(figure("Bradley-Terry", o.bt_rating == null ? "\u2013" : int.format(o.bt_rating), "fitted to every game"));
     list.appendChild(figure("Win rate", pct(o.win_rate), o.wins + "-" + o.losses + "-" + o.ties + " in " + int.format(o.battles)));
     /* T-604-B: 0.0% from two votes reads as a bug, so a small sample says what it needs */
-    var enough = o.judge_agreement_votes == null || o.judge_agreement_votes >= 5;
+    var enough = o.judge_agreement_votes == null || o.judge_agreement_votes >= o.judge_agreement_min_votes;
     list.appendChild(figure("Judge agreement", enough ? pct(o.judge_agreement) : "\u2013",
-      enough ? "votes that matched the judge" : "needs 5 votes, has " + o.judge_agreement_votes));
+      enough ? "votes that matched the judge" : "needs " + o.judge_agreement_min_votes + " votes, has " + o.judge_agreement_votes));
   }
 
   function renderAverages(card) {

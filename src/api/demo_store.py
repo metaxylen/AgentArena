@@ -463,7 +463,7 @@ class DemoStore(LiveBattles):
         return {
             "id": battle["id"],
             "task": {k: task[k] for k in ("id", "title", "category", "difficulty")},
-            "mode": battle["mode"],
+            "mode": "side" if names_public else battle["mode"],
             "status": "finished" if battle["finished"] else "pending",
             "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", created),
             "winner_label": battle["winner_label"] if battle["finished"] else None,
@@ -939,5 +939,6 @@ class DemoStore(LiveBattles):
                     rows[-1]["judge_agreement"],
                     rows[-1]["judge_agreement_votes"],
                 ) = efficiency[slug]
+                rows[-1]["judge_agreement_min_votes"] = scoring.MIN_AGREEMENT_VOTES
                 rows[-1]["bt_rating"] = bt[slug]
             return scoring.sort_rows(rows, rank_by)
