@@ -2,9 +2,9 @@
 
 All notable changes to this project are listed here. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.4.0] (unreleased)
 
-The race control release, as integrated on `release/demo-integration` (#167): every page redesigned, the battle as a live broadcast, rankings with intervals and history, accounts, replay, visitor tasks and the real agent engine. The README, demo script and slides of 0.9.0 and 1.0.0 (#130, #133) are covered in those entries.
+The race control release (v0.4.0), as integrated on `release/demo-integration` (#167): every page redesigned, the battle as a live broadcast, rankings with intervals and history, accounts, replay, visitor tasks and the real agent engine. The README, demo script and slides of 0.9.0 and 1.0.0 (#130, #133) are covered in those entries.
 
 ### Added
 - Race control design for every page: graphite dark and warm paper light themes, lane colours A to D, vendored Barlow Condensed, Inter and JetBrains Mono, a timing-tower leaderboard and one navbar order on every page (#152, T-508).
@@ -19,11 +19,21 @@ The race control release, as integrated on `release/demo-integration` (#167): ev
 - The real agent engine behind `ENGINE=real`: mock and scripted model clients, a calculator, a file reader and a Python tool, the agent loop with step, time and token limits, an OpenAI-compatible client with pricing, the threaded battle runner, the judge with deterministic checks and a mock mode, and judging and scoring inside the runner; `AGENTARENA_MODE=mock` by default (#135 to #149; T-104, T-201 to T-205, T-301, T-303, T-401, T-403).
 - Prompts, temperature and the judge flag in `data/agents.json` (#144, T-108).
 - Gzip for pages, CSS, JS and JSON, with per-ETag caching of static files (#167, R-05).
+- Arena TV at `/tv`: a full-screen presentation loop of a battle, the result, the standings and a head to head, with Space, N, F and Esc keys and an upright phone layout (#172, S-11).
+- Result card after the vote: a 1200 x 630 PNG with the task, each agent's score bar and the judge's pick, plus a copy-link button; the race result poster of #162 builds on it (#127, T-419).
 
 ### Changed
 - The demo docs follow the redesign: README features, screenshots, architecture and settings, a minute-by-minute run sheet with Q&A in `docs/demo-script.md`, and a rebuilt 12-slide deck in the product look with measured numbers (T-602-B).
 - Judged real-engine runs carry an outcome, so the leaderboard and history stats also work after an `ENGINE=real` battle (#167, T-303).
 - A quick battle hands the start lights over to the battle page instead of running two start sequences (#167, S-08).
+- One design system across every page: shared type, spacing, table and page-header tokens in `main.css` (#173, T-508).
+- No green or teal in the UI: the success colour is violet (#178, T-509).
+- About page: the Elo line now states K = 16 on a seeded starting record and the 200-resample bootstrap, instead of an Elo start of 1000 that only the replay design uses (T-602-B).
+
+### Fixed
+- Demo QA: no layout shift when the battle loads, the race starts at once under reduced motion, one filter chip row on every list page, and visitor tasks stay out of the quick-battle pool (#170, R-05).
+- Leaderboard table fits at 1440 px, the FINISH stamp no longer covers the stats, and a wrong answer no longer reads "Finished 1st" (#178, T-509).
+- `python_exec` no longer fails on macOS: the `RLIMIT_AS` memory cap is skipped there, the other limits stay (#175, T-203).
 
 ### Security
 - Security review of the Python tool, the file reader and the judge (`docs/security.md`). `python_exec` now runs under a PEP 578 audit hook that refuses files outside its folder, sockets, new processes, signals and `ctypes`, and its output goes to a size-capped file; before, model-written code could read the app's `.env` and stop the server (#150, T-501).
@@ -49,13 +59,6 @@ Release candidate: hardening. API errors are JSON with a stable shape, every pag
 
 ### Changed
 - CI fails when test coverage of `src` drops under 90 percent (#125, T-504).
-
-## [0.4.0] - Unreleased
-
-Judge and ranking polish: a result card to keep after the vote. The other M4 tasks (scoring module, vote shortcuts and judge agreement, battle variety) merged before the 0.3.0 tag and are listed there.
-
-### Added
-- Result card after the vote: a 1200 x 630 PNG with the task, each agent's score bar and the judge's pick, in the current colour mode, plus a copy-link button (#127, T-419).
 
 ## [0.3.0] - Unreleased
 
