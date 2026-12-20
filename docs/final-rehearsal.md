@@ -13,7 +13,7 @@ Rehearse it three times with a stopwatch and write the real time in the last col
 | 0:00 | 1:10 | A | Slides 1 to 3: problem, idea | |
 | 1:10 | 0:15 | Y | Home: hero replay, ticker | |
 | 1:25 | 0:10 | Y | Press **Q**, grid draw | |
-| 1:35 | 1:35 | Y | Start lights, race, verdict (a four-agent race takes about 12 s at the default speed, measured) | |
+| 1:35 | 0:55 | Y | Start lights, race, verdict (a four-agent race takes about 12 s at the default speed, measured) | |
 | 2:30 | 0:30 | Y | Blind vote with keys 1 to 4, name reveal | |
 | 3:00 | 0:20 | Y | Result poster | |
 | 3:20 | 1:35 | Y | Leaderboard moves, whiskers, Bradley-Terry toggle, agent card | |
@@ -47,7 +47,7 @@ Use a throwaway data folder so the rehearsal never touches the real `instance/` 
 | 10. All pages | open `/`, `/arena`, `/leaderboard`, `/history`, `/about`, `/tasks/new`, `/battle/1`, `/battle/1/replay`, `/agents/1`, `/tv` | each answers 200 (checked with `curl`; `/tv` is the kiosk view and was not checked) | yes, except `/tv` |
 | 11. Smoke | `python scripts/smoke_demo.py --base http://127.0.0.1:5391` | `21 passed, 0 failed` | yes |
 | 12. A live battle | In the browser press **Q** on the home page. By terminal: `curl -s -c jar -X POST localhost:5391/api/battles -H 'Content-Type: application/json' -d '{"task_id":2,"agent_ids":[1,2,3,4]}'` then `curl -s -b jar localhost:5391/api/battles/<id>/stream` | `{"battle_id": n}`, then 28 SSE events ending in `battle_finished`; the stream lasted 12 s | yes |
-| 13. Vote | `curl -s -b jar -X POST localhost:5391/api/battles/<id>/vote -H 'Content-Type: application/json' -d '{"participant_id": <id from GET /api/battles/<id>>}'` | a `reveal` list with the four names and their Elo moves | yes |
+| 13. Vote | `curl -s -b jar -X POST localhost:5391/api/battles/<id>/vote -H 'Content-Type: application/json' -d '{"participant_id": <id from GET /api/battles/<id>>}'` | a `reveal` list with `label`, `display_name`, `model` and `provider` for each of the four lanes (the per-lane Elo change is added by #179; on `main` read the move from `/api/leaderboard`) | yes |
 | 14. Real engine | stop the app, then `ENGINE=real AGENTARENA_MODE=mock BATTLES_FILE= USERS_FILE= PORT=5391 python run.py`, create a 2-agent battle as in step 12 | events `model_call`, `tool_call`, `tool_result`, `agent_finished`, `judge_result`, `battle_finished` (mock models, no key) | yes |
 | 15. Reset | stop the app; `flask --app run demo-reset` with the same two file variables, then start `python run.py` | home shows 12 battles and 11 votes again | yes (step 5) |
 
