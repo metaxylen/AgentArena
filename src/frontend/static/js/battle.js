@@ -32,6 +32,7 @@
   var revealed = false;
   var winnerLabel = null;
   var finalScores = {};  /* lane label -> final score from judge_result, for the share card */
+  var checkResults = {};  /* lane label -> check_passed from judge_result (true, false or null) */
   var eloBefore = null;
   var eloReady = null;   /* the read of eloBefore, a promise */  /* display name -> Elo before the vote, read when the verdict arrives */
   var judgedShown = false;
@@ -98,6 +99,7 @@
     judgedShown = false;
     winnerLabel = null;
     finalScores = {};
+    checkResults = {};
     eloBefore = null;
     eloReady = null;
     if (bc) bc.reset();
@@ -236,7 +238,11 @@
       var st = laneState[label];
       if (st.status === "Done") {
         if (battleDone || judgedShown) {
-          setRest(label, "bi bi-stopwatch", "Finished " + ordinal(finished.indexOf(label) + 1) + " of " + finished.length + " in " + seconds(st.durationMs));
+          /* race position and answer quality are separate facts: say both, so a wrong answer that
+             crossed the line first never reads like a win */
+          var verdictWord = checkResults[label] === false ? " \u00b7 answer wrong" : checkResults[label] === true ? " \u00b7 answer correct" : "";
+          setRest(label, checkResults[label] === false ? "bi bi-x-circle" : "bi bi-stopwatch",
+            "Crossed the line " + ordinal(finished.indexOf(label) + 1) + " of " + labels.length + verdictWord + " \u00b7 " + seconds(st.durationMs));
         } else if (anyRunning) {
           setRest(label, "bi bi-hourglass-split", "Done. Waiting for the other agents\u2026");
         } else {
@@ -526,6 +532,7 @@
     ev.verdicts.forEach(function (v) {
       verdicts[v.label] = { score: v.final_score, passed: v.check_passed, judgeScore: v.judge_score, reason: v.reason };
       finalScores[v.label] = v.final_score;
+      checkResults[v.label] = v.check_passed;
     });
 
     labels.forEach(function (label) {

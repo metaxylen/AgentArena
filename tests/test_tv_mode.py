@@ -111,10 +111,9 @@ def test_footer_and_about_link_to_arena_tv(client):
     assert "never touch the Elo" in about
 
 
-def test_tv_battles_are_side_by_side_and_replays_stay_side_by_side():
+def test_tv_replays_finished_battles_and_prefers_side_by_side_ones():
     tv = _read("js/tv.js")
-    assert 'mode: "side"' in tv
-    # the history fallback only replays side-by-side battles
+    assert "/api/battles/history?status=finished" in tv
     assert 'b.mode === "side"' in tv
 
 
@@ -133,7 +132,7 @@ def test_tv_keys_space_n_f_and_escape():
     tv = _read("js/tv.js")
     start = tv.index('window.addEventListener("keydown"')
     handler = tv[start : tv.index("}, true);", start)]
-    assert 'k === " "' in handler and "setPaused(!paused)" in handler
+    assert 'k === " "' in handler and "setPaused(!(paused || pausePending))" in handler
     assert 'k === "n"' in handler and "token.cancel()" in handler
     assert 'k === "f"' in handler and "toggleFullscreen()" in handler
     assert 'k === "Escape"' in handler
@@ -169,36 +168,36 @@ def test_next_scene_loops_through_the_four_segments():
 
 
 @needs_node
-def test_pick_battle_takes_a_curated_task_and_four_distinct_enabled_agents(client):
-    tasks = client.get("/api/tasks").get_json()
-    agents = client.get("/api/agents").get_json()
-    tasks = tasks.get("tasks", tasks) if isinstance(tasks, dict) else tasks
-    agents = agents.get("agents", agents) if isinstance(agents, dict) else agents
-    visitor = {"id": 999, "title": "Mine", "submitted": True}
-    picks = _node(
-        SEEDED + _helpers("pickBattle"),
-        f"Array.from({{length: 30}}, function () {{ return pickBattle("
-        f"{json.dumps(tasks + [visitor])}, {json.dumps(agents)}, 1, rnd); }})",
+def test_pick_replay_prefers_side_battles_and_skips_the_last_one():
+    battles = [
+        {"id": 5, "mode": "blind", "status": "finished", "participants": [{}, {}]},
+        {"id": 4, "mode": "side", "status": "finished", "participants": [{}, {}, {}]},
+        {"id": 3, "mode": "side", "status": "finished", "participants": [{}, {}]},
+        {"id": 2, "mode": "side", "status": "pending", "participants": [{}, {}]},
+        {"id": 1, "mode": "side", "status": "finished", "participants": [{}]},
+    ]
+    got = _node(
+        SEEDED + _helpers("pickReplay"),
+        f"Array.from({{length: 30}}, function () {{ return pickReplay("
+        f"{json.dumps(battles)}, 4, rnd).id; }})",
     )
-    enabled = {a["id"] for a in agents if a.get("enabled", True)}
-    for p in picks:
-        ids = [a["id"] for a in p["agents"]]
-        assert len(ids) == 4 and len(set(ids)) == 4
-        assert set(ids) <= enabled
-        assert p["task"]["id"] not in (1, 999)
-    # lanes are shuffled, not always the same four
-    assert len({tuple(a["id"] for a in p["agents"]) for p in picks}) > 1
+    assert set(got) == {3}
 
 
 @needs_node
-def test_pick_battle_gives_up_without_agents_or_curated_tasks():
+def test_pick_replay_gives_up_without_finished_battles_and_repeats_a_lone_one():
     got = _node(
-        _helpers("pickBattle"),
-        "[pickBattle([{id:1, submitted:true}], [{id:1},{id:2}], null),"
-        " pickBattle([{id:1}], [{id:1}], null),"
-        " pickBattle([{id:4}], [{id:1},{id:2}], 4).task.id]",
+        _helpers("pickReplay"),
+        '[pickReplay([], null), pickReplay([{id:1, status:"pending", participants:[{},{}]}], null),'
+        ' pickReplay([{id:7, mode:"side", status:"finished", participants:[{},{}]}], 7).id]',
     )
-    assert got == [None, None, 4]
+    assert got == [None, None, 7]
+
+
+def test_tv_never_creates_battles():
+    tv = _read("js/tv.js")
+    assert "/api/battles/history" in tv
+    assert 'method: "POST"' not in tv and '"/api/battles"' not in tv
 
 
 @needs_node

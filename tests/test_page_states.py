@@ -46,10 +46,12 @@ def test_battle_stream_gives_up_after_ten_seconds_with_a_retry():
     assert "Could not connect" in js
 
 
-def test_404_page_no_longer_says_battles_vanish_on_restart():
+def test_404_page_uses_plain_language():
     html = make_client().get("/battle/9999").get_data(as_text=True)
     assert "live in memory" not in html
-    assert "demo-reset" in html
+    # no developer commands on a page a visitor can reach
+    assert "demo-reset" not in html and "flask --app" not in html
+    assert "fresh battle" in html
 
 
 def test_long_tool_output_scrolls_inside_its_card():

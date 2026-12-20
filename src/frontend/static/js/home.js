@@ -135,6 +135,17 @@
   var FACTS = [["battles", "battles run"], ["votes", "votes cast"], ["tasks", "tasks"], ["agents", "agents"],
     ["categories", "categories"], ["tools", "tools"]];
 
+  /* the note under Quick battle says "up to four agents" (static, always true: a quick battle seats
+     as many as the catalog has, to four); only the hero follows the lanes of the replay */
+  var COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four"];
+
+  /* the hero count is the number of lanes in the replay on screen, so the headline never
+     claims four agents over a three-lane race */
+  function renderHeroLanes(laneCount) {
+    var hero = $("heroLaneCount");
+    if (hero && laneCount >= 2) hero.textContent = COUNT_WORDS[Math.min(4, laneCount)];
+  }
+
   function renderFacts(facts) {
     var factsEl = $("heroFacts");
     if (!factsEl) return;
@@ -565,7 +576,7 @@
     qbSet("qbMode", (opts.rerun ? "Run this task" : "Quick battle") + " · blind");
     qbSet("qbTitle", "Drawing the grid…");
     qbSet("qbMeta", "");
-    qbSet("qbStatus", "Picking a task and four agents");
+    qbSet("qbStatus", "Picking a task and the agents");
     $("qbGrid").textContent = "";
     qbLights(0);
     overlay.hidden = false;
@@ -903,6 +914,7 @@
   }
 
   function resetView(labels, maxSteps, title) {
+    renderHeroLanes(labels.length);
     pv.maxSteps = maxSteps;
     buildLanes(labels, maxSteps);
     body.classList.remove("is-fading");
