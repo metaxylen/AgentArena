@@ -78,13 +78,31 @@ def test_tests_still_get_a_clean_store(client):
     assert client.get("/api/battles").get_json()["battles"] == []
 
 
-def test_a_seeded_battle_can_still_be_voted_on_by_a_new_visitor(seeded):
-    battle_id = _listed_ids(seeded)[0]
-    participants = seeded.get(f"/api/battles/{battle_id}").get_json()["participants"]
-    resp = seeded.post(
+def _vote(client, battle_id):
+    participants = client.get(f"/api/battles/{battle_id}").get_json()["participants"]
+    return client.post(
         f"/api/battles/{battle_id}/vote", json={"participant_id": participants[0]["id"]}
     )
-    assert resp.status_code == 201
+
+
+def _rows(client):
+    return client.get("/api/battles").get_json()["battles"]
+
+
+def test_a_blind_seeded_battle_can_still_be_voted_on_by_a_new_visitor(seeded):
+    blind = [int(b["id"].removeprefix("b-")) for b in _rows(seeded) if b["hidden"]]
+    assert blind
+    assert _vote(seeded, blind[0]).status_code == 201
+
+
+def test_a_battle_the_home_list_already_revealed_takes_no_vote(seeded):
+    shown = [int(b["id"].removeprefix("b-")) for b in _rows(seeded) if not b["hidden"]]
+    assert shown, "the seed shows no result on the home list"
+    for battle_id in shown:
+        page = seeded.get(f"/api/battles/{battle_id}").get_json()
+        assert all(p["display_name"] for p in page["participants"])
+        resp = _vote(seeded, battle_id)
+        assert resp.status_code == 409, battle_id
 
 
 def test_the_vote_response_says_how_each_elo_moved(client):

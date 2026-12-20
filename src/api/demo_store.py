@@ -330,7 +330,8 @@ class DemoStore(LiveBattles):
             if battle is None:
                 return None
             voted = visitor is not None and visitor in battle["votes"]
-            reveal = voted or battle["mode"] == "side"
+            open_result = self._names_public(battle)
+            reveal = voted or open_result
             task = battle["task"]
             return {
                 "battle": {
@@ -341,7 +342,9 @@ class DemoStore(LiveBattles):
                         k: task[k] for k in ("id", "title", "category", "difficulty", "prompt")
                     },
                     "voted": voted,
-                    "mode": battle["mode"],
+                    # a showcase battle's result is public on the home page, so it takes no
+                    # vote and shows its names, like side mode (T-604-B review)
+                    "mode": "side" if open_result else battle["mode"],
                     "created_by": battle["created_by"],
                     "winner_label": battle["winner_label"] if battle["finished"] else None,
                     "max_steps": 8,
@@ -352,6 +355,11 @@ class DemoStore(LiveBattles):
                 ],
                 "last_event_id": len(battle["events"]) - 1,
             }
+
+    def _names_public(self, battle):
+        """True when anyone may see the names without voting: side mode, or a showcase battle
+        whose seeded verdict the home list already shows."""
+        return battle["mode"] == "side" or battle["id"] in self._showcase
 
     @staticmethod
     def _public_participant(p, reveal, judged):
@@ -435,7 +443,8 @@ class DemoStore(LiveBattles):
             ]
             return {
                 "battles": [
-                    self._history_item(b, visitor) for b in picked[offset : offset + limit]
+                    self._history_item(b, visitor, self._names_public(b))
+                    for b in picked[offset : offset + limit]
                 ],
                 "total": len(picked),
                 "limit": limit,
@@ -445,9 +454,9 @@ class DemoStore(LiveBattles):
             }
 
     @staticmethod
-    def _history_item(battle, visitor):
+    def _history_item(battle, visitor, names_public):
         vote = battle["votes"].get(visitor) if visitor is not None else None
-        reveal = vote is not None or battle["mode"] == "side"
+        reveal = vote is not None or names_public
         labels = {p["id"]: p["label"] for p in battle["participants"]}
         task = battle["task"]
         created = time.gmtime(battle["created_at"])
@@ -509,14 +518,16 @@ class DemoStore(LiveBattles):
                 for b in sorted(self._battles.values(), key=lambda b: b["id"], reverse=True)
                 if b["finished"]
                 and any(p["agent"]["id"] == agent_id for p in b["participants"])
-                and (b["mode"] == "side" or (visitor is not None and visitor in b["votes"]))
+                and (self._names_public(b) or (visitor is not None and visitor in b["votes"]))
             ]
             return {
                 "agent": self._public_agent(agent),
                 "overall": overall,
                 "categories": categories,
                 "opponents": opponents,
-                "recent_battles": [self._history_item(b, visitor) for b in visible[:recent]],
+                "recent_battles": [
+                    self._history_item(b, visitor, self._names_public(b)) for b in visible[:recent]
+                ],
             }
 
     # ---------- votes and leaderboard ----------
@@ -537,6 +548,10 @@ class DemoStore(LiveBattles):
                 )
             if battle["mode"] == "side":
                 raise DemoStoreError(409, "conflict", "Side-by-side battles take no votes")
+            if battle["id"] in self._showcase:
+                raise DemoStoreError(
+                    409, "conflict", "This battle's result is public, so it takes no votes"
+                )
             if visitor in battle["votes"]:
                 raise DemoStoreError(409, "conflict", "You already voted on this battle")
             ids = {p["id"] for p in battle["participants"]}
