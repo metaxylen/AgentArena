@@ -330,7 +330,9 @@ class DemoStore(LiveBattles):
             if battle is None:
                 return None
             voted = visitor is not None and visitor in battle["votes"]
-            reveal = voted or battle["mode"] == "side"
+            # a showcase battle's result is public on the home page, so its names are too
+            showcase = battle_id in self._showcase
+            reveal = voted or battle["mode"] == "side" or showcase
             task = battle["task"]
             return {
                 "battle": {
@@ -342,6 +344,7 @@ class DemoStore(LiveBattles):
                     },
                     "voted": voted,
                     "mode": battle["mode"],
+                    "showcase": showcase,
                     "created_by": battle["created_by"],
                     "winner_label": battle["winner_label"] if battle["finished"] else None,
                     "max_steps": 8,
@@ -424,7 +427,8 @@ class DemoStore(LiveBattles):
         """One page of battles, newest first: {"battles", "total", "limit", "offset", ...}.
 
         `status` is "finished", "pending" or "all"; `category` None means every category.
-        Names stay hidden as in `battle()`: only after this visitor's vote, or in side mode.
+        Names stay hidden as in `battle()`: only after this visitor's vote, in side mode or on a
+        showcase battle, whose result the home page already shows.
         """
         with self._lock:
             picked = [
@@ -435,7 +439,8 @@ class DemoStore(LiveBattles):
             ]
             return {
                 "battles": [
-                    self._history_item(b, visitor) for b in picked[offset : offset + limit]
+                    self._history_item(b, visitor, b["id"] in self._showcase)
+                    for b in picked[offset : offset + limit]
                 ],
                 "total": len(picked),
                 "limit": limit,
@@ -445,9 +450,9 @@ class DemoStore(LiveBattles):
             }
 
     @staticmethod
-    def _history_item(battle, visitor):
+    def _history_item(battle, visitor, showcase=False):
         vote = battle["votes"].get(visitor) if visitor is not None else None
-        reveal = vote is not None or battle["mode"] == "side"
+        reveal = vote is not None or battle["mode"] == "side" or showcase
         labels = {p["id"]: p["label"] for p in battle["participants"]}
         task = battle["task"]
         created = time.gmtime(battle["created_at"])
@@ -455,6 +460,7 @@ class DemoStore(LiveBattles):
             "id": battle["id"],
             "task": {k: task[k] for k in ("id", "title", "category", "difficulty")},
             "mode": battle["mode"],
+            "showcase": showcase,
             "status": "finished" if battle["finished"] else "pending",
             "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", created),
             "winner_label": battle["winner_label"] if battle["finished"] else None,
@@ -484,7 +490,8 @@ class DemoStore(LiveBattles):
         """Profile, overall row, per-category ratings, record per opponent and recent battles.
 
         Recent battles are the newest finished ones with this agent that the visitor may see
-        named (voted on, or side mode), so the card never tells who played a blind battle.
+        named (voted on, side mode or a public showcase), so the card never tells who played a
+        blind battle.
         """
         with self._lock:
             agent = self._find(self._agents, agent_id)
@@ -509,14 +516,21 @@ class DemoStore(LiveBattles):
                 for b in sorted(self._battles.values(), key=lambda b: b["id"], reverse=True)
                 if b["finished"]
                 and any(p["agent"]["id"] == agent_id for p in b["participants"])
-                and (b["mode"] == "side" or (visitor is not None and visitor in b["votes"]))
+                and (
+                    b["mode"] == "side"
+                    or b["id"] in self._showcase
+                    or (visitor is not None and visitor in b["votes"])
+                )
             ]
             return {
                 "agent": self._public_agent(agent),
                 "overall": overall,
                 "categories": categories,
                 "opponents": opponents,
-                "recent_battles": [self._history_item(b, visitor) for b in visible[:recent]],
+                "recent_battles": [
+                    self._history_item(b, visitor, b["id"] in self._showcase)
+                    for b in visible[:recent]
+                ],
             }
 
     # ---------- votes and leaderboard ----------
@@ -525,7 +539,8 @@ class DemoStore(LiveBattles):
         """Record `visitor`'s vote (participant id, None = tie); returns the reveal list.
 
         Each visitor votes once per battle (a second vote is 409); every vote counts once on
-        the leaderboard.
+        the leaderboard. Side-by-side and showcase battles take no votes (409): a showcase
+        battle's result is public on the home page, so its vote would not be blind.
         """
         with self._lock:
             battle = self._battles.get(battle_id)
@@ -537,6 +552,9 @@ class DemoStore(LiveBattles):
                 )
             if battle["mode"] == "side":
                 raise DemoStoreError(409, "conflict", "Side-by-side battles take no votes")
+            if battle_id in self._showcase:
+                # the home page already names its agents, so a vote here would not be blind
+                raise DemoStoreError(409, "conflict", "This battle's result is public")
             if visitor in battle["votes"]:
                 raise DemoStoreError(409, "conflict", "You already voted on this battle")
             ids = {p["id"] for p in battle["participants"]}

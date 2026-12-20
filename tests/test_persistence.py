@@ -270,8 +270,14 @@ def test_showcase_battles_show_their_result_to_a_new_visitor(battles_file, warm_
     assert rows["b-1"]["winner"] == "Gemini Flash"
     assert sorted(rows["b-1"]["agents"]) == ["Gemini Flash", "Mock Guesser"]
     assert rows["b-2"]["hidden"] is True and rows["b-2"]["winner"] is None
-    # the battle itself stays blind, so the visitor can still vote
-    assert client.get("/api/battles/1").get_json()["battle"]["voted"] is False
+    # the result is public, so the battle page names the agents and takes no vote
+    state = client.get("/api/battles/1").get_json()
+    assert state["battle"]["voted"] is False and state["battle"]["showcase"] is True
+    assert sorted(p["display_name"] for p in state["participants"]) == sorted(
+        rows["b-1"]["agents"]
+    )
+    assert client.post("/api/battles/1/vote", json={"participant_id": None}).status_code == 409
+    assert client.get("/api/battles/2").get_json()["battle"]["showcase"] is False
 
     make_battle(client)  # the first write saves the file; a restart must keep the flag
     again = latest_by_id(app_on(battles_file, warm_data).test_client())

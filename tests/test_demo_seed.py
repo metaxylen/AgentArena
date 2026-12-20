@@ -133,3 +133,31 @@ def test_agent_card_labels_a_metric_with_too_few_votes():
 def test_leaderboard_table_hides_agreement_below_the_vote_minimum():
     js = (ROOT / "src" / "frontend" / "static" / "js" / "main.js").read_text(encoding="utf-8")
     assert "judge_agreement_votes" in js
+
+
+def test_a_new_visitor_cannot_vote_on_a_battle_the_home_list_already_revealed(seeded):
+    """Doruk's review of #179: a showcase result is public, so its vote would not be blind."""
+    revealed = [b for b in seeded.get("/api/battles").get_json()["battles"] if not b["hidden"]]
+    assert revealed, "the shipped demo data should reveal some battles"
+    before = {r["slug"]: r["elo"] for r in seeded.get("/api/leaderboard").get_json()["rows"]}
+    for row in revealed:
+        battle_id = int(row["id"].removeprefix("b-"))
+        state = seeded.get(f"/api/battles/{battle_id}").get_json()
+        assert state["battle"]["showcase"] is True
+        # the page names the agents the home list already named, in the same lane order
+        assert [p["display_name"] for p in state["participants"]] == row["agents"]
+        pick = state["participants"][0]["id"]
+        resp = seeded.post(f"/api/battles/{battle_id}/vote", json={"participant_id": pick})
+        assert resp.status_code == 409, row["id"]
+    after = {r["slug"]: r["elo"] for r in seeded.get("/api/leaderboard").get_json()["rows"]}
+    assert after == before, "a refused vote must not move the Elo"
+
+
+def test_blind_seeded_battles_still_take_a_vote(seeded):
+    hidden = [b for b in seeded.get("/api/battles").get_json()["battles"] if b["hidden"]]
+    battle_id = int(hidden[0]["id"].removeprefix("b-"))
+    state = seeded.get(f"/api/battles/{battle_id}").get_json()
+    assert state["battle"]["showcase"] is False
+    assert all(p["display_name"] is None for p in state["participants"])
+    resp = seeded.post(f"/api/battles/{battle_id}/vote", json={"participant_id": None})
+    assert resp.status_code == 201

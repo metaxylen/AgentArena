@@ -19,7 +19,7 @@
             <span class="aa-eyebrow">Battle {{ battle_id }}</span>
             <span id="battleTaskCategory" class="aa-badge aa-badge-{{ cat_class }}">{{ cat }}</span>
             <span id="battleTaskDifficulty" class="aa-badge aa-badge-{{ task.difficulty }}">{{ task.difficulty|capitalize }}</span>
-            <span id="battleMode" class="aa-badge mode-badge{% if battle.mode == 'side' %} is-side{% endif %}" title="{{ 'Names shown from the start, no vote, not counted on the leaderboard' if battle.mode == 'side' else 'Names hidden until you vote' }}">{{ "Side by side" if battle.mode == "side" else "Blind" }}</span>
+            <span id="battleMode" class="aa-badge mode-badge{% if battle.mode == 'side' or battle.showcase %} is-side{% endif %}" title="{{ 'Names shown from the start, no vote, not counted on the leaderboard' if battle.mode == 'side' else 'Result already public on the home page, so this battle takes no vote' if battle.showcase else 'Names hidden until you vote' }}">{{ "Side by side" if battle.mode == "side" else "Showcase" if battle.showcase else "Blind" }}</span>
           </div>
           <h1 id="battleTaskTitle" class="battle-title">{{ task.title }}</h1>
           <p id="battleTaskPrompt" class="battle-prompt">{{ task.prompt }}</p>
