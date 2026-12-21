@@ -255,6 +255,45 @@ def test_warm_start_loads_the_demo_battles_when_nothing_was_saved(battles_file, 
     assert battles_file.exists()
 
 
+def latest_by_id(client):
+    return {b["id"]: b for b in client.get("/api/battles").get_json()["battles"]}
+
+
+def test_showcase_battles_show_their_result_to_a_new_visitor(battles_file, warm_data):
+    entries = [dict(e) for e in WARM]
+    entries[0]["showcase"] = True
+    (warm_data / "demo_battles.json").write_text(json.dumps(entries), encoding="utf-8")
+    client = app_on(battles_file, warm_data).test_client()
+
+    rows = latest_by_id(client)
+    assert rows["b-1"]["hidden"] is False
+    assert rows["b-1"]["winner"] == "Gemini Flash"
+    assert sorted(rows["b-1"]["agents"]) == ["Gemini Flash", "Mock Guesser"]
+    assert rows["b-2"]["hidden"] is True and rows["b-2"]["winner"] is None
+    # the home list already told the result, so the battle shows its names and takes no vote
+    page = client.get("/api/battles/1").get_json()
+    assert page["battle"]["mode"] == "side"
+    assert all(p["display_name"] for p in page["participants"])
+    pid = page["participants"][0]["id"]
+    refused = client.post("/api/battles/1/vote", json={"participant_id": pid})
+    assert refused.status_code == 409
+    assert client.get("/api/battles/2").get_json()["battle"]["mode"] == "blind"
+
+    make_battle(client)  # the first write saves the file; a restart must keep the flag
+    again = latest_by_id(app_on(battles_file, warm_data).test_client())
+    assert again["b-1"]["hidden"] is False
+    assert again["b-2"]["hidden"] is True
+
+
+def test_the_shipped_demo_data_reveals_three_battles_and_keeps_the_rest_blind():
+    config = type("DemoConfig", (TestConfig,), {"BATTLES_FILE": None, "DEMO_HISTORY": True})
+    client = create_app(config).test_client()
+    shown = [b for b in latest_by_id(client).values() if not b["hidden"]]
+    assert len(shown) == 3
+    assert all(b["winner"] and b["agents"] for b in shown)
+    assert any(b["hidden"] for b in latest_by_id(client).values())
+
+
 def test_no_warm_start_when_a_file_exists_or_saving_is_off(battles_file, warm_data):
     (warm_data / "demo_battles.json").write_text(json.dumps(WARM), encoding="utf-8")
     battles_file.parent.mkdir(parents=True)

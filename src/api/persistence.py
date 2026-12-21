@@ -12,7 +12,8 @@ agents), so the file holds only the inputs and the votes; the store rebuilds the
 
 `visitor` is the session id of the visitor who voted (T-208): one vote per visitor and battle.
 Warm-start votes, and votes saved before T-208, use the visitor "demo". `mode` is "blind" or
-"side" (T-411); a battle saved without it is blind.
+"side" (T-411); a battle saved without it is blind. `"showcase": true` marks a warm-start battle
+whose result the home list shows to every visitor.
 Tasks visitors submitted (S-03) go in an optional `"tasks"` list of
 `{"id", "title", "prompt", "category", "difficulty"}`; the store adds the rest on load.
 

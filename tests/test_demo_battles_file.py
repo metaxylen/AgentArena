@@ -50,7 +50,8 @@ def test_two_to_four_different_agents(battles):
 
 def test_vote_is_one_of_the_battle_agents(battles):
     for n, entry in enumerate(battles, start=1):
-        assert set(entry) <= {"task_slug", "agent_slugs", "vote_slug"}, f"battle {n}: extra key"
+        keys = {"task_slug", "agent_slugs", "vote_slug", "showcase"}
+        assert set(entry) <= keys, f"battle {n}: extra key"
         vote = entry.get("vote_slug")
         assert vote is None or vote in entry["agent_slugs"], f"battle {n}: vote for {vote!r}"
 

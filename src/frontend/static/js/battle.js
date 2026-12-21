@@ -739,6 +739,19 @@
     announce(text + ".");
   }
 
+  /* T-604-B: when the vote differs from the judge's pick, say that Elo follows votes (the vote
+     response carries each lane's Elo move) */
+  function explainEloMove(choice, reveal) {
+    var line = $("voteAgreement");
+    if (!line || !reveal || choice === "tie" || !winnerLabel || choice === winnerLabel) return;
+    var move = {};
+    reveal.forEach(function (r) { move[r.label] = r.elo_change; });
+    if (move[choice] == null || move[winnerLabel] == null) return;
+    var fmt = function (n) { return (n > 0 ? "+" : n < 0 ? "\u2212" : "\u00b1") + Math.abs(n); };
+    line.textContent += ". Elo follows human votes, not the judge: Agent " + choice + " " + fmt(move[choice]) +
+      ", the judge's pick (Agent " + winnerLabel + ") " + fmt(move[winnerLabel]);
+  }
+
   function castVote(choice) {
     if (hasVoted || voting) return;
     voting = true;
@@ -752,6 +765,7 @@
     }).then(function (body) {
       body.reveal.forEach(function (r) { setIdentity(r.label, r); });
       showVoted(choice, false);
+      explainEloMove(choice, body.reveal);
       try { sessionStorage.setItem("aa-voted-battle", JSON.stringify({ battle: battleId, at: Date.now() })); } catch (e) { /* S-09: no arrival animation */ }
       return eloSnapshot().then(showEloDeltas).catch(function () { return null; });
     }).catch(function (err) {

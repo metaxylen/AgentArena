@@ -17,6 +17,7 @@ W_CORRECT, W_SPEED, W_COST = 70, 15, 15
 TIE_MARGIN = 0.5
 ELO_START = 1000
 ELO_K = 32
+MIN_AGREEMENT_VOTES = 5  # fewer votes than this say nothing about judge agreement
 DEMO_ELO_K = 16  # the running demo: one Elo step per human vote (section 10, "Demo behaviour")
 BOOTSTRAP_RESAMPLES = 200  # T-412: resamples per interval
 BOOTSTRAP_SEED = 461  # fixed, so the same games always give the same interval

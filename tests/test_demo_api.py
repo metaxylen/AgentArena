@@ -149,6 +149,9 @@ def test_unknown_battle_is_404_json(client):
 
 
 def test_latest_battles_list(client):
+    battle_id = make_battle(client)
+    read_stream(client, battle_id)
+    client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": None})
     battles = client.get("/api/battles").get_json()["battles"]
     assert (
         battles

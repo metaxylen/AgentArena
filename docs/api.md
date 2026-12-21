@@ -5,9 +5,9 @@ Every route the demo app serves under `/api`, with `curl` commands you can run a
 when a route is added to the app without a row here.
 
 The examples were captured on 2026-12-13 against `BATTLES_FILE= python run.py`, so saving
-is off and the app starts with no battles and no votes. A normal start warm-starts from
-`data/demo_battles.json` instead (see "Saving and reset"), so its counts and the first new
-battle id are higher. Long responses are cut with `...`. Ids, costs and times differ from run to run on purpose.
+is off. The examples below show the earlier empty start (no battles, no votes); the app now
+seeds the history from `data/demo_battles.json` on every normal start, with saving on or off
+(see "Saving and reset"), so its counts and the first new battle id are higher. Long responses are cut with `...`. Ids, costs and times differ from run to run on purpose.
 
 ## Before you start
 
@@ -196,6 +196,8 @@ response echoes it: `{"rank_by": "elo", "rows": [...]}`. Every row also carries:
 | `quality_per_dollar` | float or null | `avg_score / avg_cost_usd`; `null` for a free agent |
 | `steps_per_solve` | float or null | Average steps of this agent's correct runs in the board's battles; `null` without one |
 | `judge_agreement` | float or null | Percent of human votes on this agent's battles that picked the judge's winner (a tie vote agrees with a tied verdict); `null` without votes |
+| `judge_agreement_votes` | int | How many votes that percentage rests on; the pages show it only from `judge_agreement_min_votes` votes (5, `MIN_AGREEMENT_VOTES`) |
+| `judge_agreement_min_votes` | int | The vote minimum the pages apply to `judge_agreement` |
 
 - `rank_by=quality_per_dollar`: free agents first, ordered by `avg_score` alone, then the rest
   by `quality_per_dollar`, highest first.
@@ -304,7 +306,8 @@ curl -sN $J "$B/api/battles/1/stream?speed=1000"
 curl -s $J -X POST $B/api/battles/1/votes -H 'Content-Type: application/json' \
   -d '{"participant_id":11}'
 # {"reveal":[{"display_name":"Llama 3.3 70B","label":"A","model":"llama-3.3-70b-versatile",
-#   "provider":"groq"},{"display_name":"Gemini Flash","label":"B", ...}]}
+#   "provider":"groq","elo_before":1584,"elo_after":1592,"elo_change":8},
+#  {"display_name":"Gemini Flash","label":"B", ...}]}
 
 curl -s $J -X POST $B/api/battles/1/votes -H 'Content-Type: application/json' \
   -d '{"participant_id":11}'
@@ -471,7 +474,10 @@ finished flag, votes with their visitor and time) to `instance/battles.json` (pa
 `BATTLES_FILE`; empty turns saving off). A temp file and a rename keep the old file whole if
 a write fails. At startup `load()` rebuilds each saved battle from its id, which works because
 battles are deterministic, and replays the votes in the order they were cast so Elo comes out
-the same. A fresh checkout without the file warm-starts from `data/demo_battles.json`.
+the same. A fresh checkout without the file warm-starts from `data/demo_battles.json`; with
+saving off (`BATTLES_FILE=` empty) the same history is seeded in memory (`DEMO_HISTORY`, on by
+default, `DEMO_HISTORY=0` starts empty; tests start empty). The home "Latest battles" list holds
+only real battles, so every link opens.
 `flask --app run demo-reset` deletes the saved file.
 
 **Scoring.** `src/api/services/scoring.py` holds the pure functions: correctness from the
