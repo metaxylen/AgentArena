@@ -52,7 +52,10 @@ def create_app(config_object=None):
         engine_config=app.config,
     )
     # saved battles survive a restart (T-211); a fresh checkout warm-starts from the T-212 file
-    store.load(warm_file=Path(app.config["DATA_DIR"]) / "demo_battles.json")
+    store.load(
+        warm_file=Path(app.config["DATA_DIR"]) / "demo_battles.json",
+        seed_in_memory=app.config["DEMO_HISTORY"],
+    )
     app.config["STORE"] = store
     app.config["USERS"] = UserStore(app.config["USERS_FILE"])
 

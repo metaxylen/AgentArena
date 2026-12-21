@@ -197,6 +197,18 @@
   text-transform: uppercase;
 }
 
+.lb-leader-tag {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--good);
+  border: 1px solid var(--good);
+  border-radius: var(--r-1);
+}
+
 .lb-rate {
   display: inline-flex;
   align-items: center;
@@ -489,7 +501,7 @@
   color: var(--ink-2);
 }
 
-/* strong green shades take the page colour as text, so the figures keep their contrast in both themes */
+/* strong violet shades take the page colour as text, so the figures keep their contrast in both themes */
 .matrix-cell.is-strong .matrix-pct,
 .matrix-cell.is-strong .matrix-rec {
   color: var(--bg);
@@ -564,6 +576,57 @@
   color: var(--muted);
   border-color: var(--border-strong);
   border-style: dashed;
+}
+
+/* ---------- laptop widths: the 13-column table fits its card without a side scroll ---------- */
+@media (min-width: 768px) and (max-width: 1599.98px) {
+  .lb-table thead th,
+  .lb-table tbody td {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+
+  .lb-table thead th.lb-col-gap,
+  .lb-table tbody td.lb-gap {
+    display: none;
+  }
+
+  /* the Arena reference score still shows on the Arena tab and in the tooltip of wide screens */
+  #leaderboardTable .aa-badge-arena {
+    display: none;
+  }
+}
+
+/* the "your vote just landed" delta takes the place of the interval whisker in that row, so the
+   Elo column keeps its width */
+.lb-table tr.eh-voted .lb-elo-wrap > .ci-whisker {
+  display: none;
+}
+
+.lb-table tr.eh-voted .lb-elo-wrap > .eh-delta {
+  margin-right: 6px;
+  white-space: nowrap;
+}
+
+/* tablet widths: the lower-value columns (trend, rank range, average cost) give way, and a fade
+   at the right edge shows that more columns scroll in */
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  #leaderboardTable .lb-col-trend,
+  #leaderboardTable .lb-trend,
+  #leaderboardTable .lb-col-spread,
+  #leaderboardTable .lb-spread,
+  #leaderboardTable thead th:nth-last-child(3),
+  #leaderboardTable tbody td:nth-last-child(3) {
+    display: none;
+  }
+
+  .lb-scroll {
+    background:
+      linear-gradient(to right, var(--surface), var(--surface)) left center / 24px 100% no-repeat local,
+      linear-gradient(to left, var(--surface), var(--surface)) right center / 24px 100% no-repeat local,
+      linear-gradient(to right, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0)) left center / 18px 100% no-repeat scroll,
+      linear-gradient(to left, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0)) right center / 28px 100% no-repeat scroll;
+  }
 }
 
 /* ---------- phones: rank and agent stay put while the numbers scroll ---------- */

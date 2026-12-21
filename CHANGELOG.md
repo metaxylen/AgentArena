@@ -7,6 +7,7 @@ All notable changes to this project are listed here. Versions follow [semantic v
 The race control release, as integrated on `release/demo-integration` (#167): every page redesigned, the battle as a live broadcast, rankings with intervals and history, accounts, replay, visitor tasks and the real agent engine. The README, demo script and slides of 0.9.0 and 1.0.0 (#130, #133) are covered in those entries.
 
 ### Added
+- Demo history on every start: the warm-start battles are also seeded in memory when saving is off (`DEMO_HISTORY`), the vote response carries each lane's Elo move, and a metric with fewer than 5 votes reads "needs 5 votes" instead of 0.0% (T-604-B).
 - Race control design for every page: graphite dark and warm paper light themes, lane colours A to D, vendored Barlow Condensed, Inter and JetBrains Mono, a timing-tower leaderboard and one navbar order on every page (#152, T-508).
 - Battle as a live broadcast: a five-light start gantry that opens the stream on lights out, a live timing tower that re-sorts on overtakes with token and cost tickers, a verdict read out from last place to first with the 70/15/15 bars, and names that flip lane by lane after the vote with the Elo change (#164, S-10).
 - Home page quick battle (`Q`) with a grid draw, "Run this task" on the latest rows, the latest battle as the hero with a race strip, an arena ticker and "Today in the arena" with the champion, podium and closest rivalry (#165, S-08).
@@ -21,6 +22,8 @@ The race control release, as integrated on `release/demo-integration` (#167): ev
 - Gzip for pages, CSS, JS and JSON, with per-ETag caching of static files (#167, R-05).
 
 ### Changed
+- About states the real Elo scale (seeded around 1500, K = 16) instead of 1000 (T-604-B).
+- The home latest-battles list holds only real battles; the static list `data/latest_battles.json` named battles 1039 to 1042 that never existed and every link 404ed (T-604-B).
 - The demo docs follow the redesign: README features, screenshots, architecture and settings, a minute-by-minute run sheet with Q&A in `docs/demo-script.md`, and a rebuilt 12-slide deck in the product look with measured numbers (T-602-B).
 - Judged real-engine runs carry an outcome, so the leaderboard and history stats also work after an `ENGINE=real` battle (#167, T-303).
 - A quick battle hands the start lights over to the battle page instead of running two start sequences (#167, S-08).

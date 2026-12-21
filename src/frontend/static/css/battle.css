@@ -124,7 +124,7 @@
   justify-content: center;
 }
 
-/* ---------- status pills: amber = live, green = done, red = error ---------- */
+/* ---------- status pills: amber = live, violet = done, red = error ---------- */
 .status-pill {
   display: inline-flex;
   align-items: center;

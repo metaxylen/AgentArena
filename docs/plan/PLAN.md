@@ -896,11 +896,17 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: a teammate who did not write it follows it on a fresh clone and the app runs.
   - Verify: a README cannot be tested by a command, so the reviewer follows it on a fresh clone and pastes the commands they ran and the page they reached into the review
 
-- [ ] **T-508** Race control redesign of every page · owner: ALP · deps: T-503, T-419 · M5 · issue: #151
+- [x] **T-508** Race control redesign of every page · owner: ALP · deps: T-503, T-419 · M5 · issue: #151 done by @metaxylen (#173)
   - Why: the professors judge the project mostly by its interface; the pages still look like a generic template, not like a live race between agents.
   - Files: `templates/*.html`, `static/css/*.css`, `static/js/*.js`, `static/fonts/` (new, vendored OFL fonts), `docs/screenshots/redesign/`
   - Steps: one visual system borrowed from motorsport timing screens and LMArena: graphite dark theme and a paper light theme, condensed display face, mono numbers, lane colours A-D at WCAG AA on both; home with a live battle preview and a top-5 timing tower; arena with a dense task list and lane slots; battle with side-by-side lanes, a sticky vote bar, the score breakdown and the Elo change after the vote; leaderboard as a timing tower. The backend and the API stay unchanged.
   - Done when: before and after screenshots of home, arena, battle (live and voted) and leaderboard in dark and light are in the PR, and every existing test still passes.
+  - Verify: `python scripts/check_frontend.py` and `python -m pytest -q`
+
+- [x] **T-509** Palette without green, race page and leaderboard layout fixes · owner: YIGIT · deps: T-508 · M5 · issue: #177 · done by @metaxylen (#178)
+  - Why: the lead banned green and teal from the UI; the product audit found a clipped leaderboard table, a FINISH stamp that hides the progress bar, and a lane note that reads "Finished 1st" for a wrong answer.
+  - Files: `static/css/main.css`, `static/css/leaderboard.css`, `static/css/battle-broadcast.css`, `static/css/tv.css`, `static/css/elo-history.css`, `static/js/battle.js`, `static/js/tv.js`, `static/js/elo-history.js`, `static/js/arena.js`, `static/js/share.js`, `templates/tv.html`
+  - Done when: no hex colour with hue 90-190 outside the vendored Bootstrap file, the leaderboard table fits at 1440, the stamp never covers stats or the bar, and before and after screenshots are in the PR.
   - Verify: `python scripts/check_frontend.py` and `python -m pytest -q`
 
 - [ ] **R-04** Release `v0.9.0` (release candidate) · owner: ALP · deps: T-502, T-504, T-507, T-503, T-506, R-03 · M5 · issue: #54
@@ -928,6 +934,11 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: two clean runs under 10 minutes.
 
 - [x] **T-604** Demo data · owner: DORUK · deps: T-505 · M6 · issue: #58 · not needed: merged into T-211 (loader and warm start) and T-212 (the data file)
+
+- [x] **T-604-B** Demo history on every start, live latest-battle links, Elo scale text, low-sample metrics · owner: ALP · deps: T-604, R-05 · stretch · issue: #176 · done by @metaxylen (#179)
+  - Why: the product audit found the home list linking to battles that 404, a first load with 0 battles and 0 votes, About saying Elo starts at 1000 while the board sits near 1500, and Judge agreement 0.0% from 2 votes.
+  - Files: `src/api/demo_store.py`, `src/api/config.py`, `src/api/__init__.py`, `src/api/services/scoring.py`, `data/latest_battles.json` (removed), `src/frontend/templates/about.html`, `src/frontend/static/js/{agent,main,battle}.js`, `tests/test_demo_seed.py`
+  - Done when: every battle the latest list names opens, a first load shows seeded battles and votes, and the new tests pass.
 
 - [x] **R-05** Demo integration and end-to-end QA · owner: ALP · deps: T-508, S-03, S-04, S-07, S-08, S-09, S-10, T-419-B, T-501, T-108 · M6 · issue: #166 · done by @metaxylen (#167)
   - Why: the open feature PRs were built in parallel; nobody has seen them run together, and the demo needs the whole product on one branch.

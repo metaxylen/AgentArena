@@ -6,11 +6,13 @@ sockets, new processes and signals, ctypes and file access outside its folder. I
 a fresh temporary folder as working directory (holding a copy of the task's files), an
 environment with nothing but a minimal PATH (so no API key), Python's isolated mode (`-I`),
 a wall-clock timeout that kills the whole process group, output read back only up to the
-cap, and on Unix CPU-time, memory and file-size limits. Run the app on localhost only.
+cap, and on Unix CPU-time, memory and file-size limits (no memory cap on macOS, which rejects
+RLIMIT_AS). Run the app on localhost only.
 """
 
 from __future__ import annotations
 
+import functools
 import logging
 import os
 import shutil
@@ -35,10 +37,26 @@ FILE_BYTES = 10 * 1024 * 1024
 MAX_CODE_CHARS = 20_000
 
 
+# macOS rejects every finite RLIMIT_AS / RLIMIT_DATA value with EINVAL, so the memory cap
+# cannot be set there. Only darwin is exempt: on Linux a failing setrlimit still aborts the
+# launch (fail closed), so the sandbox is never weakened by accident.
+MEMORY_LIMIT_SUPPORTED = sys.platform != "darwin"
+
+
+@functools.cache
+def _warn_no_memory_cap() -> None:  # once per process, not once per tool call
+    if not MEMORY_LIMIT_SUPPORTED:
+        log.warning(
+            "python_exec: macOS rejects RLIMIT_AS, so the 512 MB memory cap is not applied; "
+            "only the CPU, file-size and timeout limits apply",
+        )
+
+
 def _limits(cpu_seconds: int):
     def apply():  # pragma: no cover - runs in the child between fork and exec
         resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds))
-        resource.setrlimit(resource.RLIMIT_AS, (MEMORY_BYTES, MEMORY_BYTES))
+        if MEMORY_LIMIT_SUPPORTED:
+            resource.setrlimit(resource.RLIMIT_AS, (MEMORY_BYTES, MEMORY_BYTES))
         resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_BYTES, FILE_BYTES))
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
@@ -99,6 +117,7 @@ def run_code(code: str, ctx: ToolContext) -> ToolResult:
         options = {}
         if resource is not None:
             options["preexec_fn"] = _limits(int(ctx.timeout_s) + 1)
+            _warn_no_memory_cap()
         else:  # pragma: no cover
             log.warning("python_exec: no resource limits on this platform (only the timeout)")
         process = subprocess.Popen(

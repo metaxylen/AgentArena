@@ -12,9 +12,9 @@
 
    What is reused: battle-broadcast.js stages the race (startLights, race, verdict, flip, count),
    elo-history.js draws the chart and the sparklines, main.js does the requests.
-   TV battles are created with mode "side": the API refuses votes on them, so they never move
-   the Elo. When the visitor's hourly battle limit is reached the TV replays a finished battle
-   from the history instead, and the corner bug says Replay.
+   The TV never creates battles (that would use up the visitor's hourly limit and inflate the
+   battle count): it replays finished battles from GET /api/battles/history, and the corner bug
+   says Replay. Nothing it does moves the Elo.
 
    Keys: Space pauses (every timer here runs on a clock that stops), N skips to the next scene,
    F toggles full screen, Esc leaves. ?pace=0.5 halves every hold (for rehearsals). */
@@ -30,20 +30,18 @@
     return ORDER[(i + 1) % ORDER.length];
   }
 
-  /* A curated task (not a visitor's own) and four different enabled agents in random lanes.
-     The task of the last TV battle is skipped while there is another choice. */
-  function pickBattle(tasks, agents, lastTaskId, rand) {
+  /* A finished battle to replay, from the history list (newest first). Side-by-side battles show
+     the agent names, so they come first; the one shown last is skipped while there is another.
+     The TV never creates a battle: that would use up the visitor's hourly limit. */
+  function pickReplay(battles, lastId, rand) {
     var r = rand || Math.random;
-    var pool = (agents || []).filter(function (a) { return a.enabled !== false; }).slice();
-    var curated = (tasks || []).filter(function (t) { return !t.submitted; });
-    if (pool.length < 2 || !curated.length) return null;
-    for (var i = pool.length - 1; i > 0; i--) {
-      var j = Math.floor(r() * (i + 1));
-      var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
-    }
-    var fresh = curated.filter(function (t) { return t.id !== lastTaskId; });
-    var from = fresh.length ? fresh : curated;
-    return { task: from[Math.floor(r() * from.length)], agents: pool.slice(0, 4) };
+    var all = (battles || []).filter(function (b) { return b && b.status !== "pending" && (b.participants || []).length >= 2; });
+    var side = all.filter(function (b) { return b.mode === "side"; });
+    var pool = side.length ? side : all;
+    var fresh = pool.filter(function (b) { return b.id !== lastId; });
+    var from = fresh.length ? fresh : pool;
+    if (!from.length) return null;
+    return from[Math.floor(r() * from.length)];
   }
 
   /* Real ms per agent ms, so the slowest finish lands at about `targetMs` on screen. A quick
@@ -162,8 +160,27 @@
   /* ---------- the stage: 1920x1080, scaled to the window ---------- */
 
   var stage = $("tvStage");
+  /* a phone held upright: the stage is redrawn as a tall 520px-wide page (tv.css, .is-portrait)
+     that is scaled to the screen width and as tall as the screen allows, with a bar at the
+     bottom for the touch controls. Nothing is rotated. */
+  var BAR = 72;
+  var PORTRAIT_W = 520;
+  var stageW = 1920;
   function fit() {
-    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    var portrait = window.innerWidth < 768 && window.innerHeight > window.innerWidth;
+    root.classList.toggle("is-portrait", portrait);
+    var s;
+    if (portrait) {
+      s = window.innerWidth / PORTRAIT_W;
+      stageW = PORTRAIT_W;
+      stage.style.setProperty("--tv-w", PORTRAIT_W + "px");
+      stage.style.setProperty("--tv-h", Math.floor((window.innerHeight - BAR) / s) + "px");
+    } else {
+      s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      stageW = 1920;
+      stage.style.removeProperty("--tv-w");
+      stage.style.removeProperty("--tv-h");
+    }
     stage.style.setProperty("--tv-scale", String(s));
   }
   fit();
@@ -291,6 +308,8 @@
     h2h: $("tvSceneH2H")
   };
   var shown = null;
+  var wiping = false;       /* a wipe is on screen: a pause waits until it has cleared */
+  var pausePending = false;
 
   function show(name) {
     Object.keys(scenes).forEach(function (k) {
@@ -314,24 +333,30 @@
       return Promise.resolve();
     }
     return new Promise(function (resolve) {
+      wiping = true;
       wipeEl.classList.add("is-on");
       /* the band is 3020px: 4 stripes, the 2300px panel, 4 stripes (tv.css). At -550px the
-         skewed panel covers the whole 1920px stage. */
+         skewed panel covers the whole stage (1920px, or 520px in portrait). */
       var anim = band.animate([
         { transform: "translateX(-3020px)", easing: "cubic-bezier(0.55, 0, 0.35, 1)" },
         { transform: "translateX(-550px)", offset: 0.42 },
         { transform: "translateX(-550px)", offset: 0.58, easing: "cubic-bezier(0.65, 0, 0.45, 1)" },
-        { transform: "translateX(1920px)" }
+        { transform: "translateX(" + stageW + "px)" }
       ], { duration: 1500 });
       setTimeout(function () { swap(); show(name); }, 750);
-      anim.onfinish = function () { wipeEl.classList.remove("is-on"); resolve(); };
+      anim.onfinish = function () {
+        wipeEl.classList.remove("is-on");
+        wiping = false;
+        resolve();
+        if (pausePending) { pausePending = false; setPaused(true); }
+      };
     });
   }
 
   /* ---------- 1. the battle ---------- */
 
   var current = null;       /* the battle on screen: id, meta, lanes, verdicts */
-  var lastTaskId = null;
+  var lastBattleId = null;
   var laneState = {};
   var revealed = false;
 
@@ -342,25 +367,13 @@
 
   function categoryName(key) { return CATEGORY[key] || String(key || "").replace(/_/g, " "); }
 
-  /* a new side-by-side battle; at the hourly limit (429) or on any other refusal, a finished
-     battle from the history is replayed instead */
+  /* an existing finished battle, replayed from the read APIs only (GET): the TV must not create
+     battles, they would burn the visitor's hourly limit and inflate "Battles run" */
   function prepareBattle() {
-    return Promise.all([AA.fetchJson("/api/tasks"), AA.fetchJson("/api/agents")]).then(function (d) {
-      var pick = pickBattle(d[0].tasks, d[1].agents, lastTaskId, Math.random);
-      if (!pick) throw new Error("no pick");
-      return AA.fetchJson("/api/battles", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ task_id: pick.task.id, agent_ids: pick.agents.map(function (a) { return a.id; }), mode: "side" })
-      }).then(function (body) { return { id: body.battle_id, replay: false }; });
-    }).catch(function () {
-      return AA.fetchJson("/api/battles/history?status=finished&limit=40").then(function (h) {
-        var list = (h.battles || []).filter(function (b) { return b.mode === "side"; });
-        if (!list.length) list = h.battles || [];
-        if (!list.length) throw new Error("nothing to show");
-        var b = list[Math.floor(Math.random() * Math.min(list.length, 12))];
-        return { id: b.id, replay: true };
-      });
+    return AA.fetchJson("/api/battles/history?status=finished&limit=40").then(function (h) {
+      var pick = pickReplay(h.battles, lastBattleId, Math.random);
+      if (!pick) throw new Error("nothing to show");
+      return { id: pick.id, replay: true };
     }).then(function (b) {
       return AA.fetchJson("/api/battles/" + b.id).then(function (meta) {
         var lanes = {};
@@ -661,13 +674,13 @@
       return;
     }
     current = b;
-    lastTaskId = b.task.id;
+    lastBattleId = b.id;
     setOnAir(b.replay ? "replay" : "live");
     $("tvBattleNo").textContent = "Battle " + b.id;
     if (bc) bc.reset();
     renderSlate(b);
     buildRace(b);
-    say((b.replay ? "Replay of battle " : "Battle ") + b.id + ": " + b.task.title + ". Four agents, side by side.");
+    say((b.replay ? "Replay of battle " : "Battle ") + b.id + ": " + b.task.title + ". " + b.labels.length + " agents, side by side.");
     var q = openEvents(b.id);
     try {
       await sleep(hold(HOLD.slate), tok);
@@ -977,10 +990,16 @@
   /* ---------- keys ---------- */
 
   function setPaused(value) {
+    /* a pause during a wipe would freeze the stripes over the whole stage: it starts once the
+       wipe has cleared (a second press, or Next, cancels it) */
+    if (value && wiping) { pausePending = !pausePending; return; }
+    pausePending = false;
     if (value === paused) return;
     if (value) { pausedAt = performance.now(); paused = true; }
     else { pausedTotal += performance.now() - pausedAt; paused = false; }
     root.classList.toggle("is-paused", paused);
+    var pb = $("tvTouchPause");
+    if (pb) pb.textContent = paused ? "Play" : "Pause";
     renderOnAir();
     say(paused ? "Paused." : "Playing.");
   }
@@ -996,14 +1015,21 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var k = e.key;
     var handled = true;
-    if (k === " " || k === "Spacebar" || k === "k" || k === "K") setPaused(!paused);
-    else if (k === "n" || k === "N" || k === "ArrowRight") { if (paused) setPaused(false); if (token) token.cancel(); pump(); }
+    if (k === " " || k === "Spacebar" || k === "k" || k === "K") setPaused(!(paused || pausePending));
+    else if (k === "n" || k === "N" || k === "ArrowRight") { pausePending = false; if (paused) setPaused(false); if (token) token.cancel(); pump(); }
     else if (k === "f" || k === "F") toggleFullscreen();
     else if (k === "Escape") { window.location.href = "/"; }
     else handled = false;
     showHint();
     if (handled) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
+
+  /* touch controls: the same actions as the keys */
+  document.querySelectorAll("#tvTouchbar button[data-key]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: b.getAttribute("data-key") }));
+    });
+  });
 
   showHint();
   run();

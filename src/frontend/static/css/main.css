@@ -3,7 +3,7 @@
    header, navbar, footer, buttons, chips, forms, lists and the loading / error / empty states.
 
    Rules:
-   - colour means data: the four lane colours, green for correct or best, amber for
+   - colour means data: the four lane colours, violet for correct or best (never green or teal), amber for
      live, red only for errors; chrome stays graphite (dark) or paper (light)
    - one radius scale: --r-1 (chips, controls) and --r-2 (panels); no pills, no glows
    - numbers are set in the mono face with tabular figures; labels are small caps
@@ -80,8 +80,8 @@
   --lane-c-soft: #EFE7CF;
   --lane-d-soft: #F3E0E8;
 
-  --good: #146B41;
-  --good-soft: #DDEBE1;
+  --good: #5B3CC4;
+  --good-soft: #E7E1F6;
   --live: #8A5200;
   --live-soft: #F3E6CC;
   --bad: #B82626;
@@ -140,8 +140,8 @@
   --bs-border-radius-lg: var(--r-2);
   --bs-link-color-rgb: 22, 23, 26;
   --bs-link-hover-color-rgb: 0, 0, 0;
-  --bs-success: #146B41;
-  --bs-success-rgb: 20, 107, 65;
+  --bs-success: #5B3CC4;
+  --bs-success-rgb: 91, 60, 196;
   --bs-danger: #B82626;
   --bs-danger-rgb: 184, 38, 38;
   --bs-form-valid-color: var(--good);
@@ -179,8 +179,8 @@
   --lane-c-soft: #29230F;
   --lane-d-soft: #2C1622;
 
-  --good: #3FD68A;
-  --good-soft: #10261B;
+  --good: #B7A4FF;
+  --good-soft: #1E1938;
   --live: #F5A524;
   --live-soft: #2A1F0C;
   --bad: #FF6B6B;
@@ -190,8 +190,8 @@
 
   --bs-link-color-rgb: 236, 237, 239;
   --bs-link-hover-color-rgb: 255, 255, 255;
-  --bs-success: #3FD68A;
-  --bs-success-rgb: 63, 214, 138;
+  --bs-success: #B7A4FF;
+  --bs-success-rgb: 183, 164, 255;
   --bs-danger: #FF6B6B;
   --bs-danger-rgb: 255, 107, 107;
   color-scheme: dark;
