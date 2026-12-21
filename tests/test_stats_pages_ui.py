@@ -31,7 +31,9 @@ def _function_source(js, name):
 
 def _node(js, call):
     script = js + f"\nconsole.log(JSON.stringify({call}));\n"
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = subprocess.run(
+        ["node", "-e", script], capture_output=True, text=True, encoding="utf-8", check=True
+    )
     return json.loads(out.stdout)
 
 
@@ -215,5 +217,7 @@ def test_the_arena_reference_is_fetched_once_and_refetched_after_a_failure():
         "  return Promise.all([arenaReference(), arenaReference()]);\n"
         "}).then(function (r) { console.log(JSON.stringify({calls: calls, ok: r[0].ok})); });\n"
     )
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = subprocess.run(
+        ["node", "-e", script], capture_output=True, text=True, encoding="utf-8", check=True
+    )
     assert json.loads(out.stdout) == {"calls": 2, "ok": 1}

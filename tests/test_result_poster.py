@@ -30,7 +30,9 @@ def _read(rel):
 
 def _node(call):
     script = f"var S = require({json.dumps(str(SHARE_JS))});\nconsole.log(JSON.stringify({call}));"
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = subprocess.run(
+        ["node", "-e", script], capture_output=True, text=True, encoding="utf-8", check=True
+    )
     return json.loads(out.stdout)
 
 
