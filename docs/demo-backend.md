@@ -8,7 +8,7 @@ Measured on 2026-12-13 on `release/demo-integration` (#167: every open feature P
 
 | Number | Value | Command |
 |---|---|---|
-| Routes | 37 (24 JSON, 12 pages, 1 static) | `python -c "from src.api import create_app; print(len(list(create_app().url_map.iter_rules())))"` |
+| Routes | 38 (24 JSON, 13 pages, 1 static) | `python -c "from src.api import create_app; print(len(list(create_app().url_map.iter_rules())))"` |
 | Tests | 912 passed, 1 deselected (`live`), in 54 test files | `python -m pytest --cov=src -q` |
 | Coverage of `src` | 99.68 percent (2159 statements, 7 missed); CI fails under 90 | `python -m pytest --cov=src -q --cov-report=term` |
 | Tasks in the catalog | 22 | `python -c "import json; print(len(json.load(open('data/tasks.json'))))"` |
