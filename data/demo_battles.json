@@ -58,7 +58,8 @@
    "mock-solver",
    "llama-33-70b"
   ],
-  "vote_slug": "gemini-flash"
+  "vote_slug": "gemini-flash",
+  "showcase": true
  },
  {
   "task_slug": "reason-talk-order",
@@ -84,7 +85,8 @@
    "gemini-flash",
    "mock-guesser"
   ],
-  "vote_slug": "llama-33-70b"
+  "vote_slug": "llama-33-70b",
+  "showcase": true
  },
  {
   "task_slug": "reason-bayes-sensor",
@@ -100,6 +102,7 @@
    "qwen-coder",
    "mock-solver"
   ],
-  "vote_slug": "qwen-coder"
+  "vote_slug": "qwen-coder",
+  "showcase": true
  }
 ]
