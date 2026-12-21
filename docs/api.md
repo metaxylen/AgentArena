@@ -31,6 +31,7 @@ not carry over between commands.
 | `GET /api/agents` | Contestant agents |
 | `GET /api/agents/<int:agent_id>` | Agent card: profile, ratings, record per opponent, recent battles |
 | `GET /api/leaderboard` | Leaderboard rows, optional `?category=` and `?rank_by=` |
+| `GET /api/leaderboard.csv` | The same rows as a CSV download, same parameters |
 | `GET /api/leaderboard/matrix` | Pairwise vote record between agents, optional `?category=` |
 | `GET /api/leaderboard/history` | Elo points per agent over time, optional `?category=` |
 | `GET /api/stats` | Numbers behind the home page facts |

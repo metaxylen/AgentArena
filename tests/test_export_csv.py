@@ -31,3 +31,36 @@ def test_file_has_bom_crlf_and_rfc_4180_quoting():
 
 def test_an_empty_table_is_just_the_header():
     assert parse(to_csv(["a", "b"], [])) == [["a", "b"]]
+
+
+def download(client, url):
+    response = client.get(url)
+    assert response.status_code == 200
+    assert response.mimetype == "text/csv"
+    assert response.headers["Cache-Control"] == "no-store"
+    return response, parse(response.get_data(as_text=True))
+
+
+def test_leaderboard_csv_matches_the_json_board(client):
+    rows = client.get("/api/leaderboard?category=math&rank_by=bt").get_json()["rows"]
+    response, table = download(client, "/api/leaderboard.csv?category=math&rank_by=bt")
+    disposition = response.headers["Content-Disposition"]
+    assert disposition.startswith('attachment; filename="agentarena-leaderboard-math-bt-')
+    assert disposition.endswith('.csv"')
+    header, body = table[0], table[1:]
+    assert header[:4] == ["position", "agent", "provider", "elo"]
+    assert len(body) == len(rows)
+    for position, (line, row) in enumerate(zip(body, rows, strict=True), start=1):
+        cell = dict(zip(header, line, strict=True))
+        assert cell["position"] == str(position)
+        assert cell["agent"] == row["display_name"]
+        assert cell["elo"] == str(row["elo"])
+        assert cell["bradley_terry"] == str(row["bt_rating"])
+        assert cell["wins"] == str(row["wins"])
+
+
+def test_leaderboard_csv_rejects_what_the_json_board_rejects(client):
+    for query in ("category=arena_hard", "category=nope", "rank_by=luck"):
+        response = client.get(f"/api/leaderboard.csv?{query}")
+        assert response.status_code == 400
+        assert response.get_json()["error"]["code"] == "bad_request"

@@ -34,3 +34,39 @@ def to_csv(header, rows):
     for row in rows:
         writer.writerow([csv_cell(value) for value in row])
     return BOM + out.getvalue()
+
+
+# (header, row key) in the order a reader scans a board: who, how strong, how sure, record
+LEADERBOARD_COLUMNS = (
+    ("agent", "display_name"),
+    ("provider", "provider"),
+    ("elo", "elo"),
+    ("elo_ci_low", "elo_ci_low"),
+    ("elo_ci_high", "elo_ci_high"),
+    ("rank_low", "rank_low"),
+    ("rank_high", "rank_high"),
+    ("bradley_terry", "bt_rating"),
+    ("battles", "battles"),
+    ("wins", "wins"),
+    ("losses", "losses"),
+    ("ties", "ties"),
+    ("win_rate_pct", "win_rate"),
+    ("vote_win_rate_pct", "vote_win_rate"),
+    ("avg_score", "avg_score"),
+    ("avg_duration_ms", "avg_duration_ms"),
+    ("avg_cost_usd", "avg_cost_usd"),
+    ("quality_per_dollar", "quality_per_dollar"),
+    ("steps_per_solve", "steps_per_solve"),
+    ("judge_agreement_pct", "judge_agreement"),
+    ("judge_agreement_votes", "judge_agreement_votes"),
+)
+
+
+def leaderboard_csv(rows):
+    """`GET /api/leaderboard` rows as a file, in the order given, with a 1-based `position`."""
+    header = ["position"] + [name for name, _ in LEADERBOARD_COLUMNS]
+    body = [
+        [position] + [row[key] for _, key in LEADERBOARD_COLUMNS]
+        for position, row in enumerate(rows, start=1)
+    ]
+    return to_csv(header, body)

@@ -22,6 +22,7 @@ from ..demo_store import (
     VISITOR_CATEGORIES,
     is_id,
 )
+from ..services import export
 from ..services.scoring import RANK_KEYS
 from .auth import current_user
 
@@ -127,6 +128,34 @@ def leaderboard():
     if rank_by not in RANK_KEYS:
         return error_response(400, "bad_request", f"rank_by must be one of {', '.join(RANK_KEYS)}")
     return jsonify({"rank_by": rank_by, "rows": store().leaderboard(category, rank_by)})
+
+
+def _csv_download(text, name):
+    """A CSV export as a download (S-12): never cached, the file name carries the date."""
+    filename = f"agentarena-{name}-{time.strftime('%Y-%m-%d', time.gmtime())}.csv"
+    return Response(
+        text,
+        mimetype="text/csv",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@api.get("/leaderboard.csv")
+def leaderboard_csv():
+    """The board as `GET /api/leaderboard` shows it, as a spreadsheet file (S-12)."""
+    category = request.args.get("category", "all")
+    if category not in LEADERBOARD_CATEGORIES:
+        return error_response(
+            400, "bad_request", f"category must be one of {', '.join(LEADERBOARD_CATEGORIES)}"
+        )
+    rank_by = request.args.get("rank_by", "elo")
+    if rank_by not in RANK_KEYS:
+        return error_response(400, "bad_request", f"rank_by must be one of {', '.join(RANK_KEYS)}")
+    rows = store().leaderboard(category, rank_by)
+    return _csv_download(export.leaderboard_csv(rows), f"leaderboard-{category}-{rank_by}")
 
 
 @api.get("/leaderboard/matrix")
