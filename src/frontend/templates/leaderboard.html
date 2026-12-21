@@ -38,6 +38,13 @@
               <button type="button" class="btn btn-outline-secondary btn-sm" data-rank="steps_per_solve" aria-pressed="false" title="Average steps of the correct runs; fewest first">Steps / solve</button>
             </div>
           </div>
+          <div class="lb-export">
+            <span class="aa-label" id="csvLabel">CSV</span>
+            <div class="aa-seg" role="group" aria-labelledby="csvLabel">
+              <a id="csvBoard" class="btn btn-outline-secondary btn-sm" href="/api/leaderboard.csv" download title="This board in this order, as a spreadsheet file"><i class="bi bi-download me-1" aria-hidden="true"></i>Board</a>
+              <a id="csvVotes" class="btn btn-outline-secondary btn-sm" href="/api/votes.csv" download title="Every human vote on battles whose names you may see: yours and the public ones"><i class="bi bi-download me-1" aria-hidden="true"></i>Votes</a>
+            </div>
+          </div>
           <p id="lbMeta" class="lb-meta aa-label" aria-live="polite"></p>
         </div>
 

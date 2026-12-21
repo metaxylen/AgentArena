@@ -111,3 +111,11 @@ def test_votes_csv_writes_tie_and_filters_by_category(client):
     category = client.get("/api/tasks/1").get_json()["task"]["category"]
     assert (len(other) == 1) == (category != "code")
     assert client.get("/api/votes.csv?category=nope").status_code == 400
+
+
+def test_leaderboard_page_offers_both_downloads(client):
+    html = client.get("/leaderboard").get_data(as_text=True)
+    for link_id, url in (("csvBoard", "/api/leaderboard.csv"), ("csvVotes", "/api/votes.csv")):
+        start = html.index(f'id="{link_id}"')
+        tag = html[html.rindex("<a", 0, start) : html.index(">", start)]
+        assert f'href="{url}"' in tag and " download " in tag
