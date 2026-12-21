@@ -158,6 +158,24 @@ def leaderboard_csv():
     return _csv_download(export.leaderboard_csv(rows), f"leaderboard-{category}-{rank_by}")
 
 
+@api.get("/votes.csv")
+def votes_csv():
+    """Human votes as a spreadsheet file (S-12), only those whose names this visitor may see.
+
+    `X-Votes-Hidden` says how many votes were left out because their battles are still blind
+    to this visitor, so a short file is not mistaken for a quiet arena.
+    """
+    category = request.args.get("category", "all")
+    if category != "all" and category not in CATEGORIES:
+        return error_response(
+            400, "bad_request", f"category must be all or one of {', '.join(CATEGORIES)}"
+        )
+    log = store().vote_log(visitor(), None if category == "all" else category)
+    response = _csv_download(export.votes_csv(log["votes"]), f"votes-{category}")
+    response.headers["X-Votes-Hidden"] = str(log["hidden"])
+    return response
+
+
 @api.get("/leaderboard/matrix")
 def leaderboard_matrix():
     category = request.args.get("category", "all")

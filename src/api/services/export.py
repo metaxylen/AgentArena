@@ -70,3 +70,32 @@ def leaderboard_csv(rows):
         for position, row in enumerate(rows, start=1)
     ]
     return to_csv(header, body)
+
+
+VOTE_HEADER = (
+    "battle_id",
+    "voted_at_utc",
+    "category",
+    "task_id",
+    "task_title",
+    "lane_a",
+    "lane_b",
+    "lane_c",
+    "lane_d",
+    "human_pick",
+    "judge_pick",
+    "human_agrees_with_judge",
+    "your_vote",
+)
+LANES = 4  # PLAN.md section 3: two to four agents per battle
+
+
+def votes_csv(votes):
+    """`DemoStore.vote_log` rows as a file; a tie (human or judge) reads `tie`."""
+    body = [
+        [v["battle_id"], v["voted_at"], v["category"], v["task_id"], v["task_title"]]
+        + (v["lanes"] + [None] * LANES)[:LANES]
+        + [v["human_pick"] or "tie", v["judge_pick"] or "tie", v["agrees"], v["yours"]]
+        for v in votes
+    ]
+    return to_csv(VOTE_HEADER, body)
