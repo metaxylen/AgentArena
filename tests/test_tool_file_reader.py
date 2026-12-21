@@ -13,7 +13,8 @@ from src.agents.types import ToolContext
 def task_dir(tmp_path):
     root = tmp_path / "task"
     (root / "data").mkdir(parents=True)
-    (root / "data" / "sales.csv").write_text("region,revenue\nEast,52800\n", encoding="utf-8")
+    # bytes, so Windows does not turn "\n" into "\r\n" (the tool returns the file as is)
+    (root / "data" / "sales.csv").write_bytes(b"region,revenue\nEast,52800\n")
     (root / "notes.txt").write_text("hello", encoding="utf-8")
     (tmp_path / ".env").write_text("GEMINI_API_KEY=secret", encoding="utf-8")
     return root
