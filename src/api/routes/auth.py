@@ -71,7 +71,7 @@ def register():
         return error_response(
             400, "bad_request", "Username: 3-30 lowercase letters, digits or underscores"
         )
-    if not MIN_PASSWORD <= len(password) <= MAX_PASSWORD:
+    if not MIN_PASSWORD <= len(password) <= MAX_PASSWORD or not password.strip():
         return error_response(
             400, "bad_request", f"Password: {MIN_PASSWORD} to {MAX_PASSWORD} characters"
         )

@@ -1,6 +1,7 @@
 """JSON routes and the Server-Sent-Events battle stream (PLAN.md sections 8 and 9.3)."""
 
 import json
+import math
 import time
 
 from flask import (
@@ -242,7 +243,10 @@ def stream(battle_id):
     try:
         start = int(request.headers.get("Last-Event-ID", -1)) + 1
         start = min(max(start, 0), len(events))  # an odd id replays from the start or nothing
-        speed = max(0.25, float(request.args.get("speed", 1)))
+        raw_speed = float(request.args.get("speed", 1))
+        if not math.isfinite(raw_speed):
+            raise ValueError("speed must be finite")
+        speed = max(0.25, raw_speed)
     except ValueError:
         return error_response(400, "bad_request", "Last-Event-ID and speed must be numbers")
     scale = store().time_scale / speed
