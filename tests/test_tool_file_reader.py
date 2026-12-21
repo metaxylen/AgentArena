@@ -1,12 +1,11 @@
 """File reader tool (T-202): reads inside the task folder only."""
 
-import os
-
 import pytest
 
 from src.agents.tools import REGISTRY
 from src.agents.tools.file_reader import MAX_FILE_BYTES, READ_LIMIT, FileReader
 from src.agents.types import ToolContext
+from tests.platform_support import needs_symlinks
 
 
 @pytest.fixture()
@@ -54,7 +53,7 @@ def test_absolute_path_inside_the_folder_is_refused_too(task_dir):
     assert not result.ok
 
 
-@pytest.mark.skipif(not hasattr(os, "symlink"), reason="needs symlinks")
+@needs_symlinks
 def test_symlink_escape_is_refused_and_not_listed(task_dir):
     (task_dir / "link.txt").symlink_to(task_dir.parent / ".env")
     result = read(task_dir, "link.txt")

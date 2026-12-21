@@ -10,6 +10,7 @@ import pytest
 from src.agents.tools import REGISTRY, python_exec
 from src.agents.tools.python_exec import OUTPUT_LIMIT, PythonExec, sandbox_env
 from src.agents.types import ToolContext
+from tests.platform_support import needs_symlinks
 
 REPO = Path(__file__).resolve().parents[1]
 posix = pytest.mark.skipif(os.name != "posix", reason="resource limits are Unix only")
@@ -138,7 +139,7 @@ def test_task_files_are_readable_by_name(tmp_path):
     assert result.output == "East,52800\n"
 
 
-@pytest.mark.skipif(not hasattr(os, "symlink"), reason="needs symlinks")
+@needs_symlinks
 def test_links_out_of_the_task_folder_are_not_copied(tmp_path):
     secret = tmp_path / "secret.txt"
     secret.write_text("top secret", encoding="utf-8")
