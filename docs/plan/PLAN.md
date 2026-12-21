@@ -909,6 +909,13 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: no hex colour with hue 90-190 outside the vendored Bootstrap file, the leaderboard table fits at 1440, the stamp never covers stats or the bar, and before and after screenshots are in the PR.
   - Verify: `python scripts/check_frontend.py` and `python -m pytest -q`
 
+- [ ] **T-510** Test suite passes on Windows · owner: DORUK · deps: T-504 · M5 · issue: #183
+  - Why: two of the three of us develop on Windows, where `main` fails 7 tests; the rehearsal pack (T-603) asks to rerun the tests on the demo laptop. Every cause is in the tests, not the app.
+  - Files: the Node-based UI tests (`tests/test_*_ui.py`, `test_result_poster.py`, `test_home_wow.py`, `test_replay_page.py`, `test_tv_mode.py`), `tests/test_tool_file_reader.py`, `tests/test_tool_python_exec.py`, `tests/conftest.py`
+  - Steps: read `node -e` output as UTF-8; write byte-exact fixtures; skip symlink tests where the OS refuses to create a link (probe it, `hasattr` is not enough); skip the `fork` sandbox case where `os.fork` does not exist.
+  - Done when: `python -m pytest` passes on Windows 11, and the skip count on macOS and Linux is unchanged.
+  - Verify: `python -m pytest -q` on Windows and in CI
+
 - [ ] **R-04** Release `v0.9.0` (release candidate) · owner: ALP · deps: T-502, T-504, T-507, T-503, T-506, R-03 · M5 · issue: #54
 
 ### Phase 6: Release and demo (M6, W6)
@@ -1118,6 +1125,12 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
 - [x] **S-08** Home page first ten seconds: one-click quick battle, run-this-task on latest rows, the replay preview as the hero with a race strip and clock, a broadcast ticker of real arena stats, today's champion and podium · owner: ALP · issue: #158 · done by @metaxylen (#165)
 - [x] **S-11** Arena TV: a self-running full-screen presentation mode at `/tv` (side-by-side battles on a loop, results card, standings with the Elo history, head to head from the win matrix, broadcast wipes, corner bug and stats ticker) · owner: ALP · deps: S-08, S-09, S-10 · issue: #171 · done by @metaxylen (#172)
 - [x] **T-602-B** Refresh the demo docs and slides for the redesign: README, run sheet with Q&A, slides in the product look with measured numbers, an [Unreleased] changelog section for R-05 · owner: ALP · deps: T-602, R-05 · stretch · issue: #168 · done by @metaxylen (#169)
+- [ ] **S-12** Open data: `GET /api/leaderboard.csv` and `GET /api/votes.csv` (one row per human vote, no visitor id, names only where the visitor may already see them) and a "Download CSV" control on the leaderboard · owner: DORUK · deps: T-507 · stretch · issue: #184
+  - Files: `src/api/services/export.py` (new), `src/api/routes/api.py`, `src/frontend/templates/leaderboard.html`, `src/frontend/static/js/leaderboard.js`, `docs/api.md`, `tests/test_export_csv.py` (new)
+  - Done when: both files open in a spreadsheet with the same numbers as the board, a blind battle's names never appear in `votes.csv` for a visitor who has not voted on it, and the tests pass.
+- [ ] **S-13** `ETag` and `304 Not Modified` on the read-only JSON routes that do not depend on the visitor (leaderboard, matrix, stats, agents, tasks, arena reference) · owner: DORUK · deps: R-05 · stretch · issue: #185
+  - Files: `src/api/caching.py` (new), `src/api/routes/api.py`, `src/api/routes/stats.py`, `docs/api.md`, `tests/test_etag.py` (new)
+  - Done when: a repeat request with `If-None-Match` gets a bodyless 304, a vote changes the leaderboard's tag, and visitor-dependent routes carry no tag.
 
 ---
 
