@@ -49,7 +49,10 @@ class OpenAICompatModel:
         reply = self._client.chat.completions.create(
             model=self.model, messages=messages, temperature=self.temperature, **options
         )
-        message = reply.choices[0].message
+        choices = getattr(reply, "choices", None)
+        if not choices or getattr(choices[0], "message", None) is None:
+            raise RuntimeError(f"{self.name} returned no completion message")
+        message = choices[0].message
         calls = [
             ToolCall(
                 id=call.id or f"call_{n}",
