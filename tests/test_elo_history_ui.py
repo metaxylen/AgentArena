@@ -31,7 +31,9 @@ def _functions(js, *names):
 def _node(names, call):
     js = _functions(_read("js/elo-history.js"), *names)
     script = js + f"\nconsole.log(JSON.stringify({call}));\n"
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = subprocess.run(
+        ["node", "-e", script], capture_output=True, text=True, encoding="utf-8", check=True
+    )
     return json.loads(out.stdout)
 
 

@@ -879,8 +879,18 @@
     });
   }
 
+  /* the CSV links (S-12) download the board and category on screen */
+  function syncDownloads() {
+    const board = document.getElementById("csvBoard");
+    const votes = document.getElementById("csvVotes");
+    const category = "category=" + encodeURIComponent(state.category);
+    if (board) board.href = "/api/leaderboard.csv?" + category + "&rank_by=" + encodeURIComponent(state.rankBy);
+    if (votes) votes.href = "/api/votes.csv?" + category;
+  }
+
   /* ?category= and ?rank_by= keep the view in the address, so a link opens the same board */
   function syncUrl() {
+    syncDownloads();
     const q = new URLSearchParams(window.location.search);
     if (state.category === "all") q.delete("category"); else q.set("category", state.category);
     if (state.rankBy === "elo") q.delete("rank_by"); else q.set("rank_by", state.rankBy);
@@ -903,6 +913,7 @@
     }
 
     if (params.has("from")) syncUrl();
+    syncDownloads();
 
     /* a row under the pointer or the keyboard lights up its line in the chart */
     const body = document.getElementById("leaderboardBody");

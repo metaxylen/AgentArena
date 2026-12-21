@@ -38,6 +38,9 @@ class Config:
     # Accounts (S-06): usernames and password hashes; None keeps them in memory only.
     USERS_FILE = os.environ.get("USERS_FILE", str(ROOT / "instance" / "users.json"))
     DATA_DIR = ROOT / "data"
+    # Seed the demo history from data/demo_battles.json at start, also when nothing is saved to
+    # disk (BATTLES_FILE empty), so a first load never shows 0 battles and 0 votes (T-604-B).
+    DEMO_HISTORY = os.environ.get("DEMO_HISTORY", "1") != "0"
 
     # "demo" (default): scripted battles, no engine runs. "real": the agent engine of src/agents
     # runs every new battle (stretch, T-303); with AGENTARENA_MODE=mock it uses mock models only.
@@ -87,6 +90,7 @@ class TestConfig(Config):
     SECRET_KEY = "test-only"
     BATTLES_FILE = None
     USERS_FILE = None
+    DEMO_HISTORY = False  # tests start from an empty store
     AGENTARENA_MODE = "mock"
     ENGINE = "demo"
     GEMINI_API_KEY = GROQ_API_KEY = OPENROUTER_API_KEY = ""

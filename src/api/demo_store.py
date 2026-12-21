@@ -93,6 +93,15 @@ def _seed_matches(rows):
     return [(slug, FIELD, result) for _, slug, result in games]
 
 
+def human_wait(seconds):
+    """A wait as people say it: "30 seconds", "1 minute", "48 minutes" (minutes round up)."""
+    if seconds < 60:
+        n, unit = max(1, int(seconds)), "second"
+    else:
+        n, unit = math.ceil(seconds / 60), "minute"
+    return f"in {n} {unit}{'' if n == 1 else 's'}"
+
+
 class DemoStoreError(Exception):
     """A request the store refuses: carries the HTTP status and the API error code."""
 
@@ -132,7 +141,10 @@ class DemoStore(LiveBattles):
         self.engine_config = engine_config or {}
         self._tasks = _load(data_dir / "tasks.json")
         self._agents = _load(data_dir / "agents.json")
-        self._latest = _load(data_dir / "latest_battles.json")
+        self._latest = []  # {battle_id, voted_at}, newest vote first (votes and warm start)
+        # warm-start battles whose result every visitor sees on the home list, so a first
+        # visit shows some outcomes; the rest stay blind until the visitor votes
+        self._showcase = set()
         self.arena_reference = _load(data_dir / "arena" / "reference.json")
         self._next_id = 1
         self._battles = {}
@@ -255,7 +267,7 @@ class DemoStore(LiveBattles):
             raise DemoStoreError(
                 429,
                 "rate_limited",
-                f"At most {limit} {what} per hour, try again in {wait} s",
+                f"At most {limit} {what} per hour, try again {human_wait(wait)}",
                 retry_after=wait,
             )
         times.append(now)
@@ -318,7 +330,8 @@ class DemoStore(LiveBattles):
             if battle is None:
                 return None
             voted = visitor is not None and visitor in battle["votes"]
-            reveal = voted or battle["mode"] == "side"
+            open_result = self._names_public(battle)
+            reveal = voted or open_result
             task = battle["task"]
             return {
                 "battle": {
@@ -329,7 +342,9 @@ class DemoStore(LiveBattles):
                         k: task[k] for k in ("id", "title", "category", "difficulty", "prompt")
                     },
                     "voted": voted,
-                    "mode": battle["mode"],
+                    # a showcase battle's result is public on the home page, so it takes no
+                    # vote and shows its names, like side mode (T-604-B review)
+                    "mode": "side" if open_result else battle["mode"],
                     "created_by": battle["created_by"],
                     "winner_label": battle["winner_label"] if battle["finished"] else None,
                     "max_steps": 8,
@@ -340,6 +355,11 @@ class DemoStore(LiveBattles):
                 ],
                 "last_event_id": len(battle["events"]) - 1,
             }
+
+    def _names_public(self, battle):
+        """True when anyone may see the names without voting: side mode, or a showcase battle
+        whose seeded verdict the home list already shows."""
+        return battle["mode"] == "side" or battle["id"] in self._showcase
 
     @staticmethod
     def _public_participant(p, reveal, judged):
@@ -377,18 +397,18 @@ class DemoStore(LiveBattles):
 
         A battle the visitor has not voted on keeps the vote blind: `agents` and `winner` are
         None and `hidden` is True. After their own vote they see the names and their own pick.
-        The seed entries from data/latest_battles.json are not battles anyone can vote on, so
-        they always show.
+        Every entry is a real battle, so each link opens (T-604-B: the old static seed list named
+        battles that never existed).
         """
         with self._lock:
             now = time.time()
             return [self._public_latest(entry, visitor, now) for entry in self._latest]
 
     def _public_latest(self, entry, visitor, now):
-        if "battle_id" not in entry:  # a seed entry
-            return {**entry, "hidden": False}
         battle = self._battles[entry["battle_id"]]
         vote = battle["votes"].get(visitor) if visitor is not None else None
+        if vote is None and battle["id"] in self._showcase:
+            vote = battle["votes"].get(DEMO_VISITOR)  # the seeded verdict, not this visitor's
         public = {
             "id": f"b-{battle['id']}",
             "task_id": battle["task"]["id"],
@@ -423,7 +443,8 @@ class DemoStore(LiveBattles):
             ]
             return {
                 "battles": [
-                    self._history_item(b, visitor) for b in picked[offset : offset + limit]
+                    self._history_item(b, visitor, self._names_public(b))
+                    for b in picked[offset : offset + limit]
                 ],
                 "total": len(picked),
                 "limit": limit,
@@ -432,17 +453,63 @@ class DemoStore(LiveBattles):
                 "category": category,
             }
 
+    def vote_log(self, visitor=None, category=None):
+        """Every human vote `visitor` may see with names, oldest first, for the export (S-12).
+
+        Returns {"votes": [...], "hidden": n}. A vote is listed when the battle's names are
+        already open to this visitor: they voted on it themselves, or its result is public
+        (showcase). Every other battle can still be voted on blind, so naming its lanes here
+        would let anyone look a battle up before voting; those votes are only counted in
+        `hidden`. No visitor id ever leaves the store.
+        """
+        with self._lock:
+            votes, hidden = [], 0
+            for battle in sorted(self._battles.values(), key=lambda b: b["id"]):
+                if category not in (None, battle["task"]["category"]):
+                    continue
+                if not (visitor in battle["votes"] or self._names_public(battle)):
+                    hidden += len(battle["votes"])
+                    continue
+                names = {p["id"]: p["agent"]["display_name"] for p in battle["participants"]}
+                labels = {p["id"]: p["label"] for p in battle["participants"]}
+                judge = next(
+                    (p for p in battle["participants"] if p["label"] == battle["winner_label"]),
+                    None,
+                )
+                for vote in battle["votes"].values():
+                    pick = vote["participant_id"]
+                    votes.append(
+                        {
+                            "battle_id": battle["id"],
+                            "voted_at": time.strftime(
+                                "%Y-%m-%dT%H:%M:%SZ", time.gmtime(vote["at"])
+                            ),
+                            "category": battle["task"]["category"],
+                            "task_id": battle["task"]["id"],
+                            "task_title": battle["task"]["title"],
+                            "lanes": [names[p["id"]] for p in battle["participants"]],
+                            "human_pick": names.get(pick),  # None = a tie vote
+                            "human_label": labels.get(pick),
+                            "judge_pick": judge["agent"]["display_name"] if judge else None,
+                            "judge_label": battle["winner_label"],
+                            "agrees": labels.get(pick) == battle["winner_label"],
+                            "yours": vote["visitor"] == visitor,
+                        }
+                    )
+            votes.sort(key=lambda v: (v["voted_at"], v["battle_id"]))
+            return {"votes": votes, "hidden": hidden}
+
     @staticmethod
-    def _history_item(battle, visitor):
+    def _history_item(battle, visitor, names_public):
         vote = battle["votes"].get(visitor) if visitor is not None else None
-        reveal = vote is not None or battle["mode"] == "side"
+        reveal = vote is not None or names_public
         labels = {p["id"]: p["label"] for p in battle["participants"]}
         task = battle["task"]
         created = time.gmtime(battle["created_at"])
         return {
             "id": battle["id"],
             "task": {k: task[k] for k in ("id", "title", "category", "difficulty")},
-            "mode": battle["mode"],
+            "mode": "side" if names_public else battle["mode"],
             "status": "finished" if battle["finished"] else "pending",
             "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", created),
             "winner_label": battle["winner_label"] if battle["finished"] else None,
@@ -497,14 +564,16 @@ class DemoStore(LiveBattles):
                 for b in sorted(self._battles.values(), key=lambda b: b["id"], reverse=True)
                 if b["finished"]
                 and any(p["agent"]["id"] == agent_id for p in b["participants"])
-                and (b["mode"] == "side" or (visitor is not None and visitor in b["votes"]))
+                and (self._names_public(b) or (visitor is not None and visitor in b["votes"]))
             ]
             return {
                 "agent": self._public_agent(agent),
                 "overall": overall,
                 "categories": categories,
                 "opponents": opponents,
-                "recent_battles": [self._history_item(b, visitor) for b in visible[:recent]],
+                "recent_battles": [
+                    self._history_item(b, visitor, self._names_public(b)) for b in visible[:recent]
+                ],
             }
 
     # ---------- votes and leaderboard ----------
@@ -525,6 +594,10 @@ class DemoStore(LiveBattles):
                 )
             if battle["mode"] == "side":
                 raise DemoStoreError(409, "conflict", "Side-by-side battles take no votes")
+            if battle["id"] in self._showcase:
+                raise DemoStoreError(
+                    409, "conflict", "This battle's result is public, so it takes no votes"
+                )
             if visitor in battle["votes"]:
                 raise DemoStoreError(409, "conflict", "You already voted on this battle")
             ids = {p["id"] for p in battle["participants"]}
@@ -532,6 +605,11 @@ class DemoStore(LiveBattles):
                 raise DemoStoreError(
                     400, "bad_request", "participant_id is not part of this battle"
                 )
+            overall = self._rows["all"]
+            before = {
+                p["agent"]["slug"]: round(overall[p["agent"]["slug"]]["elo"])
+                for p in battle["participants"]
+            }
             self._record_vote(battle, participant_id, visitor, time.time())
             self._save()
             return [
@@ -540,6 +618,11 @@ class DemoStore(LiveBattles):
                     "display_name": p["agent"]["display_name"],
                     "model": p["agent"]["model"],
                     "provider": p["agent"]["provider"],
+                    # the move on the overall board, so the page can say what the vote did
+                    "elo_before": before[p["agent"]["slug"]],
+                    "elo_after": round(overall[p["agent"]["slug"]]["elo"]),
+                    "elo_change": round(overall[p["agent"]["slug"]]["elo"])
+                    - before[p["agent"]["slug"]],
                 }
                 for p in battle["participants"]
             ]
@@ -654,6 +737,7 @@ class DemoStore(LiveBattles):
                 "created_at": b["created_at"],
                 "votes": list(b["votes"].values()),
                 "created_by": b["created_by"],
+                "showcase": b["id"] in self._showcase,
             }
             for b in self._battles.values()
             if not b.get("live")  # a real run cannot be rebuilt from its inputs
@@ -665,13 +749,18 @@ class DemoStore(LiveBattles):
             # the battle still works in memory; only a restart would lose it
             log.error("Could not save battles to %s: %s", self._battles_file, err)
 
-    def load(self, warm_file=None):
+    def load(self, warm_file=None, seed_in_memory=False):
         """Bring back the saved battles, or warm-start from `warm_file` when nothing was saved.
 
-        Only runs with a `battles_file`. A corrupt file starts clean (and is not warm-started,
-        so a reset is always explicit). Loading never writes: the next battle or vote does.
+        With a `battles_file`, a corrupt file starts clean (and is not warm-started, so a reset
+        is always explicit). Without one, `seed_in_memory` still warm-starts, so a demo run with
+        saving off has history too; tests leave it off and start empty. Loading never writes:
+        the next battle or vote does.
         """
         if not self._battles_file:
+            if seed_in_memory and warm_file is not None:
+                with self._lock:
+                    self._warm_start(persistence.read_warm_start(warm_file) or [])
             return
         saved = persistence.read_battles(self._battles_file)
         with self._lock:
@@ -711,6 +800,8 @@ class DemoStore(LiveBattles):
                     battle["created_at"] = min(float(v["at"]) for v in entry["votes"])
                 created_by = entry.get("created_by")  # files from before S-06 have none
                 battle["created_by"] = created_by if isinstance(created_by, str) else None
+                if entry.get("showcase") is True:
+                    self._showcase.add(entry["id"])
                 ids = {p["id"] for p in battle["participants"]}
                 visitors = set()
                 for vote in entry["votes"]:
@@ -757,6 +848,8 @@ class DemoStore(LiveBattles):
             at = first_vote_at + WARM_VOTE_SPACING_S * number
             battle["created_at"] = at - 60
             self._record_vote(battle, pick["id"] if pick else None, DEMO_VISITOR, at)
+            if entry.get("showcase") is True:
+                self._showcase.add(battle["id"])
 
     def _seed_rows(self, seed):
         boards = {}
@@ -816,7 +909,7 @@ class DemoStore(LiveBattles):
         ]
 
     def _efficiency(self, board):
-        """{slug: (steps_per_solve, judge_agreement)} from the board's battles (T-414)."""
+        """{slug: (steps_per_solve, judge_agreement, votes behind it)} per board (T-414)."""
         runs, agreement = {}, {}
         for battle in self._board_battles(board):
             labels = {p["id"]: p["label"] for p in battle["participants"]}
@@ -831,6 +924,7 @@ class DemoStore(LiveBattles):
             slug: (
                 scoring.steps_per_solve(runs.get(slug, [])),
                 scoring.judge_agreement(agreement.get(slug, [])),
+                len(agreement.get(slug, [])),
             )
             for slug in self._rows[board]
         }
@@ -886,6 +980,11 @@ class DemoStore(LiveBattles):
                 rows[-1]["quality_per_dollar"] = scoring.quality_per_dollar(
                     row["avg_score"], row["avg_cost_usd"]
                 )
-                rows[-1]["steps_per_solve"], rows[-1]["judge_agreement"] = efficiency[slug]
+                (
+                    rows[-1]["steps_per_solve"],
+                    rows[-1]["judge_agreement"],
+                    rows[-1]["judge_agreement_votes"],
+                ) = efficiency[slug]
+                rows[-1]["judge_agreement_min_votes"] = scoring.MIN_AGREEMENT_VOTES
                 rows[-1]["bt_rating"] = bt[slug]
             return scoring.sort_rows(rows, rank_by)

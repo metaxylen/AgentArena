@@ -5,9 +5,9 @@ Every route the demo app serves under `/api`, with `curl` commands you can run a
 when a route is added to the app without a row here.
 
 The examples were captured on 2026-12-13 against `BATTLES_FILE= python run.py`, so saving
-is off and the app starts with no battles and no votes. A normal start warm-starts from
-`data/demo_battles.json` instead (see "Saving and reset"), so its counts and the first new
-battle id are higher. Long responses are cut with `...`. Ids, costs and times differ from run to run on purpose.
+is off. The examples below show the earlier empty start (no battles, no votes); the app now
+seeds the history from `data/demo_battles.json` on every normal start, with saving on or off
+(see "Saving and reset"), so its counts and the first new battle id are higher. Long responses are cut with `...`. Ids, costs and times differ from run to run on purpose.
 
 ## Before you start
 
@@ -31,6 +31,8 @@ not carry over between commands.
 | `GET /api/agents` | Contestant agents |
 | `GET /api/agents/<int:agent_id>` | Agent card: profile, ratings, record per opponent, recent battles |
 | `GET /api/leaderboard` | Leaderboard rows, optional `?category=` and `?rank_by=` |
+| `GET /api/leaderboard.csv` | The same rows as a CSV download, same parameters |
+| `GET /api/votes.csv` | Human votes as a CSV download, only battles whose names this visitor may see, optional `?category=` |
 | `GET /api/leaderboard/matrix` | Pairwise vote record between agents, optional `?category=` |
 | `GET /api/leaderboard/history` | Elo points per agent over time, optional `?category=` |
 | `GET /api/stats` | Numbers behind the home page facts |
@@ -46,6 +48,28 @@ not carry over between commands.
 | `POST /api/auth/register` | Create an account and sign in |
 | `POST /api/auth/login` | Sign in |
 | `POST /api/auth/logout` | Sign out |
+
+## Conditional requests (S-13)
+
+The JSON that every visitor gets the same carries a weak `ETag` and `Cache-Control: no-cache`:
+`GET /api/tasks`, `GET /api/tasks/<int:task_id>`, `GET /api/agents`, `GET /api/leaderboard`,
+`GET /api/leaderboard/matrix`, `GET /api/arena-reference` and `GET /api/stats`. Send the tag
+back in `If-None-Match` and, while nothing changed, the answer is `304 Not Modified` with no
+body. Browsers do this by themselves on every `fetch`, so the home ticker, the leaderboard and
+Arena TV stop downloading the same board again; a vote changes the JSON and so the tag, and the
+next request gets the new body at once.
+
+```bash
+curl -s -D - -o /dev/null $B/api/leaderboard | grep -i etag
+# ETag: W/"3f1c..."
+curl -s -o /dev/null -w "%{http_code}\n" -H 'If-None-Match: W/"3f1c..."' $B/api/leaderboard
+# 304
+```
+
+The tag is a hash of the plain JSON, taken before gzip, so the gzipped and the plain answer
+share it (that is why it is weak). Routes whose answer depends on the visitor (battles,
+history, the agent card, the Elo history, the CSV exports) carry no tag: they hold this
+visitor's own votes or hidden names.
 
 ## Errors
 
@@ -196,6 +220,8 @@ response echoes it: `{"rank_by": "elo", "rows": [...]}`. Every row also carries:
 | `quality_per_dollar` | float or null | `avg_score / avg_cost_usd`; `null` for a free agent |
 | `steps_per_solve` | float or null | Average steps of this agent's correct runs in the board's battles; `null` without one |
 | `judge_agreement` | float or null | Percent of human votes on this agent's battles that picked the judge's winner (a tie vote agrees with a tied verdict); `null` without votes |
+| `judge_agreement_votes` | int | How many votes that percentage rests on; the pages show it only from `judge_agreement_min_votes` votes (5, `MIN_AGREEMENT_VOTES`) |
+| `judge_agreement_min_votes` | int | The vote minimum the pages apply to `judge_agreement` |
 
 - `rank_by=quality_per_dollar`: free agents first, ordered by `avg_score` alone, then the rest
   by `quality_per_dollar`, highest first.
@@ -271,6 +297,46 @@ and one virtual draw per agent against a fixed anchor keeps an unbeaten agent fi
 `400 * log10(strength)`, moved so the board's mean `bt_rating` equals its mean `elo`: the two
 columns read side by side. Cached per board until the next vote.
 
+## Open data: CSV exports (S-12)
+
+Two downloads for a spreadsheet, the arena's take on LMArena's public data. Both are UTF-8 with a
+byte order mark (Excel reads "Çiğdem" right), RFC 4180 quoting, CRLF line ends,
+`Content-Disposition: attachment` with the date in the file name, and `Cache-Control: no-store`.
+A text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'`,
+so a task title can never run as a formula (CSV injection); numbers are left alone.
+
+```bash
+curl -s -OJ "$B/api/leaderboard.csv?category=all&rank_by=elo"
+# saves agentarena-leaderboard-all-elo-2026-12-21.csv:
+# position,agent,provider,elo,elo_ci_low,elo_ci_high,rank_low,rank_high,bradley_terry,battles,...
+# 1,Qwen Coder,openrouter,1654,1584,1718,1,3,1690,49,...
+
+curl -s -c jar -b jar -D - "$B/api/votes.csv" -o votes.csv | grep -i x-votes-hidden
+# X-Votes-Hidden: 8
+head -2 votes.csv
+# battle_id,voted_at_utc,category,task_id,task_title,lane_a,lane_b,lane_c,lane_d,human_pick,
+#   judge_pick,human_agrees_with_judge,your_vote
+# 7,2026-12-21T06:13:36Z,file_qa,21,Product With the Most Urgent Tickets,Mock Solver,
+#   Llama 3.3 70B,Gemini Flash,,Gemini Flash,Gemini Flash,yes,no
+```
+
+`GET /api/leaderboard.csv` takes the same `category` and `rank_by` as `GET /api/leaderboard`,
+gives the same `400`s and lists the rows in the same order, with a `position` column first.
+Columns: agent, provider, Elo with its interval and rank range, Bradley-Terry, battles, wins,
+losses, ties, win rate, vote win rate, average score, time (ms) and cost (USD), quality per
+dollar, steps per solve, judge agreement and the votes behind it. An empty cell is `null` in
+the JSON.
+
+`GET /api/votes.csv` has one line per human vote, oldest first, and never a visitor id.
+`?category=` is `all` (default) or a task category, `arena_hard` included. A tie reads `tie` in
+`human_pick` or `judge_pick`; unused lanes are empty; `your_vote` marks the caller's own votes.
+
+**Blind stays blind.** Any battle can still be voted on blind by a visitor who has not voted on
+it, so the file lists a battle's votes only when this visitor may already see its names: they
+voted on it, or its result is public (the showcase battles of the warm start). The other votes
+are left out and counted in the `X-Votes-Hidden` header. A new visitor therefore gets only the
+showcase votes, and the file grows with every battle they vote on.
+
 ## Battles
 
 Start one, read its state, stream it, vote:
@@ -304,7 +370,8 @@ curl -sN $J "$B/api/battles/1/stream?speed=1000"
 curl -s $J -X POST $B/api/battles/1/votes -H 'Content-Type: application/json' \
   -d '{"participant_id":11}'
 # {"reveal":[{"display_name":"Llama 3.3 70B","label":"A","model":"llama-3.3-70b-versatile",
-#   "provider":"groq"},{"display_name":"Gemini Flash","label":"B", ...}]}
+#   "provider":"groq","elo_before":1584,"elo_after":1592,"elo_change":8},
+#  {"display_name":"Gemini Flash","label":"B", ...}]}
 
 curl -s $J -X POST $B/api/battles/1/votes -H 'Content-Type: application/json' \
   -d '{"participant_id":11}'
@@ -471,7 +538,10 @@ finished flag, votes with their visitor and time) to `instance/battles.json` (pa
 `BATTLES_FILE`; empty turns saving off). A temp file and a rename keep the old file whole if
 a write fails. At startup `load()` rebuilds each saved battle from its id, which works because
 battles are deterministic, and replays the votes in the order they were cast so Elo comes out
-the same. A fresh checkout without the file warm-starts from `data/demo_battles.json`.
+the same. A fresh checkout without the file warm-starts from `data/demo_battles.json`; with
+saving off (`BATTLES_FILE=` empty) the same history is seeded in memory (`DEMO_HISTORY`, on by
+default, `DEMO_HISTORY=0` starts empty; tests start empty). The home "Latest battles" list holds
+only real battles, so every link opens.
 `flask --app run demo-reset` deletes the saved file.
 
 **Scoring.** `src/api/services/scoring.py` holds the pure functions: correctness from the

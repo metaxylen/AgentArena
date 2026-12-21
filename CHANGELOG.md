@@ -2,33 +2,6 @@
 
 All notable changes to this project are listed here. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
-
-The race control release, as integrated on `release/demo-integration` (#167): every page redesigned, the battle as a live broadcast, rankings with intervals and history, accounts, replay, visitor tasks and the real agent engine. The README, demo script and slides of 0.9.0 and 1.0.0 (#130, #133) are covered in those entries.
-
-### Added
-- Race control design for every page: graphite dark and warm paper light themes, lane colours A to D, vendored Barlow Condensed, Inter and JetBrains Mono, a timing-tower leaderboard and one navbar order on every page (#152, T-508).
-- Battle as a live broadcast: a five-light start gantry that opens the stream on lights out, a live timing tower that re-sorts on overtakes with token and cost tickers, a verdict read out from last place to first with the 70/15/15 bars, and names that flip lane by lane after the vote with the Elo change (#164, S-10).
-- Home page quick battle (`Q`) with a grid draw, "Run this task" on the latest rows, the latest battle as the hero with a race strip, an arena ticker and "Today in the arena" with the champion, podium and closest rivalry (#165, S-08).
-- Race result poster: 1200x630 and 1080x1350 images in Graphite and Paper with a preview dialog, download, copy image, copy link, native share, and Open Graph and Twitter tags (#162, T-419-B).
-- Elo history: `GET /api/leaderboard/history`, a sparkline per leaderboard row, an "Elo over time" chart on the leaderboard and the agent card, and a leaderboard that shows what a vote just changed (#163, S-09).
-- Stats pages: blind or side-by-side battle modes, 95% bootstrap interval whiskers and rank spread, *Rank by* Elo, Bradley-Terry, score per dollar or steps per solve, a head-to-head win matrix, the agent card page `/agents/<id>` and the battle history page `/history` (#157, #138, #140, #143, #145; T-411 to T-417, S-02).
-- Accounts: register, sign in and sign out with salted password hashes and CSRF tokens, saved to `instance/users.json` (`USERS_FILE`); battles record `created_by` (#153, #154, S-06, S-07).
-- Battle replay page `/battle/<id>/replay` with a 0.25x to 8x speed slider and a timeline (#155, S-04).
-- Visitor tasks: `/tasks/new` and `POST /api/tasks` for judge-only tasks, limited by `TASKS_PER_SESSION_PER_HOUR` (#156, S-03).
-- The real agent engine behind `ENGINE=real`: mock and scripted model clients, a calculator, a file reader and a Python tool, the agent loop with step, time and token limits, an OpenAI-compatible client with pricing, the threaded battle runner, the judge with deterministic checks and a mock mode, and judging and scoring inside the runner; `AGENTARENA_MODE=mock` by default (#135 to #149; T-104, T-201 to T-205, T-301, T-303, T-401, T-403).
-- Prompts, temperature and the judge flag in `data/agents.json` (#144, T-108).
-- Gzip for pages, CSS, JS and JSON, with per-ETag caching of static files (#167, R-05).
-
-### Changed
-- The demo docs follow the redesign: README features, screenshots, architecture and settings, a minute-by-minute run sheet with Q&A in `docs/demo-script.md`, and a rebuilt 12-slide deck in the product look with measured numbers (T-602-B).
-- Judged real-engine runs carry an outcome, so the leaderboard and history stats also work after an `ENGINE=real` battle (#167, T-303).
-- A quick battle hands the start lights over to the battle page instead of running two start sequences (#167, S-08).
-
-### Security
-- Security review of the Python tool, the file reader and the judge (`docs/security.md`). `python_exec` now runs under a PEP 578 audit hook that refuses files outside its folder, sockets, new processes, signals and `ctypes`, and its output goes to a size-capped file; before, model-written code could read the app's `.env` and stop the server (#150, T-501).
-- Account forms and `/api/auth` routes use CSRF tokens; passwords are stored as salted hashes only (#153, S-06).
-
 ## [1.0.0] - Unreleased
 
 The demo release: everything in 0.9.0 plus the material for the class demo.
@@ -52,14 +25,48 @@ Release candidate: hardening. API errors are JSON with a stable shape, every pag
 
 ## [0.4.0] - Unreleased
 
-Judge and ranking polish: a result card to keep after the vote. The other M4 tasks (scoring module, vote shortcuts and judge agreement, battle variety) merged before the 0.3.0 tag and are listed there.
+The race control release, as integrated on `release/demo-integration` (#167): every page redesigned, the battle as a live broadcast, rankings with intervals and history, accounts, replay, visitor tasks and the real agent engine. The README, demo script and slides of 0.9.0 and 1.0.0 (#130, #133) are covered in those entries.
 
 ### Added
-- Result card after the vote: a 1200 x 630 PNG with the task, each agent's score bar and the judge's pick, in the current colour mode, plus a copy-link button (#127, T-419).
+- Demo history on every start: the warm-start battles are also seeded in memory when saving is off (`DEMO_HISTORY`), the vote response carries each lane's Elo move, and a metric with fewer than 5 votes reads "needs 5 votes" instead of 0.0% (#179, T-604-B).
+- Race control design for every page: graphite dark and warm paper light themes, lane colours A to D, vendored Barlow Condensed, Inter and JetBrains Mono, a timing-tower leaderboard and one navbar order on every page (#152, T-508).
+- Battle as a live broadcast: a five-light start gantry that opens the stream on lights out, a live timing tower that re-sorts on overtakes with token and cost tickers, a verdict read out from last place to first with the 70/15/15 bars, and names that flip lane by lane after the vote with the Elo change (#164, S-10).
+- Home page quick battle (`Q`) with a grid draw, "Run this task" on the latest rows, the latest battle as the hero with a race strip, an arena ticker and "Today in the arena" with the champion, podium and closest rivalry (#165, S-08).
+- Race result poster: 1200x630 and 1080x1350 images in Graphite and Paper with a preview dialog, download, copy image, copy link, native share, and Open Graph and Twitter tags (#162, T-419-B).
+- Elo history: `GET /api/leaderboard/history`, a sparkline per leaderboard row, an "Elo over time" chart on the leaderboard and the agent card, and a leaderboard that shows what a vote just changed (#163, S-09).
+- Stats pages: blind or side-by-side battle modes, 95% bootstrap interval whiskers and rank spread, *Rank by* Elo, Bradley-Terry, score per dollar or steps per solve, a head-to-head win matrix, the agent card page `/agents/<id>` and the battle history page `/history` (#157, #138, #140, #143, #145; T-411 to T-417, S-02).
+- Accounts: register, sign in and sign out with salted password hashes and CSRF tokens, saved to `instance/users.json` (`USERS_FILE`); battles record `created_by` (#153, #154, S-06, S-07).
+- Battle replay page `/battle/<id>/replay` with a 0.25x to 8x speed slider and a timeline (#155, S-04).
+- Visitor tasks: `/tasks/new` and `POST /api/tasks` for judge-only tasks, limited by `TASKS_PER_SESSION_PER_HOUR` (#156, S-03).
+- The real agent engine behind `ENGINE=real`: mock and scripted model clients, a calculator, a file reader and a Python tool, the agent loop with step, time and token limits, an OpenAI-compatible client with pricing, the threaded battle runner, the judge with deterministic checks and a mock mode, and judging and scoring inside the runner; `AGENTARENA_MODE=mock` by default (#135 to #149; T-104, T-201 to T-205, T-301, T-303, T-401, T-403).
+- Prompts, temperature and the judge flag in `data/agents.json` (#144, T-108).
+- Gzip for pages, CSS, JS and JSON, with per-ETag caching of static files (#167, R-05).
+- Arena TV at `/tv`: a full-screen presentation loop of a battle, the result, the standings and a head to head, with Space, N, F and Esc keys and an upright phone layout (#172, S-11).
+- Result card after the vote: a 1200 x 630 PNG with the task, each agent's score bar and the judge's pick, plus a copy-link button; the race result poster of #162 builds on it (#127, T-419).
+- Three seeded battles on the home Latest list show their verdict from the first visit (`showcase` in `data/demo_battles.json`); voting on such a public-result battle returns a 409 (#179, T-604-B).
 
-## [0.3.0] - Unreleased
+### Changed
+- About states the real Elo settings: ratings start from a seeded record (the board sits around 1500), K = 16 per vote, and the 95% interval is a bootstrap of 200 resamples; the 1000 start and K = 32 belong to the replay design only (#179, #182, T-604-B, R-03).
+- The home latest-battles list holds only real battles; the static list `data/latest_battles.json` named battles 1039 to 1042 that never existed and every link 404ed (#179, T-604-B).
+- The demo docs follow the redesign: README features, screenshots, architecture and settings, a minute-by-minute run sheet with Q&A in `docs/demo-script.md`, and a rebuilt 12-slide deck in the product look with measured numbers (T-602-B).
+- Judged real-engine runs carry an outcome, so the leaderboard and history stats also work after an `ENGINE=real` battle (#167, T-303).
+- A quick battle hands the start lights over to the battle page instead of running two start sequences (#167, S-08).
+- One design system across every page: shared type, spacing, table and page-header tokens in `main.css` (#173, T-508).
+- No green or teal in the UI: the success colour is violet (#178, T-509).
+- The battle rate limit says "try again in 48 minutes" instead of raw seconds; `Retry-After` and `retry_after` keep exact seconds (#179, T-604-B).
 
-Visitors, stats and accessibility: each visitor gets one blind vote, the home page shows live facts, and the battle and leaderboard pages work with a keyboard and a screen reader.
+### Fixed
+- Demo QA: no layout shift when the battle loads, the race starts at once under reduced motion, one filter chip row on every list page, and visitor tasks stay out of the quick-battle pool (#170, R-05).
+- Leaderboard table fits at 1440 px, the FINISH stamp no longer covers the stats, and a wrong answer no longer reads "Finished 1st" (#178, T-509).
+- `python_exec` no longer fails on macOS: the `RLIMIT_AS` memory cap is skipped there, the other limits stay (#175, T-203).
+
+### Security
+- Security review of the Python tool, the file reader and the judge (`docs/security.md`). `python_exec` now runs under a PEP 578 audit hook that refuses files outside its folder, sockets, new processes, signals and `ctypes`, and its output goes to a size-capped file; before, model-written code could read the app's `.env` and stop the server (#150, T-501).
+- Account forms and `/api/auth` routes use CSRF tokens; passwords are stored as salted hashes only (#153, S-06).
+
+## [0.3.0] - 2026-12-16
+
+Visitors, stats and accessibility: each visitor gets one blind vote, the home page shows live facts, and the battle and leaderboard pages work with a keyboard and a screen reader. Tagged on `a0edc54`, the merge of #122 and the last M3 change on `main`; the PRs merged after it (#124 on) belong to 0.4.0 and 0.9.0.
 
 ### Added
 - Visitor sessions with one blind vote per visitor and a battle rate limit with `Retry-After` (#108, T-208).

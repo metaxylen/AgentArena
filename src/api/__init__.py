@@ -9,6 +9,7 @@ from flask import Flask, session
 from flask_wtf.csrf import CSRFProtect
 
 from . import errors, persistence
+from .caching import etag_response
 from .compression import gzip_response
 from .config import ENGINES, MODES, ROOT, Config
 from .demo_store import DemoStore
@@ -52,7 +53,10 @@ def create_app(config_object=None):
         engine_config=app.config,
     )
     # saved battles survive a restart (T-211); a fresh checkout warm-starts from the T-212 file
-    store.load(warm_file=Path(app.config["DATA_DIR"]) / "demo_battles.json")
+    store.load(
+        warm_file=Path(app.config["DATA_DIR"]) / "demo_battles.json",
+        seed_in_memory=app.config["DEMO_HISTORY"],
+    )
     app.config["STORE"] = store
     app.config["USERS"] = UserStore(app.config["USERS_FILE"])
 
@@ -79,6 +83,8 @@ def create_app(config_object=None):
     csrf = CSRFProtect(app)
     csrf.exempt(api)
     app.after_request(gzip_response)  # R-05: pages, CSS, JS and JSON go out gzipped
+    # S-13: Flask runs these hooks last-registered first, so the tag is taken before gzip
+    app.after_request(etag_response)
 
     @app.before_request
     def visitor_session():

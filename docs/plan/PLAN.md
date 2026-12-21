@@ -447,7 +447,7 @@ Speed and cost only reward agents that got it right, so a fast wrong answer cann
 
 **Winner.** Highest `final_score`. Within 0.5 points of each other counts as a tie (winner NULL).
 
-**Elo (per category and overall).** Every finished battle is split into pairs. For each pair, the higher final score wins (tie if within 0.5). Standard Elo, start 1000, K = 32, expected score `1 / (1 + 10 ** ((Rb - Ra) / 400))`. The leaderboard recomputes by replaying finished battles in `finished_at` order, so there is no stored rating to drift out of sync.
+**Elo (per category and overall).** Every finished battle is split into pairs. For each pair, the higher final score wins (tie if within 0.5). Standard Elo, start 1000, K = 32 (the replay design, `ELO_START` and `ELO_K` in `scoring.py`; the running demo starts from the seeded leaderboard and uses K = 16, see below), expected score `1 / (1 + 10 ** ((Rb - Ra) / 400))`. The leaderboard recomputes by replaying finished battles in `finished_at` order, so there is no stored rating to drift out of sync.
 
 **Demo behaviour (v1.3).** The running app updates ratings one vote at a time: every human vote is one Elo step with K = 16 between each pair of agents in the battle (`apply_vote` in `services/scoring.py`, T-402), and the per-agent wins, losses and ties count the human votes. The judge's scores decide only the winner shown on the results panel. The replay-based Elo above is the stretch design.
 
@@ -788,7 +788,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: `grep -rn "os.environ" src/ run.py` prints only lines of `config.py`, and a test shows both values follow the environment.
   - Verify: `python -m pytest tests/test_config.py -q`
 
-- [ ] **R-02** Release `v0.3.0` · owner: YIGIT · deps: T-208, T-311, T-312-a, T-312-b, T-305-a, T-305-b, T-306, T-307, T-308 · M3 · issue: #36
+- [x] **R-02** Release `v0.3.0` · owner: YIGIT · deps: T-208, T-311, T-312-a, T-312-b, T-305-a, T-305-b, T-306, T-307, T-308 · M3 · issue: #36 done by @yigitbc (#174)
   - Steps and verify: as R-01 with `v0.3.0`; the notes include a screenshot of a live battle in each color mode.
 
 ### Phase 4: Scoring, generator and vote polish (M4, W4)
@@ -896,7 +896,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: a teammate who did not write it follows it on a fresh clone and the app runs.
   - Verify: a README cannot be tested by a command, so the reviewer follows it on a fresh clone and pastes the commands they ran and the page they reached into the review
 
-- [ ] **T-508** Race control redesign of every page · owner: ALP · deps: T-503, T-419 · M5 · issue: #151
+- [x] **T-508** Race control redesign of every page · owner: ALP · deps: T-503, T-419 · M5 · issue: #151 done by @metaxylen (#173)
   - Why: the professors judge the project mostly by its interface; the pages still look like a generic template, not like a live race between agents.
   - Files: `templates/*.html`, `static/css/*.css`, `static/js/*.js`, `static/fonts/` (new, vendored OFL fonts), `docs/screenshots/redesign/`
   - Steps: one visual system borrowed from motorsport timing screens and LMArena: graphite dark theme and a paper light theme, condensed display face, mono numbers, lane colours A-D at WCAG AA on both; home with a live battle preview and a top-5 timing tower; arena with a dense task list and lane slots; battle with side-by-side lanes, a sticky vote bar, the score breakdown and the Elo change after the vote; leaderboard as a timing tower. The backend and the API stay unchanged.
@@ -908,6 +908,13 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Files: `static/css/main.css`, `static/css/leaderboard.css`, `static/css/battle-broadcast.css`, `static/css/tv.css`, `static/css/elo-history.css`, `static/js/battle.js`, `static/js/tv.js`, `static/js/elo-history.js`, `static/js/arena.js`, `static/js/share.js`, `templates/tv.html`
   - Done when: no hex colour with hue 90-190 outside the vendored Bootstrap file, the leaderboard table fits at 1440, the stamp never covers stats or the bar, and before and after screenshots are in the PR.
   - Verify: `python scripts/check_frontend.py` and `python -m pytest -q`
+
+- [x] **T-510** Test suite passes on Windows · owner: DORUK · deps: T-504 · M5 · issue: #183 · done by @DorukSanchezz (#187)
+  - Why: two of the three of us develop on Windows, where `main` fails 7 tests; the rehearsal pack (T-603) asks to rerun the tests on the demo laptop. Every cause is in the tests, not the app.
+  - Files: the Node-based UI tests (`tests/test_*_ui.py`, `test_result_poster.py`, `test_home_wow.py`, `test_replay_page.py`, `test_tv_mode.py`), `tests/test_tool_file_reader.py`, `tests/test_tool_python_exec.py`, `tests/conftest.py`
+  - Steps: read `node -e` output as UTF-8; write byte-exact fixtures; skip symlink tests where the OS refuses to create a link (probe it, `hasattr` is not enough); skip the `fork` sandbox case where `os.fork` does not exist.
+  - Done when: `python -m pytest` passes on Windows 11, and the skip count on macOS and Linux is unchanged.
+  - Verify: `python -m pytest -q` on Windows and in CI
 
 - [ ] **R-04** Release `v0.9.0` (release candidate) · owner: ALP · deps: T-502, T-504, T-507, T-503, T-506, R-03 · M5 · issue: #54
 
@@ -934,6 +941,11 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: two clean runs under 10 minutes.
 
 - [x] **T-604** Demo data · owner: DORUK · deps: T-505 · M6 · issue: #58 · not needed: merged into T-211 (loader and warm start) and T-212 (the data file)
+
+- [x] **T-604-B** Demo history on every start, live latest-battle links, Elo scale text, low-sample metrics · owner: ALP · deps: T-604, R-05 · stretch · issue: #176 · done by @metaxylen (#179)
+  - Why: the product audit found the home list linking to battles that 404, a first load with 0 battles and 0 votes, About saying Elo starts at 1000 while the board sits near 1500, and Judge agreement 0.0% from 2 votes.
+  - Files: `src/api/demo_store.py`, `src/api/config.py`, `src/api/__init__.py`, `src/api/services/scoring.py`, `data/latest_battles.json` (removed), `src/frontend/templates/about.html`, `src/frontend/static/js/{agent,main,battle}.js`, `tests/test_demo_seed.py`
+  - Done when: every battle the latest list names opens, a first load shows seeded battles and votes, and the new tests pass.
 
 - [x] **R-05** Demo integration and end-to-end QA · owner: ALP · deps: T-508, S-03, S-04, S-07, S-08, S-09, S-10, T-419-B, T-501, T-108 · M6 · issue: #166 · done by @metaxylen (#167)
   - Why: the open feature PRs were built in parallel; nobody has seen them run together, and the demo needs the whole product on one branch.
@@ -1113,6 +1125,12 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
 - [x] **S-08** Home page first ten seconds: one-click quick battle, run-this-task on latest rows, the replay preview as the hero with a race strip and clock, a broadcast ticker of real arena stats, today's champion and podium · owner: ALP · issue: #158 · done by @metaxylen (#165)
 - [x] **S-11** Arena TV: a self-running full-screen presentation mode at `/tv` (side-by-side battles on a loop, results card, standings with the Elo history, head to head from the win matrix, broadcast wipes, corner bug and stats ticker) · owner: ALP · deps: S-08, S-09, S-10 · issue: #171 · done by @metaxylen (#172)
 - [x] **T-602-B** Refresh the demo docs and slides for the redesign: README, run sheet with Q&A, slides in the product look with measured numbers, an [Unreleased] changelog section for R-05 · owner: ALP · deps: T-602, R-05 · stretch · issue: #168 · done by @metaxylen (#169)
+- [x] **S-12** Open data: `GET /api/leaderboard.csv` and `GET /api/votes.csv` (one row per human vote, no visitor id, names only where the visitor may already see them) and a "Download CSV" control on the leaderboard · owner: DORUK · deps: T-507 · stretch · issue: #184 · done by @DorukSanchezz (#188)
+  - Files: `src/api/services/export.py` (new), `src/api/routes/api.py`, `src/frontend/templates/leaderboard.html`, `src/frontend/static/js/leaderboard.js`, `docs/api.md`, `tests/test_export_csv.py` (new)
+  - Done when: both files open in a spreadsheet with the same numbers as the board, a blind battle's names never appear in `votes.csv` for a visitor who has not voted on it, and the tests pass.
+- [x] **S-13** `ETag` and `304 Not Modified` on the read-only JSON routes that do not depend on the visitor (leaderboard, matrix, stats, agents, tasks, arena reference) · owner: DORUK · deps: R-05 · stretch · issue: #185 · done by @DorukSanchezz (#189)
+  - Files: `src/api/caching.py` (new), `src/api/routes/api.py`, `src/api/routes/stats.py`, `docs/api.md`, `tests/test_etag.py` (new)
+  - Done when: a repeat request with `If-None-Match` gets a bodyless 304, a vote changes the leaderboard's tag, and visitor-dependent routes carry no tag.
 
 ---
 
