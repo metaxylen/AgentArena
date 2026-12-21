@@ -896,7 +896,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: a teammate who did not write it follows it on a fresh clone and the app runs.
   - Verify: a README cannot be tested by a command, so the reviewer follows it on a fresh clone and pastes the commands they ran and the page they reached into the review
 
-- [ ] **T-508** Race control redesign of every page · owner: ALP · deps: T-503, T-419 · M5 · issue: #151
+- [x] **T-508** Race control redesign of every page · owner: ALP · deps: T-503, T-419 · M5 · issue: #151 done by @metaxylen (#173)
   - Why: the professors judge the project mostly by its interface; the pages still look like a generic template, not like a live race between agents.
   - Files: `templates/*.html`, `static/css/*.css`, `static/js/*.js`, `static/fonts/` (new, vendored OFL fonts), `docs/screenshots/redesign/`
   - Steps: one visual system borrowed from motorsport timing screens and LMArena: graphite dark theme and a paper light theme, condensed display face, mono numbers, lane colours A-D at WCAG AA on both; home with a live battle preview and a top-5 timing tower; arena with a dense task list and lane slots; battle with side-by-side lanes, a sticky vote bar, the score breakdown and the Elo change after the vote; leaderboard as a timing tower. The backend and the API stay unchanged.
