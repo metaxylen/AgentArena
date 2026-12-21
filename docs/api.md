@@ -275,6 +275,46 @@ and one virtual draw per agent against a fixed anchor keeps an unbeaten agent fi
 `400 * log10(strength)`, moved so the board's mean `bt_rating` equals its mean `elo`: the two
 columns read side by side. Cached per board until the next vote.
 
+## Open data: CSV exports (S-12)
+
+Two downloads for a spreadsheet, the arena's take on LMArena's public data. Both are UTF-8 with a
+byte order mark (Excel reads "Çiğdem" right), RFC 4180 quoting, CRLF line ends,
+`Content-Disposition: attachment` with the date in the file name, and `Cache-Control: no-store`.
+A text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'`,
+so a task title can never run as a formula (CSV injection); numbers are left alone.
+
+```bash
+curl -s -OJ "$B/api/leaderboard.csv?category=all&rank_by=elo"
+# saves agentarena-leaderboard-all-elo-2026-12-21.csv:
+# position,agent,provider,elo,elo_ci_low,elo_ci_high,rank_low,rank_high,bradley_terry,battles,...
+# 1,Qwen Coder,openrouter,1654,1584,1718,1,3,1690,49,...
+
+curl -s -c jar -b jar -D - "$B/api/votes.csv" -o votes.csv | grep -i x-votes-hidden
+# X-Votes-Hidden: 8
+head -2 votes.csv
+# battle_id,voted_at_utc,category,task_id,task_title,lane_a,lane_b,lane_c,lane_d,human_pick,
+#   judge_pick,human_agrees_with_judge,your_vote
+# 7,2026-12-21T06:13:36Z,file_qa,21,Product With the Most Urgent Tickets,Mock Solver,
+#   Llama 3.3 70B,Gemini Flash,,Gemini Flash,Gemini Flash,yes,no
+```
+
+`GET /api/leaderboard.csv` takes the same `category` and `rank_by` as `GET /api/leaderboard`,
+gives the same `400`s and lists the rows in the same order, with a `position` column first.
+Columns: agent, provider, Elo with its interval and rank range, Bradley-Terry, battles, wins,
+losses, ties, win rate, vote win rate, average score, time (ms) and cost (USD), quality per
+dollar, steps per solve, judge agreement and the votes behind it. An empty cell is `null` in
+the JSON.
+
+`GET /api/votes.csv` has one line per human vote, oldest first, and never a visitor id.
+`?category=` is `all` (default) or a task category, `arena_hard` included. A tie reads `tie` in
+`human_pick` or `judge_pick`; unused lanes are empty; `your_vote` marks the caller's own votes.
+
+**Blind stays blind.** Any battle can still be voted on blind by a visitor who has not voted on
+it, so the file lists a battle's votes only when this visitor may already see its names: they
+voted on it, or its result is public (the showcase battles of the warm start). The other votes
+are left out and counted in the `X-Votes-Hidden` header. A new visitor therefore gets only the
+showcase votes, and the file grows with every battle they vote on.
+
 ## Battles
 
 Start one, read its state, stream it, vote:
