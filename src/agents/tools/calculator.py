@@ -47,7 +47,10 @@ def _power(base, exponent):
     if isinstance(base, int) and isinstance(exponent, int) and exponent > 0:
         if base.bit_length() * exponent > MAX_RESULT_BITS:
             raise CalculatorError("the result of this power is too large")
-    return operator.pow(base, exponent)
+    result = operator.pow(base, exponent)
+    if isinstance(result, complex):
+        raise CalculatorError("complex results are not supported")
+    return result
 
 
 def _eval(node):
@@ -80,7 +83,10 @@ def evaluate(expression: str):
         tree = ast.parse(expression.strip(), mode="eval")
     except SyntaxError as err:
         raise CalculatorError(f"not a valid expression: {err.msg}") from None
-    return _eval(tree)
+    value = _eval(tree)
+    if isinstance(value, float) and not math.isfinite(value):
+        raise CalculatorError("result is not a finite number")
+    return value
 
 
 def _format(value) -> str:
