@@ -1128,7 +1128,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
 - [ ] **S-12** Open data: `GET /api/leaderboard.csv` and `GET /api/votes.csv` (one row per human vote, no visitor id, names only where the visitor may already see them) and a "Download CSV" control on the leaderboard · owner: DORUK · deps: T-507 · stretch · issue: #184
   - Files: `src/api/services/export.py` (new), `src/api/routes/api.py`, `src/frontend/templates/leaderboard.html`, `src/frontend/static/js/leaderboard.js`, `docs/api.md`, `tests/test_export_csv.py` (new)
   - Done when: both files open in a spreadsheet with the same numbers as the board, a blind battle's names never appear in `votes.csv` for a visitor who has not voted on it, and the tests pass.
-- [ ] **S-13** `ETag` and `304 Not Modified` on the read-only JSON routes that do not depend on the visitor (leaderboard, matrix, stats, agents, tasks, arena reference) · owner: DORUK · deps: R-05 · stretch · issue: #185
+- [x] **S-13** `ETag` and `304 Not Modified` on the read-only JSON routes that do not depend on the visitor (leaderboard, matrix, stats, agents, tasks, arena reference) · owner: DORUK · deps: R-05 · stretch · issue: #185 · done by @DorukSanchezz (#189)
   - Files: `src/api/caching.py` (new), `src/api/routes/api.py`, `src/api/routes/stats.py`, `docs/api.md`, `tests/test_etag.py` (new)
   - Done when: a repeat request with `If-None-Match` gets a bodyless 304, a vote changes the leaderboard's tag, and visitor-dependent routes carry no tag.
 
