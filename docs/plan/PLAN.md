@@ -447,7 +447,7 @@ Speed and cost only reward agents that got it right, so a fast wrong answer cann
 
 **Winner.** Highest `final_score`. Within 0.5 points of each other counts as a tie (winner NULL).
 
-**Elo (per category and overall).** Every finished battle is split into pairs. For each pair, the higher final score wins (tie if within 0.5). Standard Elo, start 1000, K = 32, expected score `1 / (1 + 10 ** ((Rb - Ra) / 400))`. The leaderboard recomputes by replaying finished battles in `finished_at` order, so there is no stored rating to drift out of sync.
+**Elo (per category and overall).** Every finished battle is split into pairs. For each pair, the higher final score wins (tie if within 0.5). Standard Elo, start 1000, K = 32 (the replay design, `ELO_START` and `ELO_K` in `scoring.py`; the running demo starts from the seeded leaderboard and uses K = 16, see below), expected score `1 / (1 + 10 ** ((Rb - Ra) / 400))`. The leaderboard recomputes by replaying finished battles in `finished_at` order, so there is no stored rating to drift out of sync.
 
 **Demo behaviour (v1.3).** The running app updates ratings one vote at a time: every human vote is one Elo step with K = 16 between each pair of agents in the battle (`apply_vote` in `services/scoring.py`, T-402), and the per-agent wins, losses and ties count the human votes. The judge's scores decide only the winner shown on the results panel. The replay-based Elo above is the stretch design.
 
