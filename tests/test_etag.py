@@ -3,6 +3,7 @@
 import pytest
 
 from src.api.caching import ENDPOINTS
+from tests.demo_helpers import read_stream
 
 TAGGED = [
     "/api/tasks",
@@ -38,6 +39,19 @@ def test_a_stale_tag_gets_the_full_body(client):
     assert response.status_code == 200 and response.get_json()["rows"]
 
 
+def test_a_vote_changes_the_leaderboard_tag(client):
+    tag = client.get("/api/leaderboard").headers["ETag"]
+    body = {"task_id": 1, "agent_ids": [1, 2]}
+    battle_id = client.post("/api/battles", json=body).get_json()["battle_id"]
+    read_stream(client, battle_id)
+    parts = client.get(f"/api/battles/{battle_id}").get_json()["participants"]
+    vote = {"participant_id": parts[0]["id"]}
+    assert client.post(f"/api/battles/{battle_id}/votes", json=vote).status_code == 201
+    response = client.get("/api/leaderboard", headers={"If-None-Match": tag})
+    assert response.status_code == 200
+    assert response.headers["ETag"] != tag
+
+
 @pytest.mark.parametrize(
     "url",
     [
@@ -57,3 +71,15 @@ def test_visitor_dependent_routes_carry_no_tag(client, url):
 def test_errors_carry_no_tag(client):
     response = client.get("/api/leaderboard?category=nope")
     assert response.status_code == 400 and "ETag" not in response.headers
+
+
+def test_the_tag_is_taken_before_gzip_and_survives_it(client):
+    plain = client.get("/api/leaderboard")
+    packed = client.get("/api/leaderboard", headers={"Accept-Encoding": "gzip"})
+    assert packed.headers["Content-Encoding"] == "gzip"
+    assert packed.headers["ETag"] == plain.headers["ETag"]
+    again = client.get(
+        "/api/leaderboard",
+        headers={"Accept-Encoding": "gzip", "If-None-Match": packed.headers["ETag"]},
+    )
+    assert again.status_code == 304 and "Content-Encoding" not in again.headers
