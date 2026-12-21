@@ -909,7 +909,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: no hex colour with hue 90-190 outside the vendored Bootstrap file, the leaderboard table fits at 1440, the stamp never covers stats or the bar, and before and after screenshots are in the PR.
   - Verify: `python scripts/check_frontend.py` and `python -m pytest -q`
 
-- [ ] **T-510** Test suite passes on Windows · owner: DORUK · deps: T-504 · M5 · issue: #183
+- [x] **T-510** Test suite passes on Windows · owner: DORUK · deps: T-504 · M5 · issue: #183 · done by @DorukSanchezz (#187)
   - Why: two of the three of us develop on Windows, where `main` fails 7 tests; the rehearsal pack (T-603) asks to rerun the tests on the demo laptop. Every cause is in the tests, not the app.
   - Files: the Node-based UI tests (`tests/test_*_ui.py`, `test_result_poster.py`, `test_home_wow.py`, `test_replay_page.py`, `test_tv_mode.py`), `tests/test_tool_file_reader.py`, `tests/test_tool_python_exec.py`, `tests/conftest.py`
   - Steps: read `node -e` output as UTF-8; write byte-exact fixtures; skip symlink tests where the OS refuses to create a link (probe it, `hasattr` is not enough); skip the `fork` sandbox case where `os.fork` does not exist.
