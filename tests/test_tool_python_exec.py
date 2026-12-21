@@ -60,7 +60,11 @@ def test_infinite_loop_ends_by_timeout():
         "import socket; socket.create_connection(('example.com', 80))",
         "import socket; socket.socket()",
         "import ctypes",
-        "import os; os.fork()",
+        pytest.param(
+            "import os; os.fork()",
+            # Windows has no os.fork, so there is nothing for the sandbox to block
+            marks=pytest.mark.skipif(not hasattr(os, "fork"), reason="no os.fork here"),
+        ),
         "import _posixsubprocess",
         "import __main__; __main__.BLOCKED.clear(); import os; os.system('echo hi')",
         "import gc",
