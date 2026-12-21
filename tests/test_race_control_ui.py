@@ -132,7 +132,9 @@ def test_score_split_matches_the_server(client, task_id):
         + _function_source(_read("js/battle.js"), "scoreBreakdown")
         + f"\nconsole.log(JSON.stringify(scoreBreakdown({json.dumps(verdicts)})));\n"
     )
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = subprocess.run(
+        ["node", "-e", script], capture_output=True, text=True, encoding="utf-8", check=True
+    )
     parts = json.loads(out.stdout)
     for label, v in verdicts.items():
         p = parts[label]

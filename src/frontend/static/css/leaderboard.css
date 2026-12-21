@@ -304,6 +304,18 @@
   white-space: nowrap;
 }
 
+/* ---------- S-12: CSV downloads ---------- */
+.lb-export {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.lb-export .aa-label {
+  font-size: 0.625rem;
+}
+
 /* ---------- T-413: rank spread and the Elo whisker ---------- */
 .lb-spread {
   color: var(--ink-2);

@@ -34,7 +34,9 @@ def _node(call):
     js = _read("js/battle-broadcast.js")
     src = "".join(_function_source(js, n) for n in HELPERS)
     script = src + f"\nconsole.log(JSON.stringify({call}));\n"
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = subprocess.run(
+        ["node", "-e", script], capture_output=True, text=True, encoding="utf-8", check=True
+    )
     return json.loads(out.stdout)
 
 
@@ -237,7 +239,9 @@ setTimeout(() => {
 }, 20);
 """
     )
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = subprocess.run(
+        ["node", "-e", script], capture_output=True, text=True, encoding="utf-8", check=True
+    )
     return json.loads(out.stdout)
 
 

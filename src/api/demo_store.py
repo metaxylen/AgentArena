@@ -453,6 +453,52 @@ class DemoStore(LiveBattles):
                 "category": category,
             }
 
+    def vote_log(self, visitor=None, category=None):
+        """Every human vote `visitor` may see with names, oldest first, for the export (S-12).
+
+        Returns {"votes": [...], "hidden": n}. A vote is listed when the battle's names are
+        already open to this visitor: they voted on it themselves, or its result is public
+        (showcase). Every other battle can still be voted on blind, so naming its lanes here
+        would let anyone look a battle up before voting; those votes are only counted in
+        `hidden`. No visitor id ever leaves the store.
+        """
+        with self._lock:
+            votes, hidden = [], 0
+            for battle in sorted(self._battles.values(), key=lambda b: b["id"]):
+                if category not in (None, battle["task"]["category"]):
+                    continue
+                if not (visitor in battle["votes"] or self._names_public(battle)):
+                    hidden += len(battle["votes"])
+                    continue
+                names = {p["id"]: p["agent"]["display_name"] for p in battle["participants"]}
+                labels = {p["id"]: p["label"] for p in battle["participants"]}
+                judge = next(
+                    (p for p in battle["participants"] if p["label"] == battle["winner_label"]),
+                    None,
+                )
+                for vote in battle["votes"].values():
+                    pick = vote["participant_id"]
+                    votes.append(
+                        {
+                            "battle_id": battle["id"],
+                            "voted_at": time.strftime(
+                                "%Y-%m-%dT%H:%M:%SZ", time.gmtime(vote["at"])
+                            ),
+                            "category": battle["task"]["category"],
+                            "task_id": battle["task"]["id"],
+                            "task_title": battle["task"]["title"],
+                            "lanes": [names[p["id"]] for p in battle["participants"]],
+                            "human_pick": names.get(pick),  # None = a tie vote
+                            "human_label": labels.get(pick),
+                            "judge_pick": judge["agent"]["display_name"] if judge else None,
+                            "judge_label": battle["winner_label"],
+                            "agrees": labels.get(pick) == battle["winner_label"],
+                            "yours": vote["visitor"] == visitor,
+                        }
+                    )
+            votes.sort(key=lambda v: (v["voted_at"], v["battle_id"]))
+            return {"votes": votes, "hidden": hidden}
+
     @staticmethod
     def _history_item(battle, visitor, names_public):
         vote = battle["votes"].get(visitor) if visitor is not None else None
