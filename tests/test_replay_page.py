@@ -94,7 +94,9 @@ def test_parse_sse_gives_back_the_streamed_events(client):
         _function_source(replay_js(), "parseSse")
         + f"\nconsole.log(JSON.stringify(parseSse({json.dumps(body)})));\n"
     )
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = subprocess.run(
+        ["node", "-e", script], capture_output=True, text=True, encoding="utf-8", check=True
+    )
     parsed = json.loads(out.stdout)
     assert [e["type"] for e in parsed] == [e["type"] for e in events]
     assert parsed[-1]["duration_ms"] == events[-1]["data"]["duration_ms"]
