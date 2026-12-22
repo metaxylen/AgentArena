@@ -1132,6 +1132,35 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
   - Files: `src/api/caching.py` (new), `src/api/routes/api.py`, `src/api/routes/stats.py`, `docs/api.md`, `tests/test_etag.py` (new)
   - Done when: a repeat request with `If-None-Match` gets a bodyless 304, a vote changes the leaderboard's tag, and visitor-dependent routes carry no tag.
 
+### Calm UI (`release/calm-ui`)
+
+A visual overhaul for the presentation: each screen answers one question, and the answer is the biggest thing on it. Every piece branches from `release/calm-ui` and merges back into it through its own PR; one PR then goes to `main` for the team's review. Pieces own separate files. T-512 lands first. The P0 PR ticks only T-512; the other lines are ticked in the final PR to `main`, so parallel branches never edit this file.
+
+- [ ] **T-512** Calm UI foundation: tokens, type, shared panel, table, label and segmented styles, Compare nav entry and route · owner: ALP · deps: none · stretch · issue: #195
+  - Files: `css/main.css`, `templates/base.html`, `js/main.js`, `src/api/routes/pages.py`, `templates/compare.html` (stub), shared tests
+  - Done when: every page still works at 1440 and 390 px in both themes, `/compare` renders, nothing on the shared layer is under 13 px; the gates pass, with screenshots at 1440 and 390 px in both themes.
+- [ ] **T-513** Compare screen: who is better, at what and by how much · owner: ALP · deps: T-512 · stretch · issue: #196
+  - Files: `templates/compare.html`, `css/compare.css`, `js/compare.js`, `tests/test_compare_page.py`
+  - Done when: `/compare?agents=1,2` shows the headline with the margin, the scorecard, categories, head to head and the same-task answers, without revealing a blind battle; the gates pass, with screenshots at 1440 and 390 px in both themes.
+- [ ] **T-514** Calm battle and replay: running order, result cards, vote bar · owner: ALP · deps: T-512 · stretch · issue: #197
+  - Files: `templates/battle.html`, `replay.html`, `_share_poster.html`, `css/battle.css`, `battle-broadcast.css`, `replay.css`, `share.css`, `js/battle.js`, `battle-broadcast.js`, `replay.js`, `share.js` and their tests
+  - Done when: a finished battle shows the answers and the vote bar in the first view and `/tv` still works; the gates pass, with screenshots at 1440 and 390 px in both themes.
+- [ ] **T-515** Calm home page: headline, one quick battle, standings, latest battles · owner: ALP · deps: T-512 · stretch · issue: #198
+  - Files: `templates/index.html`, `css/home.css`, `home-wow.css`, `js/home.js` and the home tests
+  - Done when: the ticker and the repeated panels are gone and starting a battle is the focal point; the gates pass, with screenshots at 1440 and 390 px in both themes.
+- [ ] **T-516** Calm leaderboard and agent card · owner: ALP · deps: T-512 · stretch · issue: #199
+  - Files: `templates/leaderboard.html`, `agent.html`, `css/leaderboard.css`, `agent.css`, `elo-history.css`, `js/leaderboard.js`, `agent.js`, `elo-history.js`, `arena-reference.js` and their tests
+  - Done when: the table is the first thing on the leaderboard, two to four ticked agents open `/compare`, `/tv` still works; the gates pass, with screenshots at 1440 and 390 px in both themes.
+- [ ] **T-517** Calm lists and forms: arena, history, tasks, submit, sign in, about, 404 · owner: ALP · deps: T-512 · stretch · issue: #200
+  - Files: the arena, history, tasks, task_new, login, register, about and 404 templates with their CSS and JS
+  - Done when: each screen has one focal point and works at 390 px; the gates pass, with screenshots at 1440 and 390 px in both themes.
+- [ ] **T-518** Calm Arena TV · owner: ALP · deps: T-512, T-514 · stretch · issue: #201
+  - Files: `templates/tv.html`, `css/tv.css`, `js/tv.js`, `tests/test_tv_mode.py`
+  - Done when: no ticker during race and verdict, no empty column with three agents, nothing under 18 px at 1440; the gates pass, with screenshots at 1440 and 390 px in both themes.
+- [ ] **T-519** Demo script and screenshots for the calm UI · owner: ALP · deps: T-513, T-514, T-515, T-516, T-517, T-518 · stretch · issue: #202
+  - Files: `docs/demo-script.md`, README screenshots
+  - Done when: the ten-minute path includes Compare and matches the screens; the gates pass, with screenshots at 1440 and 390 px in both themes.
+
 ---
 
 ## 14. Definition of done
