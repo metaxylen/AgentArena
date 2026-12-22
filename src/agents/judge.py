@@ -10,6 +10,7 @@ Answers reach the LLM as data: escaped and wrapped in `<answer label="X">` tags.
 from __future__ import annotations
 
 import json
+import math
 import re
 
 from src.agents.types import ModelClient, Verdict
@@ -98,8 +99,16 @@ def parse_verdicts(text: str | None, labels) -> dict[str, tuple[float, str]] | N
         for row in rows:
             label = row["label"]
             if label in labels and label not in parsed:
-                score = min(max(float(row["score"]), 0.0), 10.0)
-                parsed[label] = (score, str(row.get("reason", ""))[:300])
+                raw_score = row["score"]
+                if isinstance(raw_score, bool):
+                    return None
+                value = float(raw_score)
+                if not math.isfinite(value):
+                    return None
+                score = min(max(value, 0.0), 10.0)
+                raw_reason = row.get("reason")
+                reason = "" if raw_reason is None else str(raw_reason)[:300]
+                parsed[label] = (score, reason)
     except (ValueError, KeyError, TypeError, AttributeError):
         return None
     return parsed if set(parsed) == set(labels) else None
