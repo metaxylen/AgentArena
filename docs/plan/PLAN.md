@@ -849,7 +849,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: the PNG opens correctly for a 2-agent and a 4-agent battle and a 120-character task title, in both color modes; screenshots in the PR.
   - Verify: `python scripts/check_frontend.py` and `python -m pytest tests/test_demo_pages.py -q`
 
-- [ ] **R-03** Release `v0.4.0` · owner: ALP · deps: T-402, T-418, T-410, T-419 · M4 · issue: #46
+- [x] **R-03** Release `v0.4.0` · owner: ALP · deps: T-402, T-418, T-410, T-419 · M4 · issue: #46 · done by @metaxylen (#194)
   - Steps and verify: as R-01 with `v0.4.0`.
 
 ### Phase 5: Hardening and documentation (M5, W5)
