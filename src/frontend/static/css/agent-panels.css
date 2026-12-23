@@ -192,6 +192,7 @@
 .battle-lane .is-now:not(.is-pending) .tool-screen .step-code { max-height: 4.6em; }
 
 .step-code { counter-reset: code; }
+.battle-lane .is-now .step-code { scrollbar-width: none; }
 
 .code-line {
   display: block;
