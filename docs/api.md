@@ -275,8 +275,9 @@ curl -s "$B/api/leaderboard/history"
   start draws the same curves.
 - The last point of an agent equals its leaderboard `elo`. At most 200 points are kept per agent
   and board; the seeded points drop out first.
-- `battle_id` is set only on points of battles this visitor voted on, so the history never says
-  which agents played a blind battle the visitor has not voted on. `at` is the vote's Unix time.
+- `battle_id` is set only on the points this visitor's own votes made, so the history never says
+  which agents played a blind battle the visitor has not voted on, and another visitor's vote on
+  the same battle is not mistaken for theirs. `at` is the vote's Unix time.
 - The history is rebuilt on start by replaying the saved votes in order, so `battles.json` keeps
   its format.
 
@@ -391,8 +392,8 @@ curl -s $J $B/api/battles
   start, and its vote is `409 {"error":{"code":"conflict","message":"Side-by-side battles take
   no votes"}}`, so it never counts on the leaderboard. The mode is saved with the battle.
 - `GET /api/battles/<int:battle_id>` is blind: `display_name`, `model` and `provider` stay
-  `null` until this visitor voted. `final_answer` and `score` stay `null` until the judge's
-  verdict was streamed (#121, T-307). `last_event_id` is the index of the newest event.
+  `null` until this visitor voted. `final_answer`, `score` and `status` (`done`, `limit` or
+  `error`) stay `null` until the judge's verdict was streamed (#121, T-307). `last_event_id` is the index of the newest event.
   `created_by` is the username that started the battle while signed in, else `null`.
 - The stream replays the battle's event list. `?speed=` divides the wait between events
   (`0.25` at the slowest); the server's `STREAM_TIME_SCALE` sets the base pace.
