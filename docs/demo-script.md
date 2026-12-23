@@ -8,7 +8,7 @@ The demo is built around five moments a professor should remember: **the start l
 
 **The night before**
 
-- Check out the branch being presented, `pip install -r requirements-dev.txt`, and run `python -m pytest -q` once (1168 passed, 1 skipped on 2026-12-23).
+- Check out the branch being presented, `pip install -r requirements-dev.txt`, and run `python -m pytest -q` once (over 1,100 tests, all passing, 1 skipped on macOS).
 - Rehearse once, then record the screen for the whole walk (home to agent card) as the last fallback. Copy the recording, [the walkthrough GIF](screenshots/demo/walkthrough.gif) and the slides to the laptop desktop.
 
 **At the room, 10 minutes before**
@@ -36,7 +36,7 @@ The agents' answers, timings, costs and scores are scripted in this demo, and th
 |---|---|---|---|
 | 0:00 | Slides: title, problem | | "A new model every week, each one says it is the best. A benchmark is an average; you have one job. Picking is guesswork." |
 | 0:35 | Slides: the idea | | "So we race them. Same task, live, side by side. A judge scores, you vote blind, the votes rank them." |
-| 0:50 | Tab 2, home | Point at the headline, then at the small replay beside it. | "One finished battle is replaying here. One button starts a new one." |
+| 0:50 | Tab 2, home | Point at the headline, then at the small replay beside it. | "One finished battle is replaying here: the fastest agent is wrong and scores zero. One button starts a new one." |
 | 1:00 | Home | | "In this demo the agents are scripted, so it needs no network and no key. Everything around them, the race, the judge's scoring, the vote and the ranking, is real code." |
 | 1:15 | Home | Press **Q**. A card draws the grid, then the battle page opens. | "One key, names hidden." |
 | 1:20 | Battle page | **Moment 1: the start lights.** | Say nothing until the lights go out. |
@@ -71,8 +71,8 @@ The agents' answers, timings, costs and scores are scripted in this demo, and th
 | Time | Screen | Do | Say (short form) |
 |---|---|---|---|
 | 7:00 | Slides: security | | "With `ENGINE=real` the same arena runs real agents with a calculator, a file reader and a Python tool. Text from a model is untrusted input: we reviewed where it meets the machine and hardened the Python tool." |
-| 7:40 | Slides: tests | | "Over 1,100 tests, 99 percent coverage, and CI blocks a merge under 90. The page scripts are tested too: they run in Node against real streamed battles." |
-| 8:10 | Slides: Git, then tab 5, GitHub | Closed pull requests, then the contributors graph. | "Every task has an id, an owner and a check; every change went through a branch, a pull request and a green CI run." |
+| 7:40 | Slides: tests | | "Over 1,100 tests, 99 percent coverage, and CI fails under 90. The page scripts are tested too: they run in Node against real streamed battles." |
+| 8:10 | Slides: Git, then tab 5, GitHub | Closed pull requests, then the contributors graph. | "Every task has an id and an owner. Work arrives through branches and pull requests, and main asks for a passing test check and one approval." |
 | 8:50 | Slides: team, what is not done yet | | "Next: run the real engine on free-tier models and let the votes decide." |
 | 9:30 | Slides: questions | | |
 
@@ -109,7 +109,7 @@ Elo updates one game at a time: after each vote the winner takes points from eve
 Each whisker is a 95 percent bootstrap interval: we resample the games with replacement 200 times (with a fixed seed, so the page is stable), replay Elo on each resample, and take the 2.5th and 97.5th percentiles. **More columns** on the leaderboard adds the rank range, the best and worst place the interval allows: if two agents' whiskers overlap, the data cannot yet tell them apart. That is the honest answer to "who is the best" after a few dozen votes.
 
 **Why blind voting?**
-Brand bias: people rate a famous model's answer higher because of the name. Lanes are A to D until you vote, and the history and the latest-battles list keep names hidden on battles you have not voted on. Only names are hidden: cost, time and tool calls stay visible, so someone who knows the agents well can guess ([docs/security.md](security.md)). A *side by side* mode shows the names from the start; it takes no vote and does not move Elo.
+Brand bias: a well-known name can colour how an answer is read. Lanes are A to D until you vote, and the history and the latest-battles list keep names hidden on battles you have not voted on. Only names are hidden: cost, time and tool calls stay visible, so someone who knows the agents well can guess ([docs/security.md](security.md)). A *side by side* mode shows the names from the start; it takes no vote and does not move Elo.
 
 **Is the judge not just another model with its own bias?**
 Correctness comes first from a deterministic check where the task has one (exact, numeric, contains or regex), and that is 70 of the 100 points. The judge model's rubric score is used only on open, judge-only tasks. We also show judge agreement: how often the human vote picked the judge's winner, per agent.
@@ -124,7 +124,7 @@ Three reasons: the demo must work in a classroom with no network, it must cost n
 From a seeded record in `data/leaderboard_seed.json`: each seeded win, loss and tie counts as a game against a virtual field, so a fresh demo already has ratings, intervals and Elo curves. Every human vote after that is a real game; the chart shades the seeded part so the two are not confused.
 
 **Why Server-Sent Events and not WebSockets?**
-The stream goes one way, server to browser. SSE is plain HTTP, reconnects by itself and resumes from `Last-Event-ID`, so a reload continues the race where it was. WebSockets would add a protocol and a library for nothing.
+The stream goes one way, server to browser. SSE is plain HTTP. After a reload the page asks for `?resume=1`, so it rejoins the race where it is; the server also honours `Last-Event-ID` for a client that reconnects. If the connection drops, the page offers Retry, which runs the race again from the start. WebSockets would add a protocol and a library for nothing.
 
 **How is the 70/15/15 score computed?**
 Correctness is 0 to 1 (1 or 0 from the check, or the judge's score out of 10). Speed and cost points go only to agents with some correctness: the fastest correct agent gets the full 15, the others get fastest time divided by their time, and the same for cost. A fast wrong answer scores nothing for speed.

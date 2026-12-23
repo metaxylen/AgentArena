@@ -148,7 +148,7 @@ flask --app run demo-reset
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q --cov=src             # 1168 passed, 1 skipped, 1 deselected, 99% coverage (CI fails under 90)
+python -m pytest -q --cov=src             # over 1,100 tests pass, 99% coverage (CI fails under 90)
 ruff check .
 ruff format --check . --extend-exclude docs
 python scripts/check_frontend.py          # only HTML, CSS, JS and Bootstrap in the frontend
@@ -184,7 +184,7 @@ src/agents/               real engine: runner, agent loop, judge
 src/frontend/             Jinja2 templates, CSS, plain JS, vendored Bootstrap and fonts
 data/                     22 tasks, 8 agents, seed leaderboard, Arena reference snapshot
 scripts/                  frontend rule checker, demo smoke test, slide builder (`build_slides.py`)
-tests/                    pytest suite (67 test files)
+tests/                    pytest suite
 docs/                     plan, API reference, demo script, slides, security review, screenshots
 ```
 

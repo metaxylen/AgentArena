@@ -12,7 +12,7 @@ html, body { background: var(--ink); color: var(--text); height: 100%; overflow:
 body { font-family: "Inter Variable", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 ul, ol { list-style: none; }
 code { font-family: "JetBrains Mono Variable", monospace; font-size: .9em; color: #ffd98a; }
-h1, h2, h3, .big, .stats b, .split b, .model { font-family: "Barlow Condensed", sans-serif; font-weight: 700; }
+h1, h2, h3, .stats b, .split b, .model { font-family: "Barlow Condensed", sans-serif; font-weight: 700; }
 
 #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; background: var(--ink); }
 .slide {
@@ -175,12 +175,11 @@ header h2 { font-size: 88px; line-height: 1; text-transform: uppercase; letter-s
 .stats.small b { display: block; font-size: 130px; }
 
 /* team */
-.team { display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px; margin-top: 50px; }
-.team article { background: var(--panel); border-radius: 20px; border-top: 10px solid var(--c); padding: 24px 30px 30px; min-height: 565px; }
-.big { font-size: 170px; line-height: 1; color: var(--c); }
-.unit { font-size: 27px; color: var(--muted); }
-.team h3 { font-size: 46px; line-height: 1.05; margin: 30px 0 14px; white-space: nowrap; }
-.team li { font-size: 28px; line-height: 1.35; padding: 12px 0; border-top: 2px solid var(--line); }
+.team { display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px; margin-top: 56px; }
+.team article { background: var(--panel); border-radius: 20px; border-top: 10px solid var(--c); padding: 34px 30px; min-height: 660px; }
+.team h3 { font-size: 58px; line-height: 1; color: var(--c); white-space: nowrap; }
+.role { font-size: 27px; font-weight: 600; color: var(--muted); margin: 14px 0 22px; }
+.team li { font-size: 27px; line-height: 1.32; padding: 11px 0; border-top: 2px solid var(--line); }
 
 /* limits and end */
 .limits { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 52px; }
