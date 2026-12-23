@@ -39,6 +39,11 @@
     return 0.82 * (1 - Math.pow(1 - f, 2.2)) / (1 - Math.pow(1 / (maxSteps + 1), 2.2));
   }
 
+  /* the car of the Quick battle draw (CAR_PARTS and body path in home.js, a 64x142 drawing,
+     nose up), laid on the road nose first: [along, across] in car units */
+  var OUTLINE = [[28, 6], [36, 6], [40, 40], [49, 58], [52, 84], [47, 96], [44, 128], [20, 128], [17, 96], [12, 84], [15, 58], [24, 40]]
+    .map(function (v) { return [(71 - v[1]) / 45, (v[0] - 32) / 42]; });
+
   function wrap(v, m) { return ((v % m) + m) % m; }
 
   /* a theme token (#rrggbb) as the page resolves it on this element */
@@ -116,7 +121,7 @@
       var half = W < 500 ? 13.8 : 14.6;
       var kx = (W / 2) / view(half, 0, ROAD * 0.4)[0];
       var far = view(0, 0, -ROAD)[1], near = view(0, 0, ROAD)[1];
-      var top = H * (W < 500 ? 0.34 : 0.27), bottom = H * 0.93;
+      var top = H * (W < 500 ? 0.34 : H < 380 ? 0.23 : 0.27), bottom = H * 0.93;
       var ky = (bottom - top) / (near - far);
       cam = { kx: kx, ky: ky, ox: W / 2, oy: top - ky * far };
     }
@@ -169,6 +174,21 @@
       band(-ROAD, ROAD, -26, 26, road);
       var x, i, z, m = Math.min(1, pace);
 
+      /* pools of floodlight sweeping under the cars, one per mast */
+      ctx.globalCompositeOperation = "lighter";
+      for (x = -22 - wrap(scroll, 11); x < 30; x += 11) {
+        var pool = P(x, 0, -0.4), r = pool[2] * 4.2;
+        ctx.save();
+        ctx.translate(pool[0], pool[1]); ctx.scale(1, 0.62);
+        var light = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+        light.addColorStop(0, "rgba(205,214,240," + (0.06 + m * 0.06) + ")");
+        light.addColorStop(1, "rgba(205,214,240,0)");
+        ctx.fillStyle = light;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      ctx.globalCompositeOperation = "source-over";
+
       /* trackside: barrier blocks and floodlight masts going by */
       for (x = -24 - wrap(scroll, 4); x < 24; x += 4) {
         wall(x, x + 2, -ROAD - 1, 0.7, "#262933");
@@ -205,7 +225,7 @@
           band(-ROAD + i * w, -ROAD + (i + 1) * w, lx + j * 0.32, lx + (j + 1) * 0.32, (i + j) % 2 ? "#e9ebf2" : "#0a0b0f");
         }
       }
-      var g0 = P(lx, 0, -ROAD - 0.3), g1 = P(lx, 2.6, -ROAD - 0.3);
+      var g0 = P(lx, 0, -ROAD - 0.3), g1 = P(lx, 1.35, -ROAD - 0.3);
       ctx.strokeStyle = "#aab0c0";
       ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(g0[0], g0[1]); ctx.lineTo(g1[0], g1[1]); ctx.stroke();
@@ -274,7 +294,7 @@
       var yaw = out ? 0.55 : 0;   /* a stopped car sits skewed across its lane */
       var dx = Math.cos(yaw), dz = Math.sin(yaw), nx = -dz, nz = dx;
       var shake = live ? Math.sin(now / 31 + car.lane * 2) * 0.015 : 0;
-      var size = W < 500 ? 1.15 : 0.88;
+      var size = W < 500 ? 1.15 : H < 380 ? 0.8 : 0.9;
       function at(f, s, h) { return P(q.x + (dx * f * 1.25 + nx * s) * size, h * 1.2 * size + shake, q.z + (dz * f * 1.25 + nz * s) * size); }
       var mid = at(0, 0, 0), unit = mid[2];
 
@@ -325,19 +345,19 @@
         }
       }
       flat([[1.5, -0.55], [1.5, 0.55], [-1.3, 0.62], [-1.3, -0.62]], 0.02, "rgba(0,0,0,0.55)");
-      wheel(-0.82, -0.56, 0.34);
-      wheel(0.82, -0.5, 0.28);
-      slab([[1.38, -0.52], [1.62, -0.52], [1.62, 0.52], [1.38, 0.52]], 0.08, 0.17, body);
-      slab([[1.6, -0.08], [1.6, 0.08], [0.55, 0.2], [0.15, 0.4], [-0.75, 0.4], [-1.15, 0.2], [-1.15, -0.2], [-0.75, -0.4], [0.15, -0.4], [0.55, -0.2]], 0.16, 0.42, body);
-      flat([[1.55, -0.035], [1.55, 0.035], [0.5, 0.07], [0.5, -0.07]], 0.43, "rgba(255,255,255,0.7)");
+      wheel(-0.82, -0.57, 0.34);
+      wheel(0.69, -0.52, 0.28);
+      slab([[1.22, -0.55], [1.42, -0.55], [1.42, 0.55], [1.22, 0.55]], 0.08, 0.17, body);
+      slab(OUTLINE, 0.16, 0.42, body);
+      flat([[1.4, -0.035], [1.4, 0.035], [0.55, 0.07], [0.55, -0.07]], 0.43, "rgba(255,255,255,0.7)");
       flat([[0.5, -0.17], [0.5, 0.17], [-0.15, 0.17], [-0.15, -0.17]], 0.44, "#0b0d12");
       slab([[0.02, -0.15], [0.02, 0.15], [-0.85, 0.1], [-0.85, -0.1]], 0.42, 0.64, body);
       var helmet = at(0.16, 0, 0.56);
       ctx.fillStyle = "#eef0f6";
       ctx.beginPath(); ctx.arc(helmet[0], helmet[1], Math.max(1.5, unit * 0.11), 0, Math.PI * 2); ctx.fill();
-      wheel(-0.82, 0.56, 0.34);
-      wheel(0.82, 0.5, 0.28);
-      slab([[-1.38, -0.55], [-1.08, -0.55], [-1.08, 0.55], [-1.38, 0.55]], 0.62, 0.72, body);
+      wheel(-0.82, 0.57, 0.34);
+      wheel(0.69, 0.52, 0.28);
+      slab([[-1.49, -0.57], [-1.27, -0.57], [-1.27, 0.57], [-1.49, 0.57]], 0.62, 0.72, body);
       if (car.boost > 0.05) {  /* the kick of a surge */
         var reach = 0.6 + car.boost * 1.6 + (reduced ? 0 : Math.sin(now / 23 + car.lane) * 0.2);
         ctx.globalCompositeOperation = "lighter";
@@ -350,15 +370,15 @@
       ctx.beginPath(); ctx.arc(rear[0], rear[1], Math.max(1.5, unit * 0.1), 0, Math.PI * 2); ctx.fill();
     }
 
-    /* the letter over each car */
+    /* the letter behind each car */
     function drawTags(now) {
       labels.forEach(function (l) {
         var car = cars[l], out = isOut(car), q = carPlace(car, now);
-        var p = P(q.x - 0.4, 1.55, q.z);
+        var p = P(q.x - (W < 500 ? 2.5 : 2.05), 0.45, q.z);
         var text = car.label + (out ? "  DNF" : "");
         ctx.font = "700 16px 'Barlow Condensed', sans-serif";
         var w = Math.max(24, ctx.measureText(text).width + 14);
-        var x = Math.max(2, Math.min(W - w - 2, p[0] - w / 2)), y = Math.max(2, p[1] - 20);
+        var x = Math.max(2, Math.min(W - w - 2, p[0] - w / 2 - (out ? 12 : 0))), y = p[1] - 10.5;
         ctx.fillStyle = out ? "#b8362e" : car.color;
         ctx.fillRect(x, y, w, 21);
         if (winnerLabel === car.label) { ctx.strokeStyle = accent; ctx.lineWidth = 3; ctx.strokeRect(x - 2, y - 2, w + 4, 25); }
@@ -438,7 +458,7 @@
       var racing = labels.some(function (l) { return cars[l].status === "Running"; });
       pace += ((racing ? 1 : 0) - pace) * Math.min(1, dt * (racing ? 3.5 : 1.8));
       if (!racing && pace < 0.02) pace = 0;
-      scroll += pace * 24 * dt;
+      scroll += pace * 30 * dt;
       punch = Math.max(0, punch - dt * 2.4);
       var who = leaders();
       var aim = who.length === 1 ? (cars[who[0]].u - 0.5) * W * 0.6 : 0;
