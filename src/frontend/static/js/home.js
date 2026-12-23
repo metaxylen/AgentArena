@@ -229,7 +229,6 @@
       var n = battleNumber(b.id);
       a.href = n ? "/battle/" + n : "/arena?task=" + encodeURIComponent(b.task_id);
       a.appendChild(el("span", "latest-title", b.task_title));
-      a.appendChild(el("span", "latest-category", api.categoryLabels[b.category] || b.category));
       /* the vote is blind: a battle this visitor has not voted on comes without names */
       a.appendChild(el("span", "latest-result" + (b.hidden ? " is-hidden" : ""),
         b.hidden ? "Vote to reveal" : b.winner === "Tie" ? "No clear winner" : "Judge\u2019s pick: " + b.winner));
@@ -495,6 +494,18 @@
     scene({ label: lane.label, p: q });
   }
 
+  /* A row that changes place takes it at once and fades in from the side it came from, so two
+     rows are never drawn over each other. */
+  function moveRow(row, i) {
+    var was = Number(row.style.getPropertyValue("--pos"));
+    if (was === i) return;
+    row.style.setProperty("--pos", String(i));
+    if (!reduced && row.animate) {
+      row.animate([{ opacity: 0, translate: "0 " + (was > i ? 14 : -14) + "px" }, { opacity: 1, translate: "0 0" }],
+        { duration: 320, easing: "ease-out" });
+    }
+  }
+
   function reorder() {
     var labels = Object.keys(pv.lanes);
     var order = raceOrder(labels.map(function (label) {
@@ -503,7 +514,7 @@
     }));
     order.forEach(function (label, i) {
       var l = pv.lanes[label];
-      l.row.style.setProperty("--pos", String(i));
+      moveRow(l.row, i);
       l.pos.textContent = l.out ? "OUT" : "P" + (i + 1);
       l.row.classList.toggle("is-p1", i === 0 && !l.out);
     });
@@ -558,7 +569,7 @@
     labels.forEach(function (label, i) {
       var lane = pv.lanes[label];
       var dsq = byLabel[label].check_passed === false;
-      lane.row.style.setProperty("--pos", String(i));
+      moveRow(lane.row, i);
       lane.row.classList.toggle("is-dsq", dsq);
       lane.row.classList.toggle("is-p1", i === 0 && !dsq);
       lane.row.classList.toggle("is-winner", label === winner);

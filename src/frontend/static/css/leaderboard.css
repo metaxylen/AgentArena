@@ -874,7 +874,7 @@
   display: block;
   width: 40%;
   height: 100%;
-  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--chip) 55%, transparent), color-mix(in srgb, var(--ink) 30%, transparent), transparent);
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--good) 36%, transparent), transparent);
 }
 
 @media (max-width: 767.98px) {
