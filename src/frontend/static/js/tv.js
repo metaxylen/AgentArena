@@ -561,8 +561,9 @@
     var st = label && laneState[label];
     if (!st) return;
     if (ev.step != null) st.steps = Math.max(st.steps, ev.step);
-    if (ev.type === "model_call") st.tokens += (ev.input_tokens || 0) + (ev.output_tokens || 0);
-    if (ev.type === "agent_finished" && st.tokens === 0) st.tokens = (ev.input_tokens || 0) + (ev.output_tokens || 0);
+    /* both engines send the agent's running total, so the latest figure is shown, never a sum */
+    var total = (ev.input_tokens || 0) + (ev.output_tokens || 0);
+    if ((ev.type === "model_call" || ev.type === "agent_finished") && total) st.tokens = total;
     if (ev.cost_usd != null) st.cost = Math.max(st.cost, ev.cost_usd);
     if (ev.type === "agent_started") {
       st.status = "Running";
@@ -716,6 +717,7 @@
     if (bc) bc.reset();
     renderSlate(b);
     buildRace(b);
+    if (paused) settle();    /* paused during the wipe: the cards are drawn after it */
     say((b.replay ? "Replay of battle " : "Battle ") + b.id + ": " + b.task.title + ". " + b.labels.length + " agents, side by side.");
     var q = openEvents(b.id);
     try {
@@ -829,11 +831,13 @@
   }
 
   async function sceneResults(tok) {
-    var who = renderResults();
-    if (who === false) return;
-    say(who ? who + " wins battle " + current.id + "." : "Battle " + current.id + ": no clear winner.");
+    if (resultsFor === false) return;
+    var who = resultsFor;
+    say(who ? who + " is the judge's pick in battle " + current.id + "." : "Battle " + current.id + ": no clear winner.");
     await sleep(hold(HOLD.results), tok);
   }
+
+  var resultsFor = false;   /* drawn under the wipe; the winner's name for the announcement */
 
   /* ---------- 3. standings ---------- */
 
@@ -1014,7 +1018,8 @@
   }
 
   function paint(name) {
-    if (name === "standings") renderStandings(standings);
+    if (name === "results") resultsFor = renderResults();
+    else if (name === "standings") renderStandings(standings);
     else if (name === "h2h") renderH2H(matrixData);
     else if (name === "battle") {
       $("tvSceneBattle").classList.add("is-slate");

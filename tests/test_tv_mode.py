@@ -157,6 +157,17 @@ def test_a_tv_battle_takes_no_vote_and_leaves_the_elo_alone(client):
     assert after == before
 
 
+def test_tv_shows_the_running_token_total_and_every_agent():
+    tv = _read("js/tv.js")
+    # the engines send running totals: adding them up would inflate the figure
+    assert "st.tokens +=" not in tv and "st.tokens = total" in tv
+    # the standings list every agent, and two or three lanes leave no empty column
+    assert "data.rows.forEach" in tv and "data.rows.slice(0, 6)" not in tv
+    css = _read("css/tv.css")
+    for lanes in (2, 3):
+        assert f'.tv-lanes[data-lanes="{lanes}"]' in css
+
+
 # ---------- pure helpers in Node ----------
 
 

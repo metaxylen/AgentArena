@@ -1223,9 +1223,7 @@ body.tv-body {
   min-width: 0;
 }
 
-/* the vote count sits where the lines run; the scene's subtitle already says it */
-.tv-chart .eh-data,
-.tv-chart .eh-zone-label.is-votes {
+.tv-chart .eh-data {
   display: none;
 }
 
@@ -1715,7 +1713,7 @@ body.tv-body {
 .tv-root.is-portrait .tv-bug-no { font-size: 18px; }
 .tv-root.is-portrait .tv-rail { top: 66px; left: var(--tv-pad); gap: 0; justify-content: space-between; }
 .tv-root.is-portrait .tv-rail li { font-size: 18px; letter-spacing: 0.04em; padding-bottom: 8px; }
-.tv-root.is-portrait .tv-kicker { font-size: 18px; }
+.tv-root.is-portrait .tv-kicker { font-size: 18px; letter-spacing: 0.04em; }
 .tv-root.is-portrait .tv-tag { width: 30px; height: 30px; font-size: 20px; }
 
 .tv-root.is-portrait .tv-scene-head { flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
@@ -1802,7 +1800,7 @@ body.tv-body {
 .tv-root.is-portrait .tv-stage .bc-verdict-line { font-size: 22px; }
 
 /* 2. results */
-.tv-root.is-portrait .tv-results { bottom: 16px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; gap: 12px; }
+.tv-root.is-portrait .tv-results { bottom: 16px; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; gap: 12px; align-content: start; }
 .tv-root.is-portrait .tv-res-hero { padding: 24px 20px 14px; border-left-width: 8px; }
 .tv-root.is-portrait .tv-res-flag { height: 12px; background-size: 12px 12px; }
 .tv-root.is-portrait .tv-res-pick { margin-top: 8px; font-size: 20px; }
