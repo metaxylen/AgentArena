@@ -105,7 +105,6 @@
   height: var(--rs-h);
   border-top: 1px solid var(--border);
   transform: translateY(calc(var(--pos, 0) * var(--rs-h)));
-  transition: transform 0.4s var(--ease-out);
 }
 
 .rs-row .lane-tag {
@@ -257,9 +256,6 @@ body.qb-locked {
   overflow-y: auto;
   padding: var(--sp-4);
   background: var(--bg);
-  background-image:
-    radial-gradient(60% 45% at 50% 58%, color-mix(in srgb, var(--focus) 16%, transparent), transparent 70%),
-    repeating-linear-gradient(90deg, transparent 0 119px, color-mix(in srgb, var(--ink) 4%, transparent) 119px 120px);
 }
 
 .qb-overlay[hidden] {
@@ -329,9 +325,8 @@ body.qb-locked {
   padding: var(--sp-4) 0 var(--sp-3);
   border-top: 3px solid var(--lane-color);
   background:
-    linear-gradient(var(--ink-2), var(--ink-2)) left top / 2px 40px no-repeat,
-    linear-gradient(var(--ink-2), var(--ink-2)) right top / 2px 40px no-repeat,
-    radial-gradient(70% 60% at 50% 45%, color-mix(in srgb, var(--lane-color) 34%, transparent), transparent 75%);
+    linear-gradient(var(--border-strong), var(--border-strong)) left top / 2px 40px no-repeat,
+    linear-gradient(var(--border-strong), var(--border-strong)) right top / 2px 40px no-repeat;
 }
 
 .qb-car {
@@ -517,23 +512,13 @@ body.qb-locked {
   }
 }
 
-/* ---------- The opening shot: the replay is a lit screen over the night circuit ---------- */
+/* ---------- The opening shot: the replay is a screen over the night circuit ---------- */
 [data-bs-theme="dark"] .pv.aa-panel {
-  background-color: color-mix(in srgb, var(--surface) 90%, transparent);
-  border-color: rgba(141, 176, 255, 0.2);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 30px 70px rgba(0, 0, 0, 0.6),
-    0 0 60px rgba(94, 142, 255, 0.12);
+  background-color: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 56px rgba(0, 0, 0, 0.55);
 }
 
-[data-bs-theme="dark"] .rs-fill {
-  background: linear-gradient(90deg, transparent, var(--lane-color));
-  box-shadow: 0 0 12px var(--lane-color);
-}
-
-[data-bs-theme="dark"] .rs-car {
-  box-shadow: 0 0 16px 3px color-mix(in srgb, var(--lane-color) 65%, transparent);
-}
-
-.rs-row.is-winner {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--lane-color) 18%, transparent), transparent 70%);
+/* one glow: the car in front */
+[data-bs-theme="dark"] .rs-row.is-p1 .rs-car {
+  box-shadow: 0 0 14px 2px color-mix(in srgb, var(--lane-color) 55%, transparent);
 }
