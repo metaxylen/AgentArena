@@ -141,6 +141,17 @@ def test_labels_are_pushed_apart_inside_the_bounds():
 
 
 @needs_node
+def test_overlapping_flags_drop_the_older_one():
+    # the newest flag comes first and extends left, the older one extends right: their anchors are
+    # far apart while the boxes cross
+    got = _node(
+        ["keepApart"],
+        "[keepApart([[600, 800], [480, 690]], 12), keepApart([[600, 800], [300, 500]], 12)]",
+    )
+    assert got == [[0], [0, 1]]
+
+
+@needs_node
 def test_nice_ticks_are_round():
     assert _node(["niceTicks"], "niceTicks(1290, 1680, 4)") == [1300, 1400, 1500, 1600]
 
