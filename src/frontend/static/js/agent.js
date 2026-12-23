@@ -71,6 +71,7 @@
 
   function renderHead(card, position, total) {
     var a = card.agent;
+    $("agentFigures").style.setProperty("--chip", a.color);
     document.title = a.display_name + " \u2014 Agent card \u2014 AgentArena";
     $("agentName").textContent = a.display_name;
     $("agentModel").textContent = (api.providerLabels[a.provider] || a.provider) + " \u00b7 " + a.model;

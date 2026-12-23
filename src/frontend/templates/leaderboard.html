@@ -90,7 +90,7 @@
               <tbody id="leaderboardBody"></tbody>
             </table>
           </div>
-          <p class="lb-foot">Elo and win rate include the seeded season and every recorded vote. Judge score, time and cost are the seeded season's figures. Elo depends on who was beaten and in what order, not only on how often, so a lower win rate can rank higher; agents whose 95% intervals overlap are not clearly separated.</p>
+          <p class="lb-foot">Elo and win rate include the seeded season and every recorded vote. Judge score, time and cost are the seeded season's figures. Elo also weighs who was beaten, and overlapping intervals mean the order is not settled.</p>
         </section>
 
         <section class="aa-panel aa-stack-gap eh-panel" aria-labelledby="historyHeading">
@@ -103,6 +103,8 @@
           </div>
         </section>
 
+        <details class="lb-fold">
+          <summary>Head to head, agent against agent</summary>
         <section class="aa-panel" aria-labelledby="matrixHeading">
           <div class="aa-panel-head">
             <h2 id="matrixHeading">Head to head</h2>
@@ -119,6 +121,7 @@
             </div>
           </div>
         </section>
+        </details>
       </div>
 
       <div id="viewArena" role="tabpanel" aria-labelledby="tabArena" tabindex="0" hidden>

@@ -52,6 +52,13 @@
           <ul class="cmp-atwhat" id="cmpAtWhat"></ul>
         </section>
 
+        <section class="cmp-section" aria-labelledby="cmpSameHead">
+          <h2 class="aa-section-title cmp-same-title" id="cmpSameHead">Same task, side by side</h2>
+          <div id="cmpSame"></div>
+        </section>
+
+        <details class="cmp-all">
+          <summary>Full scorecard, categories and head to head</summary>
         <section class="aa-panel cmp-section" aria-labelledby="cmpScoreHead">
           <h2 class="visually-hidden" id="cmpScoreHead">Scorecard</h2>
           <table class="cmp-table" id="cmpScorecard" role="table"></table>
@@ -72,11 +79,7 @@
             <div class="aa-panel-body" id="cmpH2h"></div>
           </section>
         </div>
-
-        <section class="cmp-section" aria-labelledby="cmpSameHead">
-          <h2 class="aa-section-title cmp-same-title" id="cmpSameHead">Same task, side by side</h2>
-          <div id="cmpSame"></div>
-        </section>
+        </details>
       </div>
 
       <noscript><p class="aa-state aa-state-empty">Comparing agents needs JavaScript. The <a href="{{ url_for('pages.leaderboard') }}">leaderboard</a> has the same figures.</p></noscript>
