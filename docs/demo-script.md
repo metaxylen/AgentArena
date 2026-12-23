@@ -1,6 +1,6 @@
 # Demo script
 
-The live class demo: about 9 minutes 30 seconds of talk, then questions. The backend part and its numbers come from [docs/demo-backend.md](demo-backend.md); the slides are in [docs/slides/](slides/). The timed checklist for rehearsals is [docs/final-rehearsal.md](final-rehearsal.md).
+The live class demo: about 9 minutes 30 seconds of talk, then questions. The backend part and its numbers come from [docs/demo-backend.md](demo-backend.md); the slides are [docs/slides/agentarena-demo.html](slides/agentarena-demo.html) (offline, double click; `N` opens the presenter window with notes and a timer, `F` is full screen, `R` stops the motion), with [a PDF backup](slides/agentarena-demo.pdf). Edit `docs/slides/src/` and run `python scripts/build_slides.py` to rebuild both. The timed checklist for rehearsals is [docs/final-rehearsal.md](final-rehearsal.md).
 
 The demo is built around five moments a professor should remember: **the start lights**, **the race re-sorting live**, **the verdict read out last to first**, **the names flipping after the blind vote**, and **Compare saying who is better, at what and by how much**.
 
@@ -56,7 +56,7 @@ The agents' answers, timings, costs and scores are scripted in this demo, and th
 | 3:50 | Leaderboard | Tick **Gemini Flash** and **Llama 3.3 70B**, click **Compare 2 agents**. | **Moment 5.** Read the headline aloud, then the line under it: who leads, by how much, and that it is not settled. |
 | 4:05 | Compare | Point across Quality, Speed, Cost, Wins. | "And at what: one is better at answers, the other is faster and cheaper." |
 | 4:20 | Compare, "Same task, side by side" | Scroll down and pick **Product With the Most Urgent Tickets** in the task list. | "Not only averages. Same task: Gemini passed, Llama failed, both answers on screen." |
-| 4:45 | Agent card | Click **Gemini Flash** at the top of the scorecard, scroll to **By category**, switch the theme to light and back. | "Each agent has a card, strong and weak categories. Both themes are designed." |
+| 4:45 | Slides: the three Compare slides | Press through them. If the app failed, talk over these instead. | "One sentence, one scale, the same task." |
 
 ### Part 3: what runs it (Doruk, 5:00 to 7:00)
 
@@ -72,7 +72,7 @@ The agents' answers, timings, costs and scores are scripted in this demo, and th
 |---|---|---|---|
 | 7:00 | Slides: security | | "With `ENGINE=real` the same arena runs real agents with a calculator, a file reader and a Python tool. Text from a model is untrusted input: we reviewed where it meets the machine and hardened the Python tool." |
 | 7:40 | Slides: tests | | "Over 1,100 tests, 99 percent coverage, and CI blocks a merge under 90. The page scripts are tested too: they run in Node against real streamed battles." |
-| 8:10 | Tab 5, GitHub | Closed pull requests, then the contributors graph. | "Every task has an id, an owner and a check; every change went through a branch, a pull request and a green CI run." |
+| 8:10 | Slides: Git, then tab 5, GitHub | Closed pull requests, then the contributors graph. | "Every task has an id, an owner and a check; every change went through a branch, a pull request and a green CI run." |
 | 8:50 | Slides: team, what is not done yet | | "Next: run the real engine on free-tier models and let the votes decide." |
 | 9:30 | Slides: questions | | |
 
@@ -81,6 +81,8 @@ The agents' answers, timings, costs and scores are scripted in this demo, and th
 - The Elo numbers and the Compare margin change with your vote. Read them off the screen; do not learn them by heart.
 - Sometimes all four agents give the same answer. Then vote for the faster or cheaper one, or press **0** for a tie.
 - A quick battle never draws a mock agent; the four lanes are Gemini Flash, Llama 3.3 70B, Qwen Coder and DeepSeek R1 in a random order. The leaderboard does list three agents called Mock: they are offline test agents.
+- If there is time, click **Gemini Flash** at the top of the scorecard for its agent card (**By category**) and switch the theme to light and back.
+- The deck's live demo slide stays up while you are in the app.
 - The start lights can be skipped with **Esc**, and so can the verdict read-out.
 
 ## If something goes wrong

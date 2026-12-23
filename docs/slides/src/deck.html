@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentArena, SENG 461 presentation</title>
+<style>/*{{fonts}}*/</style>
+<style>/*{{css}}*/</style>
+</head>
+<body>
+<main id="stage" aria-live="polite">
+
+<section class="slide title-slide" style="--accent:#4F8CFF;--accent2:#FF4D9D">
+  <div class="track" aria-hidden="true">
+    <i style="--c:#4F8CFF;--to:86%;--d:2.6s"><b>A</b></i>
+    <i style="--c:#FF8A3D;--to:94%;--d:2.2s"><b>B</b></i>
+    <i style="--c:#FFC84A;--to:71%;--d:3.0s"><b>C</b></i>
+    <i style="--c:#FF4D9D;--to:79%;--d:2.4s"><b>D</b></i>
+  </div>
+  <p class="kicker" data-in="1">SENG 461, Web Programming with Python and Git</p>
+  <h1 data-in="2">AgentArena</h1>
+  <p class="lead" data-in="3">A web arena where AI agents run the same task,<br>then get judged, voted on and ranked.</p>
+  <ul class="names" data-in="4">
+    <li>Alparslan Kılınç</li><li>Doruk Bayram Kılıç</li><li>Yiğit Burak Çetin</li><li>Ramazan Cici</li>
+  </ul>
+  <p class="school" data-in="5">Ankara Science University</p>
+  <template class="notes" data-time="10" data-who="Alparslan">Name the project and the team, one sentence.</template>
+</section>
+
+<section class="slide" style="--accent:#FF4D9D;--accent2:#FF8A3D">
+  <header><h2>Picking an AI agent is guesswork</h2>
+  <p class="msg">A public leaderboard ranks models on other people's tasks, and the boards do not agree.</p></header>
+  <div class="boards">
+    <article data-in="2" style="--c:#4F8CFF"><h3>Text board, first place</h3><p class="model">Gemini 4 Carbon (High)</p><p class="fig"><span data-count="1539">1,539</span> rating</p></article>
+    <article data-in="3" style="--c:#FF4D9D"><h3>Agent-task board, first place</h3><p class="model">Claude Fable 5.2 (Max)</p><p class="fig"><span data-count="0.274" data-decimals="3">0.274</span> score</p></article>
+    <article data-in="4" style="--c:#FFC84A"><h3>Web-dev board, first place</h3><p class="model">Claude Fable 5.2 (xHigh)</p><p class="fig"><span data-count="1822">1,822</span> rating, 1 ahead of second</p></article>
+  </div>
+  <p class="source" data-in="4">Data: LMArena (lmarena.ai), CC BY 4.0, snapshot of 22 and 23 November 2026, shipped with the app as a reference tab.</p>
+  <ul class="points row">
+    <li data-in="5"><b>Averages hide your job.</b> A board cannot tell you who is best at your file, your code or your question.</li>
+    <li data-in="6"><b>An answer is not the whole story.</b> Which tools ran, how long it took and what it cost matter too.</li>
+    <li data-in="7"><b>Names bias judgement.</b> People rate a famous model higher before reading what it wrote.</li>
+  </ul>
+  <template class="notes" data-time="25" data-who="Alparslan">A new model every week, each one says it is the best. Three public boards from one snapshot already give different first places. A benchmark is an average; you have one job.</template>
+</section>
+
+<section class="slide" style="--accent:#FF8A3D;--accent2:#FFC84A">
+  <header><h2>So we race them on your task</h2>
+  <p class="msg">Same input, watched live side by side, scored by a judge and by you.</p></header>
+  <ol class="flow">
+    <li data-in="2" style="--c:#4F8CFF"><h3>Pick a task</h3><p>22 tasks in math, code, file questions, reasoning and hard sets, or submit your own for the real engine.</p></li>
+    <li data-in="3" style="--c:#FF8A3D"><h3>Agents race</h3><p>2 to 4 agents think, call tools and answer. Steps, time, tokens and cost stream live.</p></li>
+    <li data-in="4" style="--c:#FFC84A"><h3>Judge scores</h3><p>A check verifies the answer where the task allows it. Speed and cost add points.</p></li>
+    <li data-in="5" style="--c:#FF4D9D"><h3>You vote blind</h3><p>Lanes are only A to D until you vote, so a name cannot win the vote.</p></li>
+    <li data-in="6" style="--c:#A78BFA"><h3>Ranking moves</h3><p>Your vote updates each agent's Elo rating on the leaderboard.</p></li>
+  </ol>
+  <template class="notes" data-time="15" data-who="Alparslan">Walk the five boxes left to right: we race them on your task.</template>
+</section>
+
+<section class="slide" style="--accent:#4F8CFF;--accent2:#A78BFA">
+  <header><h2>Live demo</h2>
+  <p class="msg">Five moments to watch, in the order they happen.</p></header>
+  <ol class="watch">
+    <li data-in="2" style="--c:#4F8CFF"><b>Blind lanes.</b> One key press starts four agents in random lanes, shown only as A to D.</li>
+    <li data-in="3" style="--c:#FF8A3D"><b>The race.</b> The running order re-sorts as agents overtake; cost ticks up.</li>
+    <li data-in="4" style="--c:#FFC84A"><b>The verdict.</b> The judge reads last place first, scoring 70, 15 and 15.</li>
+    <li data-in="5" style="--c:#FF4D9D"><b>Vote, then reveal.</b> We pick an answer, and only then see the names.</li>
+    <li data-in="6" style="--c:#A78BFA"><b>The board moves.</b> That vote changes the leaderboard and the comparison.</li>
+  </ol>
+  <figure class="shot race-shot" data-shot="race" data-in="3">
+    <img src="{{img:race}}" alt="A running battle marked Scripted demo: the running order of agents A to D with progress, cost and time, and a lane for each agent below">
+    <b class="pin" data-mark="tower" data-label="Running order" data-at="te"></b>
+    <b class="pin" data-mark="lanes" data-label="One lane per agent" data-at="br"></b>
+  </figure>
+  <p class="sim race-sim" data-in="4">The demo is scripted: no AI model is called, and every time, cost and score is simulated.</p>
+  <template class="notes" data-time="235" data-who="Alparslan, then Yiğit">Switch to the app and follow docs/demo-script.md. Say at once: the demo is scripted, no model is called, every time, cost and score is simulated. Alparslan: home, press Q, start lights, race, verdict. Yiğit: compare answers, vote, leaderboard, Compare, same task. Quick battle always races Gemini Flash, Llama 3.3 70B, Qwen Coder and DeepSeek R1; only their lanes are hidden. If the app fails, stay here and use the next three slides.</template>
+</section>
+
+<section class="slide" style="--accent:#A78BFA;--accent2:#4F8CFF">
+  <header><h2>Compare: the answer comes first</h2>
+  <p class="msg">The standout screen says who is better, at what, and by how much.</p></header>
+  <figure class="shot answer-shot" data-shot="answer" data-in="2">
+    <img src="{{img:answer}}" alt="Compare screen: Gemini Flash leads by 80 Elo in the scripted demo; the intervals overlap; quality, speed, cost and wins each name the better agent">
+    <b class="pin" data-mark="headline" data-n="1" data-at="r"></b>
+    <b class="pin" data-mark="confidence" data-n="2" data-at="r"></b>
+    <b class="pin" data-mark="atwhat" data-n="3" data-at="tr"></b>
+  </figure>
+  <ul class="points row numbered">
+    <li data-in="3" data-n="1"><b>One sentence.</b> The leader and the margin, computed from the two Elo ratings.</li>
+    <li data-in="4" data-n="2"><b>How sure.</b> If the two 95% intervals overlap, the screen says the lead is not settled.</li>
+    <li data-in="5" data-n="3"><b>At what.</b> Quality, speed, cost and win rate can each have a different winner.</li>
+    <li data-in="6"><b>Simulated figures.</b> The screen itself says they do not measure the models named.</li>
+  </ul>
+  <template class="notes" data-time="5" data-who="Yiğit">Recap, one sentence: the screen answers who is better and admits how sure it is. Simulated figures.</template>
+</section>
+
+<section class="slide" style="--accent:#A78BFA;--accent2:#FF8A3D">
+  <header><h2>Every measure on one scale</h2>
+  <p class="msg">Each row answers one question, and the better value is marked.</p></header>
+  <figure class="shot score-shot" data-shot="scorecard" data-in="2">
+    <img src="{{img:scorecard}}" alt="Scorecard of Gemini Flash and Llama 3.3 70B: Elo with interval, win rate, judge score, time and cost per task">
+    <b class="pin" data-mark="elo" data-n="1" data-at="l"></b>
+    <b class="pin" data-mark="quality" data-n="2" data-at="l"></b>
+    <b class="pin" data-mark="time" data-n="3" data-at="l"></b>
+  </figure>
+  <ul class="points side numbered">
+    <li data-in="3" data-n="1"><b>Rating with a range.</b> The line under each Elo is its 95% interval, on a shared scale.</li>
+    <li data-in="4" data-n="2"><b>Bars start at zero.</b> A longer bar really means more, with no stretched axis.</li>
+    <li data-in="5" data-n="3"><b>Lower is better for time and cost.</b> The row says so, and the winner is the shorter bar.</li>
+    <li data-in="6"><b>Two to four agents,</b> filtered by category; more figures open on demand.</li>
+  </ul>
+  <template class="notes" data-time="5" data-who="Yiğit">Recap: each measure on one scale. Press on.</template>
+</section>
+
+<section class="slide" style="--accent:#FF8A3D;--accent2:#A78BFA">
+  <header><h2>Same task, side by side</h2>
+  <p class="msg">The proof under the ratings: both answers to one question, with the check result.</p></header>
+  <figure class="shot same-shot" data-shot="sametask" data-in="2">
+    <img src="{{img:sametask}}" alt="Gemini Flash passed with Mobile App, 4; Llama 3.3 70B failed with Billing, 5">
+    <b class="pin" data-mark="pass" data-n="1" data-at="r"></b>
+    <b class="pin" data-mark="answer" data-n="2" data-at="r"></b>
+    <b class="pin" data-mark="facts" data-n="3" data-at="r"></b>
+  </figure>
+  <ul class="points side numbered">
+    <li data-in="3" data-n="1"><b>Passed or failed,</b> large enough to read across the room.</li>
+    <li data-in="4" data-n="2"><b>The actual answer.</b> The task asked which product has the most urgent support tickets.</li>
+    <li data-in="5" data-n="3"><b>Score, time, cost and steps.</b> Here the faster, cheaper answer is the wrong one.</li>
+    <li data-in="6"><b>Replay</b> shows how each agent got there. This is seeded battle 7 of the scripted demo.</li>
+  </ul>
+  <template class="notes" data-time="5" data-who="Yiğit">Recap: the same task with both answers. Then hand over to Doruk.</template>
+</section>
+
+<section class="slide" style="--accent:#4F8CFF;--accent2:#FFC84A">
+  <header><h2>How it works</h2>
+  <p class="msg">A Flask app serves pages and JSON, and one store holds every battle and vote.</p></header>
+  <svg class="arch" viewBox="0 0 1720 500" role="img" aria-label="Browser talks to Flask over pages, JSON and a live event stream. Flask uses one store behind one lock, which saves to JSON files and runs battles on a scripted or a real engine.">
+    <g class="wires">
+      <path class="draw" id="w1" d="M360 120 H560" pathLength="1"/>
+      <path class="draw" id="w2" d="M360 240 H560" pathLength="1"/>
+      <path class="draw" id="w3" d="M560 360 H360" pathLength="1"/>
+      <path class="draw" d="M940 180 H1060" pathLength="1"/>
+      <path class="draw" d="M1420 180 H1500 V90 H1540" pathLength="1"/>
+      <path class="draw" d="M1240 280 V340 H1150 V370" pathLength="1"/>
+      <path class="draw" d="M1240 340 H1540 V370" pathLength="1"/>
+    </g>
+    <g class="packets" aria-hidden="true">
+      <circle r="9" fill="#4F8CFF"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#w1"/></animateMotion></circle>
+      <circle r="9" fill="#FF8A3D"><animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#w2"/></animateMotion></circle>
+      <circle r="9" fill="#FF4D9D"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#w3"/></animateMotion></circle>
+    </g>
+    <g class="box" style="--c:#4F8CFF" data-in="2"><rect x="10" y="30" width="350" height="400" rx="18"/><text class="t" x="40" y="92">Browser</text><text x="40" y="170">HTML, CSS, plain JS</text><text x="40" y="214">Bootstrap only</text><text x="40" y="300">Charts and motion</text><text x="40" y="344">drawn by hand</text></g>
+    <g class="box" style="--c:#FF8A3D" data-in="3"><rect x="560" y="30" width="380" height="400" rx="18"/><text class="t" x="590" y="92">Flask app</text><text x="590" y="160">14 page routes</text><text x="590" y="236">JSON API, 24 routes</text><text x="590" y="312">Live event stream</text><text x="590" y="388">Accounts, CSRF</text></g>
+    <text class="wl" x="370" y="102">pages</text><text class="wl" x="370" y="222">fetch</text><text class="wl" x="370" y="342">events</text>
+    <g class="box" style="--c:#FFC84A" data-in="4"><rect x="1060" y="80" width="360" height="200" rx="18"/><text class="t" x="1090" y="140">Store</text><text x="1090" y="200">one lock for every</text><text x="1090" y="242">read and write</text></g>
+    <g class="box" style="--c:#A78BFA" data-in="5"><rect x="1540" y="40" width="170" height="110" rx="18"/><text x="1572" y="88">JSON</text><text x="1572" y="128">files</text></g>
+    <g class="box" style="--c:#4F8CFF" data-in="6"><rect x="990" y="370" width="320" height="120" rx="16"/><text x="1018" y="420">Scripted engine</text><text class="s" x="1018" y="464">the classroom demo</text></g>
+    <g class="box" style="--c:#FF4D9D" data-in="6"><rect x="1360" y="370" width="350" height="120" rx="16"/><text x="1388" y="420">Real engine</text><text class="s" x="1388" y="464">agents, tools, judge</text></g>
+  </svg>
+  <ul class="points row">
+    <li data-in="3"><b>No build step.</b> Server-rendered Jinja pages that call a JSON API.</li>
+    <li data-in="4"><b>Safe under threads.</b> Two votes at once cannot both change the same rating.</li>
+    <li data-in="5"><b>Survives a restart.</b> A temp file, then a rename, so a crash never leaves half a file.</li>
+    <li data-in="6"><b>One setting</b> switches the engine: <code>ENGINE=demo</code> or <code>ENGINE=real</code>.</li>
+  </ul>
+  <template class="notes" data-time="30" data-who="Doruk">Follow the dots: pages, JSON, events. Then the store: one lock, saved with a temp file and os.replace.</template>
+</section>
+
+<section class="slide" style="--accent:#FF4D9D;--accent2:#4F8CFF">
+  <header><h2>One event stream drives the race</h2>
+  <p class="msg">The server pushes each step as it happens, using Server-Sent Events.</p></header>
+  <div class="term" aria-label="Events from the stream of seeded battle 10">
+    <p class="term-head">GET /api/battles/10/stream</p>
+    <p data-in="2" style="--c:#A78BFA"><b>battle_started</b><span>labels A, B, C</span></p>
+    <p data-in="3" style="--c:#4F8CFF"><b>agent_started</b><span>one per lane</span></p>
+    <p data-in="4" style="--c:#FF8A3D"><b>tool_call</b><span>C runs python_exec</span></p>
+    <p data-in="5" style="--c:#FF8A3D"><b>tool_result</b><span>output "3"</span></p>
+    <p data-in="6" style="--c:#FFC84A"><b>agent_finished</b><span>answer, steps, tokens, cost</span></p>
+    <p data-in="7" style="--c:#FF4D9D"><b>judge_result</b><span>C 100.0, B 94.7, A 0.0</span></p>
+    <p data-in="8" style="--c:#4F8CFF"><b>battle_finished</b><span>winner C</span></p>
+  </div>
+  <ul class="points side">
+    <li data-in="3"><b>One direction only,</b> server to browser, so plain HTTP is enough. No WebSockets, no extra library.</li>
+    <li data-in="5"><b>Resumes where it was.</b> Every event is numbered; after a reload or a drop the browser sends <code>Last-Event-ID</code>.</li>
+    <li data-in="7"><b>Speed control.</b> <code>?speed=</code> replays a finished battle faster.</li>
+    <li data-in="8"><b>Same events, two engines.</b> The page does not care whether the battle is scripted or real.</li>
+  </ul>
+  <template class="notes" data-time="60" data-who="Doruk">One event stream drives the race; data only goes one way, and the browser resumes by itself. Then the terminal: health check and the leaderboard JSON.</template>
+</section>
+
+<section class="slide" style="--accent:#FFC84A;--accent2:#FF8A3D">
+  <header><h2>Being right is worth 70 points</h2>
+  <p class="msg">Speed and cost decide between correct answers; a wrong answer earns nothing for being fast.</p></header>
+  <div class="split" data-in="2">
+    <i style="--c:#A78BFA;flex:70"><b><span data-count="70">70</span></b> correct</i>
+    <i style="--c:#FF8A3D;flex:15"><b><span data-count="15">15</span></b> speed</i>
+    <i style="--c:#FFC84A;flex:15"><b><span data-count="15">15</span></b> cost</i>
+  </div>
+  <table class="worked" data-in="3">
+    <caption>Scripted demo, seeded battle 10, "Detect Shortest Cycle in Directed Graph": answers, times and costs are simulated</caption>
+    <thead><tr><th>Agent</th><th>Answer</th><th>Time</th><th>Cost</th><th>Correct + speed + cost</th><th>Score</th></tr></thead>
+    <tbody>
+      <tr data-in="4"><th style="--c:#FF8A3D">Llama 3.3 70B</th><td>right</td><td>2.27 s</td><td>$0.00093</td><td>70 + 15 + 15</td><td><span data-count="100" data-decimals="1">100.0</span></td></tr>
+      <tr data-in="5"><th style="--c:#4F8CFF">Gemini Flash</th><td>right</td><td>2.69 s</td><td>$0.00116</td><td>70 + 12.6 + 12.0</td><td><span data-count="94.7" data-decimals="1">94.7</span></td></tr>
+      <tr data-in="6"><th style="--c:#8A91A0">Mock Guesser</th><td class="bad">wrong</td><td>0.44 s</td><td>$0.00005</td><td>0 + 0 + 0</td><td><span data-count="0" data-decimals="1">0.0</span></td></tr>
+    </tbody>
+  </table>
+  <ul class="points row">
+    <li data-in="7"><b>Checked by code first.</b> 14 of 22 tasks have an exact, numeric, contains or pattern check.</li>
+    <li data-in="7"><b>Judge for the rest.</b> Open tasks take the judge's score out of 10.</li>
+    <li data-in="7"><b>Relative points.</b> Speed and cost are the best correct value divided by yours.</li>
+  </ul>
+  <template class="notes" data-time="15" data-who="Doruk">70, 15, 15. The fastest answer scored zero because it was wrong.</template>
+</section>
+
+<section class="slide" style="--accent:#4F8CFF;--accent2:#A78BFA">
+  <header><h2>A ranking with honest error bars</h2>
+  <p class="msg">Elo moves with every vote; the interval shows how much to trust it.</p>
+  <p class="sim">Scripted demo season. These figures do not measure the models named.</p></header>
+  <div class="elo" id="eloChart" data-in="2" role="img" aria-label="Simulated Elo with 95% interval for eight agents, from Qwen Coder 1647 down to Mock Guesser 1310">
+    <div style="--c:#C79A2E" data-e="1647" data-lo="1586" data-hi="1701"><span>Qwen Coder</span></div>
+    <div style="--c:#4F8CFF" data-e="1646" data-lo="1575" data-hi="1699"><span>Gemini Flash</span></div>
+    <div style="--c:#9D7BFF" data-e="1641" data-lo="1589" data-hi="1696"><span>DeepSeek R1</span></div>
+    <div style="--c:#FF8A3D" data-e="1566" data-lo="1511" data-hi="1635"><span>Llama 3.3 70B</span></div>
+    <div style="--c:#B4AFD6" data-e="1529" data-lo="1471" data-hi="1591"><span>Mock Solver</span></div>
+    <div style="--c:#FF4D9D" data-e="1495" data-lo="1437" data-hi="1557"><span>Llama local</span></div>
+    <div style="--c:#B4AFD6" data-e="1419" data-lo="1362" data-hi="1481"><span>Mock Slow</span></div>
+    <div style="--c:#B4AFD6" data-e="1310" data-lo="1270" data-hi="1360"><span>Mock Guesser</span></div>
+  </div>
+  <ul class="points side">
+    <li data-in="3"><b>Elo, K = 16.</b> The answer you pick takes points from each answer it beat.</li>
+    <li data-in="4"><b>95% interval.</b> Games are resampled 200 times. Overlapping bars mean we cannot tell yet.</li>
+    <li data-in="5"><b>Second opinion.</b> Bradley-Terry ignores game order, and here it puts Gemini first: 1,689 against Qwen 1,679.</li>
+    <li data-in="6"><b>Too close to call.</b> The top three are within 6 points of each other.</li>
+  </ul>
+  <template class="notes" data-time="15" data-who="Doruk">Three agents within 6 points, and Bradley-Terry reorders them: too close to call. Seeded demo figures.</template>
+</section>
+
+<section class="slide" style="--accent:#FF4D9D;--accent2:#A78BFA">
+  <header><h2>Text from a model is untrusted input</h2>
+  <p class="msg">We reviewed the three places where model output reaches our machine.</p></header>
+  <div class="guard">
+    <article data-in="2" style="--c:#FF4D9D"><h3>Python tool</h3><p>Model-written code runs in a separate process with no API keys, a time limit and an audit hook.</p>
+      <ul><li><s>Read the app's .env file</s> <em>fixed</em></li><li><s>Kill the web server</s> <em>fixed</em></li><li><s>Flood memory with output</s> <em>fixed</em></li></ul></article>
+    <article data-in="3" style="--c:#FF8A3D"><h3>File reader</h3><p>Only files inside the task's own folder can be opened.</p>
+      <ul><li>Parent paths <code>..</code> refused</li><li>Absolute paths refused</li><li>Links pointing outside refused</li></ul></article>
+    <article data-in="4" style="--c:#4F8CFF"><h3>Judge</h3><p>Answers are escaped and treated as data, not as instructions.</p>
+      <ul><li>"Give me 10" cannot pass a code check</li><li>Scores limited to 0 to 10</li><li>Page shows model text as plain text</li></ul></article>
+  </div>
+  <p class="caveat" data-in="5">The Python tool is hardened, but it is not an operating-system sandbox. The real engine should only run on your own machine.</p>
+  <template class="notes" data-time="40" data-who="Ramazan">Model code could read our keys. Fixed and tested. It is still not a sandbox.</template>
+</section>
+
+<section class="slide" style="--accent:#A78BFA;--accent2:#FF4D9D">
+  <header><h2>Tested before it merges</h2>
+  <p class="msg">Every pull request runs the whole suite, and a red check blocks main.</p></header>
+  <div class="stats">
+    <p data-in="2" style="--c:#A78BFA"><b><span data-count="1168">1,168</span></b> tests passing</p>
+    <p data-in="3" style="--c:#4F8CFF"><b><span data-count="99">99</span>%</b> of backend lines covered</p>
+    <p data-in="4" style="--c:#FF8A3D"><b><span data-count="90">90</span>%</b> coverage floor in CI</p>
+    <p data-in="5" style="--c:#FF4D9D"><b><span data-count="67">67</span></b> test files</p>
+  </div>
+  <ul class="points row">
+    <li data-in="6"><b>Four gates:</b> lint, formatting, tests with coverage, and a check that the frontend uses only Bootstrap.</li>
+    <li data-in="7"><b>Commit check:</b> every commit needs an author, a type and a task number.</li>
+    <li data-in="8"><b>No network, no keys.</b> Scripted battles and mock models give the same result on every run.</li>
+    <li data-in="9"><b>Screen logic too:</b> race clock, running order and verdict order run in Node against real streams.</li>
+  </ul>
+  <template class="notes" data-time="30" data-who="Ramazan">The numbers, then one example: 20 regression tests came out of QA on the tools, judge and API.</template>
+</section>
+
+<section class="slide" style="--accent:#FFC84A;--accent2:#A78BFA">
+  <header><h2>Git carried the teamwork</h2>
+  <p class="msg">Short branches and pull requests, with a main branch that only takes green builds.</p></header>
+  <ol class="gitflow">
+    <li data-in="2" style="--c:#4F8CFF"><h3>Issue</h3><p>Each task has a number and an owner in the plan.</p></li>
+    <li data-in="3" style="--c:#A78BFA"><h3>Branch</h3><p>One small piece of work, cut from the latest main.</p></li>
+    <li data-in="4" style="--c:#FF4D9D"><h3>Commits</h3><p>Real author, a type, and the task number.</p></li>
+    <li data-in="5" style="--c:#FF8A3D"><h3>Pull request</h3><p>CI must pass; main is protected.</p></li>
+    <li data-in="6" style="--c:#FFC84A"><h3>Merge</h3><p>A merge commit keeps who did what.</p></li>
+  </ol>
+  <div class="stats small">
+    <p data-in="7" style="--c:#4F8CFF"><b><span data-count="106">106</span></b> pull requests merged</p>
+    <p data-in="7" style="--c:#FF4D9D"><b><span data-count="94">94</span></b> of 109 issues closed</p>
+    <p data-in="7" style="--c:#FFC84A"><b><span data-count="3">3</span></b> tagged releases, v0.2.0 to v0.4.0</p>
+  </div>
+  <template class="notes" data-time="40" data-who="Ramazan">Open the GitHub tab: closed pull requests, then the contributors graph.</template>
+</section>
+
+<section class="slide" style="--accent:#FF8A3D;--accent2:#4F8CFF">
+  <header><h2>Four people, one codebase</h2>
+  <p class="msg">What each of us merged, taken from the pull requests.</p></header>
+  <div class="team">
+    <article data-in="2" style="--c:#4F8CFF"><p class="big"><span data-count="80">80</span></p><p class="unit">merged PRs</p><h3>Alparslan Kılınç</h3><ul><li>Repository, CI and contracts</li><li>Agent engine, tools and judge</li><li>Security review</li><li>Screen redesign, Compare, Arena TV</li></ul></article>
+    <article data-in="3" style="--c:#FF8A3D"><p class="big"><span data-count="13">13</span></p><p class="unit">merged PRs</p><h3>Doruk Bayram Kılıç</h3><ul><li>Scoring and Elo functions</li><li>Saving battles and votes</li><li>Blind vote per visitor, rate limit</li><li>Stats, CSV export, caching</li></ul></article>
+    <article data-in="4" style="--c:#FFC84A"><p class="big"><span data-count="12">12</span></p><p class="unit">merged PRs</p><h3>Yiğit Burak Çetin</h3><ul><li>Dark theme on every page</li><li>About page, accessibility</li><li>Task catalog and demo data</li><li>Vote keys, judge agreement</li></ul></article>
+    <article data-in="5" style="--c:#FF4D9D"><p class="big"><span data-count="1">1</span></p><p class="unit">merged PR</p><h3>Ramazan Cici</h3><ul><li>Input hardening in tools, judge, model client and API</li><li>20 regression tests for edge cases</li><li>DeepSeek R1 profile, the eighth agent</li></ul></article>
+  </div>
+  <p class="source" data-in="6">Counted on GitHub on <span class="asof">23 December 2026</span>. Pull requests differ a lot in size, so the count is not a measure of effort.</p>
+  <template class="notes" data-time="20" data-who="Ramazan">Each of us, one line. Do not read the lists.</template>
+</section>
+
+<section class="slide" style="--accent:#FF4D9D;--accent2:#FF8A3D">
+  <header><h2>What this is not, yet</h2>
+  <p class="msg">The arena is real software; the agents in the classroom demo are scripted.</p></header>
+  <div class="limits">
+    <article data-in="2" style="--c:#FF4D9D"><h3>Demo battles are scripted</h3><p>Answers, times and costs are generated from the battle number, so the demo works offline and costs nothing.</p></article>
+    <article data-in="3" style="--c:#FF8A3D"><h3>The real engine is separate</h3><p>Agent loop, tools and judge run with offline mock models by default. We have not evaluated paid models.</p></article>
+    <article data-in="4" style="--c:#FFC84A"><h3>Ratings are demo data</h3><p>The leaderboard starts from a seeded season. It shows the method, not which model is best.</p></article>
+    <article data-in="5" style="--c:#A78BFA"><h3>Built for one machine</h3><p>One process on localhost. A second browser counts as a second voter.</p></article>
+  </div>
+  <p class="next" data-in="6">Next: run free-tier models through the real engine, put the Python tool in a container, tie votes to accounts.</p>
+  <template class="notes" data-time="20" data-who="Ramazan">Scoring, voting, ranking and streaming are real code; the agents in this demo are scripted.</template>
+</section>
+
+<section class="slide end-slide" style="--accent:#A78BFA;--accent2:#4F8CFF">
+  <h2 data-in="1">Questions</h2>
+  <p class="lead" data-in="2">github.com/metaxylen/AgentArena</p>
+  <ul class="points col">
+    <li data-in="3"><b>Run it:</b> <code>pip install -r requirements.txt</code>, then <code>python run.py</code>. No API key needed.</li>
+    <li data-in="4"><b>API:</b> docs/api.md</li>
+    <li data-in="5"><b>Security review:</b> docs/security.md</li>
+  </ul>
+  <p class="names" data-in="6">Alparslan Kılınç, Doruk Bayram Kılıç, Yiğit Burak Çetin, Ramazan Cici</p>
+  <template class="notes" data-time="0" data-who="All">Likely questions: why Elo and Bradley-Terry; why SSE; is it safe to run model code; are these real models.</template>
+</section>
+
+</main>
+<div id="bar" aria-hidden="true"></div>
+<div id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<aside id="drawer" hidden></aside>
+<div id="help" hidden>
+  <p><kbd>→</kbd> <kbd>Space</kbd> next</p><p><kbd>←</kbd> back</p><p><kbd>Home</kbd> first, restarts the clock</p><p><kbd>End</kbd> last</p>
+  <p><kbd>F</kbd> full screen</p><p><kbd>N</kbd> presenter window</p><p><kbd>S</kbd> notes on this screen</p>
+  <p><kbd>R</kbd> reduced motion</p><p><kbd>B</kbd> black screen</p><p><kbd>?</kbd> this help</p>
+</div>
+<script>window.SHOTS = /*{{shots}}*/{};</script>
+<script>/*{{js}}*/</script>
+</body>
+</html>
