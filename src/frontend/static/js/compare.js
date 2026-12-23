@@ -73,18 +73,19 @@
      top rating and `behind` are the rest; `overlapping` are the rivals whose 95% interval
      reaches the leader's and `clearOf` those it does not */
   function verdict(rows) {
+    var tie = 5; /* a gap under this is not a lead: the ratings are shown as level */
     var ranked = rows.slice().sort(function (a, b) { return b.elo - a.elo; });
     var lead = ranked[0];
     var next = ranked[1];
     var margin = lead.elo - next.elo;
-    var tied = ranked.filter(function (r) { return lead.elo - r.elo < 1; });
+    var tied = ranked.filter(function (r) { return lead.elo - r.elo < tie; });
     var rivals = ranked.slice(1);
     var known = lead.elo_ci_low != null && rivals.every(function (r) { return r.elo_ci_high != null; });
     var clearOf = known ? rivals.filter(function (r) { return lead.elo_ci_low > r.elo_ci_high; }) : [];
     var overlapping = known ? rivals.filter(function (r) { return clearOf.indexOf(r) < 0; }) : [];
-    var settled = !known ? null : margin >= 1 && !overlapping.length;
+    var settled = !known ? null : margin >= tie && !overlapping.length;
     return {
-      lead: lead, next: next, margin: margin, level: margin < 1, settled: settled,
+      lead: lead, next: next, margin: margin, level: margin < tie, settled: settled,
       several: rows.length > 2, tied: tied, behind: ranked.slice(tied.length), clearOf: clearOf, overlapping: overlapping
     };
   }
@@ -351,7 +352,7 @@
         var way = v.level ? "level" : v.lead === rows[0] ? "left" : "right";
         add(mid, el("span", "cmp-vs-word", "VS"),
           el("span", "cmp-vs-gap " + (way === "left" ? "cmp-vs-left" : way === "right" ? "cmp-vs-right" : "cmp-vs-level"), v.level ? "Level" : "+" + int.format(v.margin)),
-          el("span", "cmp-vs-unit", v.level ? "on Elo" : "Elo"));
+          el("span", "cmp-vs-unit", !v.level ? "Elo" : v.margin && !v.behind.length ? "on Elo, " + int.format(v.margin) + " apart" : "on Elo"));
         add(box, mid);
       }
     });
@@ -368,6 +369,8 @@
       head.textContent = v.behind.length
         ? listed(v.tied.map(function (r) { return byId(r.agent_id).name; })) + " are level on Elo"
         : "Level on Elo";
+      var apart = Math.round(v.lead.elo - v.tied[v.tied.length - 1].elo);
+      if (apart) head.textContent += " (" + plural(apart, "point") + " apart)";
     } else {
       var lead = el("span", "cmp-lead", byId(v.lead.agent_id).name);
       lead.style.setProperty("--chip", byId(v.lead.agent_id).color);
@@ -478,6 +481,7 @@
     var body = add(el("tbody"));
 
     var elos = compare(rows.map(function (r) { return r.elo; }), 0, false);
+    if (verdict(rows).level) elos.best = [];
     var lows = rows.map(function (r) { return r.elo_ci_low == null ? r.elo : r.elo_ci_low; });
     var highs = rows.map(function (r) { return r.elo_ci_high == null ? r.elo : r.elo_ci_high; });
     var floor = Math.min.apply(null, lows) - 10;
