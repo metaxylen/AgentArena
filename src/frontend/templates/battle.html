@@ -22,13 +22,13 @@
             <span id="battleTaskCategory" class="battle-tag">{{ cat }}</span>
             <span id="battleTaskDifficulty" class="battle-tag">{{ task.difficulty|capitalize }}</span>
             {% if not battle.unscripted %}<span id="battleMode" class="battle-tag mode-badge{% if battle.mode == 'side' %} is-side{% endif %}" title="{{ 'Names shown from the start, no vote, not counted on the leaderboard' if battle.mode == 'side' else 'Names hidden until you vote' }}">{{ "Side by side" if battle.mode == "side" else "Blind" }}</span>{% endif %}
+            {% include "_demo_note.html" %}
           </div>
           <h1 id="battleTaskTitle" class="battle-title">{{ task.title }}</h1>
           <div class="battle-prompt-row">
             <p id="battleTaskPrompt" class="battle-prompt">{{ task.prompt }}</p>
             <button id="promptToggle" type="button" class="step-more" aria-expanded="false">Show prompt</button>
           </div>
-          {% include "_demo_note.html" %}
         </div>
         <div class="battle-control">
           <div class="battle-clockbox">

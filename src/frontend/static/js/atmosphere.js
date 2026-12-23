@@ -5,7 +5,6 @@
 (function () {
   "use strict";
 
-  var variant = window.AA_GROUND || "c";
   var BLEED = 48;
   var LAMP = 640;
   var W = 0, H = 0, dpr = 1;
@@ -168,24 +167,14 @@
     var t = theme(), a = size(far), b = size(near), c = size(lit);
     var area = (W * H) / (1440 * 900);
     var rnd = random(77);
-    if (variant === "a") {
-      mesh(a, 30, t.ink, t.line);
-      centres(30).forEach(function (cell) { if (rnd() < 0.055) tile(b, cell, 27, t, 1); });
-      mesh(c, 30, t.ink, t.lamp, true);
-    } else if (variant === "b") {
-      mesh(a, 26, t.ink, t.line * 0.6);
-      traces(b, 26, t, Math.round(70 * area), 1);
-      traces(c, 26, t, Math.round(70 * area), 1.2);
-      mesh(c, 26, t.ink, t.lamp * 0.6, true);
-    } else {
-      mesh(a, 18, t.ink, t.line * 0.65);
-      centres(46).forEach(function (cell) {
-        var roll = rnd();
-        if (roll < 0.17) tile(b, cell, 43, t, roll < 0.05 ? 1.5 : 0.9);
-      });
-      traces(b, 46, t, Math.round(14 * area), 0.8);
-      mesh(c, 18, t.ink, t.lamp, true);
-    }
+    /* two depths: a fine comb far behind, large raised cells and a few traces in front */
+    mesh(a, 18, t.ink, t.line * 0.65);
+    centres(46).forEach(function (cell) {
+      var roll = rnd();
+      if (roll < 0.17) tile(b, cell, 43, t, roll < 0.05 ? 1.5 : 0.9);
+    });
+    traces(b, 46, t, Math.round(14 * area), 0.8);
+    mesh(c, 18, t.ink, t.lamp, true);
   }
 
   /* ---------- One slow response: the lamp follows, the near layer drifts ---------- */

@@ -978,3 +978,13 @@
     animation: none !important;
   }
 }
+
+/* a laptop projector (1280x720): the answer, both ratings and the four measures on one screen */
+@media (min-width: 992px) and (max-height: 760px) {
+  main:has(.cmp-versus) { padding-top: var(--sp-4) !important; }
+  .cmp-answer { margin-top: var(--sp-3); padding-top: 0; }
+  .cmp-versus { margin-top: var(--sp-3); }
+  .cmp-fighter { padding: var(--sp-2) var(--sp-4); }
+  .cmp-fighter-elo { margin-top: var(--sp-1); font-size: 3.25rem; line-height: 1; }
+  .cmp-atwhat { margin-top: var(--sp-3); }
+}
