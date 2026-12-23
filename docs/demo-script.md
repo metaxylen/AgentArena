@@ -13,7 +13,7 @@ The demo is built around five moments a professor should remember: **the start l
 
 **At the room, 10 minutes before**
 
-- Laptop on power, notifications off, display mirrored at 1920x1080 or 1440x900. Browser zoom 100 percent, a fresh window.
+- Laptop on power, notifications off, display mirrored at 1920x1080 or 1440x900. A fresh window. Check the text size from the back row; if it is small, zoom the browser to 110 or 125 percent and try one quick battle at that zoom.
 - In the repo folder, run `flask --app run demo-reset` (it prints `reset`), **then** `python run.py`. The reset clears rehearsal votes, so the standings, Compare and battle 7 start from the same place every time. If the server is already running, stop it first: a running server keeps the old votes.
 - Dark theme on (the button at the right end of the navbar).
 - Open these tabs, left to right. Type `127.0.0.1`, not `localhost`: on macOS `localhost:5000` can reach AirPlay instead of the app.
@@ -23,7 +23,11 @@ The demo is built around five moments a professor should remember: **the start l
   4. `http://127.0.0.1:5000/battle/7` (fallback: a finished side-by-side battle)
   5. the GitHub repo: [merged pull requests](https://github.com/metaxylen/AgentArena/pulls?q=is%3Apr+is%3Amerged)
   6. the GitHub repo: [CI runs](https://github.com/metaxylen/AgentArena/actions)
-- A terminal in the repo folder, font size 18, with `curl -s http://127.0.0.1:5000/api/health` typed and not yet run.
+- A terminal in the repo folder, font size 18, with this one line typed and not yet run:
+
+  ```bash
+  curl -s http://127.0.0.1:5000/api/health; echo; curl -s http://127.0.0.1:5000/api/leaderboard | head -c 400; echo
+  ```
 
 ## Run sheet
 
@@ -64,8 +68,8 @@ The agents' answers, timings, costs and scores are scripted in this demo, and th
 | Time | Screen | Do | Say (short form) |
 |---|---|---|---|
 | 5:00 | Slides: how it works, event stream | | "One Flask app factory, one store behind one lock. A battle is streamed as Server-Sent Events. Scripted battles and their votes are saved with a temp file and `os.replace`." |
-| 5:55 | Terminal | Run the health check, then `curl -s http://127.0.0.1:5000/api/leaderboard \| head -c 400`. | "Every page is a client of a JSON API: 14 page routes and 24 routes under `/api/`, and every API error is JSON with a code." |
-| 6:25 | Slides: scoring, ranking | | "70, 15, 15. Then Elo from the votes, Bradley-Terry as a second opinion, and intervals on both ends." |
+| 5:55 | Terminal | Run the prepared line: health check, then the leaderboard JSON. | "Every page is a client of a JSON API: 14 page routes and 24 routes under `/api/`, and every API error is JSON with a code." |
+| 6:25 | Slides: scoring, ranking | | "70, 15, 15. Then Elo from the votes, Bradley-Terry as a second opinion, and intervals on both ends. On the ranking slide, these are the starting figures, before our vote. Ramazan takes quality from here." |
 
 ### Part 4: quality and process (Ramazan, 7:10 to 9:30)
 
@@ -73,7 +77,7 @@ The agents' answers, timings, costs and scores are scripted in this demo, and th
 |---|---|---|---|
 | 7:10 | Slides: security | | "With `ENGINE=real` the same arena runs real agents with a calculator, a file reader and a Python tool. Text from a model is untrusted input: we reviewed where it meets the machine and hardened the Python tool." |
 | 7:40 | Slides: tests | | "Over 1,100 tests, 99 percent coverage, and CI fails under 90. The page scripts are tested too: they run in Node against real streamed battles." |
-| 8:10 | Slides: Git, then tabs 5 and 6, GitHub | Merged pull requests, then the CI runs. | "Every task has an id and an owner. Work arrives through branches and pull requests, and main asks for a passing test check and one approval." |
+| 8:10 | Slides: Git, then tabs 5 and 6, GitHub | Merged pull requests, then the CI runs. | "Every task has an id and an owner. Work arrives through branches and pull requests, and main asks for a passing test check. Teammates need a review; the owner can merge without one." |
 | 8:50 | Slides: team, what is not done yet | | "Next: run the real engine on free-tier models and let the votes decide." |
 | 9:30 | Slides: questions | | |
 
