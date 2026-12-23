@@ -66,7 +66,8 @@ class _Battle:
 
     def update(self, label, fields):
         with self.lock:
-            if not self.closed and label not in self.expired:
+            # the judge's score reaches a timed-out participant too; its late worker does not
+            if not self.closed and (label not in self.expired or "score" in fields):
                 self.store.update_participant(self.id, label, fields)
 
     def expire(self, label, message):

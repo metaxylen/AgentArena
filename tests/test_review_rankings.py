@@ -31,9 +31,12 @@ def _node(script):
     return json.loads(out.stdout.splitlines()[-1])
 
 
-def _page(scripts, data, body, search="", dataset=None, motion=False):
-    """Load main.js, chips.js and `scripts`, run `body` (async JS using `p` and `data`)."""
+def _page(scripts, data, body, search="", dataset=None, motion=False, setup=""):
+    """Load main.js, chips.js and `scripts`, run `body` (async JS using `p` and `data`).
+    `setup` is JS run before the scripts, to shape the stand-in DOM."""
     sources = [_js(name) for name in ("main.js", "chips.js", *scripts)]
+    if setup:
+        sources.insert(0, setup)
     return _node(
         f"const {{ page, El }} = require({json.dumps(str(TESTS / 'page_harness.js'))});\n"
         f"const data = {json.dumps(data)};\n"

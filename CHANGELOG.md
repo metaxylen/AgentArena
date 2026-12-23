@@ -4,12 +4,19 @@ All notable changes to this project are listed here. Versions follow [semantic v
 
 ## [Unreleased]
 
-Changes since v0.4.0: calmer screens for the presentation, a Compare screen and an eighth agent.
+Changes since v0.4.0, the latest tagged release: API error handling, loading and error states, the coverage floor in CI, the API reference and demo documents, calmer screens, a Compare screen and an eighth agent. The plan's 0.9.0 and 1.0.0 milestones have not been tagged.
 
 ### Added
+- `docs/slides/AgentArena-Final-Presentation.pptx`: the PowerPoint presentation the team hands in and presents; the HTML deck and its PDF stay as an extended version (T-519).
 - Compare at `/compare?agents=1,2` (two to four agents): who leads, by how much and whether it is settled, who wins on quality, speed, cost and win rate, a scorecard, Elo by category, head to head and the same task side by side (#205, #208, T-513).
 - DeepSeek R1 as the eighth agent, with list pricing, seeded ratings and warm-start battles (#191, S-14).
 - Screens that show ratings beside model names say that the demo is scripted; nothing is added with `ENGINE=real` (#215, #216).
+- `docs/demo-backend.md`: the backend talk, the route table checked against the app, and the numbers for the slides, each with its command (#132, T-605).
+- `docs/demo-script.md` and the slides in `docs/slides/` (standalone HTML and PDF, built by `scripts/build_slides.py`): a timed demo order, who says what and a fallback plan (#133, T-602).
+- JSON error handlers for every `/api/` route (400, 404, 405, 413, 429, 500) with a `code` and a message, and a 16 KB request body limit (#124, T-502).
+- Loading, empty and error states with retry on every page, and a connect timeout on the live battle (#129, T-503).
+- `docs/api.md`: every route, error code and a curl example, with a test that keeps it in step with the app (#126, T-507).
+- README rewritten for the demo: features, screenshots, architecture, setup on macOS, Linux and Windows, tests (#130, T-506).
 
 ### Changed
 - One visual system on every page: 13 px minimum type, two surface levels, one label style, and each screen answering one question (#203, #204, #210, T-512, T-517, T-519).
@@ -19,35 +26,15 @@ Changes since v0.4.0: calmer screens for the presentation, a Compare screen and 
 - Arena TV is calmer and readable from the back of a room (#212, T-518).
 - Quick battle draws no mock agent and only tasks with an automatic check (#215).
 - The demo script, rehearsal pack, checklist and README follow the new screens, in four speaking parts (#216, T-519).
+- CI fails when test coverage of `src` drops under 90 percent (#125, T-504).
 
 ### Fixed
 - The scripted answer, check result, score, reason and judge's pick agree; a reload joins the race where it is; the lanes of a blind battle stay secret (#211, #214, #215).
 - Non-UTF-8 tool output, non-finite numbers, empty model replies and whitespace-only passwords are rejected or handled (#193, T-511).
 
-## [1.0.0] - Unreleased
-
-The demo release: everything in 0.9.0 plus the material for the class demo.
-
-### Added
-- `docs/demo-backend.md`: the backend talk, the route table checked against the app, and the numbers for the slides, each with its command (#132, T-605).
-- `docs/demo-script.md` and the slides in `docs/slides/` (pptx and pdf, built by `scripts/build_slides.py`): a timed demo order, who says what and a fallback plan (#133, T-602).
-
-## [0.9.0] - Unreleased
-
-Release candidate: hardening. API errors are JSON with a stable shape, every page shows loading, empty and error states, CI holds coverage at 90 percent, and the API and README are written up.
-
-### Added
-- JSON error handlers for every `/api/` route (400, 404, 405, 413, 429, 500) with a `code` and a message, and a 16 KB request body limit (#124, T-502).
-- Loading, empty and error states with retry on every page, and a connect timeout on the live battle (#129, T-503).
-- `docs/api.md`: every route, error code and a curl example, with a test that keeps it in step with the app (#126, T-507).
-- README rewritten for the demo: features, screenshots, architecture, setup on macOS, Linux and Windows, tests (#130, T-506).
-
-### Changed
-- CI fails when test coverage of `src` drops under 90 percent (#125, T-504).
-
 ## [0.4.0] - 2026-12-23
 
-The race control release, as integrated on `release/demo-integration` (#167): every page redesigned, the battle as a live broadcast, rankings with intervals and history, accounts, replay, visitor tasks and the real agent engine. The README, demo script and slides of 0.9.0 and 1.0.0 (#130, #133) are covered in those entries.
+The race control release, as integrated on `release/demo-integration` (#167): every page redesigned, the battle as a live broadcast, rankings with intervals and history, accounts, replay, visitor tasks and the real agent engine. The later README, demo script and slides (#130, #133) are listed under Unreleased.
 
 ### Added
 - Demo history on every start: the warm-start battles are also seeded in memory when saving is off (`DEMO_HISTORY`), the vote response carries each lane's Elo move, and a metric with fewer than 5 votes reads "needs 5 votes" instead of 0.0% (#179, T-604-B).
@@ -92,7 +79,7 @@ The race control release, as integrated on `release/demo-integration` (#167): ev
 
 ## [0.3.0] - 2026-12-16
 
-Visitors, stats and accessibility: each visitor gets one blind vote, the home page shows live facts, and the battle and leaderboard pages work with a keyboard and a screen reader. Tagged on `a0edc54`, the merge of #122 and the last M3 change on `main`; the PRs merged after it (#124 on) belong to 0.4.0 and 0.9.0.
+Visitors, stats and accessibility: each visitor gets one blind vote, the home page shows live facts, and the battle and leaderboard pages work with a keyboard and a screen reader. Tagged on `a0edc54`, the merge of #122 and the last M3 change on `main`; the PRs merged after it (#124 on) belong to 0.4.0 and later.
 
 ### Added
 - Visitor sessions with one blind vote per visitor and a battle rate limit with `Retry-After` (#108, T-208).
