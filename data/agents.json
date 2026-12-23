@@ -7,7 +7,7 @@
   "model": "gemini-2.5-flash",
   "enabled": true,
   "disabled_reason": null,
-  "color": "#2F6BFF",
+  "color": "#5A7FCB",
   "tools": [
    "python_exec",
    "calculator",
@@ -29,7 +29,7 @@
   "model": "llama-3.3-70b-versatile",
   "enabled": true,
   "disabled_reason": null,
-  "color": "#F26B1D",
+  "color": "#C4773F",
   "tools": [
    "python_exec",
    "calculator"
@@ -50,7 +50,7 @@
   "model": "qwen/qwen-2.5-coder-32b-instruct",
   "enabled": true,
   "disabled_reason": null,
-  "color": "#9A6700",
+  "color": "#9C8145",
   "tools": [
    "python_exec",
    "calculator",
@@ -135,7 +135,7 @@
   "model": "llama3.1:8b",
   "enabled": false,
   "disabled_reason": "Ollama is not running on localhost:11434",
-  "color": "#D1346B",
+  "color": "#B45C82",
   "tools": [
    "python_exec"
   ],
@@ -155,7 +155,7 @@
   "model": "deepseek/deepseek-r1-0528",
   "enabled": true,
   "disabled_reason": null,
-  "color": "#9D7BFF",
+  "color": "#9788CC",
   "tools": [
    "python_exec",
    "calculator",

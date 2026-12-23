@@ -959,10 +959,10 @@
   --border: #262A38;
   --border-strong: #3A4052;
   --bad: #FF5A5A;
-  --lane-a: #5E8EFF;
-  --lane-b: #FF8B3D;
-  --lane-c: #EBC03A;
-  --lane-d: #F26AAE;
+  --lane-a: #6C8FD6;
+  --lane-b: #D08A52;
+  --lane-c: #CDB25E;
+  --lane-d: #C77BA3;
   --lane-a-soft: #1B2750;
   --lane-b-soft: #3A2212;
   --lane-c-soft: #352C10;
@@ -1023,7 +1023,7 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #fff;
-  border: 2px solid #B7A4FF;
+  border: 2px solid #A79BE0;
   border-radius: 4px;
   box-shadow: 0 0 16px rgba(160, 135, 255, 0.75), inset 0 0 10px rgba(160, 135, 255, 0.45);
 }
