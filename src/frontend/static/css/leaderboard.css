@@ -446,7 +446,7 @@
   color: var(--ink-2);
   text-align: center;
   vertical-align: bottom;
-  white-space: nowrap;
+  line-height: 1.25;
 }
 
 .matrix-col::after {
@@ -502,13 +502,13 @@
   background: var(--surface-2);
 }
 
-/* shade: --s percent of the tone over the panel surface */
+/* shade: --s (16 to 90) scaled by half over the panel surface, so --ink reads on every cell */
 .matrix-cell.is-win {
-  background: color-mix(in srgb, var(--good) calc(var(--s, 30) * 1%), var(--surface));
+  background: color-mix(in srgb, var(--good) calc(var(--s, 30) * 0.5%), var(--surface));
 }
 
 .matrix-cell.is-loss {
-  background: color-mix(in srgb, var(--ink-2) calc(var(--s, 30) * 0.45%), var(--surface));
+  background: color-mix(in srgb, var(--ink-2) calc(var(--s, 30) * 0.25%), var(--surface));
 }
 
 .matrix-cell.is-none {
@@ -531,13 +531,7 @@
 .matrix-rec {
   display: block;
   font-size: var(--fs-label);
-  color: var(--ink-2);
-}
-
-/* strong violet shades take the page colour as text, so the figures keep their contrast in both themes */
-.matrix-cell.is-strong .matrix-pct,
-.matrix-cell.is-strong .matrix-rec {
-  color: var(--bg);
+  color: var(--ink);
 }
 
 .matrix-legend {
@@ -556,9 +550,9 @@
   height: 8px;
   border-radius: 2px;
   background: linear-gradient(90deg,
-    color-mix(in srgb, var(--ink-2) 40%, var(--surface)),
+    color-mix(in srgb, var(--ink-2) 22%, var(--surface)),
     var(--surface-2) 50%,
-    color-mix(in srgb, var(--good) 90%, var(--surface)));
+    color-mix(in srgb, var(--good) 45%, var(--surface)));
 }
 
 .matrix-legend-none {
@@ -614,6 +608,14 @@
 @media (max-width: 1199.98px) {
   .lb-elo-wrap .ci-whisker {
     width: 64px;
+  }
+}
+
+/* the outer columns keep the panel head's inset; narrower screens set their own below */
+@media (min-width: 992px) {
+  #leaderboardTable th:last-child,
+  #leaderboardTable tr:not(.lb-detail) > td:last-child {
+    padding-right: var(--sp-4);
   }
 }
 

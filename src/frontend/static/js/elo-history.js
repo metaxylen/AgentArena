@@ -269,7 +269,10 @@
     var x0 = m.left, x1 = width - m.right;
     var y0 = m.top, y1 = height - m.bottom;
     var pad = Math.max(12, (maxElo - minElo) * 0.06);
-    var lo = minElo - pad, hi = maxElo + pad;
+    var lo = minElo - pad;
+    /* the zone names sit inside the plot: the highest line stays 26 px under its top edge */
+    var band = 26;
+    var hi = maxElo + Math.max(pad, (maxElo - lo) * band / (y1 - y0 - band));
     var x = makeXScale(seedRounds, minSeq, maxSeq, x0, x1, narrow ? 0.3 : 0.36);
     var y = function (v) { return y1 - ((v - lo) / (hi - lo)) * (y1 - y0); };
 

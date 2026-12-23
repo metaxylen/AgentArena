@@ -8,7 +8,7 @@ The teammate you are helping may not know git. You run the git commands for them
 
 ### Rule 1: sync before you work
 
-Three people push to this repo every day. Work only on the newest code, so nobody rebuilds or overwrites what a teammate already merged. Run this at the start of every session, before starting or resuming any task, and again right before every push:
+Four people push to this repo every day. Work only on the newest code, so nobody rebuilds or overwrites what a teammate already merged. Run this at the start of every session, before starting or resuming any task, and again right before every push:
 
 ```bash
 git fetch origin --prune
@@ -39,6 +39,7 @@ If either is wrong or empty, set it with `git config user.name "..."` and `git c
 | ALP | Alparslan | `@metaxylen` |
 | DORUK | Doruk Bayram Kılıç | `@DorukSanchezz` |
 | YIGIT | Yiğit Burak Çetin | `@yigitbc` |
+| RAMAZAN | Ramazan Cici | `@ramazancici` |
 
 **What: the message.** Format:
 

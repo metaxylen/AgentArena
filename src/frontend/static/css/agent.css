@@ -170,6 +170,17 @@
   border-bottom: 0;
 }
 
+/* the outer columns line up with the panel head */
+@media (min-width: 576px) {
+  .ag-table tr > :first-child {
+    padding-left: var(--sp-4);
+  }
+
+  .ag-table tr > :last-child {
+    padding-right: var(--sp-4);
+  }
+}
+
 .ag-stats {
   margin: 0;
 }

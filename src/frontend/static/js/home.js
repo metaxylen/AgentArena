@@ -217,7 +217,7 @@
       a.appendChild(el("span", "latest-category", api.categoryLabels[b.category] || b.category));
       /* the vote is blind: a battle this visitor has not voted on comes without names */
       a.appendChild(el("span", "latest-result" + (b.hidden ? " is-hidden" : ""),
-        b.hidden ? "Vote to reveal" : b.winner === "Tie" ? "Tie" : "Won: " + b.winner));
+        b.hidden ? "Vote to reveal" : b.winner === "Tie" ? "No clear winner" : "Judge\u2019s pick: " + b.winner));
       a.appendChild(el("span", "latest-when tabular-nums", b.time_ago));
       li.appendChild(a);
       latestEl.appendChild(li);
@@ -512,7 +512,7 @@
       lane.score.textContent = byLabel[label].final_score.toFixed(1);
     });
     judge.classList.add("is-done");
-    judgeText.textContent = winner ? "Agent " + winner + " wins on correctness, speed and cost" : "No clear winner: a tie";
+    judgeText.textContent = winner ? "Judge\u2019s pick: Agent " + winner : "No clear winner";
   }
 
   function handle(ev) {

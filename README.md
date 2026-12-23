@@ -207,3 +207,4 @@ The team follows GitHub Flow: every change on a short-lived branch, merged throu
 | Alparslan Kılınç | Lead: repo setup, CI, contracts, agent engine, releases |
 | Doruk Bayram Kılıç | Backend (`src/api/`): store, routes, stream, scoring and ranking, API docs |
 | Yiğit Burak Çetin | Frontend (`src/frontend/`) and content: pages, task catalog, README, demo script |
+| Ramazan Cici | Quality: input validation and hardening, edge-case regression tests |
