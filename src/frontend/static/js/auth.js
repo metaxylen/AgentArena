@@ -112,6 +112,12 @@
     });
   }
 
+  /* Back after a sign-in can restore the form from the back/forward cache, locked and stale:
+     load the page again, as the server now sees this visitor. */
+  window.addEventListener("pageshow", function (e) {
+    if (e.persisted) window.location.reload();
+  });
+
   var login = document.getElementById("loginForm");
   if (login) {
     var loginFields = {
