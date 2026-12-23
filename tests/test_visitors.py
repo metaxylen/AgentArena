@@ -74,10 +74,12 @@ def test_the_same_visitor_cannot_vote_twice():
     assert vote(b, battle_id).status_code == 201  # the other visitor is not blocked
 
 
+TenAnHour = type("TenAnHour", (TestConfig,), {"BATTLES_PER_SESSION_PER_HOUR": 10})
+
+
 def test_the_eleventh_battle_in_an_hour_is_rate_limited():
-    app, a, b = two_visitors()
+    app, a, b = two_visitors(TenAnHour)
     limit = app.config["BATTLES_PER_SESSION_PER_HOUR"]
-    assert limit == 10
     for _ in range(limit):
         make_battle(a)
 
@@ -106,7 +108,7 @@ def test_the_wait_is_said_in_plain_units(seconds, text):
 
 
 def test_the_rate_limit_message_is_human_and_keeps_the_seconds():
-    app, a, _b = two_visitors()
+    app, a, _b = two_visitors(TenAnHour)
     now = [1000.0]
     app.config["STORE"]._clock = lambda: now[0]
     for _ in range(10):
@@ -121,7 +123,7 @@ def test_the_rate_limit_message_is_human_and_keeps_the_seconds():
 
 
 def test_the_rate_window_slides_after_an_hour():
-    app, a, _b = two_visitors()
+    app, a, _b = two_visitors(TenAnHour)
     store = app.config["STORE"]
     now = [1000.0]
     store._clock = lambda: now[0]
@@ -184,23 +186,28 @@ def test_the_latest_list_stays_blind_until_this_visitor_votes():
     pick = state(a, battle_id)["participants"][0]
     assert vote(a, battle_id, pick["id"]).status_code == 201
     names = [p["display_name"] for p in state(a, battle_id)["participants"]]
+    judged = state(a, battle_id)["battle"]["winner_label"]
+    judges_pick = names[[*"ABCD"].index(judged)] if judged else "Tie"
 
     seen_by_a = latest_entry(a, battle_id)
     assert seen_by_a["hidden"] is False
     assert seen_by_a["agents"] == names
-    assert seen_by_a["winner"] == names[0]
+    assert seen_by_a["winner"] == judges_pick
+    assert seen_by_a["your_pick"] == names[0]
 
     seen_by_b = latest_entry(b, battle_id)
     assert seen_by_b["hidden"] is True
     assert seen_by_b["agents"] is None and seen_by_b["winner"] is None
+    assert seen_by_b["your_pick"] is None
     assert seen_by_b["task_title"] and seen_by_b["time_ago"]  # the rest still shows
 
     assert vote(b, battle_id).status_code == 201  # b votes a tie
     seen_by_b = latest_entry(b, battle_id)
     assert seen_by_b["hidden"] is False
     assert seen_by_b["agents"] == names
-    assert seen_by_b["winner"] == "Tie"  # each visitor sees their own pick
-    assert latest_entry(a, battle_id)["winner"] == names[0]
+    assert seen_by_b["your_pick"] == "Tie"  # each visitor sees their own pick
+    assert latest_entry(a, battle_id)["your_pick"] == names[0]
+    assert seen_by_b["winner"] == judges_pick  # and nobody's vote changes the judge's
 
 
 def test_a_battle_voted_by_two_visitors_is_listed_once():
@@ -220,6 +227,12 @@ def test_the_latest_list_starts_empty_without_a_seed_list():
     """T-604-B: every entry is a real battle, so a store with no battles lists none."""
     _app, a, _b = two_visitors()
     assert a.get("/api/battles").get_json()["battles"] == []
+
+
+def test_a_team_can_rehearse_without_using_up_the_live_demo():
+    app, a, _b = two_visitors()
+    for _ in range(40):
+        make_battle(a)
 
 
 def test_a_limit_of_zero_or_less_means_no_limit():
@@ -243,4 +256,6 @@ def test_answers_and_scores_stay_hidden_until_the_verdict():
     finished = state(b, battle_id)
     assert finished["battle"]["status"] == "finished"
     assert all(p["score"] is not None for p in finished["participants"])
-    assert any(p["final_answer"] for p in finished["participants"])
+    # an answer exactly on the lanes that finished; a random battle may have none (T-418)
+    for p in finished["participants"]:
+        assert (p["final_answer"] is not None) == (p["status"] == "done")

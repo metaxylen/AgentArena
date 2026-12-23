@@ -28,24 +28,26 @@ It plays two visitors (two cookie jars) and checks every page answers, a 2-agent
 
 ## 3. By hand in the browser
 
-Tick each line on your own machine. Do it once in light mode and once in dark mode.
+Tick each line on your own machine. Do it once in light mode and once in dark mode. Start from `flask --app run demo-reset` and then `python run.py`, and type `127.0.0.1`, not `localhost` (on macOS `localhost:5000` can reach AirPlay).
 
 | # | Step | Expected |
 |---|---|---|
-| 1 | Open `/` | Hero facts show numbers, latest battles list is filled (warm start), names hidden on battles you did not vote on |
-| 2 | `/arena`: pick a task, 2 agents, Start battle | Moves to `/battle/<id>`, two columns stream steps live |
-| 3 | `/arena` again with 4 agents | Four columns; on a phone width, lane tabs switch between them |
-| 4 | Refresh the battle page mid-battle | The battle replays from the start and continues, nothing shown twice |
-| 5 | Open the same battle in a second tab | Both tabs stream the same events |
-| 6 | Vote with the mouse, then on another battle with the keyboard (`1` to `4`, `0` or `T` for a tie) | Names revealed, the judge agreement line appears |
+| 1 | Open `/` | The headline, **Quick battle**, a finished battle replaying once, Standings and four latest battles (warm start); names hidden on battles you did not vote on; a line says the demo is scripted |
+| 2 | Press **Q** | Grid card, start lights, running order re-sorting, the verdict read from last place to first, then one result card per lane and the vote bar |
+| 3 | `/arena`: pick a task and 2 agents, Start battle | Moves to `/battle/<id>`, two lanes stream steps live; on a phone width, lane tabs switch between them |
+| 4 | Refresh the battle page mid-race | The race continues where it was, nothing shown twice; **Watch again** restarts it |
+| 5 | Open the same battle in a second tab | Both tabs show the same events |
+| 6 | Vote with the mouse, then on another battle with the keyboard (`1` to `4`, `0` or `T` for a tie) | Names revealed with the Elo changes, a line says whether you and the judge agreed |
 | 7 | Open the same battle in a second browser (or a private window) | Still blind there; that browser can vote too |
-| 8 | `/leaderboard` | Rows and the chart changed after the votes; category tabs and sorting work |
-| 9 | Stop the server (`Ctrl+C`), start it again, open `/leaderboard` and the battle | Votes and battles are still there |
-| 10 | `flask --app run demo-reset`, restart | Back to the warm-start leaderboard and latest list |
-| 11 | Theme button in the navbar | Switches mode, choice survives a reload, no light flash on load |
-| 12 | `/about` | Readable in both modes |
-| 13 | Every page at 390 px (DevTools device toolbar) | No horizontal scroll, every button reachable |
-| 14 | Start 11 battles in one browser within an hour | The 11th shows a "try again" message (`429`) |
+| 8 | **See the leaderboard** | The arrival banner says what moved; category tabs, **Rank by** and sorting work |
+| 9 | Tick two agents, **Compare 2 agents**; also open `/compare?agents=1,2` | A headline with the margin, the scorecard, categories, head to head and the same task side by side |
+| 10 | Open `/battle/7`, then an agent from the leaderboard | A finished side-by-side battle with its results at once; the agent card with Elo, categories and recent battles |
+| 11 | Stop the server (`Ctrl+C`), start it again, open `/leaderboard` and the battle | Votes and battles are still there |
+| 12 | Stop the server, `flask --app run demo-reset`, start it again | Back to the warm-start leaderboard: 13 battles, 11 votes |
+| 13 | Theme button in the navbar | Switches mode, choice survives a reload, no light flash on load |
+| 14 | `/about` and `/tv` | Readable in both modes; the TV loops by itself |
+| 15 | Every page at 390 px (DevTools device toolbar) | No horizontal page scroll, every button reachable |
+| 16 | Restart with `BATTLES_PER_SESSION_PER_HOUR=10` and start 11 battles in one browser | The 11th shows a "try again" message (`429`); the default limit is 100 |
 
 ## 4. Run log
 
@@ -53,7 +55,7 @@ Tick each line on your own machine. Do it once in light mode and once in dark mo
 
 - Section 1: install, `python -m pytest` (379 passed), `ruff check .` and `python run.py` all fine.
 - Section 2: the smoke script passed 20 of 20 checks against `python run.py` with the default `STREAM_TIME_SCALE`.
-- Section 3: steps 9, 10 and 14 were run with `curl` instead of a browser: battles and votes survive a restart, `demo-reset` prints `reset` and the next start is back at 12 battles and 11 votes, and the 11th battle in an hour answers `429` with `Retry-After: 3600`. The browser-only steps (1 to 8 and 11 to 13) are for each teammate's own run.
+- Section 3: steps 9, 10 and 14 were run with `curl` instead of a browser: battles and votes survive a restart, `demo-reset` prints `reset` and the next start is back at 13 battles and 11 votes, and the 11th battle in an hour answers `429` with `Retry-After: 3600`. The browser-only steps (1 to 8 and 11 to 13) are for each teammate's own run.
 
 Problems found, each with an issue and a plan line:
 

@@ -51,9 +51,7 @@ def test_battle_page_includes_the_poster_panel_and_dialog(client):
     panel = html.split('id="sharePanel"', 1)[1].split(">", 1)[0]
     assert "hidden" in panel
     for el in (
-        "posterThumbCanvas",
         "sharePosterBtn",
-        "shareCopyBtn",
         "posterDialog",
         "posterCanvas",
         "posterDownloadBtn",
@@ -167,16 +165,19 @@ def test_poster_names_lanes_and_reads_the_vote(client):
     poster = _node(f"S.buildPoster({json.dumps(detail)}, {json.dumps(body)}, 'B', 'h/b')")
     assert {r["name"] for r in poster["rows"]} == {"Model A", "Model B"}
     assert poster["category"] == "Math" and poster["mode"] == "blind"
-    assert poster["verdict"]["kind"] == ("agree" if winner == "B" else "split")
+    # the battle is random: the judge may pick either lane, or neither
+    assert poster["verdict"]["kind"] == {"B": "agree", "A": "split", None: "tie"}[winner]
 
 
 @needs_node
 def test_verdict_and_number_formats():
     got = _node(
         "[S.verdict('A', 'A'), S.verdict('A', 'B'), S.verdict(null, 'tie'), S.verdict('A', 'tie'),"
-        " S.verdict('A', null), S.verdict('A', null, 'side')].map(function (v) { return v.kind; })"
+        " S.verdict('A', null), S.verdict('A', null, 'side'), S.verdict(null, 'A')]"
+        ".map(function (v) { return v.kind; })"
     )
-    assert got == ["agree", "split", "agree", "split", "none", "side"]
+    # a tie on either side is not a split decision
+    assert got == ["agree", "split", "agree", "tie", "none", "side", "tie"]
     assert _node("[S.fmtTime(2197), S.fmtTime(83450), S.fmtTime(null)]") == [
         "2.20s",
         "1:23.45",

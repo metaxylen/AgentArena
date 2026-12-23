@@ -106,7 +106,7 @@ def test_leaderboard_ranks_by_each_key(rank_by):
     body = board(client, f"?rank_by={rank_by}")
     assert body["rank_by"] == rank_by
     rows = body["rows"]
-    assert len(rows) == 7
+    assert len(rows) == 8
     assert [r["slug"] for r in rows] == [r["slug"] for r in sort_rows(rows, rank_by)]
     for row in rows:
         assert {"quality_per_dollar", "steps_per_solve", "judge_agreement"} <= row.keys()
@@ -152,8 +152,8 @@ def test_matrix_shape_and_votes():
     body = client.get("/api/leaderboard/matrix").get_json()
     assert body["category"] == "all"
     slugs = [a["slug"] for a in body["agents"]]
-    assert len(slugs) == 7 and len(body["cells"]) == 7
-    assert all(len(row) == 7 for row in body["cells"])
+    assert len(slugs) == 8 and len(body["cells"]) == 8
+    assert all(len(row) == 8 for row in body["cells"])
     i, j = slugs.index("gemini-flash"), slugs.index("mock-guesser")
     assert body["cells"][i][i] is None
     a, b = body["cells"][i][j], body["cells"][j][i]

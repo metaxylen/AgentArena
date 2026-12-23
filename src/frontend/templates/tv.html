@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Arena TV: AgentArena on a loop for a projector or a screen. Four agents race on one task, then the standings and the head-to-head record.">
+  <meta name="description" content="Arena TV: AgentArena on a loop for a projector or a screen. Finished battles replayed as races, then the standings and the head-to-head record.">
   <title>Arena TV — AgentArena</title>
   <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230F1012'/%3E%3Cpath d='M0 0h4v4H0zM8 0h4v4H8zM4 4h4v4H4zM12 4h4v4h-4zM0 8h4v4H0zM8 8h4v4H8zM4 12h4v4H4zM12 12h4v4h-4z' fill='%23ECEDEF'/%3E%3C/svg%3E">
@@ -27,6 +27,9 @@
       <span id="tvOnAir" class="tv-bug-live"><i></i><span id="tvOnAirText">Live</span></span>
       <span id="tvClock" class="tv-bug-clock font-mono tabular-nums">00:00:00</span>
       <span id="tvBattleNo" class="tv-bug-no">Battle&nbsp;&ndash;</span>
+      {%- if scripted_demo %}
+      <span class="tv-bug-demo">Scripted demo</span>
+      {%- endif %}
     </div>
 
     <!-- the running order of the show; the current segment fills while it is on screen -->
@@ -57,7 +60,7 @@
       </header>
       <div class="race-bar-card tv-tower">
         <div class="race-cols tv-cols" aria-hidden="true">
-          <span>Pos</span><span>Agent</span><span>Steps used</span><span>Steps</span><span>Tokens</span><span>Cost</span><span>Time</span>
+          <span>Pos</span><span>Agent</span><span>Progress</span><span>Steps</span><span>Tokens</span><span>Cost</span><span>Time</span>
         </div>
         <div id="raceBarTracks"></div>
       </div>
@@ -121,7 +124,7 @@
   <button type="button" data-key="n">Next</button>
   <a href="{{ url_for('pages.home') }}">Exit</a>
 </nav>
-<p class="visually-hidden">Arena TV plays by itself. Keys: Space pauses, N skips to the next scene, F toggles full screen, Escape leaves. TV battles run side by side: they take no vote and never change the Elo.</p>
+<p class="visually-hidden">Arena TV plays by itself. Keys: Space pauses, N skips to the next scene, F toggles full screen, Escape leaves. The TV replays finished battles: it takes no vote and never changes the Elo.{% if scripted_demo %} Scripted demo: no AI model is called, and answers, timings, costs and scores are simulated.{% endif %}</p>
 <div id="liveAnnouncer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
 <noscript><p class="tv-noscript">Arena TV needs JavaScript. The <a href="{{ url_for('pages.leaderboard') }}">leaderboard</a> works without it.</p></noscript>
 

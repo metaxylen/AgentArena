@@ -9,7 +9,7 @@
   var MAX_AGENTS = 4;
   var MIN_AGENTS = 2;
 
-  var DEFAULT_SLUGS = ["gemini-flash", "mock-guesser", "qwen-coder"];
+  var DEFAULT_SLUGS = ["gemini-flash", "deepseek-r1", "qwen-coder"];
 
   var LETTERS = ["A", "B", "C", "D"];
 
@@ -23,8 +23,8 @@
 
   /* T-411: "blind" (default) hides the names until the vote; "side" shows them and takes no vote */
   var MODE_NOTES = {
-    blind: "Agents stay anonymous until you vote.",
-    side: "Side by side: names are shown, there is no vote and the leaderboard does not change."
+    blind: "Lanes are shuffled and names stay hidden until you vote.",
+    side: "Names show from the start. No vote, so the Elo does not move."
   };
 
   function $(id) { return document.getElementById(id); }
@@ -39,11 +39,13 @@
   var els = {
     filterGroup: $("categoryFilterGroup"),
     search: $("taskSearch"),
+    categorySelect: $("categorySelect"),
     taskCount: $("taskCount"),
     taskGrid: $("taskGrid"),
     agentList: $("agentList"),
     agentCounter: $("agentCounter"),
     summaryTask: $("summaryTask"),
+    summaryTaskLine: $("summaryTaskLine"),
     summaryAgents: $("summaryAgents"),
     startBtn: $("startBattleBtn"),
     startBtnBar: $("startBattleBtnBar"),
@@ -63,7 +65,7 @@
     return (task.title + " " + task.prompt).toLowerCase().indexOf(state.query) !== -1;
   }
 
-  /* one row per task, a dense list like a timing sheet; the whole row is the toggle button */
+  /* one row per task; the whole row is the toggle button and only the picked one opens up */
   function renderTasks() {
     if (!els.taskGrid) return;
     els.taskGrid.textContent = "";
@@ -83,8 +85,8 @@
         onClick: function () {
           state.query = "";
           if (els.search) els.search.value = "";
-          var all = els.filterGroup && els.filterGroup.querySelector('button[data-category="all"]');
-          if (all) all.click();
+          if (els.categorySelect) els.categorySelect.value = "all";
+          if (window.AgentArena.chips.press(els.filterGroup, "data-category", "all")) pickCategory("all");
         }
       });
       return;
@@ -98,24 +100,16 @@
       btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
       btn.dataset.taskId = String(task.id);
 
-      var mark = el("span", "task-mark");
-      mark.setAttribute("aria-hidden", "true");
-      btn.appendChild(mark);
-      btn.appendChild(el("span", "task-id font-mono tabular-nums", String(task.id).padStart(2, "0")));
-
       var main = el("span", "task-main");
       main.appendChild(el("span", "task-select-title", task.title));
-      main.appendChild(el("span", "task-prompt-preview", task.prompt));
-      if (task.source) main.appendChild(el("span", "task-source", task.source.label));
+      main.appendChild(el("span", "task-meta", task.category + ", " + task.difficulty.toLowerCase()));
+      if (isSelected) {
+        main.appendChild(el("span", "task-prompt-preview", task.prompt));
+        var how = "Scored by: " + (task.checkType === "judge only" ? "the judge alone" : task.checkType + " check");
+        main.appendChild(el("span", "task-check", how));
+        if (task.source) main.appendChild(el("span", "task-source", task.source.label));
+      }
       btn.appendChild(main);
-
-      var cat = el("span", "task-cell task-cat");
-      cat.appendChild(el("span", "aa-badge " + window.AgentArena.getCategoryBadgeClass(task.category), task.category));
-      btn.appendChild(cat);
-      var diff = el("span", "task-cell task-diff");
-      diff.appendChild(el("span", "aa-badge " + window.AgentArena.getDifficultyBadgeClass(task.difficulty), task.difficulty));
-      btn.appendChild(diff);
-      btn.appendChild(el("span", "task-check font-mono", task.checkType));
 
       btn.addEventListener("click", function () {
         state.selectedTaskId = task.id;
@@ -128,100 +122,62 @@
 
       els.taskGrid.appendChild(btn);
     });
-
-    /* the list scrolls inside its card: a sticky strip says how many tasks are still below */
-    var more = el("div", "task-more");
-    more.setAttribute("aria-hidden", "true");
-    els.taskGrid.appendChild(more);
-    updateTaskMore();
+    syncTaskLine();
   }
 
-  function updateTaskMore() {
-    var list = els.taskGrid;
-    var more = list && list.querySelector(".task-more");
-    if (!more) return;
-    var rows = list.querySelectorAll(".task-row");
-    var edge = list.scrollTop + list.clientHeight;
-    var below = 0;
-    for (var i = 0; i < rows.length; i++) {
-      if (rows[i].offsetTop + rows[i].offsetHeight / 2 > edge) below++;
-    }
-    more.textContent = below + " more below \u00b7 scroll";
-    more.hidden = below === 0;
+  /* the grid names the picked task only when its row is out of sight (filtered away, or a phone) */
+  function syncTaskLine() {
+    if (!els.summaryTaskLine) return;
+    var shown = tasks.some(function (t) { return t.id === state.selectedTaskId && matches(t); });
+    els.summaryTaskLine.classList.toggle("is-listed", shown);
   }
 
-  if (els.taskGrid) {
-    els.taskGrid.addEventListener("scroll", updateTaskMore, { passive: true });
-    window.addEventListener("resize", updateTaskMore);
+  function setLanes(ids) {
+    state.selectedAgentIds = ids;
+    renderAgents();
+    renderSummary();
   }
 
+  /* only the agents not yet in a lane are offered; the unavailable ones fold into one line */
   function renderAgents() {
     if (!els.agentList) return;
     els.agentList.textContent = "";
 
     var maxReached = state.selectedAgentIds.length >= MAX_AGENTS;
-
-    agents.forEach(function (agent) {
-      var isSelected = state.selectedAgentIds.indexOf(agent.id) !== -1;
-      var locked = agent.enabled && !isSelected && maxReached;
-      var isDisabled = !agent.enabled || locked;
-
-      var label = el("label", "agent-option" +
-        (isSelected ? " is-selected" : "") +
-        (!agent.enabled ? " is-disabled" : "") +
-        (locked ? " is-locked" : ""));
-
-      var main = el("div", "agent-main");
-
-      var checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.className = "form-check-input";
-      checkbox.checked = isSelected;
-      checkbox.disabled = isDisabled;
-      checkbox.value = String(agent.id);
-      checkbox.name = "agents";
-
-      checkbox.addEventListener("change", function () {
-        if (checkbox.checked) {
-          if (state.selectedAgentIds.length < MAX_AGENTS && state.selectedAgentIds.indexOf(agent.id) === -1) {
-            state.selectedAgentIds.push(agent.id);
-          }
-        } else {
-          state.selectedAgentIds = state.selectedAgentIds.filter(function (id) { return id !== agent.id; });
-        }
-        renderAgents();
-        renderSummary();
-        var again = els.agentList.querySelector('input[value="' + agent.id + '"]');
-        if (again && !again.disabled) again.focus();
-      });
-
-      var text = el("div", "agent-text");
-      var nameRow = el("div", "agent-name");
-      var slot = state.selectedAgentIds.indexOf(agent.id);
-      if (slot !== -1) {
-        var tag = el("span", "lane-tag lane-" + LETTERS[slot].toLowerCase(), LETTERS[slot]);
-        tag.setAttribute("aria-label", "lane " + LETTERS[slot]);
-        nameRow.appendChild(tag);
-      }
-      nameRow.appendChild(document.createTextNode(agent.name));
-      text.appendChild(nameRow);
-      text.appendChild(el("div", "agent-model font-mono", agent.model));
-      if (!agent.enabled && agent.disabledReason) {
-        text.appendChild(el("div", "agent-reason", agent.disabledReason));
-      } else if (locked) {
-        text.appendChild(el("div", "agent-model", "Grid full: free a lane first"));
-      }
-
-      main.appendChild(checkbox);
-      main.appendChild(text);
-
-      label.appendChild(main);
-      label.appendChild(el("span", "aa-badge aa-badge-neutral", agent.provider));
-      els.agentList.appendChild(label);
+    var free = agents.filter(function (a) {
+      return a.enabled && state.selectedAgentIds.indexOf(a.id) === -1;
     });
 
-    if (els.agentCounter) {
-      els.agentCounter.textContent = state.selectedAgentIds.length + " of " + MAX_AGENTS + " lanes";
+    free.forEach(function (agent) {
+      var add = el("button", "agent-add");
+      add.type = "button";
+      add.disabled = maxReached;
+      add.dataset.agentId = String(agent.id);
+      add.title = agent.provider + " \u00b7 " + agent.model;
+      add.setAttribute("aria-label", "Add " + agent.name + " to the grid");
+      var plus = document.createElement("i");
+      plus.className = "bi bi-plus-lg";
+      plus.setAttribute("aria-hidden", "true");
+      add.appendChild(plus);
+      add.appendChild(document.createTextNode(agent.name));
+      add.addEventListener("click", function () {
+        setLanes(state.selectedAgentIds.concat(agent.id));
+        var next = els.agentList.querySelector(".agent-add:not(:disabled)") || els.startBtn;
+        if (next && !next.disabled) next.focus();
+      });
+      els.agentList.appendChild(add);
+    });
+
+    if (maxReached) els.agentList.appendChild(el("p", "agent-full", "Grid full: free a lane first"));
+
+    var off = agents.filter(function (a) { return !a.enabled; });
+    if (off.length) {
+      var box = el("details", "agent-off");
+      box.appendChild(el("summary", null, off.length + " unavailable"));
+      off.forEach(function (agent) {
+        box.appendChild(el("p", "agent-reason", agent.name + ": " + (agent.disabledReason || "not available")));
+      });
+      els.agentList.appendChild(box);
     }
   }
 
@@ -231,6 +187,7 @@
 
     if (els.summaryTask) els.summaryTask.textContent = taskText;
     if (els.barTask) els.barTask.textContent = taskText;
+    syncTaskLine();
 
     var count = state.selectedAgentIds.length;
     if (els.barAgents) {
@@ -238,6 +195,7 @@
         ? "Pick " + (MIN_AGENTS - count) + " more agent" + (MIN_AGENTS - count === 1 ? "" : "s")
         : count + " agents \u00b7 " + (state.mode === "side" ? "side by side" : "blind");
     }
+    if (els.agentCounter) els.agentCounter.textContent = count + " of " + MAX_AGENTS + " lanes";
     if (els.modeNote) els.modeNote.textContent = MODE_NOTES[state.mode];
 
     if (els.summaryAgents) {
@@ -249,8 +207,9 @@
         li.appendChild(el("span", "lane-tag", letter));
         var info = el("span", "slot-info");
         if (agent) {
+          li.title = agent.model;
           info.appendChild(el("span", "slot-name wrap-anywhere", agent.name));
-          info.appendChild(el("span", "slot-model font-mono", agent.provider + " · " + agent.model));
+          info.appendChild(el("span", "slot-provider", agent.provider));
           li.appendChild(info);
           var remove = el("button", "slot-remove");
           remove.type = "button";
@@ -260,15 +219,13 @@
           x.setAttribute("aria-hidden", "true");
           remove.appendChild(x);
           remove.addEventListener("click", function () {
-            state.selectedAgentIds = state.selectedAgentIds.filter(function (sid) { return sid !== id; });
-            renderAgents();
-            renderSummary();
-            var next = els.summaryAgents.querySelector(".slot-remove") || els.agentList.querySelector("input:not(:disabled)");
+            setLanes(state.selectedAgentIds.filter(function (sid) { return sid !== id; }));
+            var next = els.summaryAgents.querySelector(".slot-remove") || els.agentList.querySelector(".agent-add");
             if (next) next.focus();
           });
           li.appendChild(remove);
         } else {
-          info.appendChild(el("span", "slot-empty", idx < MIN_AGENTS ? "Empty lane, needs an agent" : "Empty lane, optional"));
+          info.appendChild(el("span", "slot-empty", idx < MIN_AGENTS ? "Needs an agent" : "Optional"));
           li.appendChild(info);
         }
         els.summaryAgents.appendChild(li);
@@ -309,16 +266,36 @@
     }
   });
 
+  function pickCategory(value) {
+    state.category = value;
+    if (els.categorySelect) els.categorySelect.value = value;
+    var q = new URLSearchParams(window.location.search);
+    if (value === "all") q.delete("category"); else q.set("category", value);
+    var qs = q.toString();
+    history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : ""));
+    renderTasks();
+  }
+
   function bindEvents() {
-    /* the category chips: chips.js, the same row as on the tasks, history and leaderboard pages */
-    window.AgentArena.chips.bind(els.filterGroup, "data-category", function (value) {
-      state.category = value;
-      var q = new URLSearchParams(window.location.search);
-      if (value === "all") q.delete("category"); else q.set("category", value);
-      var qs = q.toString();
-      history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : ""));
-      renderTasks();
-    });
+    /* the category chips: chips.js, the same row as on the tasks and leaderboard pages; phones get a select */
+    window.AgentArena.chips.bind(els.filterGroup, "data-category", pickCategory);
+    if (els.categorySelect) {
+      els.categorySelect.value = state.category;
+      els.categorySelect.addEventListener("change", function () {
+        window.AgentArena.chips.press(els.filterGroup, "data-category", els.categorySelect.value);
+        pickCategory(els.categorySelect.value);
+      });
+    }
+
+    /* the phone's bottom bar shows only while the grid's own Start button is off screen */
+    var bar = $("arenaBar");
+    if (bar && els.startBtn && window.IntersectionObserver) {
+      new IntersectionObserver(function (entries) {
+        bar.classList.toggle("is-away", entries[entries.length - 1].isIntersecting);
+      }).observe(els.startBtn);
+    } else if (bar) {
+      bar.classList.remove("is-away");
+    }
 
     if (els.search) {
       els.search.addEventListener("input", function () {

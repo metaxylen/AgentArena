@@ -9,6 +9,7 @@ runner's `emit` adds it.
 from __future__ import annotations
 
 import json
+import logging
 import re
 import time
 from collections.abc import Callable
@@ -24,6 +25,12 @@ from src.agents.types import (
     ToolContext,
     ToolResult,
 )
+
+log = logging.getLogger(__name__)
+
+# What a spectator reads when a run breaks. The stream of a blind battle must not say which
+# provider or model is behind a lane, so the detail stays in the server log.
+STREAM_ERROR = "The model could not be reached. The agent stopped without an answer."
 
 SYSTEM_PROMPT = (
     "You are a careful problem solver. Use tools when they help. End with `FINAL ANSWER: <answer>`."
@@ -98,6 +105,7 @@ def run_agent(
             model, tools, task_prompt, ctx, limits, emit, system_prompt, clock, start, state, result
         )
     except Exception as err:  # emit or anything else broke: still return a result
+        log.exception("Agent run failed")
         return result("error", error=f"{type(err).__name__}: {err}")
 
 
@@ -117,7 +125,8 @@ def _loop(model, tools, task_prompt, ctx, limits, emit, system_prompt, clock, st
             response = model.complete(messages, tool_schemas)
         except Exception as err:
             message = f"Model call failed: {type(err).__name__}: {err}"
-            emit("agent_error", {"error": message})
+            log.warning(message)
+            emit("agent_error", {"error": STREAM_ERROR})
             return result("error", error=message)
         state["steps"] += 1
         state["in"] += max(0, int(response.input_tokens))

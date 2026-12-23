@@ -57,7 +57,7 @@ def test_battle_page_has_hidden_share_buttons_and_the_share_script(client):
     assert 'id="sharePanel"' in html
     panel = html.split('id="sharePanel"', 1)[1].split(">", 1)[0]
     assert "hidden" in panel
-    assert 'id="sharePosterBtn"' in html and 'id="shareCopyBtn"' in html
+    assert 'id="sharePosterBtn"' in html and 'id="posterLinkBtn"' in html
     assert html.index("js/battle.js") < html.index("js/share.js")
 
 

@@ -89,7 +89,7 @@ def test_motion_respects_reduced_motion():
     assert "prefers-reduced-motion: reduce" in eh
     assert "if (reduceMotion) return;" in eh
     lb = _read("js/leaderboard.js")
-    assert "if (EH.reduceMotion) return;" in lb  # rows stay put, deltas still show
+    assert "if (EH.reduceMotion || moved) return;" in lb  # rows stay put, deltas still show
     css = _read("css/elo-history.css")
     assert "@media (prefers-reduced-motion: reduce)" in css
 
@@ -138,6 +138,17 @@ def test_labels_are_pushed_apart_inside_the_bounds():
     assert all(b - a >= 16 for a, b in zip(got[:3], got[1:3], strict=False))
     clamped = _node(["spreadLabels"], "spreadLabels([5, 6], 10, 0, 100)")
     assert clamped[0] >= 0 and clamped[1] - clamped[0] >= 10
+
+
+@needs_node
+def test_overlapping_flags_drop_the_older_one():
+    # the newest flag comes first and extends left, the older one extends right: their anchors are
+    # far apart while the boxes cross
+    got = _node(
+        ["keepApart"],
+        "[keepApart([[600, 800], [480, 690]], 12), keepApart([[600, 800], [300, 500]], 12)]",
+    )
+    assert got == [[0], [0, 1]]
 
 
 @needs_node

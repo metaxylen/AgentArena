@@ -85,11 +85,12 @@ def final_scores(participants: list[dict], verdicts: Iterable[Verdict]) -> list[
 def score_scripted_runs(task: dict, runs: list[dict]) -> tuple[list[dict], str | None]:
     """Verdicts and winner for the demo's scripted runs: (verdicts, winner_label).
 
-    Each run has `label`, `outcome` ("right", "wrong", "error" or "limit"), `jitter` (0 to 2, the
-    judge's spread), `duration_ms`, `cost_usd` and optionally `reason`, the judge's text.
-    final = 70 * correctness + 15 * speed + 15 * cost, rounded to 0.1. Unlike
-    `final_scores`, speed and cost points go only to runs whose outcome is "right", also
-    on judge_only tasks, where a wrong answer still gets judge_score / 10 correctness.
+    Each run has `label`, `outcome` ("right", "wrong", "error" or "limit"), `duration_ms`,
+    `cost_usd` and optionally `reason`, the judge's text. The scripted judge is consistent: a
+    right answer is fully correct and anything else earns nothing, on judge_only tasks too, so
+    identical answers always score the same correctness.
+    final = 70 * correctness + 15 * speed + 15 * cost, rounded to 0.1; speed and cost points go
+    only to right runs.
     """
     judge_only = task["check_type"] == "judge_only"
     correct = [r for r in runs if r["outcome"] == "right"]
@@ -97,28 +98,20 @@ def score_scripted_runs(task: dict, runs: list[dict]) -> tuple[list[dict], str |
     cheapest = min((r["cost_usd"] for r in correct), default=None)
     verdicts = []
     for run in runs:
-        outcome = run["outcome"]
-        judge_score = {
-            "right": run["jitter"] + 8,
-            "wrong": run["jitter"] + 2,
-            "error": 0,
-            "limit": 0,  # no final answer to judge (T-418)
-        }[outcome]
-        correctness = judge_score / 10 if judge_only else (1.0 if outcome == "right" else 0.0)
-        if outcome in ("error", "limit"):
-            correctness = 0.0
-        speed = (fastest / run["duration_ms"]) if outcome == "right" and run["duration_ms"] else 0.0
+        right = run["outcome"] == "right"
+        speed = (fastest / run["duration_ms"]) if right and run["duration_ms"] else 0.0
         cost = 0.0
-        if outcome == "right":
+        if right:
             if run["cost_usd"] == cheapest:
                 cost = 1.0
             else:
                 cost = cheapest / run["cost_usd"] if cheapest else 0.0
+        correctness = 1.0 if right else 0.0
         verdicts.append(
             {
                 "label": run["label"],
-                "check_passed": None if judge_only else outcome == "right",
-                "judge_score": judge_score,
+                "check_passed": None if judge_only else right,
+                "judge_score": 10 if right else 0,
                 "reason": run.get("reason"),
                 "final_score": round(W_CORRECT * correctness + W_SPEED * speed + W_COST * cost, 1),
             }

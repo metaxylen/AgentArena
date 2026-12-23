@@ -30,8 +30,8 @@ def test_the_battle_header_arrives_with_the_page(client):
     task = client.get("/api/tasks/1").get_json()["task"]
     assert f'<h1 id="battleTaskTitle" class="battle-title">{escape(task["title"])}</h1>' in html
     assert f'class="battle-prompt">{escape(task["prompt"])}</p>' in html
-    assert '<span id="battleTaskCategory" class="aa-badge aa-badge-math">Math</span>' in html
-    assert 'class="aa-badge aa-badge-medium">Medium</span>' in html
+    assert '<span id="battleTaskCategory" class="battle-tag">Math</span>' in html
+    assert '<span id="battleTaskDifficulty" class="battle-tag">Medium</span>' in html
     assert ">Blind</span>" in html
     assert f"<title>{escape(task['title'])} — Live battle — AgentArena</title>" in html
     # the clock starts in the format the broadcast layer keeps, so its width does not change
@@ -42,7 +42,7 @@ def test_the_battle_header_arrives_with_the_page(client):
 def test_a_side_by_side_battle_says_so_before_any_script_runs(client):
     resp = client.post("/api/battles", json={"task_id": 1, "agent_ids": [1, 2], "mode": "side"})
     html = client.get(f"/battle/{resp.get_json()['battle_id']}").get_data(as_text=True)
-    assert 'class="aa-badge mode-badge is-side"' in html
+    assert 'class="battle-tag mode-badge is-side"' in html
     assert ">Side by side</span>" in html
 
 
@@ -63,9 +63,12 @@ def test_a_visitor_task_title_is_escaped_in_the_server_rendered_header(client):
 
 def test_the_prompt_toggle_is_settled_before_the_battle_loads():
     js = _read("js/battle.js")
-    sync = js.index("  function syncPromptToggle()")
-    assert js.index("  syncPromptToggle();\n", sync) < js.index("  function loadBattle()")
-    assert 'window.addEventListener("resize", syncPromptToggle);' in js
+    call = 'var syncPrompt = lanes.promptToggle($("battleTaskPrompt"), $("promptToggle"));'
+    assert js.index(call) < js.index("  function loadBattle()")
+    # the shared control (race-lanes.js, also on the replay) settles at once and on resize
+    lanes = _read("js/race-lanes.js")
+    toggle = lanes[lanes.index("  function promptToggle(") : lanes.index("  function laneTag(")]
+    assert 'window.addEventListener("resize", sync);\n    sync();' in toggle
 
 
 # ---------- S-10: the race stage keeps its room while the battle loads ----------
@@ -80,7 +83,7 @@ def test_the_race_stage_holds_the_loading_box_and_its_room_until_the_lanes_exist
     assert ".race-stage.is-pending {\n  min-height: 100vh;\n}" in css
     assert ".race-stage.is-pending > .race-bar-card {\n  display: none;\n}" in css
     js = _read("js/battle.js")
-    start = js[js.index("  function startStream()") : js.index("  function openStream()")]
+    start = js[js.index("  function startStream()") : js.index("  function openStream(")]
     assert start.index("renderInitialLayout();") < start.index(
         'stage.classList.remove("is-pending");'
     )
@@ -95,17 +98,21 @@ def test_the_agent_card_header_is_rendered_on_the_server(client):
     assert f'<h1 id="agentName" class="aa-title">{escape(agent["display_name"])}</h1>' in html
     assert f'style="--chip: {agent["color"]}"' in html
     assert f"{agent['model']}</p>" in html
-    assert '<span class="aa-badge ag-on">Enabled</span>' in html
-    assert html.count('<i class="bi bi-wrench" aria-hidden="true"></i>') == len(agent["tools"])
+    # T-516: only an unavailable agent is marked, and the tools are one plain sentence
+    assert "Unavailable</span>" not in html
+    words = {"python_exec": "Python", "calculator": "a calculator", "file_read": "a file reader"}
+    sentence = html[html.index('<p class="ag-tools">') :]
+    sentence = sentence[: sentence.index("</p>")]
+    assert all(words[t] in sentence for t in agent["tools"])
     assert f"<title>{escape(agent['display_name'])} — Agent card — AgentArena</title>" in html
     # the "of N agents" line keeps its height before the position is known
     assert '<span id="agentPosOf" class="aa-label">&nbsp;</span>' in html
 
 
-def test_a_disabled_agent_shows_off_and_its_reason_without_a_script(client):
+def test_a_disabled_agent_shows_unavailable_and_its_reason_without_a_script(client):
     off = next(a for a in client.get("/api/agents").get_json()["agents"] if not a["enabled"])
     html = client.get(f"/agents/{off['id']}").get_data(as_text=True)
-    assert '<span class="aa-badge ag-off" title="' in html
+    assert '<span class="aa-badge ag-off" title="' in html and ">Unavailable</span>" in html
     assert f'<span class="ag-off-reason">{escape(off["disabled_reason"])}</span>' in html
 
 
@@ -124,7 +131,6 @@ def test_the_agent_card_loads_inside_the_figures_strip():
 CHIP_PAGES = {
     "/arena": ("categoryFilterGroup", "js/arena.js"),
     "/tasks": ("taskFilterGroup", "js/tasks.js"),
-    "/history": ("categoryTabs", "js/history.js"),
     "/leaderboard": ("leaderboardTabs", "js/leaderboard.js"),
 }
 
@@ -192,7 +198,7 @@ def test_arrow_keys_home_and_end_move_along_a_chip_row():
 
 
 @needs_node
-def test_quick_battle_never_draws_a_visitor_task_but_run_this_task_still_can():
+def test_quick_battle_never_draws_a_visitor_task():
     from tests.test_home_wow import SEEDED, _helpers
     from tests.test_home_wow import _node as home_node
 
@@ -202,27 +208,17 @@ def test_quick_battle_never_draws_a_visitor_task_but_run_this_task_still_can():
     picks = home_node(
         js,
         "Array.from({length: 40}, function () { return pickQuickBattle("
-        f"{json.dumps(tasks)}, {json.dumps(agents)}, [], null, rnd).task.id; }})",
+        f"{json.dumps(tasks)}, {json.dumps(agents)}, [], rnd).task.id; }})",
     )
     assert set(picks) == {1, 2}
     # recent curated tasks are skipped, but never in favour of a visitor's task
     recent = home_node(
         js,
-        f"pickQuickBattle({json.dumps(tasks)}, {json.dumps(agents)}, [1], null, rnd).task.id",
+        f"pickQuickBattle({json.dumps(tasks)}, {json.dumps(agents)}, [1], rnd).task.id",
     )
     assert recent == 2
-    assert (
-        home_node(
-            js,
-            f"pickQuickBattle({json.dumps(tasks)}, {json.dumps(agents)}, [], 1002, rnd).task.id",
-        )
-        == 1002
-    )
     only_visitor = json.dumps(tasks[2:])
-    assert (
-        home_node(js, f"pickQuickBattle({only_visitor}, {json.dumps(agents)}, [], null, rnd)")
-        is None
-    )
+    assert home_node(js, f"pickQuickBattle({only_visitor}, {json.dumps(agents)}, [], rnd)") is None
 
 
 def test_the_task_mapping_keeps_the_submitted_flag():

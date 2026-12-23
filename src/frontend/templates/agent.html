@@ -6,35 +6,46 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/agent.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/elo-history.css') }}">
 {% endblock %}
-{% block main_class %}pt-3 pt-md-4 pb-4 pb-md-5{% endblock %}
+{% block main_class %}pt-3 pb-4 pb-md-5{% endblock %}
 {% block content %}
 <div id="agentPage" data-agent-id="{{ agent_id }}" hidden></div>
     <div class="container">
       <a class="link-arrow ag-back" href="{{ url_for('pages.leaderboard') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i>Leaderboard</a>
 
       {%- set providers = {"gemini": "Gemini", "groq": "Groq", "openrouter": "OpenRouter", "ollama": "Ollama", "mock": "Mock"} %}
-      {%- set tools = {"python_exec": "Python", "calculator": "Calculator", "file_read": "File reader"} %}
+      {%- set tools = {"python_exec": "Python", "calculator": "a calculator", "file_read": "a file reader"} %}
       <header class="aa-pagehead ag-head" id="agentHead" style="--chip: {{ agent.color }}">
         <div class="ag-id">
           <span class="aa-eyebrow">Agent card</span>
-          <h1 id="agentName" class="aa-title">{{ agent.display_name }}</h1>
-          <p id="agentModel" class="ag-model font-mono">{{ providers.get(agent.provider, agent.provider) }} &middot; {{ agent.model }}</p>
-          <div id="agentTags" class="ag-tags">
-            <span class="aa-badge {{ 'ag-on' if agent.enabled else 'ag-off' }}"{% if not agent.enabled and agent.disabled_reason %} title="{{ agent.disabled_reason }}"{% endif %}>{{ "Enabled" if agent.enabled else "Off" }}</span>
-            {%- for t in agent.tools %}
-            <span class="aa-badge aa-badge-neutral"><i class="bi bi-wrench" aria-hidden="true"></i>{{ tools.get(t, t) }}</span>
-            {%- endfor %}
-            {%- if not agent.enabled and agent.disabled_reason %}
+          <div class="ag-title">
+            <h1 id="agentName" class="aa-title">{{ agent.display_name }}</h1>
+            <div class="ag-pos" aria-live="polite">
+              <strong id="agentPos" class="ag-pos-num tabular-nums">&ndash;</strong>
+              <span id="agentPosOf" class="aa-label">&nbsp;</span>
+            </div>
+          </div>
+          <p id="agentModel" class="ag-model">{{ providers.get(agent.provider, agent.provider) }} &middot; {{ agent.model }}</p>
+          {%- if agent.tools %}
+          <p class="ag-tools">Uses {% for t in agent.tools %}{% if not loop.first %}{{ " and " if loop.last else ", " }}{% endif %}{{ tools.get(t, t) }}{% endfor %}.</p>
+          {%- endif %}
+          {%- if not agent.enabled %}
+          <div class="ag-unavailable">
+            <span class="aa-badge ag-off"{% if agent.disabled_reason %} title="{{ agent.disabled_reason }}"{% endif %}>Unavailable</span>
+            {%- if agent.disabled_reason %}
             <span class="ag-off-reason">{{ agent.disabled_reason }}</span>
             {%- endif %}
           </div>
+          {%- endif %}
         </div>
-        <div class="ag-pos" aria-live="polite">
-          <span class="aa-label">Elo position</span>
-          <strong id="agentPos" class="ag-pos-num tabular-nums">&ndash;</strong>
-          <span id="agentPosOf" class="aa-label">&nbsp;</span>
+        <div class="dropdown">
+          <button type="button" id="agentCompare" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" disabled>Compare with&hellip;</button>
+          <ul id="agentCompareMenu" class="dropdown-menu dropdown-menu-end lb-menu ag-compare-menu"></ul>
         </div>
       </header>
+
+      {%- with demo_note = "This record is seeded and simulated, and does not measure " ~ agent.display_name ~ "." %}
+      {% include "_demo_note_results.html" %}
+      {%- endwith %}
 
       <div id="agentState" class="mb-3" hidden></div>
 
@@ -59,52 +70,47 @@
       </section>
 
       <div class="ag-grid">
-        <div class="ag-col">
-          <section class="aa-panel" aria-labelledby="catHeading">
-            <div class="aa-panel-head">
-              <h2 id="catHeading">By category</h2>
-              <span class="aa-label">Elo &middot; 95% interval</span>
-            </div>
-            <div class="table-responsive position-relative">
-              <table class="table aa-table lb-table ag-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Category</th>
-                    <th scope="col" class="lb-num">Elo &middot; 95%</th>
-                    <th scope="col" class="lb-num">Battles</th>
-                    <th scope="col" class="lb-num">Win rate</th>
-                  </tr>
-                </thead>
-                <tbody id="agentCategories"></tbody>
-              </table>
-            </div>
-          </section>
+        <section class="aa-panel" aria-labelledby="catHeading">
+          <div class="aa-panel-head">
+            <h2 id="catHeading">By category</h2>
+          </div>
+          <div class="table-responsive position-relative">
+            <table class="table aa-table lb-table ag-table">
+              <thead>
+                <tr>
+                  <th scope="col">Category</th>
+                  <th scope="col" class="lb-num">Elo &middot; 95%</th>
+                  <th scope="col" class="lb-num">Rated games</th>
+                  <th scope="col" class="lb-num">Win rate</th>
+                </tr>
+              </thead>
+              <tbody id="agentCategories"></tbody>
+            </table>
+          </div>
+        </section>
 
-          <section class="aa-panel" aria-labelledby="avgHeading">
-            <div class="aa-panel-head">
-              <h2 id="avgHeading">Averages per battle</h2>
-            </div>
-            <dl id="agentAverages" class="ag-stats"></dl>
-          </section>
-        </div>
+        <section class="aa-panel" aria-labelledby="oppHeading">
+          <div class="aa-panel-head">
+            <h2 id="oppHeading">Head to head</h2>
+            <span class="lb-head-note">Recorded votes only, a tie counts half</span>
+          </div>
+          <ul id="agentOpponents" class="ag-opps"></ul>
+        </section>
 
-        <div class="ag-col">
-          <section class="aa-panel" aria-labelledby="oppHeading">
-            <div class="aa-panel-head">
-              <h2 id="oppHeading">Head to head</h2>
-              <span class="aa-label">Human votes, ties count half</span>
-            </div>
-            <ul id="agentOpponents" class="ag-opps"></ul>
-          </section>
+        <section class="aa-panel" aria-labelledby="recentHeading">
+          <div class="aa-panel-head">
+            <h2 id="recentHeading">Recent battles</h2>
+            <a class="aa-label ag-panel-link" href="{{ url_for('pages.history') }}">All battles &rarr;</a>
+          </div>
+          <ul id="agentRecent" class="ag-recent"></ul>
+        </section>
 
-          <section class="aa-panel" aria-labelledby="recentHeading">
-            <div class="aa-panel-head">
-              <h2 id="recentHeading">Last 5 battles</h2>
-              <a class="aa-label ag-panel-link" href="{{ url_for('pages.history') }}">All battles &rarr;</a>
-            </div>
-            <ul id="agentRecent" class="ag-recent"></ul>
-          </section>
-        </div>
+        <section class="aa-panel" aria-labelledby="avgHeading">
+          <div class="aa-panel-head">
+            <h2 id="avgHeading">More figures</h2>
+          </div>
+          <dl id="agentAverages" class="ag-stats"></dl>
+        </section>
       </div>
     </div>
 {% endblock %}

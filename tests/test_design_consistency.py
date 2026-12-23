@@ -53,7 +53,9 @@ def test_every_class_in_a_stylesheet_is_used_by_a_page(css_file):
 def test_type_scale_tokens_drive_the_shared_type():
     css = _read("css/main.css")
     root = css[css.index(":root {") : css.index('[data-bs-theme="dark"] {')]
-    for token in ("--fs-label", "--fs-xs", "--fs-sm", "--fs-body", "--fs-section", "--fs-title"):
+    for token in ("--fs-label", "--fs-xs", "--fs-sm", "--fs-body", "--fs-data", "--fs-hero"):
+        assert token + ":" in root
+    for token in ("--fs-card-title", "--fs-section", "--fs-title"):
         assert token + ":" in root
     assert "--gap-panel: var(--sp-4);" in root
     assert "font-size: var(--fs-title);" in _rule(css, ".aa-title")
@@ -61,9 +63,17 @@ def test_type_scale_tokens_drive_the_shared_type():
     assert "font-size: var(--fs-label);" in _rule(css, ".aa-eyebrow")
 
 
+def test_nothing_in_the_shared_stylesheet_is_under_13px():
+    css = _read("css/main.css")
+    for token in ("--fs-label", "--fs-xs"):
+        assert token + ": 0.8125rem;" in css
+    literal = re.findall(r"font-size:\s*([0-9.]+)rem", css)
+    assert [size for size in literal if float(size) * 16 < 13] == []
+
+
 @pytest.mark.parametrize(
     "path",
-    ["/arena", "/leaderboard", "/history", "/tasks", "/about", "/no-such-page"],
+    ["/arena", "/compare", "/leaderboard", "/history", "/tasks", "/about", "/no-such-page"],
 )
 def test_every_catalog_page_opens_with_the_shared_header(client, path):
     html = client.get(path).get_data(as_text=True)
@@ -102,7 +112,8 @@ def test_page_stylesheets_do_not_restyle_form_fields_or_the_focus_ring():
 
 def test_data_tables_share_the_head_and_number_style(client):
     main = _read("css/main.css")
-    assert "text-transform: uppercase;" in _rule(main, ".aa-table thead th")
+    assert ".aa-table thead th {" in main
+    assert "height: 56px;" in _rule(main, ".aa-table tbody th,\n.aa-table tbody td")
     num = _rule(main, ".aa-table .aa-num")
     assert "text-align: right;" in num and "tabular-nums" in num
     assert ".lb-table thead th {" not in _read("css/leaderboard.css")
@@ -110,7 +121,7 @@ def test_data_tables_share_the_head_and_number_style(client):
     assert 'class="table aa-table about-table"' in about
     assert '<td class="aa-num">$0.004</td>' in about
     board = client.get("/leaderboard").get_data(as_text=True)
-    assert board.count('class="table aa-table lb-table"') == 2
+    assert board.count('class="table aa-table lb-table') == 2
     assert '"table aa-table lb-table eh-data-table"' in _read("js/elo-history.js")
 
 

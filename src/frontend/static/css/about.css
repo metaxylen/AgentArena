@@ -1,24 +1,26 @@
 /* ---------- About page (about.html, T-312-a) ----------
+   The diagram is the focal point; everything else is a short section under it.
    Only main.css tokens, so dark mode follows without extra rules. */
 
 .about-page {
-  max-width: 880px;
-}
-
-/* the page header's rule already separates it from the first section */
-.about-head + .about-section {
-  padding-top: 0;
-  border-top: 0;
+  max-width: 1040px;
 }
 
 .about-section {
-  padding: var(--sp-6) 0;
-  border-top: 1px solid var(--border);
+  margin-bottom: var(--sp-16);
 }
 
-.about-section p,
-.about-section li {
+.about-section:last-child {
+  margin-bottom: 0;
+}
+
+.about-section p {
   max-width: 70ch;
+}
+
+.about-section .about-lede {
+  max-width: 62ch;
+  font-size: var(--fs-data);
 }
 
 .about-h2 {
@@ -26,142 +28,183 @@
 }
 
 .about-h3 {
-  font-size: 1rem;
+  margin: var(--sp-8) 0 var(--sp-1);
+  font-size: var(--fs-body);
   font-weight: 700;
-  margin-bottom: var(--sp-1);
 }
 
-/* Numbered steps: the number sits in a circle, like the home page's step-num */
-.about-steps {
-  counter-reset: about-step;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.about-steps > li {
-  counter-increment: about-step;
-  position: relative;
-  padding: var(--sp-3) 0 var(--sp-3) 56px;
-  border-top: 1px solid var(--border);
-}
-
-.about-steps > li::before {
-  content: "0" counter(about-step);
-  position: absolute;
-  left: 0;
-  top: var(--sp-3);
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-  color: var(--ink);
-}
-
-.about-steps p {
-  margin-bottom: 0;
-  color: var(--muted);
-}
-
-/* Diagram: never shrinks below a readable size; narrow screens scroll it sideways */
+/* ---------- Diagram: a wide drawing on desktop, a tall one below it ---------- */
 .about-diagram-wrap {
-  overflow-x: auto;
-  margin-bottom: var(--sp-4);
-  padding: var(--sp-4);
+  padding: var(--sp-6) var(--sp-4);
   background-color: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-2);
 }
 
-.about-diagram {
+.about-diagram,
+.about-diagram-narrow {
   display: block;
   width: 100%;
-  min-width: 560px;
   height: auto;
+  margin: 0 auto;
   color: var(--muted);
   font-family: var(--font-sans);
 }
 
-.about-diagram .node rect {
+.about-diagram-narrow {
+  display: none;
+  max-width: 400px;
+}
+
+.about-diagram-wrap .node rect {
   stroke-width: 1.5;
 }
 
-.about-diagram .node-a rect {
+.about-diagram-wrap .node-a rect {
   fill: var(--surface-2);
   stroke: var(--ink);
 }
 
-.about-diagram .node-b rect {
+.about-diagram-wrap .node-b rect {
   fill: var(--surface);
   stroke: var(--border-strong);
 }
 
-.about-diagram text {
+.about-diagram-wrap .group rect {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-dasharray: 5 5;
+}
+
+.about-diagram-wrap text {
   text-anchor: middle;
 }
 
 /* node names in the condensed display face and notes in mono, like every other figure */
-.about-diagram .node-name {
+.about-diagram-wrap .node-name,
+.about-diagram-wrap .group-name {
   font-family: var(--font-display);
-  font-size: 21px;
+  font-size: 24px;
   font-weight: 700;
-  letter-spacing: 0.02em;
   text-transform: uppercase;
   fill: var(--ink);
 }
 
-.about-diagram .node-name-long {
-  font-size: 18px;
-}
-
-.about-diagram .node-note,
-.about-diagram .edge-label {
-  font-family: var(--font-mono);
-  font-size: 12px;
+.about-diagram-wrap .group-name {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  letter-spacing: 0.06em;
   fill: var(--muted);
 }
 
-.about-diagram .edge-label-start {
+.about-diagram-wrap .node-note,
+.about-diagram-wrap .edge-label {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  fill: var(--muted);
+}
+
+.about-diagram-wrap .edge-label-start {
   text-anchor: start;
 }
 
-.about-diagram .edge-label-end {
+.about-diagram-wrap .edge-label-end {
   text-anchor: end;
 }
 
-.about-diagram .edge path {
+.about-diagram-wrap .edge path {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.75;
 }
 
+@media (max-width: 991.98px) {
+  .about-diagram {
+    display: none;
+  }
+
+  .about-diagram-narrow {
+    display: block;
+  }
+}
+
 .about-flow {
-  padding-left: 1.25rem;
-  margin-bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-6);
+  margin: var(--sp-6) 0 0;
 }
 
-.about-flow li + li {
-  margin-top: var(--sp-2);
+.about-flow dd {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
 }
 
-.about-flow strong {
+.about-flow code {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Five steps in one row ---------- */
+.about-steps {
+  counter-reset: about-step;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--sp-4);
+  list-style: none;
+  margin: 0 0 var(--sp-4);
+  padding: 0;
+}
+
+.about-steps > li {
+  counter-increment: about-step;
+  padding-top: var(--sp-3);
+  border-top: 2px solid var(--border-strong);
+  font-weight: 600;
+}
+
+.about-steps > li::before {
+  content: "0" counter(about-step);
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.about-tv-note {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* ---------- Scoring ---------- */
+.about-weights {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: var(--sp-6);
+  margin: 0 0 var(--sp-4);
+}
+
+.about-weights dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+.about-weights strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--fs-hero);
+  line-height: 1.1;
   color: var(--ink);
-}
-
-.about-formula {
-  padding: var(--sp-3) var(--sp-4);
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  border-radius: var(--r-1);
 }
 
 .about-formula code {
   color: var(--ink);
-  font-size: 0.9375rem;
+  font-size: var(--fs-body);
 }
 
-.about-table {
-  border: 1px solid var(--border);
+.about-example {
+  margin-bottom: var(--sp-3);
 }
 
 .about-table td,
@@ -169,39 +212,60 @@
   white-space: nowrap;
 }
 
-.about-math {
-  padding-left: 1.25rem;
-  font-variant-numeric: tabular-nums;
+.about-sum {
+  font-family: var(--font-mono);
+  color: var(--muted);
 }
 
+/* the winner's row carries the chequered edge */
 .about-winner > * {
   --bs-table-bg: var(--good-soft);
 }
 
+.about-winner > th:first-child {
+  background-image: repeating-conic-gradient(var(--good) 0 25%, transparent 0 50%);
+  background-size: 8px 8px;
+  background-position: left top;
+  background-repeat: repeat-y;
+  padding-left: var(--sp-4);
+}
+
 .about-tag {
-  display: inline-block;
-  margin-left: var(--sp-1);
-  padding: 0 var(--sp-2);
-  border-radius: var(--r-1);
-  border: 1px solid var(--good);
-  color: var(--good);
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  margin-left: var(--sp-2);
+  font-size: var(--fs-sm);
   font-weight: 600;
-  vertical-align: middle;
+  color: var(--good);
+}
+
+/* ---------- Team, stack, credits ---------- */
+.about-team {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-6);
+  padding: 0;
+  margin: 0 0 var(--sp-4);
+}
+
+.about-team li {
+  display: flex;
+  flex-direction: column;
+}
+
+.about-team span {
+  font-size: var(--fs-sm);
+  color: var(--muted);
 }
 
 .about-stack {
   display: grid;
-  gap: var(--sp-3);
-  margin: 0;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-6);
 }
 
 .about-stack > div {
   display: grid;
-  grid-template-columns: 9rem 1fr;
+  grid-template-columns: 9rem minmax(0, 1fr);
   gap: var(--sp-3);
 }
 
@@ -214,28 +278,46 @@
   color: var(--muted);
 }
 
-.about-team {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 var(--sp-4);
-  display: grid;
-  gap: var(--sp-3);
+.about-credits {
+  font-size: var(--fs-sm);
+  color: var(--muted);
 }
 
-.about-team li {
-  display: flex;
-  flex-direction: column;
-}
+@media (max-width: 767.98px) {
+  .about-section {
+    margin-bottom: var(--sp-12);
+  }
 
-@media (max-width: 575.98px) {
-  .about-tag {
-    display: block;
-    width: fit-content;
-    margin: var(--sp-1) 0 0;
+  .about-flow,
+  .about-weights,
+  .about-team,
+  .about-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-3);
+  }
+
+  .about-sum {
+    display: none;
   }
 
   .about-stack > div {
     grid-template-columns: 1fr;
     gap: 0;
   }
+
+  .about-tag {
+    display: block;
+    margin: 0;
+  }
+
+  .about-table td,
+  .about-table th {
+    padding-inline: var(--sp-2);
+    font-size: var(--fs-sm);
+  }
+}
+
+/* inline code is 0.875em in main.css, which is under 13px inside secondary text */
+.about-page code {
+  font-size: max(0.875em, var(--fs-xs));
 }

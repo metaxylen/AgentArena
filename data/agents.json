@@ -146,5 +146,27 @@
   "temperature": 0.2,
   "system_prompt": "You are a careful problem solver. Use tools when they help. End with `FINAL ANSWER: <answer>`.",
   "judge": false
+ },
+ {
+  "id": 8,
+  "slug": "deepseek-r1",
+  "display_name": "DeepSeek R1",
+  "provider": "openrouter",
+  "model": "deepseek/deepseek-r1-0528",
+  "enabled": true,
+  "disabled_reason": null,
+  "color": "#9D7BFF",
+  "tools": [
+   "python_exec",
+   "calculator",
+   "file_read"
+  ],
+  "skill": 0.92,
+  "speed": 1.25,
+  "usd_per_1k_tokens": 0.0013,
+  "error_rate": 0.03,
+  "temperature": 0.2,
+  "system_prompt": "You are a careful problem solver. Use tools when they help. End with `FINAL ANSWER: <answer>`.",
+  "judge": false
  }
 ]

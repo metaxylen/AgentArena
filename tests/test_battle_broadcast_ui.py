@@ -47,17 +47,19 @@ def test_battle_page_loads_the_broadcast_layer_before_battle_js(client):
     html = client.get(f"/battle/{make_battle(client)}").get_data(as_text=True)
     assert "css/battle-broadcast.css" in html
     assert html.index("js/battle-broadcast.js") < html.index("js/battle.js")
+    assert html.index("js/race-lanes.js") < html.index("js/battle.js")
     # the stage wraps the running order and the lanes, so the lights can sit over both
     stage = html[html.index('id="raceStage"') :]
     assert stage.index('id="raceBarTracks"') < stage.index('id="battleLanesGrid"')
-    assert 'id="bcLowerThirds" class="bc-lower-thirds" role="status" aria-live="polite"' in html
+    # no lower-third banners over the lanes; Arena TV keeps them (and still calls bc.race)
+    assert 'id="bcLowerThirds"' not in html
 
 
 def test_battle_js_works_without_the_broadcast_layer():
     js = _read("js/battle.js")
     assert "var bc = window.AgentArena.broadcast || null;" in js
     assert '(bc ? bc.startLights($("raceStage")) : Promise.resolve())' in js
-    assert "if (bc) bc.race(ev, laneState, displayName);" in js
+    assert "if (bc && !instant) bc.race(ev, laneState, displayName);" in js
     assert "} else {\n      showDock();\n    }" in js
 
 
@@ -74,7 +76,7 @@ def test_the_vote_dock_slides_in_after_the_verdict():
     js = _read("js/battle.js")
     results = js[js.index("  function renderResultsPanel") :]
     assert "ev.winner_label, displayName).then(showDock);" in results
-    assert 'if (bc) dock.classList.add("bc-dock-in");' in results
+    assert 'if (bc && !instant) dock.classList.add("bc-dock-in");' in js
 
 
 def test_names_flip_in_turn_only_after_a_fresh_vote():
@@ -82,25 +84,25 @@ def test_names_flip_in_turn_only_after_a_fresh_vote():
     assert "revealAgentIdentities(!already);" in js
     reveal = js[js.index("  function revealAgentIdentities") :]
     assert "var delay = idx * 180;" in reveal
-    flip = 'bc.flip(identityEl && identityEl.querySelector(".lane-name-wrap"), lane, delay);'
+    flip = 'bc.flip(card && card.querySelector(".result-who"), verdict, delay);'
     assert flip in reveal
 
 
-def test_elo_change_counts_up_in_the_table_and_the_lane():
+def test_elo_change_counts_up_on_the_result_cards():
     js = _read("js/battle.js")
-    deltas = js[js.index("  function showEloDeltas") : js.index("  function renderResultsPanel")]
+    deltas = js[js.index("  function showEloDeltas") : js.index("  /* Shows the result of a vote")]
     assert "bc.count(cell, d, fmt, { from: 0, ms: 900, delay: 550 });" in deltas
-    assert 'num.id = "laneElo-" + label;' in deltas
-    css = _read("css/battle-broadcast.css")
-    assert ".bc-elo-chip.is-up { color: var(--good);" in css
-    assert ".bc-elo-chip.is-down { color: var(--bad);" in css
+    assert 'elo.id = "eloDelta-" + label;' in js
+    css = _read("css/battle.css")
+    assert ".result-elo.is-up { color: var(--good); }" in css
+    assert ".result-elo.is-down { color: var(--bad); }" in css
 
 
-def test_the_tower_has_position_token_and_cost_cells():
-    js = _read("js/battle.js")
-    for cell in ("racePos", "raceTok", "raceCost"):
+def test_the_tower_has_position_and_cost_cells_and_the_lane_has_the_tokens():
+    js = _read("js/race-lanes.js")
+    for cell in ("racePos", "raceCost", "raceTime", "laneTokens"):
         assert f'.id = "{cell}-" + label;' in js
-    assert 'setNum($("raceTok-" + label), st.tokens, tokensText);' in js
+    assert 'setNum($("raceCost-" + label), st.cost, costText);' in _read("js/battle.js")
 
 
 # ---------- skip and reduced motion ----------

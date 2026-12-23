@@ -1,38 +1,31 @@
 /* AgentArena — leaderboard (leaderboard.html)
-   A timing tower: position with the places moved, a colour chip per agent, Elo and the gap to
-   the leader, then the stats. The Arena reference tab shares the table style. */
+   A timing tower: position with the places moved, a colour edge per agent, a box to tick for the
+   comparison, Elo large with its interval, then four figures; the rest sits behind "More columns"
+   or, on phones, under the row. The agent card reuses the table, whisker and menu. */
 
 .lb-pagehead {
   align-items: flex-end;
   margin-bottom: var(--sp-4);
-  padding-bottom: 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.lb-pagehead > div:first-child {
-  padding-bottom: var(--sp-4);
 }
 
 /* ---------- view tabs: our leaderboard / Arena reference ---------- */
 .lb-views {
   display: flex;
   gap: var(--sp-1);
-  align-self: flex-end;
-  margin-bottom: -1px;
   overflow-x: auto;
 }
 
 .lb-view-tab {
   flex: 0 0 auto;
   min-height: 44px;
-  padding: 0 var(--sp-4);
+  padding: 0 var(--sp-3);
   background: none;
   border: 0;
   border-bottom: 2px solid transparent;
   color: var(--muted);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: var(--fs-body);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -44,16 +37,6 @@
   border-bottom-color: var(--ink);
 }
 
-.lb-view-sub {
-  margin-left: 4px;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  text-transform: none;
-  color: var(--muted);
-}
-
 #viewOurs:focus-visible,
 #viewArena:focus-visible { outline-offset: 4px; }
 
@@ -63,11 +46,72 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-2) var(--sp-4);
-  margin-bottom: var(--sp-3);
+  margin-bottom: var(--sp-4);
 }
 
-.lb-meta {
-  margin: 0;
+.lb-tools,
+.lb-rankby,
+.lb-head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.lb-rankby .aa-label {
+  white-space: nowrap;
+}
+
+.lb-rank-select {
+  display: none;
+  width: auto;
+}
+
+.lb-menu {
+  --bs-dropdown-bg: var(--surface);
+  --bs-dropdown-color: var(--ink);
+  --bs-dropdown-border-color: var(--border-strong);
+  --bs-dropdown-link-color: var(--ink);
+  --bs-dropdown-link-hover-color: var(--ink);
+  --bs-dropdown-link-hover-bg: var(--surface-2);
+  --bs-dropdown-link-active-color: var(--bg);
+  --bs-dropdown-link-active-bg: var(--ink);
+  --bs-dropdown-font-size: var(--fs-body);
+  box-shadow: var(--shadow-pop);
+}
+
+.lb-menu .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+}
+
+.lb-head {
+  flex-wrap: wrap;
+  min-height: 56px;
+}
+
+.lb-head-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+#compareBtn:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* a pressed "More columns" stays quiet: the one filled button on this screen is Compare */
+.lb-more-btn[aria-pressed="true"] {
+  background-color: var(--surface-2);
+  border-color: var(--faint);
+  color: var(--ink);
+}
+
+.lb-compare-hint,
+.lb-head-note {
+  font-size: var(--fs-label);
+  color: var(--muted);
 }
 
 /* ---------- table ---------- */
@@ -93,14 +137,27 @@
   text-transform: inherit;
 }
 
+/* the sort icon shows on the sorted column, and on the others only under the pointer or focus */
+.lb-table th[aria-sort="none"] .lb-sort-btn i {
+  opacity: 0;
+}
+
+.lb-table th[aria-sort="none"] .lb-sort-btn:focus-visible i {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .lb-table th[aria-sort="none"] .lb-sort-btn:hover i {
+    opacity: 1;
+  }
+}
+
 .lb-table thead th[aria-sort="ascending"],
 .lb-table thead th[aria-sort="descending"] {
   color: var(--ink);
 }
 
 .lb-table tbody td {
-  padding: 9px 12px;
-  vertical-align: middle;
   border-color: var(--border);
   white-space: nowrap;
 }
@@ -109,8 +166,65 @@
   border-bottom: 0;
 }
 
-.lb-table tbody tr:hover > td {
-  background: var(--row-hover);
+.lb-table td.lb-num.font-mono {
+  font-size: var(--fs-data);
+}
+
+@media (hover: hover) {
+  .lb-table tbody tr:not(.lb-detail):hover > td {
+    background-color: var(--row-hover);
+  }
+}
+
+#leaderboardTable:not(.is-more) .lb-col-trend,
+#leaderboardTable:not(.is-more) .lb-extra,
+#arenaTable:not(.is-more) .lb-extra {
+  display: none;
+}
+
+#leaderboardTable.is-more .lb-whisker {
+  display: none;
+}
+
+/* every column at once: the figures step down so the table stays close to one screen wide */
+#leaderboardTable.is-more td.lb-num.font-mono {
+  font-size: var(--fs-body);
+}
+
+.lb-col-pick {
+  width: 44px;
+}
+
+.lb-pick-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.lb-check {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+.lb-check:checked {
+  background-color: var(--ink);
+  border-color: var(--ink);
+}
+
+[data-bs-theme="dark"] .lb-check:checked {
+  --bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%230F1012' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+}
+
+.lb-table tbody tr.is-picked > td {
+  background-color: var(--surface-2);
+}
+
+.lb-col-rank {
+  width: 96px;
 }
 
 .lb-pos-wrap {
@@ -128,36 +242,33 @@
   min-width: 1.6ch;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.375rem;
+  font-size: var(--fs-section);
   line-height: 1;
   text-align: right;
   color: var(--ink);
 }
 
-.lb-rank-1 { color: var(--ink); }
-.lb-rank-2,
-.lb-rank-3 { color: var(--ink-2); }
+/* the chequered edge marks the leader's row */
+.lb-table tbody tr.lb-leader > td:first-child {
+  background-image: repeating-conic-gradient(var(--ink) 0 25%, transparent 0 50%);
+  background-size: 8px 8px;
+  background-repeat: repeat-y;
+}
 
 /* the agent's colour as a bar on the left edge of the cell */
 .lb-agent-cell {
   position: relative;
-  padding-left: 18px !important;
+  padding-left: var(--sp-4) !important;
 }
 
 .lb-agent-cell::before {
   content: "";
   position: absolute;
-  left: 6px;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 4px;
   background: var(--chip, var(--muted));
-}
-
-.lb-agent {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
 }
 
 .lb-agent-text {
@@ -167,46 +278,61 @@
 }
 
 .lb-agent-name {
+  color: var(--ink);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .lb-agent-name:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--border-strong);
+  }
 }
 
 .lb-agent-sub {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-size: var(--fs-label);
   color: var(--muted);
+}
+
+#leaderboardTable:not(.is-more) .lb-arena {
+  display: none;
 }
 
 .lb-elo {
-  font-size: 1rem;
+  font-size: var(--fs-section);
   font-weight: 700;
 }
 
-.lb-gap {
+.lb-elo-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+}
+
+.lb-elo-wrap .lb-elo {
+  min-width: 4.2ch;
+}
+
+.lb-foot {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-6);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-label);
   color: var(--muted);
 }
 
-.lb-leader .lb-gap {
-  color: var(--good);
-  font-family: var(--font-sans);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.lb-whisker .ci-range {
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
 }
 
-.lb-leader-tag {
-  flex-shrink: 0;
-  padding: 2px 6px;
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--good);
-  border: 1px solid var(--good);
-  border-radius: var(--r-1);
+.lb-whisker .ci-dot {
+  stroke: var(--surface);
+  stroke-width: 1.5;
 }
 
 .lb-rate {
@@ -231,12 +357,19 @@
   background: var(--ink-2);
 }
 
-.lb-hint {
-  margin: 0;
-  padding: var(--sp-2) var(--sp-3);
-  font-size: 0.8125rem;
+.lb-metric {
+  font-weight: 700;
+}
+
+.lb-free {
+  color: var(--good);
+  border-color: currentColor;
+}
+
+.lb-stack-sub {
+  display: block;
+  font-size: var(--fs-label);
   color: var(--muted);
-  border-bottom: 1px solid var(--border);
 }
 
 .lb-scroll {
@@ -248,150 +381,47 @@
   outline-offset: -2px;
 }
 
-/* ---------- Elo chart ---------- */
-.elo-chart-wrap {
-  width: 100%;
+/* phones only */
+.lb-col-expand,
+.lb-expand,
+.lb-table tr.lb-detail {
+  display: none;
 }
 
-.elo-chart-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-
-.elo-chart-svg .elo-label {
-  fill: var(--ink);
-  font-family: var(--font-sans);
-}
-
-.elo-chart-svg .elo-value {
-  fill: var(--ink);
-  font-family: var(--font-mono);
-}
-
-.elo-chart-svg .elo-track {
-  fill: var(--surface-2);
-}
-
-.elo-bar {
-  transform-box: fill-box;
-  transform-origin: left center;
-}
-
-.elo-chart-svg.is-animating .elo-bar {
-  animation: eloGrow 0.6s var(--ease-out) both;
-}
-
-@keyframes eloGrow {
-  from { transform: scaleX(0); }
-}
-
-/* ---------- T-415: rank by ---------- */
-.lb-toolbar > .aa-seg,
-.lb-rankby {
-  flex: 0 0 auto;
-}
-
-.lb-rankby {
+.lb-expand-btn {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-2);
-}
-
-.lb-rankby .aa-label {
-  font-size: 0.625rem;
-  white-space: nowrap;
-}
-
-/* ---------- S-12: CSV downloads ---------- */
-.lb-export {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: var(--sp-2);
-}
-
-.lb-export .aa-label {
-  font-size: 0.625rem;
-}
-
-/* ---------- T-413: rank spread and the Elo whisker ---------- */
-.lb-spread {
-  color: var(--ink-2);
-}
-
-.lb-elo-wrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sp-2);
-}
-
-.lb-elo-wrap .lb-elo {
-  min-width: 4.2ch;
-}
-
-.lb-whisker .ci-range {
-  stroke: var(--ink-2);
-  stroke-width: 1.5;
-}
-
-.lb-whisker .ci-dot {
-  stroke: var(--surface);
-  stroke-width: 1.5;
-}
-
-.lb-metric {
-  font-weight: 700;
-}
-
-.lb-free {
-  color: var(--good);
-  border-color: currentColor;
-}
-
-/* battles over its W-L-T record */
-.lb-stack {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-end;
-  line-height: 1.2;
-}
-
-.lb-stack-sub {
-  font-size: 0.6875rem;
+  justify-content: center;
+  width: 36px;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
   color: var(--muted);
 }
 
-.lb-agent-name {
-  color: var(--ink);
-  text-decoration: none;
+.lb-expand-btn[aria-expanded="true"] i {
+  transform: rotate(180deg);
 }
 
-@media (hover: hover) {
-  .lb-agent-name:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    text-decoration-color: var(--border-strong);
-  }
-}
-
-/* ---------- chart and matrix, side by side on wide screens ---------- */
-.lb-lower {
+.lb-facts {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: var(--gap-panel);
-  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3) var(--sp-4);
+  margin: 0;
+  padding: var(--sp-2) var(--sp-2) var(--sp-3);
+  white-space: normal;
 }
 
-.elo-chart-svg .elo-ci {
-  stroke: var(--ink);
-  stroke-width: 1.5;
+.lb-facts dt {
+  font-size: var(--fs-label);
+  font-weight: 400;
+  color: var(--muted);
 }
 
-.elo-chart-svg .elo-bar.is-free {
-  opacity: 0.45;
+.lb-facts dd {
+  margin: 0;
+  font-size: var(--fs-body);
 }
 
 /* ---------- T-415: head-to-head matrix ---------- */
@@ -406,11 +436,10 @@
   border-collapse: separate;
   border-spacing: 2px;
   margin: -2px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-label);
 }
 
 .matrix-corner {
-  font-size: 0.5625rem;
   vertical-align: bottom;
   padding: 0 var(--sp-2) var(--sp-1) 0;
   white-space: nowrap;
@@ -418,14 +447,14 @@
 
 .matrix-col {
   position: relative;
-  min-width: 58px;
+  min-width: 76px;
   padding: 0 2px 6px;
-  font-size: 0.6875rem;
+  font-size: var(--fs-label);
   font-weight: 600;
   color: var(--ink-2);
   text-align: center;
   vertical-align: bottom;
-  white-space: nowrap;
+  line-height: 1.25;
 }
 
 .matrix-col::after {
@@ -441,7 +470,7 @@
 .matrix-row {
   position: relative;
   padding: 0 var(--sp-3) 0 10px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-label);
   font-weight: 600;
   white-space: nowrap;
   text-align: left;
@@ -470,8 +499,8 @@
 }
 
 .matrix-cell {
-  height: 44px;
-  min-width: 58px;
+  height: 56px;
+  min-width: 76px;
   padding: 2px 4px;
   border-radius: 2px;
   text-align: center;
@@ -481,13 +510,13 @@
   background: var(--surface-2);
 }
 
-/* shade: --s percent of the tone over the panel surface */
+/* shade: --s (16 to 90) scaled by half over the panel surface, so --ink reads on every cell */
 .matrix-cell.is-win {
-  background: color-mix(in srgb, var(--good) calc(var(--s, 30) * 1%), var(--surface));
+  background: color-mix(in srgb, var(--good) calc(var(--s, 30) * 0.5%), var(--surface));
 }
 
 .matrix-cell.is-loss {
-  background: color-mix(in srgb, var(--ink-2) calc(var(--s, 30) * 0.45%), var(--surface));
+  background: color-mix(in srgb, var(--ink-2) calc(var(--s, 30) * 0.25%), var(--surface));
 }
 
 .matrix-cell.is-none {
@@ -502,21 +531,15 @@
 .matrix-pct {
   display: block;
   font-weight: 700;
-  font-size: 0.8125rem;
+  font-size: var(--fs-label);
   line-height: 1.1;
   color: var(--ink);
 }
 
 .matrix-rec {
   display: block;
-  font-size: 0.625rem;
-  color: var(--ink-2);
-}
-
-/* strong violet shades take the page colour as text, so the figures keep their contrast in both themes */
-.matrix-cell.is-strong .matrix-pct,
-.matrix-cell.is-strong .matrix-rec {
-  color: var(--bg);
+  font-size: var(--fs-label);
+  color: var(--ink);
 }
 
 .matrix-legend {
@@ -526,7 +549,7 @@
   gap: var(--sp-2) var(--sp-3);
   margin-top: var(--sp-3);
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--fs-label);
   color: var(--muted);
 }
 
@@ -535,9 +558,9 @@
   height: 8px;
   border-radius: 2px;
   background: linear-gradient(90deg,
-    color-mix(in srgb, var(--ink-2) 40%, var(--surface)),
+    color-mix(in srgb, var(--ink-2) 22%, var(--surface)),
     var(--surface-2) 50%,
-    color-mix(in srgb, var(--good) 90%, var(--surface)));
+    color-mix(in srgb, var(--good) 45%, var(--surface)));
 }
 
 .matrix-legend-none {
@@ -560,10 +583,15 @@
 
 /* ---------- Arena reference ---------- */
 .arena-intro {
-  max-width: 76ch;
-  font-size: 0.875rem;
+  margin: 0;
+  font-size: var(--fs-body);
   color: var(--muted);
-  text-wrap: pretty;
+}
+
+.arena-credit {
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-label);
+  color: var(--muted);
 }
 
 .ci-cell {
@@ -584,145 +612,178 @@
   border-top: 1px solid var(--border);
 }
 
-.aa-badge-arena {
-  color: var(--muted);
-  border-color: var(--border-strong);
-  border-style: dashed;
-}
-
-/* ---------- laptop widths: the 13-column table fits its card without a side scroll ---------- */
-@media (min-width: 768px) and (max-width: 1599.98px) {
-  .lb-table thead th,
-  .lb-table tbody td {
-    padding-left: 7px;
-    padding-right: 7px;
-  }
-
-  .lb-table thead th.lb-col-gap,
-  .lb-table tbody td.lb-gap {
-    display: none;
-  }
-
-  /* the Arena reference score still shows on the Arena tab and in the tooltip of wide screens */
-  #leaderboardTable .aa-badge-arena {
-    display: none;
-  }
-}
-
-/* the "your vote just landed" delta takes the place of the interval whisker in that row, so the
-   Elo column keeps its width */
-.lb-table tr.eh-voted .lb-elo-wrap > .ci-whisker {
-  display: none;
-}
-
-.lb-table tr.eh-voted .lb-elo-wrap > .eh-delta {
-  margin-right: 6px;
-  white-space: nowrap;
-}
-
-/* tablet widths: the lower-value columns (trend, rank range, average cost) give way, and a fade
-   at the right edge shows that more columns scroll in */
-@media (min-width: 768px) and (max-width: 1279.98px) {
-  #leaderboardTable .lb-col-trend,
-  #leaderboardTable .lb-trend,
-  #leaderboardTable .lb-col-spread,
-  #leaderboardTable .lb-spread,
-  #leaderboardTable thead th:nth-last-child(3),
-  #leaderboardTable tbody td:nth-last-child(3) {
-    display: none;
-  }
-
-  .lb-scroll {
-    background:
-      linear-gradient(to right, var(--surface), var(--surface)) left center / 24px 100% no-repeat local,
-      linear-gradient(to left, var(--surface), var(--surface)) right center / 24px 100% no-repeat local,
-      linear-gradient(to right, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0)) left center / 18px 100% no-repeat scroll,
-      linear-gradient(to left, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0)) right center / 28px 100% no-repeat scroll;
-  }
-}
-
-/* ---------- phones: rank and agent stay put while the numbers scroll ---------- */
+/* ---------- narrower screens ---------- */
 @media (max-width: 1199.98px) {
-  .lb-lower {
-    grid-template-columns: minmax(0, 1fr);
+  .lb-elo-wrap .ci-whisker {
+    width: 64px;
+  }
+}
+
+/* the outer columns keep the panel head's inset; narrower screens set their own below */
+@media (min-width: 992px) {
+  #leaderboardTable th:last-child,
+  #leaderboardTable tr:not(.lb-detail) > td:last-child {
+    padding-right: var(--sp-4);
+  }
+}
+
+/* tablets: the interval stays in the tooltip, so the seven columns fit */
+@media (max-width: 991.98px) {
+  #leaderboardTable .lb-whisker {
+    display: none;
+  }
+
+  #leaderboardTable th,
+  #leaderboardTable td {
+    padding-inline: var(--sp-1);
+  }
+
+  #leaderboardTable .lb-col-rank {
+    width: 64px;
   }
 }
 
 @media (max-width: 767.98px) {
-  .lb-rankby {
-    flex-wrap: nowrap;
-    max-width: 100%;
-    min-width: 0;
-  }
-
-  .lb-rankby .aa-seg {
-    min-width: 0;
-  }
-
-  .lb-pagehead > div:first-child {
-    padding-bottom: var(--sp-2);
-  }
-
-  .aa-panel-head > .aa-label {
+  #rankByTabs {
     display: none;
   }
 
-  .lb-col-rank,
-  .lb-table td:first-child {
-    position: sticky;
-    left: 0;
-    z-index: 2;
-    width: 64px;
-    min-width: 64px;
-    background: var(--surface);
+  .lb-rank-select {
+    display: block;
   }
 
-  .lb-table thead .lb-col-rank {
-    background: var(--surface-2);
+  .lb-tools {
+    width: 100%;
+    justify-content: space-between;
   }
 
-  .lb-col-agent,
-  .lb-table td:nth-child(2) {
-    position: sticky;
-    left: 64px;
-    z-index: 2;
-    min-width: 150px;
-    background: var(--surface);
-    box-shadow: 1px 0 0 var(--border);
+  .lb-toolbar > .aa-seg {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+
+  .lb-toolbar > .aa-seg > .btn {
+    flex: 1 1 auto;
+    padding-inline: var(--sp-1);
+    white-space: nowrap;
+    min-height: 44px;
+  }
+
+  .lb-views {
+    width: 100%;
+  }
+
+  .lb-head-note,
+  .lb-compare-hint {
+    width: 100%;
+  }
+
+  #lbMoreBtn {
+    display: none;
+  }
+
+  /* cost per task joins the other extra columns, so model and score fit */
+  #arenaTable:not(.is-more) .lb-arena-cost {
+    display: none;
+  }
+
+  #leaderboardTable .lb-col-trend,
+  #leaderboardTable .lb-extra,
+  #leaderboardTable .lb-col-main,
+  #leaderboardTable .lb-col-metric,
+  #leaderboardTable .lb-metric,
+  #leaderboardTable .lb-arena {
+    display: none;
+  }
+
+  #leaderboardTable .lb-col-expand,
+  #leaderboardTable .lb-expand,
+  #leaderboardTable tr.lb-detail:not([hidden]) > td {
+    display: table-cell;
+  }
+
+  #leaderboardTable tr.lb-detail:not([hidden]) {
+    display: table-row;
+  }
+
+  #leaderboardTable th,
+  #leaderboardTable td {
+    padding-inline: var(--sp-1);
+  }
+
+  #leaderboardTable .lb-agent-cell {
+    padding-left: 10px !important;
     white-space: normal;
   }
 
-  .lb-table thead .lb-col-agent {
-    background: var(--surface-2);
+  #leaderboardTable {
+    font-size: var(--fs-sm);
   }
 
-  .lb-agent {
-    flex-wrap: wrap;
-    row-gap: 4px;
+  #leaderboardTable thead th {
+    letter-spacing: normal;
   }
 
-  .lb-sort-btn {
-    min-height: 44px;
-    min-width: 44px;
+  #leaderboardTable .lb-expand-btn {
+    width: 28px;
   }
 
-  #arenaTable thead th { padding-top: 12px; padding-bottom: 12px; }
-  #arenaTable .lb-col-rank,
-  #arenaTable td:first-child { width: 52px; min-width: 52px; padding-left: 8px; padding-right: 8px; }
-  #arenaTable .lb-col-agent,
-  #arenaTable td:nth-child(2) { left: 52px; min-width: 132px; max-width: 132px; }
-  .lb-view-sub { display: none; }
-  .lb-view-tab { padding: 0 var(--sp-3); }
+  #leaderboardTable .lb-col-rank {
+    width: 24px;
+  }
+
+  #leaderboardTable .lb-col-pick {
+    width: 30px;
+  }
+
+  /* a narrower chequered edge, clear of the checkbox */
+  #leaderboardTable tbody tr.lb-leader > td:first-child {
+    background-size: 4px 4px;
+  }
+
+  #leaderboardTable .lb-pick-label {
+    min-width: 24px;
+  }
+
+  /* places moved and the vote's Elo change stack under their numbers, so names keep their room */
+  #leaderboardTable .lb-pos-wrap,
+  #leaderboardTable .lb-elo-wrap {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  #leaderboardTable .lb-elo-wrap {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+  }
+
+  #leaderboardTable .lb-elo {
+    font-size: var(--fs-data);
+  }
+
+  #leaderboardTable td.lb-num.font-mono {
+    font-size: var(--fs-body);
+  }
+
+  #leaderboardTable .lb-col-rank .lb-sort-btn i,
+  #leaderboardTable .lb-col-elo .lb-sort-btn i {
+    display: none;
+  }
+
+  #arenaTable th,
+  #arenaTable td {
+    padding-inline: var(--sp-2);
+  }
+
+  #arenaTable td.lb-num.font-mono {
+    font-size: var(--fs-body);
+  }
+
+  #arenaTable .ci-whisker {
+    display: none;
+  }
+
+  #arenaTable tbody td {
+    white-space: normal;
+  }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .elo-chart-svg.is-animating .elo-bar {
-    animation: none;
-  }
-}
-
-.aa-panel-body > .lb-hint {
-  padding: 0 0 var(--sp-2);
-  border-bottom: 0;
-}
-

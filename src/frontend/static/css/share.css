@@ -1,57 +1,8 @@
-/* Result poster (T-419-B): the share panel with its thumbnail and the preview dialog.
+/* Result poster (T-419-B): the Poster button and the preview dialog.
    Race control tokens from main.css; the poster itself is drawn on a canvas by share.js. */
 
-/* ---------- panel under the classification ---------- */
-.poster-panel {
-  justify-content: flex-start;
-  align-items: center;
-  gap: var(--sp-4);
-}
-
-.poster-thumb {
-  position: relative;
-  flex: 0 0 auto;
-  width: 228px;
-  padding: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-1);
-  background: var(--bg);
-  overflow: hidden;
-  cursor: zoom-in;
-  transition: transform 0.16s var(--ease-out), border-color 0.16s var(--ease-out);
-}
-
-.poster-thumb canvas {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.poster-thumb:hover {
-  border-color: var(--ink);
-  transform: translateY(-2px);
-}
-
-.poster-thumb-tag {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--r-1);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 0.75rem;
-}
-
-.poster-panel-copy {
-  display: flex;
-  flex: 1 1 260px;
-  flex-direction: column;
-  gap: var(--sp-2);
-  align-items: flex-start;
+.poster-panel:not([hidden]) {
+  display: inline-flex;
 }
 
 /* ---------- preview dialog ---------- */
@@ -237,10 +188,6 @@
 }
 
 @media (max-width: 575.98px) {
-  .poster-thumb {
-    width: 100%;
-  }
-
   .poster-toggles {
     margin-left: 0;
   }
@@ -261,11 +208,5 @@
     display: none;
   }
 
-  .poster-thumb {
-    transition: none;
-  }
 
-  .poster-thumb:hover {
-    transform: none;
-  }
 }

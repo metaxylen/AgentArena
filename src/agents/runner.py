@@ -18,7 +18,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
-from src.agents.base import SYSTEM_PROMPT, run_agent
+from src.agents.base import STREAM_ERROR, SYSTEM_PROMPT, run_agent
 from src.agents.judge import judge_battle
 from src.agents.models import ModelUnavailable, build_model, estimate_cost
 from src.agents.tools import get_tools
@@ -53,11 +53,12 @@ class _Battle:
         self.config = getattr(store, "engine_config", None) or {}
         self.closed = False
         self.errored: set[str] = set()  # labels that already got an agent_error event
+        self.expired: set[str] = set()  # timed out: whatever their worker does later is dropped
         self.lock = threading.Lock()
 
     def emit(self, kind, payload):
         with self.lock:
-            if self.closed:
+            if self.closed or payload.get("participant_label") in self.expired:
                 return
             if kind == "agent_error":
                 self.errored.add(payload.get("participant_label"))
@@ -65,8 +66,18 @@ class _Battle:
 
     def update(self, label, fields):
         with self.lock:
-            if not self.closed:
+            if not self.closed and label not in self.expired:
                 self.store.update_participant(self.id, label, fields)
+
+    def expire(self, label, message):
+        """The terminal state of a participant that ran out of time, set before judging."""
+        with self.lock:
+            self.expired.add(label)
+            self.errored.add(label)
+            self.store.update_participant(self.id, label, {"status": "error", "error": message})
+            self.store.append_event(
+                self.id, "agent_error", {"participant_label": label, "error": message}
+            )
 
     def close(self):
         with self.lock:
@@ -114,11 +125,12 @@ def run_participant(battle: _Battle, task: dict, label: str, agent: dict) -> Age
             system_prompt=agent.get("system_prompt") or SYSTEM_PROMPT,
         )
     except ModelUnavailable as err:
-        _fail(battle, label, f"Model not available: {err}")
+        log.warning("Participant %s of battle %s: %s", label, battle.id, err)
+        _fail(battle, label, f"Model not available: {err}", shown=STREAM_ERROR)
         return None
     except Exception as err:
         log.exception("Participant %s of battle %s failed", label, battle.id)
-        _fail(battle, label, f"{type(err).__name__}: {err}")
+        _fail(battle, label, f"{type(err).__name__}: {err}", shown=STREAM_ERROR)
         return None
     cost = estimate_cost(agent.get("model", ""), result.input_tokens, result.output_tokens)
     battle.update(
@@ -136,7 +148,7 @@ def run_participant(battle: _Battle, task: dict, label: str, agent: dict) -> Age
     )
     if result.status == "error":
         if label not in battle.errored:
-            emit("agent_error", {"error": result.error})
+            emit("agent_error", {"error": STREAM_ERROR})
     else:
         emit(
             "agent_finished",
@@ -151,9 +163,10 @@ def run_participant(battle: _Battle, task: dict, label: str, agent: dict) -> Age
     return result
 
 
-def _fail(battle, label, message):
+def _fail(battle, label, message, shown=None):
+    """Keep `message` with the participant; stream `shown`, which names no provider."""
     battle.update(label, {"status": "error", "error": message})
-    battle.emit("agent_error", {"participant_label": label, "error": message})
+    battle.emit("agent_error", {"participant_label": label, "error": shown or message})
 
 
 def coordinate(battle: _Battle, labels: list[str], futures) -> None:
@@ -163,7 +176,7 @@ def coordinate(battle: _Battle, labels: list[str], futures) -> None:
         _, pending = wait(futures, timeout=timeout)
         for label, future in zip(labels, futures, strict=True):
             if future in pending:
-                _fail(battle, label, f"Agent did not finish within {timeout:g} s")
+                battle.expire(label, f"Agent did not finish within {timeout:g} s")
         finish_battle(battle)
     except Exception:
         log.exception("Battle %s could not be finished", battle.id)

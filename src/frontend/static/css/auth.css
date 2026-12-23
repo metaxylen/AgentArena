@@ -1,86 +1,49 @@
-/* ---------- Auth (login.html, register.html): a short pitch beside the form ---------- */
+/* ---------- Auth and task forms (login, register, task_new): one centred form ---------- */
 .auth-wrap {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-8);
-  align-items: center;
-  max-width: 980px;
+  max-width: 480px;
   margin: 0 auto;
 }
 
 .auth-card {
-  max-width: 440px;
-  width: 100%;
-  margin: 0 auto;
-  padding: var(--sp-6);
+  padding: var(--sp-8);
   border-top: 2px solid var(--ink);
 }
 
 .auth-card-title {
-  margin: 0 0 var(--sp-1);
+  margin: 0 0 var(--sp-2);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: var(--fs-section);
-  line-height: 1.1;
+  font-size: var(--fs-title);
+  line-height: 1;
   text-transform: uppercase;
 }
 
-.auth-pitch {
-  display: none;
-}
-
-.auth-title {
-  margin: var(--sp-1) 0 var(--sp-2);
-  max-width: 16ch;
-}
-
 .auth-lead {
-  max-width: 44ch;
-  margin: 0;
+  margin: 0 0 var(--sp-6);
   color: var(--muted);
 }
 
-.auth-points {
-  margin: var(--sp-6) 0 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--border);
-}
-
-.auth-points li {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
-  gap: var(--sp-3);
-  padding: var(--sp-3) 0;
-  border-bottom: 1px solid var(--border);
+/* the other way in, under the form */
+.auth-alt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 var(--sp-2);
+  margin: var(--sp-4) 0 0;
   color: var(--muted);
-  font-size: 0.9375rem;
 }
 
-.auth-num {
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  color: var(--ink);
-  padding-top: 2px;
+.auth-alt a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
 }
 
-.auth-points strong {
-  display: block;
-  color: var(--ink);
-}
-
-@media (min-width: 992px) {
-  .auth-wrap {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
-    gap: var(--sp-12);
-  }
-
-  .auth-pitch {
-    display: block;
-  }
-
+@media (max-width: 575.98px) {
   .auth-card {
-    margin: 0;
+    padding: var(--sp-4);
   }
 }
 
@@ -91,4 +54,9 @@
 
 .auth-alert:empty {
   display: none;
+}
+
+/* Bootstrap marks a valid select with a green tick; only wrong fields are marked here */
+.auth-card .was-validated .form-select:valid:not([multiple]) {
+  --bs-form-select-bg-icon: none;
 }

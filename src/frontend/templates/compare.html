@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Compare — AgentArena{% endblock %}
+{% block description %}Compare two to four AI agents: who is better, at what and by how much.{% endblock %}
+{% block page_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/compare.css') }}">
+{% endblock %}
+{% block main_class %}py-4 py-md-5{% endblock %}
+{% block content %}
+    <div class="container cmp">
+      <header class="aa-pagehead">
+        <div>
+          <span class="aa-eyebrow">Head to head</span>
+          <h1 class="aa-title">Compare</h1>
+          <p>Who is better, at what, and by how much.</p>
+        </div>
+        <div class="aa-seg" id="cmpCategories" role="group" aria-label="Category">
+          <button type="button" class="btn btn-outline-secondary btn-sm active" data-category="all" aria-pressed="true">All</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-category="math" aria-pressed="false">Math</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-category="code" aria-pressed="false">Code</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-category="file_qa" aria-pressed="false">File QA</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-category="reasoning" aria-pressed="false">Reasoning</button>
+        </div>
+      </header>
+
+      <div class="cmp-picker" id="cmpPicker">
+        <ul class="cmp-chips" id="cmpChips" aria-label="Agents being compared"></ul>
+        <select class="form-select cmp-add" id="cmpAdd" aria-label="Add an agent" hidden></select>
+      </div>
+      <p class="cmp-note" id="cmpNote" role="status" hidden></p>
+
+      {# "ignore missing": the note is the battle builder's partial and merges on its own #}
+      {% include "_demo_note_results.html" ignore missing %}
+
+      <div id="cmpStatus">
+        <div class="cmp-skeleton" role="status">
+          <span class="visually-hidden">Loading the comparison…</span>
+          <div class="cmp-bone cmp-bone-hero" aria-hidden="true"></div>
+          <div class="cmp-bone" aria-hidden="true"></div>
+          <div class="cmp-bone" aria-hidden="true"></div>
+          <div class="cmp-bone" aria-hidden="true"></div>
+          <div class="cmp-bone" aria-hidden="true"></div>
+          <div class="cmp-bone" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div id="cmpBody" hidden>
+        <section class="cmp-answer" aria-labelledby="cmpHeadline">
+          <p class="aa-label cmp-scope" id="cmpScope">All categories</p>
+          <h2 class="aa-hero" id="cmpHeadline" aria-live="polite"></h2>
+          <p class="cmp-confidence" id="cmpConfidence"></p>
+          <ul class="cmp-atwhat" id="cmpAtWhat"></ul>
+        </section>
+
+        <section class="aa-panel cmp-section" aria-labelledby="cmpScoreHead">
+          <h2 class="visually-hidden" id="cmpScoreHead">Scorecard</h2>
+          <table class="cmp-table" id="cmpScorecard" role="table"></table>
+          <details class="cmp-more">
+            <summary>More figures</summary>
+            <table class="cmp-table cmp-table-more" id="cmpMore" role="table"></table>
+          </details>
+          <p class="cmp-foot">These figures count rated games: the seeded season record plus every recorded vote.</p>
+        </section>
+
+        <div class="cmp-duo cmp-section">
+          <section class="aa-panel cmp-strengths" aria-labelledby="cmpStrengthHead">
+            <div class="aa-panel-head"><h2 id="cmpStrengthHead">Elo by category</h2></div>
+            <table class="cmp-cats" id="cmpCats"></table>
+          </section>
+          <section class="aa-panel cmp-h2h" aria-labelledby="cmpH2hHead">
+            <div class="aa-panel-head"><h2 id="cmpH2hHead">Head to head</h2></div>
+            <div class="aa-panel-body" id="cmpH2h"></div>
+          </section>
+        </div>
+
+        <section class="cmp-section" aria-labelledby="cmpSameHead">
+          <h2 class="aa-section-title cmp-same-title" id="cmpSameHead">Same task, side by side</h2>
+          <div id="cmpSame"></div>
+        </section>
+      </div>
+
+      <noscript><p class="aa-state aa-state-empty">Comparing agents needs JavaScript. The <a href="{{ url_for('pages.leaderboard') }}">leaderboard</a> has the same figures.</p></noscript>
+    </div>
+{% endblock %}
+{% block page_js %}
+  <script src="{{ url_for('static', filename='js/chips.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/compare.js') }}"></script>
+{% endblock %}

@@ -177,44 +177,38 @@
   border-radius: 2px;
 }
 
-/* ---------- the timing tower ---------- */
-.race-cols,
-.race-track-row {
+/* ---------- the timing tower: Arena TV's columns (the battle page's are in battle.css) ---------- */
+:where(.tv-stage) .race-cols,
+:where(.tv-stage) .race-track-row {
   grid-template-columns: 30px minmax(0, 190px) minmax(0, 1fr) 62px 74px 40px 62px;
 }
 
-.race-cols {
+:where(.tv-stage) .race-cols {
   display: grid;
   gap: var(--sp-3);
   padding: 6px var(--sp-3) 2px;
   font-size: 0.625rem;
 }
 
-.race-cols span:nth-child(n+4) {
+:where(.tv-stage) .race-cols span:nth-child(n+4) {
   text-align: right;
 }
 
-.race-track-row {
+:where(.tv-stage) .race-track-row {
   position: relative;
   background: var(--surface);
 }
 
-.race-pos {
+:where(.tv-stage) .race-pos {
   font-weight: 700;
   font-size: 0.8125rem;
   color: var(--muted);
 }
 
-.race-track-row:first-child .race-pos {
+:where(.tv-stage) .race-track-row:first-child .race-pos {
   color: var(--ink);
 }
 
-.race-tok,
-.race-cost {
-  font-size: 0.8125rem;
-  color: var(--ink-2);
-  text-align: right;
-}
 
 /* a lane that just gained a place */
 .race-track-row.bc-gain {
@@ -238,24 +232,6 @@
 
 .race-track-row.bc-winner {
   box-shadow: inset 3px 0 0 var(--lane-color);
-}
-
-/* the live position on each lane card */
-.lane-identity-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.lane-pos {
-  padding: 2px 5px;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  line-height: 1.3;
-  color: var(--ink);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-1);
 }
 
 /* ---------- finish stamps ---------- */
@@ -362,12 +338,7 @@
   background-image: repeating-conic-gradient(var(--ink) 0 25%, var(--surface) 0 50%);
 }
 
-/* on the lane card it covers the status corner */
-/* the stamp takes the status corner; the pill under it is not needed any more */
-.battle-lane:has(.bc-stamp-lg) .lane-identity-right {
-  visibility: hidden;
-}
-
+/* Arena TV's big stamp on a lane card */
 .bc-stamp-lg {
   position: absolute;
   top: 12px;
@@ -605,7 +576,7 @@
 }
 
 .bc-vcheck {
-  font-size: 0.75rem;
+  font-size: var(--fs-label);
   color: var(--good);
 }
 
@@ -694,32 +665,10 @@
   animation: bcRowIn 0.4s var(--ease-out) both;
 }
 
-/* ---------- vote dock and reveal ---------- */
+/* ---------- the vote bar slides in after the verdict ---------- */
 .vote-dock.bc-dock-in:not(.is-done) {
-  animation: bcDockIn 0.5s var(--ease-out) both;
+  animation: bcDockIn 0.4s var(--ease-out) both;
 }
-
-/* after the vote the Elo change takes the place of the word "Score" in each lane */
-.lane-score-label:has(.bc-elo-chip) {
-  font-size: 0;
-}
-
-.bc-elo-chip {
-  margin-left: 0;
-  padding: 1px 6px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  border-radius: var(--r-1);
-  white-space: nowrap;
-  animation: bcRowIn 0.4s var(--ease-out) 0.5s both;
-}
-
-.bc-elo-chip.is-up { color: var(--good); background: var(--good-soft); }
-.bc-elo-chip.is-down { color: var(--bad); background: var(--bad-soft); }
-.bc-elo-chip.is-flat { color: var(--muted); background: var(--surface-2); }
-.bc-elo-unit { font-weight: 500; opacity: 0.75; }
-
-.verdict-elo.is-down { color: var(--bad); }
 
 /* ---------- keyframes ---------- */
 @keyframes bcGantryIn {
@@ -803,26 +752,24 @@
 
 /* ---------- small screens ---------- */
 @media (max-width: 1199.98px) {
-  .race-cols,
-  .race-track-row {
+  :where(.tv-stage) .race-cols,
+  :where(.tv-stage) .race-track-row {
     grid-template-columns: 30px minmax(0, 150px) minmax(0, 1fr) 54px 40px 62px;
   }
 
-  .race-cost,
-  .race-cols span:nth-child(5) {
+  :where(.tv-stage) .race-cols span:nth-child(5) {
     display: none;
   }
 }
 
 @media (max-width: 991.98px) {
-  .race-cols,
-  .race-track-row {
+  :where(.tv-stage) .race-cols,
+  :where(.tv-stage) .race-track-row {
     grid-template-columns: 26px minmax(0, 104px) minmax(0, 1fr) 40px 58px;
     gap: var(--sp-2);
   }
 
-  .race-tok,
-  .race-cols span:nth-child(4) {
+  :where(.tv-stage) .race-cols span:nth-child(4) {
     display: none;
   }
 
@@ -916,8 +863,7 @@
   .bc-vrow.is-in,
   .bc-vrow.is-flagged::after,
   .bc-verdict-line:not(:empty),
-  .vote-dock.bc-dock-in:not(.is-done),
-  .bc-elo-chip {
+  .vote-dock.bc-dock-in:not(.is-done) {
     animation: none;
   }
 

@@ -1,0 +1,29 @@
+/* ---------- 404 (404.html): the status code, one sentence, two ways out ---------- */
+.nf-wrap {
+  max-width: 44rem;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.nf-head {
+  justify-content: center;
+}
+
+.nf-wrap .nf-head p {
+  margin-inline: auto;
+}
+
+.nf-wrap .nf-head .nf-code {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(7rem, 22vw, 13rem);
+  line-height: 0.9;
+  color: var(--ink);
+}
+
+.nf-head h1 {
+  margin-top: var(--sp-4);
+}

@@ -1,7 +1,7 @@
-"""Home page first ten seconds (S-08): quick battle, ticker, race strip, today in the arena.
+"""Home page: quick battle, the race tower replay, standings and latest battles (S-08, T-515).
 
 The page script is plain JS, so most checks pin the lines that matter; the pure helpers
-(quick battle pick, closest rivalry, fastest solve, running order, race clock) also run in
+(quick battle pick, closest rivalry, running order, race clock) also run in
 Node against real API data. Those tests are skipped where Node is not installed.
 """
 
@@ -52,21 +52,21 @@ SEEDED = (
 # ---------- page ----------
 
 
-def test_home_has_the_quick_battle_ticker_race_strip_and_today(client):
+def test_home_has_the_quick_battle_replay_standings_and_latest(client):
     html = client.get("/").get_data(as_text=True)
     for needle in (
         'id="quickBattle"',
-        'id="ticker"',
-        'id="tickerPause"',
         'id="pvRace"',
         'id="pvClock"',
-        'id="champCard"',
         'id="podium"',
-        'id="rivalCard"',
+        'id="rivalLine"',
         'id="latestBattlesList"',
         "css/home-wow.css",
     ):
         assert needle in html, needle
+    # one action: the ticker and the panels that repeated the standings are gone
+    for gone in ('id="ticker"', 'id="champCard"', 'id="pvLanes"', "home-how"):
+        assert gone not in html, gone
     # the grid draw is a modal dialog with a live status line and a way out
     assert 'id="qbOverlay" class="qb-overlay" role="dialog" aria-modal="true"' in html
     assert 'id="qbStatus"' in html and 'aria-live="polite"' in html
@@ -86,40 +86,34 @@ def test_quick_battle_posts_a_blind_battle_and_opens_it():
     assert 'if (e.key === "Escape")' in js
     assert "/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)" in js
     # back from the battle restores the page through the bfcache: reset the overlay
-    assert "if (e.persisted) qbReset();" in js
+    assert "if (e.persisted) { qbReset(); loadAll(); }" in js
 
 
-def test_latest_rows_offer_run_this_task_outside_the_link():
+def test_a_slow_server_does_not_trap_the_visitor_in_the_draw():
     js = _read("js/home.js")
-    assert '"Run this task"' in js
-    assert "quickBattle({ taskId: b.task_id, rerun: true })" in js
-    # the button is a sibling of the row link, not inside it (no button in an <a>)
-    assert "li.appendChild(again);" in js
+    assert 'qbSet("qbSkipText", "Cancel")' in js
+    # the late answer of a cancelled draw must not navigate
+    assert "if (run !== qb.run || !body) return;" in js
+
+
+def test_the_grid_draw_is_opaque_from_the_first_frame():
+    css = _read("css/home-wow.css")
+    overlay = css[css.index(".qb-overlay {") :]
+    overlay = overlay[: overlay.index("}")]
+    assert "background: var(--bg);" in overlay
+    assert "opacity" not in overlay and "transition" not in overlay
 
 
 def test_motion_has_a_static_equivalent():
     js = _read("js/home.js")
-    assert 'tickerEl.classList.add("is-static")' in js
-    assert "if (reduced || !window.requestAnimationFrame || !value)" in js
+    assert "if (reduced) showFinished(meta);" in js
     assert "if (reduced) { qb.ready = true;" in js
     css = _read("css/home-wow.css")
     reduced = css[css.index("@media (prefers-reduced-motion: reduce)") :]
-    for selector in (
-        ".tk.is-rolling .tk-track",
-        ".qb-slot",
-        ".podium.is-up .podium-block",
-        ".rs-row",
-    ):
+    for selector in (".qb-card", ".qb-slot", ".rs-row", ".rs-car"):
         assert selector in reduced, selector
-    # moving content can be paused (WCAG 2.2.2): a button, plus hover and focus
-    assert ".tk.is-paused .tk-track" in css and ".tk:focus-within .tk-track" in css
-
-
-def test_ticker_never_names_an_agent_of_a_blind_battle():
-    js = _read("js/home.js")
-    fastest = _function_source(js, "fastestSolve")
-    assert "display_name" not in fastest
-    assert "title: m.battle.task.title" in fastest
+    # the replay plays once, and one button skips it or plays it again (WCAG 2.2.2)
+    assert '"Skip to the result"' in js and '"Play the replay again"' in js
 
 
 # ---------- helpers in Node ----------
@@ -129,52 +123,46 @@ def test_ticker_never_names_an_agent_of_a_blind_battle():
 def test_quick_battle_picks_four_different_enabled_agents(client):
     tasks = client.get("/api/tasks").get_json()["tasks"]
     agents = client.get("/api/agents").get_json()["agents"]
-    enabled = [a for a in agents if a["enabled"]]
+    named = [a for a in agents if a["enabled"] and a["provider"] != "mock"]
+    assert len(named) >= 4
     js = SEEDED + _helpers("pickQuickBattle")
     picks = _node(
         js,
         f"[0,1,2,3,4,5].map(function () {{ var p = pickQuickBattle({json.dumps(tasks)}, "
-        f"{json.dumps(agents)}, [], null, rnd); return [p.task.id, p.agents.map(function (a) "
+        f"{json.dumps(agents)}, [], rnd); return [p.task.id, p.agents.map(function (a) "
         "{ return a.id; }), p.poolSize]; })",
     )
     for task_id, agent_ids, pool in picks:
-        assert len(agent_ids) == min(4, len(enabled))
+        assert len(agent_ids) == min(4, len(named))
         assert len(set(agent_ids)) == len(agent_ids)
-        assert set(agent_ids) <= {a["id"] for a in enabled}
-        assert pool == len(enabled)
-        assert task_id in {t["id"] for t in tasks}
+        assert set(agent_ids) <= {a["id"] for a in named}  # no mock agent in the draw
+        assert pool == len(named)
+        assert task_id in {t["id"] for t in tasks if t["check_type"] != "judge_only"}
     # the lanes are shuffled, not always the first four agents
     assert len({tuple(p[1]) for p in picks}) > 1
 
 
 @needs_node
-def test_quick_battle_skips_recent_tasks_and_honours_a_fixed_task():
+def test_quick_battle_skips_recent_and_visitor_tasks():
     tasks = [{"id": i, "title": f"T{i}"} for i in (1, 2, 3)]
+    tasks.append({"id": 4, "title": "T4", "submitted": True})
     agents = [{"id": i, "enabled": i != 2} for i in (1, 2, 3, 4)]
     js = SEEDED + _helpers("pickQuickBattle")
     fresh = _node(
         js,
         f"[0,1,2,3,4,5,6,7].map(function () {{ return pickQuickBattle({json.dumps(tasks)}, "
-        f"{json.dumps(agents)}, [1, 2], null, rnd).task.id; }})",
+        f"{json.dumps(agents)}, [1, 2], rnd).task.id; }})",
     )
     assert set(fresh) == {3}
-    fixed = _node(js, f"pickQuickBattle({json.dumps(tasks)}, {json.dumps(agents)}, [], 2, rnd)")
-    assert fixed["task"]["id"] == 2
-    assert sorted(a["id"] for a in fixed["agents"]) == [1, 3, 4]  # the disabled one stays out
-    # every task recent: still picks one; too few agents or an unknown task: no battle
+    pick = _node(js, f"pickQuickBattle({json.dumps(tasks)}, {json.dumps(agents)}, [], rnd)")
+    assert sorted(a["id"] for a in pick["agents"]) == [1, 3, 4]  # the disabled one stays out
+    # every task recent: still picks one; too few agents: no battle
     assert _node(
         js,
-        f"pickQuickBattle({json.dumps(tasks)}, {json.dumps(agents)}, [1,2,3], null, rnd).task.id",
+        f"pickQuickBattle({json.dumps(tasks)}, {json.dumps(agents)}, [1,2,3], rnd).task.id",
     ) in (1, 2, 3)
     assert (
-        _node(
-            js,
-            f'pickQuickBattle({json.dumps(tasks)}, [{{"id": 1, "enabled": true}}], [], null, rnd)',
-        )
-        is None
-    )
-    assert (
-        _node(js, f"pickQuickBattle({json.dumps(tasks)}, {json.dumps(agents)}, [], 99, rnd)")
+        _node(js, f'pickQuickBattle({json.dumps(tasks)}, [{{"id": 1, "enabled": true}}], [], rnd)')
         is None
     )
 
@@ -184,7 +172,7 @@ def test_a_quick_battle_pick_is_accepted_by_the_api(client):
     tasks = client.get("/api/tasks").get_json()["tasks"]
     agents = client.get("/api/agents").get_json()["agents"]
     js = SEEDED + _helpers("pickQuickBattle")
-    pick = _node(js, f"pickQuickBattle({json.dumps(tasks)}, {json.dumps(agents)}, [], null, rnd)")
+    pick = _node(js, f"pickQuickBattle({json.dumps(tasks)}, {json.dumps(agents)}, [], rnd)")
     resp = client.post(
         "/api/battles",
         json={
@@ -239,22 +227,22 @@ def test_closest_rivalry_reads_the_real_matrix(client):
 
 
 @needs_node
-def test_fastest_solve_counts_only_answers_that_passed_the_check(client):
-    first = make_battle(client)
-    second = make_battle(client, agent_ids=(1, 2, 3, 4))
-    for b in (first, second):
-        read_stream(client, b)
-    metas = [client.get(f"/api/battles/{b}").get_json() for b in (first, second)]
-    passed = [
-        p["duration_ms"]
-        for m in metas
-        for p in m["participants"]
-        if p["score"] and p["score"]["check_passed"] is True
-    ]
-    best = _node(_helpers("fastestSolve"), f"fastestSolve({json.dumps(metas + [None])})")
-    assert passed  # the scripted agents solve task 1
-    assert best["ms"] == min(passed)
-    assert set(best) == {"ms", "title", "id"}  # no agent name, so blind battles stay blind
+def test_replay_takes_the_fullest_battle_whose_result_is_open():
+    def battle(battle_id, lanes, mode="blind", voted=False):
+        return {"id": battle_id, "mode": mode, "voted": voted, "participants": [{}] * lanes}
+
+    js = _helpers("pickReplay")
+
+    def picked(*battles):
+        return _node(js, f"pickReplay({json.dumps(battles)})")["id"]
+
+    # newest first: a two-agent race after a four-agent one does not shrink the replay
+    assert picked(battle(9, 2, voted=True), battle(8, 4, "side")) == 8
+    assert picked(battle(9, 4, voted=True), battle(8, 4, "side")) == 9
+    # a battle still open for a blind vote is left alone while there is another one
+    assert picked(battle(9, 4), battle(8, 2, "side")) == 8
+    assert picked(battle(9, 2), battle(8, 3)) == 8
+    assert _node(js, "pickReplay([])") is None
 
 
 @needs_node

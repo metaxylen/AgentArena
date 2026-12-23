@@ -8,8 +8,8 @@
    The preview dialog builds the poster in about 1.5 s (rows slide in in finishing order, bars
    fill, scores count up); a click or any key finishes it at once, and under
    prefers-reduced-motion it is drawn finished. Every exported file is the finished frame.
-   Before the vote the panel stays hidden, which keeps blind voting honest; "aa:battle-reset"
-   (Replay) hides it again. */
+   Before the vote the button stays hidden, which keeps blind voting honest; "aa:battle-reset"
+   (Watch again) hides it again. */
 (function () {
   "use strict";
 
@@ -97,10 +97,10 @@
   function verdict(judgeLabel, vote, mode) {
     if (mode === "side") return { kind: "side", word: "NO VOTE", text: "Side by side, no vote" };
     if (vote == null) return { kind: "none", word: "NOT VOTED", text: "No vote" };
-    var agreed = vote === "tie" ? !judgeLabel : vote === judgeLabel;
-    return agreed
-      ? { kind: "agree", word: "SAME CALL", text: "Judge and vote agree" }
-      : { kind: "split", word: "SPLIT DECISION", text: "Judge and vote disagree" };
+    if (vote === (judgeLabel || "tie")) return { kind: "agree", word: "SAME CALL", text: "Judge and vote agree" };
+    if (!judgeLabel) return { kind: "tie", word: "JUDGE: TIE", text: "The judge found no clear winner" };
+    if (vote === "tie") return { kind: "tie", word: "VOTE: TIE", text: "The vote called it a tie" };
+    return { kind: "split", word: "SPLIT DECISION", text: "Judge and vote disagree" };
   }
 
   /* Poster data from the result event, the battle body and the visitor's vote, best first. */
@@ -137,6 +137,7 @@
       category: categoryName(task.category),
       difficulty: task.difficulty ? String(task.difficulty).toUpperCase() : "",
       mode: battle.mode || "blind",
+      scripted: !!detail.scripted,
       winnerLabel: detail.winnerLabel || null,
       vote: vote,
       verdict: verdict(detail.winnerLabel || null, vote, battle.mode),
@@ -339,7 +340,7 @@
     var name = fit(ctx, row.name, cols.nameW - (win ? 34 : 0));
     text(ctx, name, cols.name, mid - cols.nameSize * 0.42, nameFont, c.ink);
     if (win) flag(ctx, cols.name + ctx.measureText(name).width + 12, mid - cols.nameSize * 0.42 - 8, 24, c);
-    var sub = "AGENT " + row.label + " · " + (row.steps != null ? row.steps + " STEPS · " : "") + fmtCost(row.costUsd);
+    var sub = "AGENT " + row.label + " · " + (row.steps != null ? row.steps + (row.steps === 1 ? " STEP · " : " STEPS · ") : "") + fmtCost(row.costUsd);
     var bad = !row.answered || row.passed === false;
     if (!row.answered) sub = "AGENT " + row.label + " · NO ANSWER";
     else if (row.passed === false) sub += " · WRONG";
@@ -405,7 +406,7 @@
     ctx.globalAlpha = a;
     ctx.fillStyle = c.border;
     ctx.fillRect(pad, H - 52, W - pad * 2, 1);
-    label(ctx, "Final = 70 correctness + 15 speed + 15 cost", pad, H - 22, 11, c.faint);
+    label(ctx, (P.scripted ? "Scripted demo · " : "") + "Final = 70 correctness + 15 speed + 15 cost", pad, H - 22, 11, c.faint);
     text(ctx, P.link + "  →", W - pad, H - 22, "600 16px " + MONO, c.ink, "right");
     ctx.globalAlpha = 1;
   }
@@ -535,7 +536,6 @@
   function $(id) { return document.getElementById(id); }
   var dialog = $("posterDialog");
   var stage = $("posterCanvas");
-  var thumb = $("posterThumbCanvas");
   var status = $("posterStatus");
   var shareBtn = $("posterShareBtn");
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -565,31 +565,30 @@
   function shortLink(id) { return window.location.host + "/battle/" + id; }
   function fullLink(id) { return window.location.origin + "/battle/" + id; }
 
-  /* the visitor's vote: the picked button on this page, else their own vote from the history */
-  function readVote(id, mode) {
-    if (mode === "side") return Promise.resolve(null);
+  /* the visitor's vote: the picked button on this page, else what the battle body says */
+  function readVote(battle) {
+    if (battle.mode === "side") return null;
     var picked = document.querySelector("#voteButtons .is-picked");
-    if (picked && picked.dataset.value) return Promise.resolve(picked.dataset.value);
-    return window.AgentArena.fetchJson("/api/battles/history?status=all&limit=100").then(function (body) {
-      var item = (body.battles || []).filter(function (b) { return String(b.id) === String(id); })[0];
-      if (!item || !item.my_vote) return null;
-      return item.my_vote.label || "tie";
-    }).catch(function () { return null; });
+    if (picked && picked.dataset.value) return picked.dataset.value;
+    return battle.my_vote ? battle.my_vote.label || "tie" : null;
   }
 
   function prepare(d) {
     return window.AgentArena.fetchJson("/api/battles/" + d.battleId).then(function (body) {
-      return readVote(d.battleId, body.battle && body.battle.mode).then(function (vote) {
-        return buildPoster(d, body, vote, shortLink(d.battleId));
-      });
+      return buildPoster(d, body, readVote(body.battle || {}), shortLink(d.battleId));
     }).catch(function () {
       /* the event alone still makes a poster: names, scores and the winner */
+      var battle = {
+        task: d.task,
+        mode: d.mode,
+        my_vote: d.vote ? { label: d.vote === "tie" ? null : d.vote } : null
+      };
       return buildPoster(d, {
-        battle: { task: d.task },
+        battle: battle,
         participants: (d.rows || []).map(function (r) {
           return { label: r.label, display_name: r.name, final_answer: "", score: { final_score: r.score } };
         })
-      }, null, shortLink(d.battleId));
+      }, readVote(battle), shortLink(d.battleId));
     });
   }
 
@@ -723,7 +722,6 @@
     Promise.all([prepare(e.detail), loadFonts()]).then(function (res) {
       if (battleId !== e.detail.battleId) return;
       poster = res[0];
-      drawPoster(thumb, poster, { format: "landscape", theme: "graphite", t: 1 });
       panel.hidden = false;
     });
   });
@@ -735,8 +733,6 @@
   });
 
   $("sharePosterBtn").addEventListener("click", open);
-  $("posterThumb").addEventListener("click", open);
-  $("shareCopyBtn").addEventListener("click", copyLink);
   $("posterDownloadBtn").addEventListener("click", function () { finish(); download(); });
   $("posterCopyBtn").addEventListener("click", function () { finish(); copyImage(); });
   $("posterLinkBtn").addEventListener("click", copyLink);

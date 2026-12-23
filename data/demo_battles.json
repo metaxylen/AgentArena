@@ -38,16 +38,16 @@
   "task_slug": "math-savings-goal",
   "agent_slugs": [
    "qwen-coder",
-   "mock-solver",
+   "deepseek-r1",
    "mock-guesser"
   ],
-  "vote_slug": "qwen-coder"
+  "vote_slug": "deepseek-r1"
  },
  {
   "task_slug": "code-digit-sum-count",
   "agent_slugs": [
    "gemini-flash",
-   "qwen-coder"
+   "deepseek-r1"
   ],
   "vote_slug": "gemini-flash"
  },
@@ -91,10 +91,10 @@
  {
   "task_slug": "reason-bayes-sensor",
   "agent_slugs": [
-   "gemini-flash",
+   "deepseek-r1",
    "llama-33-70b"
   ],
-  "vote_slug": "gemini-flash"
+  "vote_slug": "deepseek-r1"
  },
  {
   "task_slug": "fileqa-nginx-logs",
@@ -103,6 +103,16 @@
    "mock-solver"
   ],
   "vote_slug": "qwen-coder",
+  "showcase": true
+ },
+ {
+  "task_slug": "fileqa-contract-clauses",
+  "agent_slugs": [
+   "gemini-flash",
+   "llama-33-70b",
+   "qwen-coder",
+   "deepseek-r1"
+  ],
   "showcase": true
  }
 ]

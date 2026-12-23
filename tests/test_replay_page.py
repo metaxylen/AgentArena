@@ -1,7 +1,7 @@
-"""Battle replay page with a speed slider (S-04).
+"""Battle replay page at a chosen speed (S-04).
 
 The page reads the finished battle's whole event list once (the stream at a high `speed`) and
-plays it back in the browser on its own clock, so the speed slider and the timeline act at once
+plays it back in the browser on its own clock, so the speed buttons and the timeline act at once
 without reconnecting.
 """
 
@@ -37,16 +37,12 @@ def test_an_unknown_battle_is_the_styled_404(client):
     assert "We could not find that page" in response.get_data(as_text=True)
 
 
-def test_the_speed_slider_has_a_label_marks_and_a_readout(client):
+def test_the_speeds_are_a_labelled_group_of_buttons_with_one_pressed(client):
     html = client.get(f"/battle/{make_battle(client)}/replay").get_data(as_text=True)
-    slider = re.search(r'<input type="range"[^>]*id="replaySpeed"[^>]*>', html).group(0)
-    assert 'min="0"' in slider and 'max="5"' in slider and 'step="1"' in slider
-    assert 'value="2"' in slider  # 1x
-    assert 'list="replaySpeedMarks"' in slider
-    assert '<label for="replaySpeed"' in html
-    assert re.search(r'<output[^>]*id="replaySpeedOut"[^>]*for="replaySpeed"', html)
-    marks = re.search(r'<datalist id="replaySpeedMarks">(.*?)</datalist>', html, re.S).group(1)
-    assert marks.count("<option") == 6
+    assert 'id="replaySpeed" class="aa-seg replay-speed" role="group" aria-label="Speed"' in html
+    speeds = re.findall(r'data-speed="([\d.]+)" aria-pressed="(true|false)"', html)
+    assert [s for s, _ in speeds] == ["0.5", "1", "2", "4", "8"]
+    assert [s for s, on in speeds if on == "true"] == ["1"]
 
 
 def test_the_timeline_and_play_controls_are_labelled(client):
@@ -76,8 +72,8 @@ def test_replay_js_reads_the_whole_stream_once_and_keeps_names_blind(client):
     assert ".innerHTML" not in js  # model output goes in with textContent only
 
 
-def test_the_speeds_run_from_a_quarter_to_eight_times(client):
-    assert "[0.25, 0.5, 1, 2, 4, 8]" in replay_js()
+def test_the_speeds_run_from_half_to_eight_times(client):
+    assert "[0.5, 1, 2, 4, 8]" in replay_js()
 
 
 def _function_source(js, name):

@@ -19,7 +19,7 @@
    "wrap": "The loop gives {out} after 24 monthly compounding cycles. Ready to submit the final answer.",
    "answer": "$14,074.56",
    "wrong": "$14,688.00",
-   "guess": "Monthly rate is 6.6% / 12 = 0.55%. Roughly $132 interest per month on $24,000, dropping over time. Average interest is about $86/mo, so 24 payments reduce principal by ~$9,312. Estimating balance at $14,688.00."
+   "guess": "Monthly rate is 6.6% / 12 = 0.55%, about $132 of interest in the first month on $24,000, so a $520 payment clears about $388. Taking $388 for all 24 payments removes ~$9,312 of principal. Estimating balance at $14,688.00."
   }
  },
  {
@@ -162,7 +162,7 @@
    "wrap": "East fell from 455,600 in August to 402,800 in September.",
    "answer": "East, $52,800",
    "wrong": "South, $2,300",
-   "guess": "East usually has the biggest swings, so East probably dropped the most in September, around $2,300."
+   "guess": "The South is usually the softest region, so I will guess that South had the largest drop, around $2,300."
   }
  },
  {
@@ -240,8 +240,8 @@
    ],
    "wrap": "Only one ordering satisfies all four constraints, and it puts {out} at 10:00.",
    "answer": "Deniz",
-   "wrong": "Ece",
-   "guess": "Ece cannot take the first or the last slot, so she must be somewhere in the middle, and 10:00 looks like the most natural place for her."
+   "wrong": "Ali",
+   "guess": "Ali cannot be first and has to be before Cem, so the second slot looks like the natural place for him. I will answer Ali for 10:00."
   }
  },
  {
@@ -287,7 +287,7 @@
    "wrap": "The table shows B ahead in both segments while A leads overall, because A got mostly high-converting desktop traffic.",
    "answer": "Traffic mix: A received mostly desktop visitors, who convert far better, while B received mostly mobile. Compare variants within each segment (or reweight to a common traffic mix) and report the segment-adjusted conversion rate.",
    "wrong": "Variant A is simply better overall, so the team should report the overall rate and ship A.",
-   "guess": "If B wins in both groups it must win overall, so the overall numbers are probably a measurement error."
+   "guess": "The overall rate counts every visitor, and A is higher there, so A is simply better. The team should report the overall rate."
   }
  },
  {
@@ -342,7 +342,7 @@
    "wrap": "That is about 353 minutes.",
    "answer": "About 353 minutes, which is 5 hours 53 minutes.",
    "wrong": "About 4 hours.",
-   "guess": "1700 steps per 15 minutes is roughly 7000 an hour, so around 4 hours."
+   "guess": "A keen walker manages about 10,000 steps in an hour, so 40k should take around 4 hours."
   },
   "source": {
    "label": "from Arena-Hard (Apache-2.0)",
@@ -395,7 +395,7 @@
    ],
    "wrap": "The function returns {out} for the test string.",
    "answer": "max_zeros_between_ones(s) scans once and returns the longest run of zeros closed by a 1 on both sides (3 for '1001101000110').",
-   "wrong": "max(len(z) for z in s.split('1')) counts trailing zeros that are not surrounded by 1s.",
+   "wrong": "Use max(len(z) for z in s.split('1')).",
    "guess": "Splitting the string on '1' and taking the longest piece is probably enough."
   },
   "source": {
@@ -439,7 +439,7 @@
   "check_type": "judge_only",
   "prompt": "A package delivery Service will charge 3€ for shipping packages where the sum of the shortest and the longest side of the package must be below 50cm. What is the package with the biggest volume that can be shipped with this?",
   "solution": {
-   "plan": "Let the shortest side be x and the longest z with x + z = 50; the middle side is best equal to z, so maximise x * z * z.",
+   "plan": "The limit is strict, so with shortest side x and longest side z, x + z stays below 50. More length always adds volume, so I take x + z = 50 as the ceiling, set the middle side equal to z and maximise x * z * z.",
    "steps": [
     {
      "tool": "python_exec",
@@ -447,8 +447,8 @@
      "output": "[18518.52, 16.67, 33.33]"
     }
    ],
-   "wrap": "The maximum is at z = 33.33 cm and x = 16.67 cm.",
-   "answer": "About 16.67 cm x 33.33 cm x 33.33 cm, a volume of roughly 18,519 cm3.",
+   "wrap": "The ceiling is at z = 33.33 cm and x = 16.67 cm. A real box has to stay just under it, because the sum must be below 50 cm.",
+   "answer": "Just under 16.67 x 33.33 x 33.33 cm. The limit is strict, so the volume approaches 500,000/27 (about 18,519 cm3) but never reaches it.",
    "wrong": "25 cm x 25 cm x 25 cm, 15,625 cm3.",
    "guess": "A cube is usually the largest box for a given size limit, so 25 cm on every side."
   },

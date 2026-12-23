@@ -849,7 +849,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Done when: the PNG opens correctly for a 2-agent and a 4-agent battle and a 120-character task title, in both color modes; screenshots in the PR.
   - Verify: `python scripts/check_frontend.py` and `python -m pytest tests/test_demo_pages.py -q`
 
-- [ ] **R-03** Release `v0.4.0` · owner: ALP · deps: T-402, T-418, T-410, T-419 · M4 · issue: #46
+- [x] **R-03** Release `v0.4.0` · owner: ALP · deps: T-402, T-418, T-410, T-419 · M4 · issue: #46 · done by @metaxylen (#194)
   - Steps and verify: as R-01 with `v0.4.0`.
 
 ### Phase 5: Hardening and documentation (M5, W5)
@@ -917,6 +917,12 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Verify: `python -m pytest -q` on Windows and in CI
 
 - [ ] **R-04** Release `v0.9.0` (release candidate) · owner: ALP · deps: T-502, T-504, T-507, T-503, T-506, R-03 · M5 · issue: #54
+
+- [x] **T-511** Harden tool, judge, client and API edge-case validation · owner: RAMAZAN · M5 · issue: #192 · done by @ramazancici (#193)
+  - Why: testing found six inputs that could crash a run or poison a score (non-UTF-8 tool output, non-finite numbers, empty model replies, whitespace-only passwords).
+  - Files: `src/agents/`, `src/api/routes/`, `tests/test_qa_hardening.py`
+  - Done when: each case is rejected or handled and has a regression test.
+  - Verify: `python -m pytest tests/test_qa_hardening.py -q`
 
 ### Phase 6: Release and demo (M6, W6)
 
@@ -1131,6 +1137,38 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
 - [x] **S-13** `ETag` and `304 Not Modified` on the read-only JSON routes that do not depend on the visitor (leaderboard, matrix, stats, agents, tasks, arena reference) · owner: DORUK · deps: R-05 · stretch · issue: #185 · done by @DorukSanchezz (#189)
   - Files: `src/api/caching.py` (new), `src/api/routes/api.py`, `src/api/routes/stats.py`, `docs/api.md`, `tests/test_etag.py` (new)
   - Done when: a repeat request with `If-None-Match` gets a bodyless 304, a vote changes the leaderboard's tag, and visitor-dependent routes carry no tag.
+- [x] **S-14** DeepSeek R1 as the eighth contestant through the OpenRouter provider, with list pricing, leaderboard seed rows, warm-start battles and tests · owner: @ramazancici · deps: T-205 · stretch · issue: #190 · done by @ramazancici (#191)
+  - Files: `data/agents.json`, `data/demo_battles.json`, `data/leaderboard_seed.json`, `src/agents/models/pricing.py`, `tests/test_deepseek_agent.py` (new)
+  - Done when: DeepSeek R1 shows in the arena, on the leaderboard and on its agent card, and can race in all five categories; the tests pass.
+
+### Calm UI (`release/calm-ui`)
+
+A visual overhaul for the presentation: each screen answers one question, and the answer is the biggest thing on it. Every piece branches from `release/calm-ui` and merges back into it through its own PR; one PR then goes to `main` for the team's review. Pieces own separate files. T-512 lands first. The P0 PR ticks only T-512; the other lines are ticked in the final PR to `main`, so parallel branches never edit this file.
+
+- [x] **T-512** Calm UI foundation: tokens, type, shared panel, table, label and segmented styles, Compare nav entry and route · owner: ALP · deps: none · stretch · issue: #195 · done by @metaxylen (#203)
+  - Files: `css/main.css`, `templates/base.html`, `js/main.js`, `src/api/routes/pages.py`, `templates/compare.html` (stub), shared tests
+  - Done when: every page still works at 1440 and 390 px in both themes, `/compare` renders, nothing on the shared layer is under 13 px; the gates pass, with screenshots at 1440 and 390 px in both themes.
+- [x] **T-513** Compare screen: who is better, at what and by how much · owner: ALP · deps: T-512 · stretch · issue: #196 · done by @metaxylen (#205, #208)
+  - Files: `templates/compare.html`, `css/compare.css`, `js/compare.js`, `tests/test_compare_page.py`
+  - Done when: `/compare?agents=1,2` shows the headline with the margin, the scorecard, categories, head to head and the same-task answers, without revealing a blind battle; the gates pass, with screenshots at 1440 and 390 px in both themes.
+- [x] **T-514** Calm battle and replay: running order, result cards, vote bar · owner: ALP · deps: T-512 · stretch · issue: #197 · done by @metaxylen (#209, #211, #215)
+  - Files: `templates/battle.html`, `replay.html`, `_share_poster.html`, `css/battle.css`, `battle-broadcast.css`, `replay.css`, `share.css`, `js/battle.js`, `battle-broadcast.js`, `replay.js`, `share.js` and their tests
+  - Done when: a finished battle shows the answers and the vote bar in the first view and `/tv` still works; the gates pass, with screenshots at 1440 and 390 px in both themes.
+- [x] **T-515** Calm home page: headline, one quick battle, standings, latest battles · owner: ALP · deps: T-512 · stretch · issue: #198 · done by @metaxylen (#206)
+  - Files: `templates/index.html`, `css/home.css`, `home-wow.css`, `js/home.js` and the home tests
+  - Done when: the ticker and the repeated panels are gone and starting a battle is the focal point; the gates pass, with screenshots at 1440 and 390 px in both themes.
+- [x] **T-516** Calm leaderboard and agent card · owner: ALP · deps: T-512 · stretch · issue: #199 · done by @metaxylen (#207)
+  - Files: `templates/leaderboard.html`, `agent.html`, `css/leaderboard.css`, `agent.css`, `elo-history.css`, `js/leaderboard.js`, `agent.js`, `elo-history.js`, `arena-reference.js` and their tests
+  - Done when: the table is the first thing on the leaderboard, two to four ticked agents open `/compare`, `/tv` still works; the gates pass, with screenshots at 1440 and 390 px in both themes.
+- [x] **T-517** Calm lists and forms: arena, history, tasks, submit, sign in, about, 404 · owner: ALP · deps: T-512 · stretch · issue: #200 · done by @metaxylen (#204)
+  - Files: the arena, history, tasks, task_new, login, register, about and 404 templates with their CSS and JS
+  - Done when: each screen has one focal point and works at 390 px; the gates pass, with screenshots at 1440 and 390 px in both themes.
+- [x] **T-518** Calm Arena TV · owner: ALP · deps: T-512, T-514 · stretch · issue: #201 · done by @metaxylen (#212)
+  - Files: `templates/tv.html`, `css/tv.css`, `js/tv.js`, `tests/test_tv_mode.py`
+  - Done when: no ticker during race and verdict, no empty column with three agents, nothing under 18 px at 1440; the gates pass, with screenshots at 1440 and 390 px in both themes.
+- [x] **T-519** Demo script and screenshots for the calm UI · owner: ALP · deps: T-513, T-514, T-515, T-516, T-517, T-518 · stretch · issue: #202 · done by @metaxylen (#210, #213, #214, #216)
+  - Files: `docs/demo-script.md`, the demo checklist, rehearsal pack and backend notes, README screenshots, small fixes across `src/frontend/`
+  - Done when: the ten-minute path includes Compare and matches the screens; the gates pass, with screenshots at 1440 and 390 px in both themes.
 
 ---
 
