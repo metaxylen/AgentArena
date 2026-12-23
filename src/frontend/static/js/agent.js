@@ -15,8 +15,6 @@
   var compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
   var ns = "http://www.w3.org/2000/svg";
 
-  var TOOL_LABELS = { python_exec: "Python", calculator: "Calculator", file_read: "File reader" };
-
   function $(id) { return document.getElementById(id); }
 
   function el(tag, className, text) {
@@ -74,78 +72,83 @@
   function renderHead(card, position, total) {
     var a = card.agent;
     document.title = a.display_name + " \u2014 Agent card \u2014 AgentArena";
-    var head = $("agentHead");
-    head.style.setProperty("--chip", a.color);
     $("agentName").textContent = a.display_name;
     $("agentModel").textContent = (api.providerLabels[a.provider] || a.provider) + " \u00b7 " + a.model;
-
-    var tags = $("agentTags");
-    tags.textContent = "";
-    var status = el("span", "aa-badge " + (a.enabled ? "ag-on" : "ag-off"), a.enabled ? "Enabled" : "Off");
-    if (!a.enabled && a.disabled_reason) status.title = a.disabled_reason;
-    tags.appendChild(status);
-    a.tools.forEach(function (t) {
-      var chip = el("span", "aa-badge aa-badge-neutral");
-      var i = document.createElement("i");
-      i.className = "bi bi-wrench";
-      i.setAttribute("aria-hidden", "true");
-      chip.appendChild(i);
-      chip.appendChild(document.createTextNode(TOOL_LABELS[t] || t));
-      tags.appendChild(chip);
-    });
-    if (!a.enabled && a.disabled_reason) tags.appendChild(el("span", "ag-off-reason", a.disabled_reason));
-
     $("agentPos").textContent = position ? "P" + position : "\u2013";
-    $("agentPosOf").textContent = position ? "of " + total + " agents" : "";
+    $("agentPosOf").textContent = position ? "of " + total : "";
+  }
+
+  /* "Compare with..." lists every other agent in board order; each entry opens /compare */
+  function renderCompare(rows) {
+    var menu = $("agentCompareMenu");
+    menu.textContent = "";
+    rows.forEach(function (r) {
+      if (r.agentId === agentId) return;
+      var li = el("li");
+      var a = el("a", "dropdown-item");
+      a.href = "/compare?agents=" + agentId + "," + r.agentId;
+      var dot = el("span", "aa-dot");
+      dot.style.setProperty("--chip", r.color);
+      dot.setAttribute("aria-hidden", "true");
+      a.appendChild(dot);
+      a.appendChild(document.createTextNode(r.name));
+      li.appendChild(a);
+      menu.appendChild(li);
+    });
+    $("agentCompare").disabled = !menu.children.length;
   }
 
   function figure(label, value, sub, extra) {
     var li = el("li");
-    li.appendChild(el("span", "ag-fig-label", label));
-    var v = el("strong", "ag-fig-value font-mono tabular-nums", value);
-    li.appendChild(v);
+    li.appendChild(el("span", "aa-label", label));
+    li.appendChild(el("strong", "ag-fig-value tabular-nums", value));
     if (extra) li.appendChild(extra);
-    if (sub) li.appendChild(el("span", "ag-fig-sub font-mono tabular-nums", sub));
+    li.appendChild(el("span", "ag-fig-sub", sub));
     return li;
   }
 
+  function count(n, word, plural) { return int.format(n) + " " + (n === 1 ? word : plural || word + "s"); }
+
+  /* the three figures of the page: an agent that never battled has no rate and no score yet */
   function renderFigures(card) {
     var o = card.overall;
     var list = $("agentFigures");
     list.textContent = "";
     var lo = o.elo_ci_low, hi = o.elo_ci_high;
     var span = Math.max(40, hi - lo);
-    var eloFig = figure("Elo", int.format(o.elo), "95% " + int.format(lo) + "\u2013" + int.format(hi),
-      whisker(o.elo, lo, hi, [lo - span * 0.6, hi + span * 0.6], card.agent.color, 132));
+    var eloFig = figure("Elo", int.format(o.elo), "95% interval " + int.format(lo) + " to " + int.format(hi),
+      whisker(o.elo, lo, hi, [lo - span * 0.6, hi + span * 0.6], card.agent.color, 220));
     eloFig.classList.add("ag-fig-elo");
     list.appendChild(eloFig);
-    var spread = o.rank_low === o.rank_high ? String(o.rank_low) : o.rank_low + "\u2013" + o.rank_high;
-    list.appendChild(figure("Rank spread", spread, "places the interval allows"));
-    list.appendChild(figure("Bradley-Terry", o.bt_rating == null ? "\u2013" : int.format(o.bt_rating), "fitted to every game"));
-    list.appendChild(figure("Win rate", pct(o.win_rate), o.wins + "-" + o.losses + "-" + o.ties + " in " + int.format(o.battles)));
-    /* T-604-B: 0.0% from two votes reads as a bug, so a small sample says what it needs */
-    var enough = o.judge_agreement_votes == null || o.judge_agreement_votes >= o.judge_agreement_min_votes;
-    list.appendChild(figure("Judge agreement", enough ? pct(o.judge_agreement) : "\u2013",
-      enough ? "votes that matched the judge" : "needs " + o.judge_agreement_min_votes + " votes, has " + o.judge_agreement_votes));
+    list.appendChild(figure("Win rate", o.battles ? pct(o.win_rate) : "\u2013",
+      o.battles ? count(o.wins, "win") + ", " + count(o.losses, "loss", "losses") + ", " + count(o.ties, "tie") : "no battles yet"));
+    list.appendChild(figure("Judge score", o.battles ? dec1.format(o.avg_score) : "\u2013",
+      o.battles ? "of 100, over " + count(o.battles, "battle") : "no battles yet"));
   }
 
-  function renderAverages(card) {
+  function renderMore(card) {
     var o = card.overall;
     var dl = $("agentAverages");
     dl.textContent = "";
+    var none = !o.battles;
+    /* T-604-B: 0.0% from two votes reads as a bug, so a small sample says what it needs */
+    var enough = o.judge_agreement_votes == null || o.judge_agreement_votes >= o.judge_agreement_min_votes;
     [
-      ["Final score", dec1.format(o.avg_score), "of 100"],
-      ["Time", dec1.format(o.avg_duration_ms / 1000) + "s", "agent clock"],
-      ["Cost", usd4.format(o.avg_cost_usd), "model tokens"],
-      ["Score per dollar", o.quality_per_dollar == null ? "Free" : compact.format(o.quality_per_dollar), o.quality_per_dollar == null ? "no model cost" : "points per US dollar"],
+      ["Rank range", o.rank_low === o.rank_high ? String(o.rank_low) : o.rank_low + "\u2013" + o.rank_high, "places the interval allows"],
+      ["Bradley-Terry", o.bt_rating == null ? "\u2013" : int.format(o.bt_rating), "fitted to every game"],
+      ["Time per task", none ? "\u2013" : dec1.format(o.avg_duration_ms / 1000) + "s", "agent clock"],
+      ["Cost per task", none ? "\u2013" : usd4.format(o.avg_cost_usd), "model tokens"],
+      ["Score per dollar", none ? "\u2013" : o.quality_per_dollar == null ? "Free" : compact.format(o.quality_per_dollar), o.quality_per_dollar == null ? "no model cost" : "points per US dollar"],
       ["Steps per solve", o.steps_per_solve == null ? "\u2013" : dec1.format(o.steps_per_solve), o.steps_per_solve == null ? "no correct run yet" : "correct runs only"],
-      ["Vote win rate", pct(o.vote_win_rate), "blind votes won"]
+      ["Vote win rate", none ? "\u2013" : pct(o.vote_win_rate), "blind votes won"],
+      ["Judge agreement", enough ? pct(o.judge_agreement) : "Too few votes",
+        enough ? "votes that matched the judge" : "needs " + o.judge_agreement_min_votes + ", has " + o.judge_agreement_votes]
     ].forEach(function (s) {
       var div = el("div", "ag-stat");
-      div.appendChild(el("dt", null, s[0]));
-      var dd = el("dd", "font-mono tabular-nums", s[1]);
-      dd.appendChild(el("span", "ag-stat-sub", s[2]));
-      div.appendChild(dd);
+      var dt = el("dt", null, s[0]);
+      dt.appendChild(el("span", "ag-stat-sub", s[2]));
+      div.appendChild(dt);
+      div.appendChild(el("dd", "font-mono tabular-nums", s[1]));
       dl.appendChild(div);
     });
   }
@@ -315,8 +318,9 @@
       rows.forEach(function (r, i) { if (r.agentId === agentId) position = i + 1; });
       renderHead(card, position, rows.length);
       renderFigures(card);
+      renderCompare(rows);
       renderCategories(card);
-      renderAverages(card);
+      renderMore(card);
       renderOpponents(card);
       renderRecent(card);
       setupHistory(card.agent.slug);

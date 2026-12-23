@@ -1,7 +1,8 @@
 /* AgentArena — leaderboard (leaderboard.html)
    A timing tower sorted by the chosen ranking (Elo, Bradley-Terry, score per dollar or steps per
-   solve, T-415), with the 95% Elo interval as a whisker and the rank spread (T-413), a bar chart
-   that follows the same ranking, and the head-to-head win matrix as a heat map table (T-415). */
+   solve, T-415), with the 95% Elo interval as a whisker, the rank spread behind "More columns"
+   (T-413), two to four ticked agents that open /compare (T-516), Elo over time and the
+   head-to-head win matrix as a heat map table (T-415). */
 (function () {
   "use strict";
 
@@ -19,22 +20,10 @@
 
   /* T-415: what each ranking shows. `value` reads the row, `fmt` writes it, `lowFirst` when fewer is better */
   const RANKINGS = {
-    elo: {
-      label: "Elo", head: null, chart: "Elo, side by side", note: "Bars start at 1,200 Elo \u00b7 whisker: 95% interval",
-      value: function (r) { return r.elo; }, fmt: function (v) { return int.format(v); }, base: 1200
-    },
-    bt: {
-      label: "Bradley-Terry", head: "BT", chart: "Bradley-Terry rating", note: "Bars start at 1,200 \u00b7 fitted to every game at once",
-      value: function (r) { return r.bt; }, fmt: function (v) { return int.format(v); }, base: 1200
-    },
-    quality_per_dollar: {
-      label: "Score per dollar", head: "Score / $", chart: "Final score per dollar", note: "Free agents first, then score per US dollar",
-      value: function (r) { return r.qpd; }, fmt: function (v) { return compact.format(v); }, base: 0
-    },
-    steps_per_solve: {
-      label: "Steps per solve", head: "Steps / solve", chart: "Steps per correct answer", note: "Fewer is better \u00b7 agents without a solve last",
-      value: function (r) { return r.steps; }, fmt: function (v) { return dec1.format(v); }, base: 0, lowFirst: true
-    }
+    elo: { head: null, value: function (r) { return r.elo; } },
+    bt: { head: "BT", value: function (r) { return r.bt; }, fmt: function (v) { return int.format(v); } },
+    quality_per_dollar: { head: "Score / $", value: function (r) { return r.qpd; }, fmt: function (v) { return compact.format(v); } },
+    steps_per_solve: { head: "Steps / solve", value: function (r) { return r.steps; }, fmt: function (v) { return dec1.format(v); }, lowFirst: true }
   };
 
   const state = {
@@ -43,6 +32,11 @@
     sortKey: "rank",
     sortDir: "asc"
   };
+
+  /* T-516: ticked agents (agent ids) and phone rows opened, both kept across re-renders */
+  const MAX_PICKS = 4;
+  const picked = new Set();
+  const opened = new Set();
 
   function ranking() { return RANKINGS[state.rankBy]; }
 
@@ -82,7 +76,7 @@
         if (icon) icon.className = state.sortDir === "asc" ? "bi bi-caret-up-fill" : "bi bi-caret-down-fill";
       } else {
         th.setAttribute("aria-sort", "none");
-        if (icon) icon.className = "bi bi-arrow-down-up text-muted-custom";
+        if (icon) icon.className = "bi bi-arrow-down-up";
       }
     });
   }
@@ -107,19 +101,14 @@
 
   function moveCell(prev, rank) {
     const span = document.createElement("span");
-    if (!prev) {
-      span.className = "move move-same";
-      span.textContent = "\u2013";
-      span.title = "No earlier position on this device";
-      return span;
-    }
-    const d = prev - rank;
+    const d = prev ? prev - rank : 0;
     span.className = "move " + (d > 0 ? "move-up" : d < 0 ? "move-down" : "move-same");
-    span.textContent = d > 0 ? "\u25b2" + d : d < 0 ? "\u25bc" + (-d) : "\u2013";
-    span.title = d > 0 ? "Up " + d + " since your last visit" : d < 0 ? "Down " + (-d) + " since your last visit" : "Same place as your last visit";
+    if (!d) return span;
+    span.textContent = d > 0 ? "\u25b2" + d : "\u25bc" + (-d);
+    span.title = d > 0 ? "Up " + d : "Down " + (-d);
     const sr = document.createElement("span");
     sr.className = "visually-hidden";
-    sr.textContent = d > 0 ? " (up " + d + ")" : d < 0 ? " (down " + (-d) + ")" : "";
+    sr.textContent = d > 0 ? " (up " + d + ")" : " (down " + (-d) + ")";
     span.appendChild(sr);
     return span;
   }
@@ -208,16 +197,6 @@
     return cell;
   }
 
-  function gapText(row, leader) {
-    if (row === leader) return "Leader";
-    const r = ranking();
-    const v = r.value(row), lv = r.value(leader);
-    if (v == null || lv == null) return "\u2013";
-    const d = Math.abs(v - lv);
-    const sign = r.lowFirst ? "+" : "\u2212";
-    return sign + (state.rankBy === "steps_per_solve" ? dec1.format(d) : int.format(Math.round(d)));
-  }
-
   function agentLink(row) {
     const a = document.createElement("a");
     a.className = "lb-agent-name";
@@ -225,6 +204,94 @@
     a.textContent = row.name;
     a.title = "Open the agent card";
     return a;
+  }
+
+  /* the best figure of each column: highest, or lowest for time and cost */
+  function bestValues(rows) {
+    function of(key, pick) { return pick.apply(null, rows.map(function (r) { return r[key]; })); }
+    return { winRate: of("winRate", Math.max), avgScore: of("avgScore", Math.max), avgTime: of("avgTime", Math.min), avgCost: of("avgCost", Math.min) };
+  }
+
+  /* a figure cell; the best of its column is marked, but only when there is someone to beat */
+  function figureCell(className, text, isBest) {
+    const cell = td("lb-num font-mono tabular-nums " + className);
+    const value = document.createElement("span");
+    value.textContent = text;
+    cell.appendChild(value);
+    if (isBest && currentRows.length > 1) {
+      value.className = "aa-best";
+      cell.appendChild(visuallyHidden(" best"));
+    }
+    return cell;
+  }
+
+  function pickCell(row) {
+    const cell = td("lb-pick");
+    const label = document.createElement("label");
+    label.className = "lb-pick-label";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.className = "form-check-input lb-check";
+    box.value = String(row.agentId);
+    box.checked = picked.has(row.agentId);
+    box.setAttribute("aria-label", "Compare " + row.name);
+    label.appendChild(box);
+    cell.appendChild(label);
+    return cell;
+  }
+
+  /* phones keep position, name, Elo and win rate; everything else opens under the row */
+  function detailRow(row) {
+    const tr = document.createElement("tr");
+    tr.className = "lb-detail";
+    tr.id = "lb-detail-" + row.id;
+    tr.hidden = !opened.has(row.id);
+    const cell = td("");
+    cell.colSpan = 6;
+    const dl = document.createElement("dl");
+    dl.className = "lb-facts";
+    const facts = [
+      ["95% interval", row.eloLow == null ? "\u2013" : int.format(row.eloLow) + " to " + int.format(row.eloHigh)],
+      ["Judge score", dec1.format(row.avgScore)],
+      ["Time", dec1.format(row.avgTime) + "s"],
+      ["Cost", usd4.format(row.avgCost)],
+      ["Rank range", spreadText(row)],
+      ["Battles", int.format(row.battles) + " (" + row.wins + "-" + row.losses + "-" + row.ties + ")"],
+      ["Vote win", dec1.format(row.voteWinRate) + "%"],
+      ["Judge agree", row.agreement == null ? "too few votes" : dec1.format(row.agreement) + "%"]
+    ];
+    const r = ranking();
+    if (r.head) {
+      const v = r.value(row);
+      facts.unshift([r.head, v == null ? (state.rankBy === "quality_per_dollar" ? "Free" : "\u2013") : r.fmt(v)]);
+    }
+    facts.forEach(function (f) {
+      const div = document.createElement("div");
+      const dt = document.createElement("dt");
+      dt.textContent = f[0];
+      const dd = document.createElement("dd");
+      dd.className = "font-mono tabular-nums";
+      dd.textContent = f[1];
+      div.appendChild(dt);
+      div.appendChild(dd);
+      dl.appendChild(div);
+    });
+    cell.appendChild(dl);
+    tr.appendChild(cell);
+    return tr;
+  }
+
+  function expandCell(row) {
+    const cell = td("lb-expand");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "lb-expand-btn";
+    btn.setAttribute("aria-expanded", opened.has(row.id) ? "true" : "false");
+    btn.setAttribute("aria-controls", "lb-detail-" + row.id);
+    btn.setAttribute("aria-label", "More figures for " + row.name);
+    btn.innerHTML = '<i class="bi bi-chevron-down" aria-hidden="true"></i>';
+    cell.appendChild(btn);
+    return cell;
   }
 
   function renderTable(rows) {
@@ -235,8 +302,8 @@
 
     /* Pos is the server's order for this ranking, not the row position: sorting by name must not renumber */
     const byPos = currentRows.slice().sort(function (a, b) { return a.pos - b.pos; });
-    const leader = byPos[0];
     const domain = whiskerDomain(currentRows);
+    const best = bestValues(currentRows);
     const showMetric = state.rankBy !== "elo";
     /* compare with the places saved on the previous page view, read once per board, so
        re-sorting the table on this view does not reset the arrows */
@@ -247,7 +314,9 @@
       const tr = document.createElement("tr");
       tr.dataset.slug = row.id;
       const rankNum = row.pos;
-      if (rankNum === 1) tr.className = "lb-leader";
+      tr.className = "lb-row" + (rankNum === 1 ? " lb-leader" : "") + (picked.has(row.agentId) ? " is-picked" : "");
+
+      tr.appendChild(pickCell(row));
 
       const tdRank = td("lb-pos");
       const posWrap = document.createElement("div");
@@ -258,54 +327,29 @@
       posWrap.appendChild(rankBadge);
       posWrap.appendChild(moveCell(before[row.id], rankNum));
       tdRank.appendChild(posWrap);
+      tr.appendChild(tdRank);
 
       const tdAgent = td("lb-agent-cell");
       tdAgent.style.setProperty("--chip", row.color);
-      const agentWrap = document.createElement("div");
-      agentWrap.className = "lb-agent";
       const text = document.createElement("div");
       text.className = "lb-agent-text";
       text.appendChild(agentLink(row));
-      const provBadge = document.createElement("span");
-      provBadge.className = "lb-agent-sub";
-      provBadge.textContent = row.provider;
-      text.appendChild(provBadge);
-      agentWrap.appendChild(text);
-
-      /* the Gap column is hidden on mid-width screens, so the leader is also marked here */
-      if (rankNum === 1) {
-        const tag = document.createElement("span");
-        tag.className = "lb-leader-tag";
-        tag.textContent = "Leader";
-        agentWrap.appendChild(tag);
-      }
-
-      /* Same model family present in the public Arena text leaderboard: show its Arena score (reference only) */
+      const sub = document.createElement("span");
+      sub.className = "lb-agent-sub";
+      sub.textContent = row.provider;
+      /* Same model family present in the public Arena text leaderboard: its Arena score, reference only */
       const ref = arenaReference;
       const match = ref && ref.matches && ref.matches[row.id];
       if (match) {
-        const chip = document.createElement("span");
-        chip.className = "aa-badge aa-badge-arena font-mono tabular-nums";
-        chip.textContent = "Arena " + int.format(Math.round(match.score));
-        chip.title = match.model + ", Arena " + match.board + " score, rank " + match.rank + " (snapshot " + ref.dates.text + ")";
-        agentWrap.appendChild(chip);
+        const arena = document.createElement("span");
+        arena.className = "lb-arena";
+        arena.textContent = ", Arena " + int.format(Math.round(match.score));
+        arena.title = match.model + ", Arena " + match.board + " score, rank " + match.rank + " (snapshot " + ref.dates.text + ")";
+        sub.appendChild(arena);
       }
-      tdAgent.appendChild(agentWrap);
-
-      tr.appendChild(tdRank);
+      text.appendChild(sub);
+      tdAgent.appendChild(text);
       tr.appendChild(tdAgent);
-
-      /* S-09: the Elo trend, last 24 points in the agent's colour */
-      const tdTrend = td("lb-trend");
-      if (curves[row.id]) tdTrend.appendChild(EH.sparkline(curves[row.id]));
-      tr.appendChild(tdTrend);
-
-      const tdSpread = td("lb-num lb-spread font-mono tabular-nums", spreadText(row));
-      if (row.rankLow != null) {
-        tdSpread.title = row.rankLow === row.rankHigh ? "Place " + row.rankLow + " whatever the intervals"
-          : "Could place anywhere from " + row.rankLow + " to " + row.rankHigh + " given the intervals";
-      }
-      tr.appendChild(tdSpread);
 
       const tdElo = td("lb-num lb-elo-cell");
       const eloWrap = document.createElement("div");
@@ -317,57 +361,95 @@
       eloWrap.appendChild(eloNum);
       tdElo.appendChild(eloWrap);
       if (row.eloLow != null) {
-        const sr = document.createElement("span");
-        sr.className = "visually-hidden";
-        sr.textContent = ", 95% interval " + int.format(row.eloLow) + " to " + int.format(row.eloHigh);
-        tdElo.appendChild(sr);
+        tdElo.appendChild(visuallyHidden(", 95% interval " + int.format(row.eloLow) + " to " + int.format(row.eloHigh)));
         tdElo.title = "95% interval " + int.format(row.eloLow) + " \u2013 " + int.format(row.eloHigh);
       }
       tr.appendChild(tdElo);
 
       if (showMetric) tr.appendChild(metricCell(row));
-      tr.appendChild(td("lb-num lb-gap font-mono tabular-nums", gapText(row, leader)));
 
-      const tdBattles = td("lb-num font-mono tabular-nums");
-      const bWrap = document.createElement("div");
-      bWrap.className = "lb-stack";
-      bWrap.appendChild(document.createTextNode(int.format(row.battles)));
+      tr.appendChild(figureCell("lb-col-win", dec1.format(row.winRate) + "%", row.winRate === best.winRate));
+      tr.appendChild(figureCell("lb-col-main", dec1.format(row.avgScore), row.avgScore === best.avgScore));
+      tr.appendChild(figureCell("lb-col-main", dec1.format(row.avgTime) + "s", row.avgTime === best.avgTime));
+      tr.appendChild(figureCell("lb-col-main", usd4.format(row.avgCost), row.avgCost === best.avgCost));
+
+      /* S-09: the Elo trend, last 24 points in the agent's colour */
+      const tdTrend = td("lb-trend lb-col-trend");
+      if (curves[row.id]) tdTrend.appendChild(EH.sparkline(curves[row.id]));
+      tr.appendChild(tdTrend);
+
+      const tdSpread = td("lb-num lb-extra font-mono tabular-nums", spreadText(row));
+      if (row.rankLow != null) {
+        tdSpread.title = row.rankLow === row.rankHigh ? "Place " + row.rankLow + " whatever the intervals"
+          : "Could place anywhere from " + row.rankLow + " to " + row.rankHigh + " given the intervals";
+      }
+      tr.appendChild(tdSpread);
+
+      const tdBattles = td("lb-num lb-extra font-mono tabular-nums", int.format(row.battles));
       const wlt = document.createElement("span");
       wlt.className = "lb-stack-sub";
       wlt.textContent = row.wins + "-" + row.losses + "-" + row.ties;
       wlt.title = "Wins, losses, ties";
-      bWrap.appendChild(wlt);
-      tdBattles.appendChild(bWrap);
+      tdBattles.appendChild(wlt);
       tr.appendChild(tdBattles);
 
-      const tdWin = td("lb-num font-mono tabular-nums");
-      const winWrap = document.createElement("div");
-      winWrap.className = "lb-rate";
-      const winBar = document.createElement("span");
-      winBar.className = "lb-rate-bar";
-      winBar.setAttribute("aria-hidden", "true");
-      winBar.style.setProperty("--p", String(Math.max(0, Math.min(100, row.winRate))));
-      winWrap.appendChild(winBar);
-      winWrap.appendChild(document.createTextNode(dec1.format(row.winRate) + "%"));
-      tdWin.appendChild(winWrap);
-      tr.appendChild(tdWin);
-
-      tr.appendChild(td("lb-num font-mono tabular-nums", dec1.format(row.avgScore)));
-      tr.appendChild(td("lb-num font-mono tabular-nums", dec1.format(row.avgTime) + "s"));
-      tr.appendChild(td("lb-num font-mono tabular-nums", usd4.format(row.avgCost)));
-      tr.appendChild(td("lb-num font-mono tabular-nums", dec1.format(row.voteWinRate) + "%"));
-      tr.appendChild(td("lb-num font-mono tabular-nums", row.agreement == null ? "\u2013" : dec1.format(row.agreement) + "%"));
+      tr.appendChild(td("lb-num lb-extra font-mono tabular-nums", dec1.format(row.voteWinRate) + "%"));
+      tr.appendChild(td("lb-num lb-extra font-mono tabular-nums", row.agreement == null ? "\u2013" : dec1.format(row.agreement) + "%"));
+      tr.appendChild(expandCell(row));
 
       tbody.appendChild(tr);
+      tbody.appendChild(detailRow(row));
     });
 
     rememberRanks(byPos);
-    const meta = document.getElementById("lbMeta");
-    if (meta) {
-      const battles = currentRows.reduce(function (n, r) { return n + r.battles; }, 0);
-      meta.textContent = currentRows.length + " agents \u00b7 " + int.format(battles) + " agent battles \u00b7 " +
-        (window.AgentArena.categoryLabels[state.category] || "All");
+    syncPicks();
+  }
+
+  /* ---------- T-516: tick two to four agents, then compare them ---------- */
+
+  /* /compare reads the ids in board order and the category on screen */
+  function compareHref(ids, category) {
+    return "/compare?agents=" + ids.join(",") + (category && category !== "all" ? "&category=" + encodeURIComponent(category) : "");
+  }
+
+  function syncPicks() {
+    const ids = currentRows.slice().sort(function (a, b) { return a.pos - b.pos; })
+      .filter(function (r) { return picked.has(r.agentId); })
+      .map(function (r) { return r.agentId; });
+    const btn = document.getElementById("compareBtn");
+    const hint = document.getElementById("compareHint");
+    if (btn) {
+      btn.hidden = ids.length < 2;
+      btn.textContent = "Compare " + ids.length + " agents";
+      btn.href = compareHref(ids, state.category);
     }
+    if (hint) {
+      hint.hidden = ids.length >= 2;
+      hint.textContent = ids.length === 1 ? "Tick one more agent" : "Tick two to four agents to compare";
+    }
+    document.querySelectorAll("#leaderboardBody .lb-check").forEach(function (box) {
+      const full = ids.length >= MAX_PICKS && !box.checked;
+      box.disabled = full;
+      box.title = full ? "Four agents at most" : "";
+    });
+  }
+
+  function onBodyChange(e) {
+    const box = e.target;
+    if (!box.classList.contains("lb-check")) return;
+    if (box.checked) picked.add(Number(box.value)); else picked.delete(Number(box.value));
+    box.closest("tr").classList.toggle("is-picked", box.checked);
+    syncPicks();
+  }
+
+  function onBodyClick(e) {
+    const btn = e.target.closest(".lb-expand-btn");
+    if (!btn) return;
+    const slug = btn.closest("tr").dataset.slug;
+    const open = !opened.has(slug);
+    if (open) opened.add(slug); else opened.delete(slug);
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    document.getElementById("lb-detail-" + slug).hidden = !open;
   }
 
   function syncMetricHead() {
@@ -376,116 +458,8 @@
     const r = ranking();
     if (head) head.hidden = !r.head;
     if (text && r.head) text.textContent = r.head;
-    const chartHeading = document.getElementById("chartHeading");
-    if (chartHeading) chartHeading.textContent = r.chart;
-    const note = document.getElementById("chartNote");
-    if (note) note.textContent = r.note;
-  }
-
-  /* ---------- chart: follows the ranking; Elo bars carry the interval ---------- */
-  var lastRows = [];
-
-  function renderEloChart(rows, animate) {
-    lastRows = rows;
-    const container = document.getElementById("eloChartContainer");
-    if (!container) return;
-    container.textContent = "";
-    if (!rows.length) return;
-
-    const r = ranking();
-    const width = Math.max(260, Math.floor(container.clientWidth));
-    const stacked = width < 560;
-    const rowHeight = stacked ? 46 : 30;
-    const labelWidth = stacked ? 0 : 130;
-    const valueWidth = 56;
-    const barX = labelWidth;
-    const chartWidth = width - labelWidth - valueWidth - 8;
-    const barH = stacked ? 12 : 14;
-    const height = rows.length * rowHeight + 4;
-
-    const values = rows.map(function (row) { return r.value(row); }).filter(function (v) { return v != null; });
-    const highs = state.rankBy === "elo" ? rows.map(function (row) { return row.eloHigh != null ? row.eloHigh : row.elo; }) : values;
-    const minV = r.base;
-    let maxV = values.length ? Math.max.apply(null, highs) : 1;
-    maxV = r.base ? Math.max(1700, maxV + 20) : (maxV * 1.08 || 1);
-    const x = function (v) { return barX + Math.max(0, Math.min(1, (v - minV) / (maxV - minV))) * chartWidth; };
-
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "0 0 " + width + " " + height);
-    svg.setAttribute("width", String(width));
-    svg.setAttribute("height", String(height));
-    svg.setAttribute("class", "elo-chart-svg" + (animate ? " is-animating" : ""));
-    svg.setAttribute("role", "img");
-    /* the text alternative always reads in ranking order, whatever the table's sort */
-    const byPos = rows.slice().sort(function (a, b) { return a.pos - b.pos; });
-    svg.setAttribute("aria-label", "Bar chart of " + r.label + ", " + (window.AgentArena.categoryLabels[state.category] || "All") +
-      " category, in ranking order: " + byPos.map(function (row) {
-        const v = r.value(row);
-        return row.name + " " + (v == null ? (state.rankBy === "quality_per_dollar" ? "free" : "none") : r.fmt(v));
-      }).join(", "));
-
-    rows.forEach(function (row, idx) {
-      const y = idx * rowHeight;
-      const barY = stacked ? y + 22 : y + (rowHeight - barH) / 2;
-      const v = r.value(row);
-
-      const label = document.createElementNS(ns, "text");
-      label.setAttribute("x", "0");
-      label.setAttribute("y", String(stacked ? y + 14 : y + rowHeight / 2 + 4.5));
-      label.setAttribute("class", "elo-label");
-      label.setAttribute("font-size", "13");
-      label.setAttribute("font-weight", "600");
-      label.textContent = row.name;
-      svg.appendChild(label);
-
-      const bgBar = document.createElementNS(ns, "rect");
-      bgBar.setAttribute("x", String(barX));
-      bgBar.setAttribute("y", String(barY));
-      bgBar.setAttribute("width", String(chartWidth));
-      bgBar.setAttribute("height", String(barH));
-      bgBar.setAttribute("rx", "2");
-      bgBar.setAttribute("class", "elo-track");
-      svg.appendChild(bgBar);
-
-      const free = v == null && state.rankBy === "quality_per_dollar";
-      if (v != null || free) {
-        const barW = free ? chartWidth : Math.max(Math.round(chartWidth * 0.03), Math.round(x(v) - barX));
-        const bar = document.createElementNS(ns, "rect");
-        bar.setAttribute("class", "elo-bar" + (free ? " is-free" : ""));
-        bar.setAttribute("x", String(barX));
-        bar.setAttribute("y", String(barY));
-        bar.setAttribute("width", String(barW));
-        bar.setAttribute("height", String(barH));
-        bar.setAttribute("rx", "2");
-        bar.setAttribute("fill", row.color);
-        bar.style.animationDelay = (idx * 45) + "ms";
-        svg.appendChild(bar);
-      }
-
-      /* the 95% interval drawn over the end of the Elo bar */
-      if (state.rankBy === "elo" && row.eloLow != null) {
-        const cy = barY + barH / 2;
-        const lo = x(row.eloLow), hi = x(row.eloHigh);
-        [[lo, cy, hi, cy], [lo, cy - 6, lo, cy + 6], [hi, cy - 6, hi, cy + 6]].forEach(function (c) {
-          const l = document.createElementNS(ns, "line");
-          l.setAttribute("x1", String(c[0])); l.setAttribute("y1", String(c[1]));
-          l.setAttribute("x2", String(c[2])); l.setAttribute("y2", String(c[3]));
-          l.setAttribute("class", "elo-ci");
-          svg.appendChild(l);
-        });
-      }
-
-      const val = document.createElementNS(ns, "text");
-      val.setAttribute("x", String(barX + chartWidth + 8));
-      val.setAttribute("y", String(barY + barH / 2 + 4.5));
-      val.setAttribute("class", "elo-value");
-      val.setAttribute("font-size", "13");
-      val.setAttribute("font-weight", "700");
-      val.textContent = free ? "Free" : v == null ? "\u2013" : r.fmt(v);
-      svg.appendChild(val);
-    });
-
-    container.appendChild(svg);
+    const select = document.getElementById("rankBySelect");
+    if (select) select.value = state.rankBy;
   }
 
   /* ---------- T-415: head-to-head win matrix, a real table whose cells are shaded by win rate ---------- */
@@ -494,6 +468,11 @@
   function heatTone(rate) {
     if (rate == null) return null;
     return { tone: rate >= 50 ? "win" : "loss", strength: Math.min(1, Math.abs(rate - 50) / 50) };
+  }
+
+  /* one game says less than four: the shade fades with the number of games */
+  function gameWeight(games) {
+    return Math.min(1, 0.25 + games * 0.1875);
   }
 
   function shortName(name) {
@@ -563,7 +542,7 @@
           cell.appendChild(visuallyHidden("never met"));
         } else {
           const tone = heatTone(c.win_rate);
-          const shade = Math.round(16 + tone.strength * 74);
+          const shade = Math.round((16 + tone.strength * 74) * gameWeight(c.games));
           cell.className = "matrix-cell is-" + tone.tone + (tone.tone === "win" && shade >= 60 ? " is-strong" : "");
           cell.style.setProperty("--s", String(shade));
           const pct = document.createElement("span");
@@ -572,7 +551,7 @@
           cell.appendChild(pct);
           const rec = document.createElement("span");
           rec.className = "matrix-rec";
-          rec.textContent = c.wins + "-" + c.losses + "-" + c.ties;
+          rec.textContent = c.games === 1 ? "1 game" : c.wins + "-" + c.losses + "-" + c.ties;
           cell.appendChild(rec);
           cell.title = a.display_name + " vs " + b.display_name + ": " + c.wins + " wins, " + c.losses + " losses, " +
             c.ties + " ties (" + dec1.format(c.win_rate) + "%)";
@@ -604,9 +583,7 @@
 
   function loadRows() {
     const body = document.getElementById("leaderboardBody");
-    const chart = document.getElementById("eloChartContainer");
     window.AgentArena.showLoading(body, "Loading the leaderboard\u2026");
-    window.AgentArena.showLoading(chart, "Loading the chart\u2026");
     return Promise.all([
       window.AgentArena.loadLeaderboard(state.category, state.rankBy),
       EH.load(state.category).catch(function () { return null; })
@@ -618,7 +595,6 @@
       renderAll();
     }).catch(function () {
       window.AgentArena.showError(body, "The leaderboard could not be loaded.", loadRows);
-      if (chart) chart.textContent = "";
     });
   }
 
@@ -629,13 +605,10 @@
       const empty = { href: "/arena", label: "Start a battle" };
       window.AgentArena.showEmpty(document.getElementById("leaderboardBody"),
         "No votes in this category yet. Battle a task from it and vote to put agents on the board.", empty);
-      const chart = document.getElementById("eloChartContainer");
-      if (chart) chart.textContent = "";
       return;
     }
     updateHeaderSortIndicators();
     renderTable(rows);
-    renderEloChart(rows, true);
     const arrived = pendingArrival != null && eloData ? EH.arrival(eloData.agents, pendingArrival) : null;
     pendingArrival = null;
     if (arrived && state.rankBy === "elo" && state.sortKey === "rank") {
@@ -691,9 +664,6 @@
       strap.appendChild(span);
     }
     part("Leader", story.leader.display_name + (story.margin ? " by " + int.format(story.margin) : ""), story.leader.color);
-    if (story.mover && story.moverDelta) {
-      part("Biggest move since the first vote", story.mover.display_name + " " + EH.signed(story.moverDelta), story.mover.color);
-    }
     part("Votes", int.format(story.votes));
   }
 
@@ -823,7 +793,7 @@
     renderHistory(arr.seq - 1, 250);
     const tbody = document.getElementById("leaderboardBody");
     if (!tbody) return;
-    const trs = Array.prototype.slice.call(tbody.querySelectorAll("tr[data-slug]"));
+    const trs = Array.prototype.slice.call(tbody.querySelectorAll("tr.lb-row"));
     const now = trs.map(function (tr) { return tr.dataset.slug; });
     const was = EH.rankOrder(arr.before, now);
     const tops = trs.map(function (tr) { return tr.offsetTop; });
@@ -833,6 +803,9 @@
       if (!voted) return;
       const d = arr.after[slug] - arr.before[slug];
       tr.classList.add("eh-voted");
+      const move = tr.querySelector(".move");
+      const oldPlace = was.indexOf(slug) + 1;
+      if (move && oldPlace !== i + 1) move.replaceWith(moveCell(oldPlace, i + 1));
       const wrap = tr.querySelector(".lb-elo-wrap");
       if (wrap) {
         const chip = document.createElement("span");
@@ -854,12 +827,6 @@
         { transform: "translateY(" + (dy / 2) + "px)" + lift, offset: 0.5 },
         { transform: "none" }
       ], { duration: 750, delay: 850, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "backwards" });
-      tr.querySelectorAll("td").forEach(function (cell) {
-        cell.animate([{ backgroundColor: "var(--eh-flash)" }, { backgroundColor: "var(--eh-flash)", offset: 0.6 }, { backgroundColor: "var(--surface)" }],
-          { duration: 2200, delay: 200, easing: "ease-out" });
-      });
-      const gap = tr.querySelector(".lb-gap");
-      if (gap) gap.animate([{ color: "transparent" }, { color: "transparent", offset: 0.99 }, {}], { duration: 1500 });
       countTo(tr.querySelector(".lb-elo"), arr.before[slug], arr.after[slug], 250, 650);
       const badge = tr.querySelector(".lb-rank-badge");
       if (badge && oldIndex !== i) {
@@ -918,6 +885,8 @@
     /* a row under the pointer or the keyboard lights up its line in the chart */
     const body = document.getElementById("leaderboardBody");
     if (body) {
+      body.addEventListener("change", onBodyChange);
+      body.addEventListener("click", onBodyClick);
       const hot = function (e) {
         const tr = e.target.closest && e.target.closest("tr[data-slug]");
         if (historyChart) historyChart.highlight(tr ? tr.dataset.slug : null);
@@ -951,7 +920,21 @@
       loadMatrix();
     });
 
-    window.AgentArena.chips.bind(rankTabs, "data-rank", function (value) {
+    const rankSelect = document.getElementById("rankBySelect");
+    rankSelect.addEventListener("change", function () {
+      window.AgentArena.chips.press(rankTabs, "data-rank", rankSelect.value);
+      chooseRanking(rankSelect.value);
+    });
+
+    const moreBtn = document.getElementById("lbMoreBtn");
+    moreBtn.addEventListener("click", function () {
+      const on = document.getElementById("leaderboardTable").classList.toggle("is-more");
+      moreBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+
+    window.AgentArena.chips.bind(rankTabs, "data-rank", chooseRanking);
+
+    function chooseRanking(value) {
       if (!Object.prototype.hasOwnProperty.call(RANKINGS, value)) return;
       state.rankBy = value;
       /* a new ranking starts in its own order */
@@ -959,7 +942,7 @@
       state.sortDir = "asc";
       syncUrl();
       loadRows();
-    });
+    }
 
     const headers = document.querySelectorAll("#leaderboardTable thead th[data-sort]");
     headers.forEach(function (th) {
@@ -981,16 +964,5 @@
     /* the Arena reference file is only needed for the small "Arena: 1,417" chips next to our agents */
     window.AgentArena.arenaReference().then(function (ref) { arenaReference = ref; }).catch(function () {}).then(loadRows);
     loadMatrix();
-
-    var chartBox = document.getElementById("eloChartContainer");
-    if (chartBox && window.ResizeObserver) {
-      var lastWidth = chartBox.clientWidth;
-      new ResizeObserver(function () {
-        var w = chartBox.clientWidth;
-        if (Math.abs(w - lastWidth) < 2) return;
-        lastWidth = w;
-        renderEloChart(lastRows, false);
-      }).observe(chartBox);
-    }
   });
 })();

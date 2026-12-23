@@ -155,6 +155,27 @@ def test_matrix_shading():
     assert tones[3] == {"tone": "win", "strength": 0}
 
 
+@needs_node
+def test_ticked_agents_open_compare_with_the_category_on_screen():
+    src = _function_source(_read("js/leaderboard.js"), "compareHref")
+    got = _node(src, "[compareHref([1, 2], 'all'), compareHref([3, 1, 4], 'code')]")
+    assert got == ["/compare?agents=1,2", "/compare?agents=3,1,4&category=code"]
+
+
+@needs_node
+def test_a_single_game_is_shaded_fainter_than_four():
+    src = _function_source(_read("js/leaderboard.js"), "gameWeight")
+    one, two, four, nine = _node(src, "[1, 2, 4, 9].map(gameWeight)")
+    assert one < two < four == nine == 1
+
+
+def test_leaderboard_lets_the_visitor_tick_agents_to_compare(client):
+    html = client.get("/leaderboard").get_data(as_text=True)
+    assert 'id="compareBtn"' in html and 'id="rankBySelect"' in html
+    assert "eloChartContainer" not in html
+    assert "const MAX_PICKS = 4;" in _read("js/leaderboard.js")
+
+
 # ---------- T-417: history ----------
 
 
