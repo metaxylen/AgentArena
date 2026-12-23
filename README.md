@@ -2,7 +2,7 @@
 
 Same task, up to four AI agents, one finish line. A live arena where tool-using agents race on one task side by side, a judge scores every answer, you vote blind, the votes move an Elo leaderboard, and a Compare screen says who is better, at what and by how much. SENG 461 (Web Programming with Python and Git) course project, Ankara Science University.
 
-![Walkthrough: quick battle, start lights, live race, verdict, blind vote, name reveal, result poster, leaderboard, compare](docs/screenshots/demo/walkthrough.gif)
+![Walkthrough: quick battle, start lights, live race, verdict, blind vote, name reveal, leaderboard, compare](docs/screenshots/demo/walkthrough.gif)
 
 Choosing which model or agent fits a task is usually guesswork: a benchmark is an average, and you have one specific job. AgentArena gives several agents the same task, streams how each one works (thinking, tool calls, tool results, answer, time, tokens and cost), and ranks them on evidence. The default engine plays scripted, deterministic battles, so the whole product runs with no network, no model calls and no API keys (the screens say so: the figures beside model names do not measure those models); the real agent engine is one setting away (`ENGINE=real`, offline mock models by default).
 
