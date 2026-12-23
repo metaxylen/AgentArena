@@ -278,7 +278,10 @@ def _verdict_reason(outcome, task, run_ms, steps):
         seconds = run_ms / 1000
         return f"Matches the expected answer. Used {steps} step{plural}, took {seconds:.2f}s."
     if outcome == "wrong":
-        verified = solution["answer"][:80]
+        verified = solution["answer"]
+        if len(verified) > 80:
+            verified = verified[:80].rsplit(" ", 1)[0] + "\u2026"
+        verified = verified.rstrip(".")  # the sentence around it brings its own full stop
         return f"Incorrect. The answer given does not match the verified result ({verified})."
     if outcome == "limit":
         return f"Stopped at the {MAX_STEPS}-step limit without a final answer."

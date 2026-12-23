@@ -12,7 +12,7 @@ from src.agents.runner import run_participant
 from src.agents.types import Limits, ToolContext
 from src.api import create_app
 from src.api.config import TestConfig
-from src.api.demo_battles import build_battle
+from src.api.demo_battles import _verdict_reason, build_battle
 from tests.demo_helpers import make_battle, read_stream
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -258,3 +258,18 @@ def test_the_replay_has_the_same_show_prompt_control_as_the_battle(client):
         assert 'id="promptToggle" type="button" class="step-more' in html
     for name in ("battle.js", "replay.js"):
         assert "lanes.promptToggle(" in js(name)
+
+
+# ---------- the reason a wrong answer gets reads as one sentence ----------
+
+
+def test_the_quoted_answer_in_a_judge_reason_ends_cleanly():
+    for task in data("tasks.json"):
+        reason = _verdict_reason("wrong", task, 1000, 3)
+        assert ".)." not in reason, reason
+        quoted = reason[reason.index("(") + 1 : -2]
+        answer = task["solution"]["answer"]
+        if quoted.endswith("\u2026"):  # a long answer is cut between words
+            assert answer.startswith(quoted[:-1] + " "), reason
+        else:
+            assert answer.rstrip(".") == quoted, reason
