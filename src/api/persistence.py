@@ -1,11 +1,12 @@
 """Battles and votes on disk (T-211), so a server restart keeps the leaderboard and old links.
 
-Battles are deterministic (`build_battle` depends only on the battle id, the task and the
-agents), so the file holds only the inputs and the votes; the store rebuilds the rest:
+Battles are deterministic (`build_battle` depends only on the battle id, the task, the agents
+and the battle's secret `seed`), so the file holds only the inputs and the votes; the store
+rebuilds the rest:
 
     {"version": 1, "next_id": 7,
-     "battles": [{"id": 6, "task_id": 3, "agent_ids": [1, 2, 3], "finished": true,
-                  "mode": "blind", "votes": [
+     "battles": [{"id": 6, "task_id": 3, "agent_ids": [1, 2, 3], "seed": "9c2f...",
+                  "finished": true, "mode": "blind", "votes": [
                       {"visitor": "3f9a0c1b7e2d4a65", "participant_id": 61, "at": 1765000000.0},
                       {"visitor": "c04e8b2f19d7a3e0", "participant_id": null, "at": 1765000060.0}
                   ]}]}
@@ -13,7 +14,8 @@ agents), so the file holds only the inputs and the votes; the store rebuilds the
 `visitor` is the session id of the visitor who voted (T-208): one vote per visitor and battle.
 Warm-start votes, and votes saved before T-208, use the visitor "demo". `mode` is "blind" or
 "side" (T-411); a battle saved without it is blind. `"showcase": true` marks a warm-start battle
-whose result the home list shows to every visitor.
+whose result the home list shows to every visitor. `seed` is null for warm-start battles and
+missing in files saved before it: those battles come from the public ids alone.
 Tasks visitors submitted (S-03) go in an optional `"tasks"` list of
 `{"id", "title", "prompt", "category", "difficulty"}`; the store adds the rest on load.
 

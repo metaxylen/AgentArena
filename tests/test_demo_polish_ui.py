@@ -63,9 +63,12 @@ def test_a_visitor_task_title_is_escaped_in_the_server_rendered_header(client):
 
 def test_the_prompt_toggle_is_settled_before_the_battle_loads():
     js = _read("js/battle.js")
-    sync = js.index("  function syncPromptToggle()")
-    assert js.index("  syncPromptToggle();\n", sync) < js.index("  function loadBattle()")
-    assert 'window.addEventListener("resize", syncPromptToggle);' in js
+    call = 'var syncPrompt = lanes.promptToggle($("battleTaskPrompt"), $("promptToggle"));'
+    assert js.index(call) < js.index("  function loadBattle()")
+    # the shared control (race-lanes.js, also on the replay) settles at once and on resize
+    lanes = _read("js/race-lanes.js")
+    toggle = lanes[lanes.index("  function promptToggle(") : lanes.index("  function laneTag(")]
+    assert 'window.addEventListener("resize", sync);\n    sync();' in toggle
 
 
 # ---------- S-10: the race stage keeps its room while the battle loads ----------

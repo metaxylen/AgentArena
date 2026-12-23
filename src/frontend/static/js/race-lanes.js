@@ -20,6 +20,41 @@
     return (ms / 1000).toFixed(2) + "s";
   }
 
+  /* A lane's token count after `ev`. Both engines send running totals, so the newest one is the
+     count; an agent_finished without totals leaves it as it was. */
+  function tokenTotal(current, ev) {
+    if (ev.type !== "model_call" && ev.type !== "agent_finished") return current;
+    return Math.max(current, (ev.input_tokens || 0) + (ev.output_tokens || 0));
+  }
+
+  /* "Show prompt" only when the one-line prompt is clipped (battle and replay headers). Call the
+     returned function again once the prompt text changes. */
+  function promptToggle(prompt, button) {
+    function sync() {
+      var open = prompt.classList.contains("is-open");
+      button.classList.toggle("d-none", !open && !(prompt.scrollWidth > prompt.clientWidth + 1));
+    }
+    button.addEventListener("click", function () {
+      var open = prompt.classList.toggle("is-open");
+      button.textContent = open ? "Hide prompt" : "Show prompt";
+      button.setAttribute("aria-expanded", open ? "true" : "false");
+      /* the open prompt scrolls (max-height), so keyboard users need to be able to focus it */
+      if (open) {
+        prompt.tabIndex = 0;
+        prompt.setAttribute("role", "region");
+        prompt.setAttribute("aria-label", "Full task prompt");
+      } else {
+        prompt.removeAttribute("tabindex");
+        prompt.removeAttribute("role");
+        prompt.removeAttribute("aria-label");
+      }
+      sync();
+    });
+    window.addEventListener("resize", sync);
+    sync();
+    return sync;
+  }
+
   function laneTag(label, className) {
     var tag = el("span", "lane-tag" + (className ? " " + className : ""), label);
     tag.setAttribute("aria-hidden", "true");
@@ -157,7 +192,7 @@
     var node;
     if (ev.type === "model_call") {
       node = card("step-card-thinking", "Step " + ev.step + ", thinking",
-        nf.format((ev.input_tokens || 0) + (ev.output_tokens || 0)) + " tokens");
+        nf.format((ev.input_tokens || 0) + (ev.output_tokens || 0)) + " tokens so far");
       node.appendChild(el("p", "step-text" + (ev.text ? "" : " text-muted-custom"),
         ev.text || "No text, the model went straight to a tool call."));
     } else if (ev.type === "tool_call") {
@@ -223,6 +258,6 @@
 
   AA.lanes = {
     el: el, seconds: seconds, laneTag: laneTag, towerRow: towerRow, tab: tab, lane: lane,
-    setStatus: setStatus, addStep: addStep
+    setStatus: setStatus, addStep: addStep, tokenTotal: tokenTotal, promptToggle: promptToggle
   };
 })();
