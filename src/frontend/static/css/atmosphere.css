@@ -1,0 +1,125 @@
+/* AgentArena — atmosphere: the ground, the lit surfaces and the page transition that every
+   page shares. Loaded after main.css and before the page stylesheets, so a page can still
+   override any of it. Only tokens and the four lane colours; light mode stays clean. */
+
+/* ---------- The ground: a night circuit seen from above ---------- */
+html {
+  background-color: var(--bg);
+}
+
+body {
+  background-color: transparent;
+}
+
+/* two fixed layers behind everything: lane light from the corners, then circuit and grain */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+body::before {
+  background:
+    radial-gradient(52% 44% at 8% -6%, color-mix(in srgb, var(--lane-a) 9%, transparent), transparent 70%),
+    radial-gradient(46% 40% at 96% 2%, color-mix(in srgb, var(--lane-d) 7%, transparent), transparent 70%),
+    radial-gradient(50% 42% at 100% 104%, color-mix(in srgb, var(--lane-b) 6%, transparent), transparent 70%),
+    radial-gradient(46% 40% at -4% 100%, color-mix(in srgb, var(--lane-c) 5%, transparent), transparent 70%);
+}
+
+[data-bs-theme="dark"] body::after {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='none' stroke='%238DB0FF' stroke-opacity='.06'%3E%3Cpath d='M0 40h70l20 20h60l20-20h70M40 0v90l24 24v60l-24 24v42M150 240v-70l26-26h64M0 170h40M176 144V96l20-20V0'/%3E%3Cg fill='%238DB0FF' fill-opacity='.11' stroke='none'%3E%3Ccircle cx='90' cy='60' r='2'/%3E%3Ccircle cx='64' cy='114' r='2'/%3E%3Ccircle cx='176' cy='144' r='2'/%3E%3Ccircle cx='196' cy='76' r='2'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ---------- Lit surfaces: light from above, shadow below, no hairline box ---------- */
+.aa-panel {
+  box-shadow: 0 1px 2px rgba(22, 23, 26, 0.05), 0 10px 30px rgba(22, 23, 26, 0.07);
+}
+
+[data-bs-theme="dark"] .aa-panel {
+  border-color: rgba(141, 176, 255, 0.09);
+  background-image: linear-gradient(180deg, rgba(141, 176, 255, 0.055), rgba(141, 176, 255, 0) 140px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 42px rgba(0, 0, 0, 0.45);
+}
+
+[data-bs-theme="dark"] .aa-panel-head {
+  border-bottom-color: rgba(141, 176, 255, 0.1);
+}
+
+/* ---------- Navbar and footer float on the ground ---------- */
+.aa-navbar {
+  background-color: color-mix(in srgb, var(--bg) 82%, transparent);
+  border-bottom-color: transparent;
+  /* the four lanes as one thin line of light under the bar */
+  background-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lane-a) 55%, transparent) 20%,
+    color-mix(in srgb, var(--lane-d) 45%, transparent) 40%, color-mix(in srgb, var(--lane-b) 45%, transparent) 60%,
+    color-mix(in srgb, var(--lane-c) 40%, transparent) 80%, transparent);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 1px;
+}
+
+[data-bs-theme="dark"] .aa-navbar .nav-link.active::after {
+  box-shadow: 0 0 12px 1px rgba(141, 176, 255, 0.75);
+}
+
+/* ---------- Buttons and focus with some light in them ---------- */
+.btn-primary {
+  box-shadow: 0 6px 18px rgba(22, 23, 26, 0.14);
+}
+
+[data-bs-theme="dark"] .btn-primary {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2), 0 6px 24px rgba(141, 176, 255, 0.22);
+}
+
+.btn-primary:disabled {
+  box-shadow: none;
+}
+
+:focus-visible,
+.btn:focus-visible {
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--focus) 22%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-bs-theme="dark"] .btn-primary:hover:not(:disabled) {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4), 0 8px 34px rgba(141, 176, 255, 0.45);
+  }
+
+  [data-bs-theme="dark"] .btn-outline-secondary:hover:not(:disabled) {
+    box-shadow: 0 0 18px rgba(141, 176, 255, 0.18);
+  }
+}
+
+/* ---------- Page to page: a short cross-fade, the navbar stays put ----------
+   The browser's own cross-document view transition: no script, so links, the back button and
+   already opened tabs behave as before, and browsers without it simply navigate. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  .aa-navbar {
+    view-transition-name: aa-navbar;
+  }
+
+  ::view-transition-old(root) {
+    animation: aaPageOut 0.16s ease both;
+  }
+
+  ::view-transition-new(root) {
+    animation: aaPageIn 0.3s var(--ease-out) both;
+  }
+}
+
+@keyframes aaPageOut {
+  to { opacity: 0; }
+}
+
+@keyframes aaPageIn {
+  from { opacity: 0; transform: translateY(10px); }
+}

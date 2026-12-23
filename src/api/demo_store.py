@@ -501,6 +501,7 @@ class DemoStore(LiveBattles):
                 for b in sorted(self._battles.values(), key=lambda b: b["id"], reverse=True)
                 if status in ("all", "finished" if b["finished"] else "pending")
                 and not b.get("unscripted")  # no result to list, and nothing for the TV to show
+                and b.get("status") != "failed"  # no verdict either
                 and category in (None, b["task"]["category"])
             ]
             return {
@@ -585,7 +586,9 @@ class DemoStore(LiveBattles):
                     "model": p["agent"]["model"] if reveal else None,
                     "provider": p["agent"]["provider"] if reveal else None,
                     "color": p["agent"]["color"] if reveal else None,
-                    "final_score": p["score"]["final_score"] if battle["finished"] else None,
+                    "final_score": p["score"]["final_score"]
+                    if battle["finished"] and p["score"]
+                    else None,
                 }
                 for p in battle["participants"]
             ],
@@ -620,6 +623,7 @@ class DemoStore(LiveBattles):
                 for b in sorted(self._battles.values(), key=lambda b: b["id"], reverse=True)
                 if b["finished"]
                 and not b.get("unscripted")
+                and b.get("status") != "failed"
                 and any(p["agent"]["id"] == agent_id for p in b["participants"])
                 and (self._names_public(b) or (visitor is not None and visitor in b["votes"]))
             ]
@@ -649,6 +653,8 @@ class DemoStore(LiveBattles):
                 raise DemoStoreError(
                     409, "conflict", "The battle is still running, vote after the judge's verdict"
                 )
+            if battle.get("status") == "failed":
+                raise DemoStoreError(409, "conflict", "The battle failed, so there is no vote")
             if battle.get("unscripted"):
                 raise DemoStoreError(
                     409, "conflict", "The demo cannot answer your own task, so there is no vote"
@@ -991,6 +997,7 @@ class DemoStore(LiveBattles):
             for b in self._battles.values()
             if b["finished"]
             and not b.get("unscripted")
+            and b.get("status") != "failed"
             and board in ("all", b["task"]["category"])
             and (b["votes"] or self._names_public(b))
         ]

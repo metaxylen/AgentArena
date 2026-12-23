@@ -52,7 +52,7 @@ Why it changed, and anything the reviewer should know
 
 - `type`: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `style`.
 - `scope`: the area, e.g. `ui`, `api`, `store`, `agents`, `judge`, `tools`, `plan`.
-- Subject: lowercase after the colon, imperative ("add", "fix", "move"), under 72 characters, ending with the task ID from `docs/plan/PLAN.md` in parentheses. Every commit belongs to a task; work that has none gets a task line and issue first (`PLAN.md` section 2).
+- Subject: lowercase after the colon, imperative ("add", "fix", "move"), preferably under 72 characters (the hook rejects more than 90), ending with the task ID from `docs/plan/PLAN.md` in parentheses. Every commit belongs to a task; work that has none gets a task line and issue first (`PLAN.md` section 2).
 - Body: required for anything beyond a one-line change; says why, not a list of file names.
 - One logical change per commit, and the code works at that commit (tests pass).
 

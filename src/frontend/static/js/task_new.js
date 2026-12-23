@@ -85,5 +85,13 @@
     });
   });
 
+  /* Back from the arena can restore this page from the back/forward cache with the button
+     still disabled: unlock the form. */
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    busy = false;
+    button.disabled = false;
+  });
+
   syncLengths();
 })();
