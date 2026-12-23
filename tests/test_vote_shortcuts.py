@@ -28,7 +28,11 @@ def test_agreement_line_uses_the_judge_winner(client):
     assert "agreementText(choice, winnerLabel)" in js
     assert "winnerLabel = ev.winner_label" in js
     # no clear winner from the judge counts as a tie
-    assert 'choice === "tie" ? !judgeLabel : choice === judgeLabel' in js
+    assert 'choice === (judgeLabel || "tie")' in js
+    # a tie on either side is never called a disagreement
+    agreement = js[js.index("function agreementText") : js.index("function storyText")]
+    assert agreement.index("!judgeLabel") < agreement.index("disagreed")
+    assert agreement.index('choice === "tie" ?') < agreement.index("disagreed")
 
 
 def test_limit_ending_and_debug_hook(client):

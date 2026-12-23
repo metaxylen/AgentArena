@@ -88,7 +88,7 @@ Every error under `/api/` has one shape and the matching status code:
 | 405 | `method_not_allowed` | Wrong method; the `Allow` header lists the right ones |
 | 409 | `conflict` | A second vote by the same visitor, a vote before the judge's verdict, a username that is taken, or a full catalog of visitor tasks |
 | 413 | `too_large` | Body above `MAX_CONTENT_LENGTH` (16 KiB) |
-| 429 | `rate_limited` | More than `BATTLES_PER_SESSION_PER_HOUR` (10) battles or `TASKS_PER_SESSION_PER_HOUR` (5) submitted tasks by one visitor in an hour; `Retry-After` gives the seconds to wait |
+| 429 | `rate_limited` | More than `BATTLES_PER_SESSION_PER_HOUR` (100) battles or `TASKS_PER_SESSION_PER_HOUR` (5) submitted tasks by one visitor in an hour; `Retry-After` gives the seconds to wait |
 | 500 | `server_error` | A bug; the traceback goes to the server log, never into the response |
 
 ```bash
@@ -156,10 +156,13 @@ curl -s $J -X POST $B/api/battles -H 'Content-Type: application/json' \
 - `title` is 4 to 80 characters and `prompt` 20 to 1500, both trimmed; `category` is `math`,
   `code`, `reasoning` or `arena_hard` (no `file_qa`: a visitor's task has no files);
   `difficulty` is `easy`, `medium` (the default) or `hard`.
-- The task is always `check_type: "judge_only"`: there is no reference answer, so the judge
-  alone scores each answer and `check_passed` is `null`. In this demo the scripted agents
-  answer without tools, and their answers say that no model ran. The home page's Quick battle
-  draws only from the curated catalog; a visitor's task runs from the arena or "Run this task".
+- The task is always `check_type: "judge_only"`: there is no reference answer, so with
+  `ENGINE=real` the judge alone scores each answer and `check_passed` is `null`. The scripted
+  demo has no answers for such a task: its battle is `finished` at once with
+  `battle.unscripted: true`, no answers, scores or winner, and a stream of `battle_started` and
+  `battle_finished` only. A vote on it is `409`, and it is left out of the leaderboard, the
+  history and the agent cards. The home page's Quick battle draws only from the curated
+  catalog; a visitor's task runs from the arena or "Run this task".
 - Ids start at 1001, so they never meet the catalog's. Tasks are saved in the battles file
   (a `tasks` list), so they and their battles survive a restart.
 - At most `TASKS_PER_SESSION_PER_HOUR` (5) per visitor in an hour (`429` with `Retry-After`),
@@ -397,10 +400,13 @@ curl -s $J $B/api/battles
   `created_by` is the username that started the battle while signed in, else `null`.
   `battle.my_vote` is this visitor's `{"participant_id", "label"}` (both `null` for a tie), or
   `null` without a vote; `battle.live` is true for a real-engine battle, which cannot be paced.
+  `battle.race` is `{"elapsed_ms", "speed"}` while a scripted race is under way, else `null`.
 - The stream replays the battle's event list. `?speed=` divides the wait between events
   (`0.25` at the slowest); the server's `STREAM_TIME_SCALE` sets the base pace.
   `Last-Event-ID: 13` resumes from event 14. An id past the end returns an empty stream and an
   odd negative id replays from the start, so a reconnecting browser never gets an error.
+  `?resume=1` joins a race under way at its own speed: events that already happened are sent at
+  once, the rest on time. Without it the race starts again from zero.
 - The vote body is `{"participant_id": <id>}` or `{"participant_id": null}` for a tie. Voting
   before the `judge_result` event was sent is `409`.
 - `GET /api/battles` lists each battle once, newest vote first. Until this visitor voted on a
@@ -408,8 +414,8 @@ curl -s $J $B/api/battles
   the judge's pick (the agent named by `winner_label`) and `your_pick` is this visitor's own
   vote; either is `"Tie"` when nobody was picked. A showcase battle's result is public, so it is
   never hidden.
-- After 10 battles in an hour one visitor gets
-  `429 {"error":{"code":"rate_limited","message":"At most 10 battles per hour, try again in 3584 s"}}`
+- After 100 battles in an hour one visitor gets
+  `429 {"error":{"code":"rate_limited","message":"At most 100 battles per hour, try again in 3584 s"}}`
   with `Retry-After: 3584`.
 
 

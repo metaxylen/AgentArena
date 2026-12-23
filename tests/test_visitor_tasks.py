@@ -1,7 +1,7 @@
 """Visitors submit their own tasks (S-03): judge-only, no expected answer, no tools, no files.
 
-A submitted task joins the catalog for everyone, can be raced in the arena like any other, and
-is scored by the judge alone (`check_passed` is null).
+A submitted task joins the catalog for everyone. The scripted demo has no answers for it, so a
+battle on it shows no answers and no verdict, takes no vote and never reaches the leaderboard.
 """
 
 import json
@@ -11,7 +11,6 @@ import pytest
 
 from src.api import create_app
 from src.api.config import TestConfig
-from src.api.demo_battles import build_battle
 from src.api.demo_store import VISITOR_TASK_FIRST_ID
 from tests.demo_helpers import make_battle, read_stream
 
@@ -98,31 +97,49 @@ def test_the_catalog_stops_growing_at_the_cap(app):
     assert response.get_json()["error"]["code"] == "conflict"
 
 
-def test_a_battle_on_a_submitted_task_is_judged_without_a_check(client):
+def test_a_battle_on_a_submitted_task_has_no_answers_verdict_or_winner(client):
     task_id = submit(client).get_json()["task"]["id"]
     battle_id = make_battle(client, task_id=task_id, agent_ids=(1, 2, 3, 4))
+    state = client.get(f"/api/battles/{battle_id}").get_json()
+    assert state["battle"]["unscripted"] is True
+    assert state["battle"]["status"] == "finished"
+    assert state["battle"]["winner_label"] is None
+    for p in state["participants"]:
+        assert p["score"] is None and p["final_answer"] is None and p["status"] is None
+        assert p["duration_ms"] is None and p["cost_usd"] is None
     events = read_stream(client, battle_id)
-    assert not [e for e in events if e["type"] in ("tool_call", "tool_result")]
-    verdicts = next(e for e in events if e["type"] == "judge_result")["data"]["verdicts"]
-    assert all(v["check_passed"] is None for v in verdicts)
-    assert all(0 <= v["judge_score"] <= 10 for v in verdicts)
+    assert [e["type"] for e in events] == ["battle_started", "battle_finished"]
+    page = client.get(f"/battle/{battle_id}").get_data(as_text=True)
+    assert 'aria-labelledby="unscriptedHeading">' in page  # shown, not hidden
+    assert "The demo cannot answer your own task" in page
 
 
-def test_every_run_on_a_submitted_task_ends_once(app):
-    """No tools means no tool step: every ending (answer, wrong, error, step limit) still works."""
-    store = app.config["STORE"]
-    task = store._find(store._tasks, submit(app.test_client()).get_json()["task"]["id"])
-    agents = store._agents[:4]
-    endings = set()
-    for battle_id in range(1, 120):
-        participants, events, _ = build_battle(battle_id, task, agents, 0)
-        for p in participants:
-            mine = [e for e in events if e["participant_label"] == p["label"]]
-            ends = [e for e in mine if e["type"] in ("agent_finished", "agent_error")]
-            assert len(ends) == 1 and ends[0] is mine[-1]
-            assert all(e["type"] not in ("tool_call", "tool_result") for e in mine)
-            endings.add(p["outcome"])
-    assert endings == {"right", "wrong", "error", "limit"}
+def test_a_submitted_task_takes_no_vote_and_leaves_the_boards_alone(client):
+    before = client.get("/api/leaderboard").get_json()
+    task_id = submit(client).get_json()["task"]["id"]
+    battle_id = make_battle(client, task_id=task_id, agent_ids=(1, 2))
+    lane = client.get(f"/api/battles/{battle_id}").get_json()["participants"][0]["id"]
+    resp = client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": lane})
+    assert resp.status_code == 409
+    assert "cannot answer your own task" in resp.get_json()["error"]["message"]
+    assert client.get("/api/leaderboard").get_json() == before
+    assert client.get("/api/battles/history?status=all").get_json()["total"] == 0
+
+
+def test_a_saved_vote_on_a_submitted_task_no_longer_counts(tmp_path):
+    path = tmp_path / "b.json"
+    config = type("Saving", (TestConfig,), {"BATTLES_FILE": str(path)})
+    client = create_app(config).test_client()
+    before = client.get("/api/leaderboard").get_json()
+    task_id = submit(client).get_json()["task"]["id"]
+    battle_id = make_battle(client, task_id=task_id, agent_ids=(1, 2))
+    saved = json.loads(path.read_text())  # as a file from before this rule may hold one
+    vote = {"visitor": "3f9a0c1b7e2d4a65", "participant_id": battle_id * 10 + 1, "at": 1.0}
+    next(b for b in saved["battles"] if b["id"] == battle_id)["votes"] = [vote]
+    path.write_text(json.dumps(saved))
+    restarted = create_app(config).test_client()
+    assert restarted.get(f"/api/battles/{battle_id}").status_code == 200
+    assert restarted.get("/api/leaderboard").get_json() == before
 
 
 def test_submitted_tasks_and_their_battles_survive_a_restart(tmp_path):
@@ -181,21 +198,3 @@ def test_task_new_js_posts_json_and_opens_the_arena_with_the_task(client):
     js = client.get("/static/js/task_new.js").get_data(as_text=True)
     assert '"/api/tasks"' in js and "/arena?task=" in js
     assert ".innerHTML" not in js
-
-
-def test_a_visitor_task_run_reads_naturally(client):
-    """R-05: no "Scripted demo answer:" label, no "compute it" or "the output" lines for a prompt
-    that has no tools and nothing to compute."""
-    task_id = submit(client).get_json()["task"]["id"]
-    texts, answers = [], []
-    for _ in range(6):  # six battles, so every opener and wrap-up has a chance to show
-        events = read_stream(client, make_battle(client, task_id=task_id, agent_ids=(1, 2, 3, 4)))
-        texts += [e["data"].get("text", "") for e in events if e["type"] == "model_call"]
-        answers += [e["data"]["final_answer"] for e in events if e["type"] == "agent_finished"]
-    assert any(answers)
-    for answer in answers:
-        if answer:
-            assert answer.startswith("This is a demo, so no model wrote this answer. ")
-    joined = " ".join(texts + [a or "" for a in answers])
-    for stale in ("Scripted demo answer", "compute", "the output", "expected"):
-        assert stale not in joined

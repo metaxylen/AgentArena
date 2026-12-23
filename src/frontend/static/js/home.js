@@ -29,13 +29,16 @@
 
   /* ---------- pure helpers (run in Node by tests/test_home_wow.py) ---------- */
 
-  /* Quick battle: a task and up to four different enabled agents, in random lanes.
-     The task comes from the curated catalog (never a visitor's task, S-03), and tasks seen
+  /* Quick battle: a task and up to four different enabled agents, in random lanes; the mock
+     agents stay out while at least two others are enabled. The task comes from the curated
+     catalog (never a visitor's task, S-03) and has an automatic check, and tasks seen
      in the latest battles are skipped while there is another choice, so two quick battles
      in a row differ. */
   function pickQuickBattle(tasks, agents, recentTaskIds, rand) {
     var r = rand || Math.random;
     var pool = agents.filter(function (a) { return a.enabled !== false; }).slice();
+    var named = pool.filter(function (a) { return String(a.provider).toLowerCase() !== "mock"; });
+    if (named.length >= 2) pool = named;
     if (pool.length < 2) return null;
     for (var i = pool.length - 1; i > 0; i--) {
       var j = Math.floor(r() * (i + 1));
@@ -44,6 +47,8 @@
     var recent = {};
     (recentTaskIds || []).forEach(function (id) { recent[String(id)] = true; });
     var curated = tasks.filter(function (t) { return !t.submitted; });
+    var checked = curated.filter(function (t) { return (t.checkType || t.check_type) !== "judge only" && t.check_type !== "judge_only"; });
+    if (checked.length) curated = checked;
     var fresh = curated.filter(function (t) { return !recent[String(t.id)]; });
     var from = fresh.length ? fresh : curated;
     var task = from[Math.floor(r() * from.length)];

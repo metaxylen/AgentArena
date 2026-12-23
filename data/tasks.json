@@ -395,7 +395,7 @@
    ],
    "wrap": "The function returns {out} for the test string.",
    "answer": "max_zeros_between_ones(s) scans once and returns the longest run of zeros closed by a 1 on both sides (3 for '1001101000110').",
-   "wrong": "max(len(z) for z in s.split('1')) counts trailing zeros that are not surrounded by 1s.",
+   "wrong": "Use max(len(z) for z in s.split('1')).",
    "guess": "Splitting the string on '1' and taking the longest piece is probably enough."
   },
   "source": {

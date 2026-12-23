@@ -172,9 +172,11 @@ def test_poster_names_lanes_and_reads_the_vote(client):
 def test_verdict_and_number_formats():
     got = _node(
         "[S.verdict('A', 'A'), S.verdict('A', 'B'), S.verdict(null, 'tie'), S.verdict('A', 'tie'),"
-        " S.verdict('A', null), S.verdict('A', null, 'side')].map(function (v) { return v.kind; })"
+        " S.verdict('A', null), S.verdict('A', null, 'side'), S.verdict(null, 'A')]"
+        ".map(function (v) { return v.kind; })"
     )
-    assert got == ["agree", "split", "agree", "split", "none", "side"]
+    # a tie on either side is not a split decision
+    assert got == ["agree", "split", "agree", "tie", "none", "side", "tie"]
     assert _node("[S.fmtTime(2197), S.fmtTime(83450), S.fmtTime(null)]") == [
         "2.20s",
         "1:23.45",

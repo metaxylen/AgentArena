@@ -11,7 +11,7 @@
       <div class="auth-wrap">
         <div class="aa-panel auth-card">
           <h1 class="auth-card-title">Submit a task</h1>
-          <p class="auth-lead">The judge alone scores it. Text only, no files.</p>
+          <p class="auth-lead">{% if scripted_demo %}This demo is scripted: no AI model is called, so your task is saved but gets no answers or score.{% else %}The judge alone scores it.{% endif %} Text only, no files.</p>
 
           <form id="taskForm" class="needs-validation" novalidate>
             <div id="taskAlert" class="task-alert"></div>

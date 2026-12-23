@@ -86,6 +86,11 @@ def create_app(config_object=None):
     # S-13: Flask runs these hooks last-registered first, so the tag is taken before gzip
     app.after_request(etag_response)
 
+    @app.context_processor
+    def demo_engine():
+        """Pages say on screen that the demo is scripted (`_demo_note*.html`)."""
+        return {"scripted_demo": store.engine != "real"}
+
     @app.before_request
     def visitor_session():
         """Every visitor gets a random id in the signed session cookie (T-208): votes and the
