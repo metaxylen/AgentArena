@@ -314,7 +314,7 @@
     xStart.textContent = narrow && firstVote != null ? "" : "Season start";
     if (firstVote != null) {
       var xVote = svgEl("text", { x: split + 4, y: y1 + 20, class: "eh-tick" }, svg);
-      xVote.textContent = "First vote";
+      xVote.textContent = "Voting starts";
     }
     var xNow = svgEl("text", { x: x1, y: y1 + 20, class: "eh-tick", "text-anchor": "end" }, svg);
     xNow.textContent = "Now";
@@ -535,16 +535,16 @@
     return api;
   }
 
-  /* the text alternative: start, first vote, now, change, peak per agent */
+  /* the text alternative: start, before the votes, now, change, peak per agent */
   function dataTable(agents, seedRounds, focus) {
     var details = el("details", "eh-data");
     details.appendChild(el("summary", null, "Show the chart as a table"));
     var table = el("table", "table aa-table lb-table eh-data-table");
-    var caption = el("caption", "visually-hidden", "Elo of each agent at the season start, at the first vote, now, and its peak");
+    var caption = el("caption", "visually-hidden", "Elo of each agent at the season start, before the votes, now, and its peak");
     table.appendChild(caption);
     var thead = el("thead");
     var hr = el("tr");
-    ["Agent", "Season start", "First vote", "Now", "Since first vote", "Peak"].forEach(function (h, i) {
+    ["Agent", "Season start", "Before votes", "Now", "Change from seed", "Peak"].forEach(function (h, i) {
       var th = el("th", i ? "lb-num" : null, h);
       th.scope = "col";
       hr.appendChild(th);

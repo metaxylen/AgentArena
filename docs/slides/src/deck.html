@@ -33,7 +33,7 @@
   <div class="boards">
     <article data-in="2" style="--c:#4F8CFF"><h3>Text board, first place</h3><p class="model">Gemini 4 Carbon (High)</p><p class="fig"><span data-count="1539">1,539</span> rating</p></article>
     <article data-in="3" style="--c:#FF4D9D"><h3>Agent-task board, first place</h3><p class="model">Claude Fable 5.2 (Max)</p><p class="fig"><span data-count="0.274" data-decimals="3">0.274</span> score</p></article>
-    <article data-in="4" style="--c:#FFC84A"><h3>Web-dev board, first place</h3><p class="model">Claude Fable 5.2 (xHigh)</p><p class="fig"><span data-count="1822">1,822</span> rating, 1 ahead of second</p></article>
+    <article data-in="4" style="--c:#FFC84A"><h3>Web-dev board, first place</h3><p class="model">Claude Fable 5.2 (xHigh)</p><p class="fig"><span data-count="1822">1,822</span> rating, 1.3 ahead of second</p></article>
   </div>
   <p class="source" data-in="4">Data: LMArena (lmarena.ai), CC BY 4.0, snapshot of 22 and 23 November 2026, shipped with the app as a reference tab.</p>
   <ul class="points row">
@@ -78,7 +78,7 @@
 
 <section class="slide" style="--accent:#A78BFA;--accent2:#4F8CFF">
   <header><h2>Compare: the answer comes first</h2>
-  <p class="msg">The standout screen says who is better, at what, and by how much.</p></header>
+  <p class="msg">One screen says who is better, at what, and by how much.</p></header>
   <figure class="shot answer-shot" data-shot="answer" data-in="2">
     <img src="{{img:answer}}" alt="Compare screen: Gemini Flash leads by 80 Elo in the scripted demo; the intervals overlap; quality, speed, cost and wins each name the better agent">
     <b class="pin" data-mark="headline" data-n="1" data-at="r"></b>
@@ -270,12 +270,12 @@
 
 <section class="slide" style="--accent:#FFC84A;--accent2:#A78BFA">
   <header><h2>Git carried the teamwork</h2>
-  <p class="msg">Short branches and pull requests, with main protected by a review and a test check.</p></header>
+  <p class="msg">Short branches and pull requests, and a test check that guards main.</p></header>
   <ol class="gitflow">
     <li data-in="2" style="--c:#4F8CFF"><h3>Issue</h3><p>Each task has a number and an owner in the plan.</p></li>
     <li data-in="3" style="--c:#A78BFA"><h3>Branch</h3><p>One small piece of work, cut from the latest main.</p></li>
     <li data-in="4" style="--c:#FF4D9D"><h3>Commits</h3><p>Real author, a type, and the task number.</p></li>
-    <li data-in="5" style="--c:#FF8A3D"><h3>Pull request</h3><p>CI runs the tests; main asks for one approval.</p></li>
+    <li data-in="5" style="--c:#FF8A3D"><h3>Pull request</h3><p>CI runs the tests and checks every commit.</p></li>
     <li data-in="6" style="--c:#FFC84A"><h3>Merge</h3><p>A merge commit keeps who did what.</p></li>
   </ol>
   <div class="stats small">
@@ -290,7 +290,7 @@
   <header><h2>Four people, one codebase</h2>
   <p class="msg">What each of us built, taken from the pull requests we merged.</p></header>
   <div class="team">
-    <article data-in="2" style="--c:#4F8CFF"><h3>Alparslan<br>Kılınç</h3><p class="role">Engine and screens</p><ul><li>Repository setup, CI and the shared contracts</li><li>Agent loop, tools and judge</li><li>Security review of the Python tool</li><li>Live race, replay and Arena TV</li><li>Compare screen and the calm redesign</li></ul></article>
+    <article data-in="2" style="--c:#4F8CFF"><h3>Alparslan<br>Kılınç</h3><p class="role">Engine and screens</p><ul><li>Repository setup, CI and the shared contracts</li><li>Agent loop, tools and judge</li><li>Security review of the Python tool</li><li>Live race, replay and Arena TV</li><li>Compare screen and the visual redesign</li></ul></article>
     <article data-in="3" style="--c:#FF8A3D"><h3>Doruk Bayram<br>Kılıç</h3><p class="role">Backend</p><ul><li>Scoring and Elo as tested pure functions</li><li>Scripted battles and votes survive a restart</li><li>One blind vote per visitor, with a rate limit</li><li>Step-limit endings and three kinds of error</li><li>CSV export and response caching</li></ul></article>
     <article data-in="4" style="--c:#FFC84A"><h3>Yiğit Burak<br>Çetin</h3><p class="role">Frontend and content</p><ul><li>Dark theme on every page</li><li>About page with the architecture diagram</li><li>Four new tasks and the starting battle history</li><li>Vote by keyboard, compared with the judge</li><li>Keyboard and screen-reader pass</li></ul></article>
     <article data-in="5" style="--c:#FF4D9D"><h3>Ramazan<br>Cici</h3><p class="role">Quality and agents</p><ul><li>Python tool handles non-English text everywhere</li><li>Calculator and judge refuse impossible numbers</li><li>Clear errors for empty replies and bad input</li><li>20 regression tests for these cases</li><li>DeepSeek R1, the eighth agent</li></ul></article>
@@ -302,7 +302,7 @@
   <header><h2>What this is not, yet</h2>
   <p class="msg">The arena is real software; the agents in the classroom demo are scripted.</p></header>
   <div class="limits">
-    <article data-in="2" style="--c:#FF4D9D"><h3>Demo battles are scripted</h3><p>The app simulates answers, times and costs, so the demo works offline and costs nothing.</p></article>
+    <article data-in="2" style="--c:#FF4D9D"><h3>Demo battles are scripted</h3><p>Answers, times and costs come from a script, not from a model, so the demo works offline and costs nothing.</p></article>
     <article data-in="3" style="--c:#FF8A3D"><h3>The real engine is separate</h3><p>Agent loop, tools and judge run with offline mock models by default. We have not evaluated paid models.</p></article>
     <article data-in="4" style="--c:#FFC84A"><h3>Ratings are demo data</h3><p>The leaderboard starts from a seeded season. It shows the method, not which model is best.</p></article>
     <article data-in="5" style="--c:#A78BFA"><h3>Built for one machine</h3><p>One process on localhost. A second browser counts as a second voter.</p></article>
