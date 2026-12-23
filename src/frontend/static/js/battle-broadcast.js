@@ -434,7 +434,7 @@
       });
       board.appendChild(list);
       var foot = el("div", "bc-board-foot");
-      foot.appendChild(el("span", "bc-verdict-line", winner ? "" : "No clear winner"));
+      foot.appendChild(el("span", "bc-verdict-line", winner ? "" : "No clear winner: top two scores within half a point"));
       board.appendChild(foot);
       node.appendChild(board);
       document.body.appendChild(node);

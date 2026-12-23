@@ -461,7 +461,7 @@
 
   function storyText(choice, judgeLabel) {
     var yours = choice === "tie" ? "You called it a tie." : "You picked " + displayName(choice) + ".";
-    var judges = judgeLabel ? "The judge picked " + displayName(judgeLabel) + "." : "The judge found no clear winner.";
+    var judges = judgeLabel ? "The judge picked " + displayName(judgeLabel) + "." : "The judge found no clear winner: the top two scores are within half a point.";
     /* T-604-B: say that Elo follows votes when the two differ */
     return yours + " " + judges + (choice !== "tie" && judgeLabel && choice !== judgeLabel ? " Elo follows your vote." : "");
   }

@@ -826,6 +826,7 @@
     } else {
       hero.appendChild(el("span", "tv-res-pick", "Verdict"));
       hero.appendChild(el("h2", "tv-res-name", "No clear winner"));
+      hero.appendChild(el("p", "tv-res-reason", "Top two scores within half a point"));
     }
     box.appendChild(hero);
 
