@@ -201,8 +201,9 @@ def test_seeded_arena_opens_on_the_two_who_disagree():
         ids = {p["label"]: p["agent_id"] for p in item["participants"]}
         if None in ids.values():
             continue
+        words = {True: "pass", False: "fail", None: "judged"}  # as resultOf names them
         kinds[str(item["id"])] = {
-            str(ids[p["label"]]): p["score"]["check_passed"]
+            str(ids[p["label"]]): words[p["score"]["check_passed"]]
             for p in client.get(f"/api/battles/{item['id']}").get_json()["participants"]
         }
     order = [r["agent_id"] for r in client.get("/api/leaderboard").get_json()["rows"]]

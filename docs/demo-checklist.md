@@ -43,7 +43,7 @@ Tick each line on your own machine. Do it once in light mode and once in dark mo
 | 9 | Tick two agents, **Compare 2 agents**; also open `/compare?agents=1,2` | A headline with the margin, the scorecard, categories, head to head and the same task side by side |
 | 10 | Open `/battle/7`, then an agent from the leaderboard | A finished side-by-side battle with its results at once; the agent card with Elo, categories and recent battles |
 | 11 | Stop the server (`Ctrl+C`), start it again, open `/leaderboard` and the battle | Votes and battles are still there |
-| 12 | Stop the server, `flask --app run demo-reset`, start it again | Back to the warm-start leaderboard: 12 battles, 11 votes |
+| 12 | Stop the server, `flask --app run demo-reset`, start it again | Back to the warm-start leaderboard: 13 battles, 11 votes |
 | 13 | Theme button in the navbar | Switches mode, choice survives a reload, no light flash on load |
 | 14 | `/about` and `/tv` | Readable in both modes; the TV loops by itself |
 | 15 | Every page at 390 px (DevTools device toolbar) | No horizontal page scroll, every button reachable |
@@ -55,7 +55,7 @@ Tick each line on your own machine. Do it once in light mode and once in dark mo
 
 - Section 1: install, `python -m pytest` (379 passed), `ruff check .` and `python run.py` all fine.
 - Section 2: the smoke script passed 20 of 20 checks against `python run.py` with the default `STREAM_TIME_SCALE`.
-- Section 3: steps 9, 10 and 14 were run with `curl` instead of a browser: battles and votes survive a restart, `demo-reset` prints `reset` and the next start is back at 12 battles and 11 votes, and the 11th battle in an hour answers `429` with `Retry-After: 3600`. The browser-only steps (1 to 8 and 11 to 13) are for each teammate's own run.
+- Section 3: steps 9, 10 and 14 were run with `curl` instead of a browser: battles and votes survive a restart, `demo-reset` prints `reset` and the next start is back at 13 battles and 11 votes, and the 11th battle in an hour answers `429` with `Retry-After: 3600`. The browser-only steps (1 to 8 and 11 to 13) are for each teammate's own run.
 
 Problems found, each with an issue and a plan line:
 

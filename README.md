@@ -183,7 +183,7 @@ src/agents/               real engine: runner, agent loop, judge
   tools/                  calculator, file reader, python_exec and its audit-hook guard
 src/frontend/             Jinja2 templates, CSS, plain JS, vendored Bootstrap and fonts
 data/                     22 tasks, 8 agents, seed leaderboard, Arena reference snapshot
-scripts/                  frontend rule checker, demo smoke test, slide builder
+scripts/                  frontend rule checker, demo smoke test, slide builder (`build_slides.py`)
 tests/                    pytest suite (67 test files)
 docs/                     plan, API reference, demo script, slides, security review, screenshots
 ```
@@ -192,7 +192,7 @@ docs/                     plan, API reference, demo script, slides, security rev
 
 - [docs/api.md](docs/api.md): API reference and backend notes
 - [docs/demo-backend.md](docs/demo-backend.md): the backend in two minutes, the route table, the numbers
-- [docs/demo-script.md](docs/demo-script.md): the 10-minute live demo run sheet in four parts, fallbacks and Q&A; slides in [docs/slides/](docs/slides/agentarena-demo.pdf)
+- [docs/demo-script.md](docs/demo-script.md): the 10-minute live demo run sheet in four parts, fallbacks and Q&A; the deck is [docs/slides/agentarena-demo.html](docs/slides/agentarena-demo.html) (download it and double click; `?` shows the keys), with a [PDF backup](docs/slides/agentarena-demo.pdf)
 - [docs/security.md](docs/security.md): security review of the Python tool, the file reader and the judge
 - [docs/models.md](docs/models.md): the real engine, providers and free keys
 - [docs/tasks.md](docs/tasks.md): how tasks are written and checked

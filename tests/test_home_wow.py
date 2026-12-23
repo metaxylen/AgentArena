@@ -106,7 +106,7 @@ def test_the_grid_draw_is_opaque_from_the_first_frame():
 
 def test_motion_has_a_static_equivalent():
     js = _read("js/home.js")
-    assert "if (reduced) showFinished(best);" in js
+    assert "if (reduced) showFinished(meta);" in js
     assert "if (reduced) { qb.ready = true;" in js
     css = _read("css/home-wow.css")
     reduced = css[css.index("@media (prefers-reduced-motion: reduce)") :]
@@ -224,6 +224,25 @@ def test_closest_rivalry_reads_the_real_matrix(client):
     best = _node(_helpers("closestRivalry"), f"closestRivalry({json.dumps(matrix)})")
     assert best is not None
     assert best["aWins"] + best["bWins"] + best["ties"] == best["games"] > 0
+
+
+@needs_node
+def test_replay_takes_the_fullest_battle_whose_result_is_open():
+    def battle(battle_id, lanes, mode="blind", voted=False):
+        return {"id": battle_id, "mode": mode, "voted": voted, "participants": [{}] * lanes}
+
+    js = _helpers("pickReplay")
+
+    def picked(*battles):
+        return _node(js, f"pickReplay({json.dumps(battles)})")["id"]
+
+    # newest first: a two-agent race after a four-agent one does not shrink the replay
+    assert picked(battle(9, 2, voted=True), battle(8, 4, "side")) == 8
+    assert picked(battle(9, 4, voted=True), battle(8, 4, "side")) == 9
+    # a battle still open for a blind vote is left alone while there is another one
+    assert picked(battle(9, 4), battle(8, 2, "side")) == 8
+    assert picked(battle(9, 2), battle(8, 3)) == 8
+    assert _node(js, "pickReplay([])") is None
 
 
 @needs_node

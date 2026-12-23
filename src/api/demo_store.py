@@ -916,6 +916,8 @@ class DemoStore(LiveBattles):
             self._next_id += 1
             battle["finished"] = True
             battle["created_at"] = first_vote_at + WARM_VOTE_SPACING_S * number - 60
+            if entry.get("showcase") is True:  # with or without a vote
+                self._showcase.add(battle["id"])
             if "vote_slug" not in entry:
                 continue  # left without a vote on purpose
             pick = next(
@@ -928,8 +930,6 @@ class DemoStore(LiveBattles):
             at = first_vote_at + WARM_VOTE_SPACING_S * number
             battle["created_at"] = at - 60
             self._record_vote(battle, pick["id"] if pick else None, DEMO_VISITOR, at)
-            if entry.get("showcase") is True:
-                self._showcase.add(battle["id"])
 
     def _seed_rows(self, seed):
         boards = {}

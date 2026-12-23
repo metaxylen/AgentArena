@@ -19,7 +19,7 @@ Rehearse it three times with a stopwatch and write the real time in the last col
 | 3:10 | 0:40 | 2 | Leaderboard moves, intervals | |
 | 3:50 | 0:30 | 2 | Compare Gemini Flash and Llama 3.3 70B: headline | |
 | 4:20 | 0:25 | 2 | Same task, side by side: the urgent-tickets task | |
-| 4:45 | 0:15 | 2 | Agent card, theme switch | |
+| 4:45 | 0:15 | 2 | Slides: the three Compare slides | |
 | 5:00 | 2:00 | 3 | Backend: slides, `curl` health and leaderboard, scoring and ranking | |
 | 7:00 | 0:40 | 4 | Real engine and security | |
 | 7:40 | 0:30 | 4 | Tests | |
@@ -27,7 +27,7 @@ Rehearse it three times with a stopwatch and write the real time in the last col
 | 8:50 | 0:40 | 4 | Team and next steps | |
 | 9:30 | | all | Questions | |
 
-Cut first, in this order: the theme switch and agent card (4:45), the **How they got there** step (1:45), the terminal `curl` (6:00), the GitHub tab (stay on the slides).
+Cut first, in this order: the Compare slides (4:45), the **How they got there** step (1:45), the terminal `curl` (6:00), the GitHub tab (stay on the slides).
 The five moments that must survive any cut: start lights, live re-sorting, verdict read last to first, blind vote and name reveal, the Compare headline.
 
 Parts: 1 Alparslan, 2 Yiğit, 3 Doruk, 4 Ramazan (a proposal; swap freely). Each speaker drives their own part and names the next one at the handover.
@@ -45,14 +45,14 @@ Use a throwaway data folder so the rehearsal never touches the real `instance/` 
 | 5. Reset data | `BATTLES_FILE=/tmp/ar-b.json USERS_FILE=/tmp/ar-u.json flask --app run demo-reset` | prints `reset` | yes |
 | 6. Start | `BATTLES_FILE=/tmp/ar-b.json USERS_FILE=/tmp/ar-u.json PORT=5391 python run.py` | Flask serving on `127.0.0.1:5391` | yes |
 | 7. Health | `curl -s http://127.0.0.1:5391/api/health` | `{"status":"ok"}` | yes |
-| 8. Warm start | `curl -s http://127.0.0.1:5391/api/stats` | 8 agents (7 enabled), 12 battles, 11 votes, 22 tasks, 3 tools, 5 categories | yes |
+| 8. Warm start | `curl -s http://127.0.0.1:5391/api/stats` | 8 agents (7 enabled), 13 battles, 11 votes, 22 tasks, 3 tools, 5 categories | yes |
 | 9. Leaderboard | `curl -s http://127.0.0.1:5391/api/leaderboard \| head -c 400` | rows with `elo`, `elo_ci_low`, `elo_ci_high`, `bt_rating` | yes |
 | 10. All pages | open `/`, `/arena`, `/compare`, `/leaderboard`, `/history`, `/about`, `/tasks/new`, `/battle/1`, `/battle/7`, `/battle/1/replay`, `/agents/1`, `/tv` | each answers 200 | yes |
 | 11. Smoke | `python scripts/smoke_demo.py --base http://127.0.0.1:5391` | `21 passed, 0 failed` | yes |
 | 12. A live battle | In the browser press **Q** on the home page. By terminal: `curl -s -c jar -b jar -X POST http://127.0.0.1:5391/api/battles -H 'Content-Type: application/json' -d '{"task_id":2,"agent_ids":[1,2,3,4]}'` then `curl -s -c jar -b jar http://127.0.0.1:5391/api/battles/<id>/stream` | `{"battle_id": n}`, then 27 SSE events ending in `battle_finished`; the stream lasted 11 s | yes |
 | 13. Vote | `curl -s -c jar -b jar -X POST http://127.0.0.1:5391/api/battles/<id>/vote -H 'Content-Type: application/json' -d '{"participant_id": <id from GET /api/battles/<id>>}'` | a `reveal` list with `label`, `display_name`, `model`, `provider` and the Elo change for each lane | yes |
 | 14. Real engine | stop the app, then `ENGINE=real AGENTARENA_MODE=mock BATTLES_FILE= USERS_FILE= PORT=5391 python run.py`, create a 2-agent battle as in step 12 | events `model_call`, `tool_call`, `tool_result`, `agent_finished`, `judge_result`, `battle_finished` (mock models, no key); no page says "scripted demo" | yes |
-| 15. Reset | stop the app; `flask --app run demo-reset` with the same two file variables, then start `python run.py` | home shows 12 battles and 11 votes again | yes (step 5) |
+| 15. Reset | stop the app; `flask --app run demo-reset` with the same two file variables, then start `python run.py` | home shows 13 battles and 11 votes again | yes (step 5) |
 
 Notes from the check run:
 - Step 8 reads more battles and votes after steps 11 to 13, because they play battles and vote. That is why step 15 exists: reset before the class, not during it.
