@@ -195,7 +195,7 @@ def test_arrow_keys_home_and_end_move_along_a_chip_row():
 
 
 @needs_node
-def test_quick_battle_never_draws_a_visitor_task_but_run_this_task_still_can():
+def test_quick_battle_never_draws_a_visitor_task():
     from tests.test_home_wow import SEEDED, _helpers
     from tests.test_home_wow import _node as home_node
 
@@ -205,27 +205,17 @@ def test_quick_battle_never_draws_a_visitor_task_but_run_this_task_still_can():
     picks = home_node(
         js,
         "Array.from({length: 40}, function () { return pickQuickBattle("
-        f"{json.dumps(tasks)}, {json.dumps(agents)}, [], null, rnd).task.id; }})",
+        f"{json.dumps(tasks)}, {json.dumps(agents)}, [], rnd).task.id; }})",
     )
     assert set(picks) == {1, 2}
     # recent curated tasks are skipped, but never in favour of a visitor's task
     recent = home_node(
         js,
-        f"pickQuickBattle({json.dumps(tasks)}, {json.dumps(agents)}, [1], null, rnd).task.id",
+        f"pickQuickBattle({json.dumps(tasks)}, {json.dumps(agents)}, [1], rnd).task.id",
     )
     assert recent == 2
-    assert (
-        home_node(
-            js,
-            f"pickQuickBattle({json.dumps(tasks)}, {json.dumps(agents)}, [], 1002, rnd).task.id",
-        )
-        == 1002
-    )
     only_visitor = json.dumps(tasks[2:])
-    assert (
-        home_node(js, f"pickQuickBattle({only_visitor}, {json.dumps(agents)}, [], null, rnd)")
-        is None
-    )
+    assert home_node(js, f"pickQuickBattle({only_visitor}, {json.dumps(agents)}, [], rnd)") is None
 
 
 def test_the_task_mapping_keeps_the_submitted_flag():
