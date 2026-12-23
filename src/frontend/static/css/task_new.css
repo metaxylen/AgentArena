@@ -1,14 +1,4 @@
-/* ---------- Submit a task (task_new.html, S-03): the auth layout from auth.css, a wider card ---------- */
-.task-new-card {
-  max-width: 520px;
-}
-
-@media (min-width: 992px) {
-  .task-new-wrap {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
-  }
-}
-
+/* ---------- Submit a task (task_new.html, S-03): the form layout of auth.css ---------- */
 .task-label-row {
   display: flex;
   align-items: baseline;
@@ -16,7 +6,7 @@
 }
 
 .task-count {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
@@ -32,7 +22,7 @@
 
 .task-hint {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
 }
 
 /* the API's answer: main.js's error box, only when there is one */
@@ -42,4 +32,11 @@
 
 .task-alert:empty {
   display: none;
+}
+
+.task-shared {
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  text-align: center;
 }

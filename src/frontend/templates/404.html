@@ -1,17 +1,21 @@
 {% extends "base.html" %}
 {% block title %}Page not found — AgentArena{% endblock %}
-{% block main_class %}py-4 py-md-5{% endblock %}
+{% block page_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/notfound.css') }}">
+{% endblock %}
+{% block main_class %}py-5 d-flex align-items-center{% endblock %}
 {% block content %}
     <div class="container">
       <div class="nf-wrap">
-        <header class="aa-pagehead">
+        <header class="aa-pagehead nf-head">
           <div>
-            <span class="aa-eyebrow"><span class="nf-code" aria-hidden="true">404</span>Off the track</span>
+            <p class="nf-code" aria-hidden="true">404</p>
+            <span class="aa-eyebrow">Error 404</span>
             <h1 class="aa-title">We could not find that page</h1>
-            <p>That link does not lead anywhere: the battle may never have existed, or the saved battles were cleared. Start a fresh battle from the arena, or check where the agents stand on the leaderboard.</p>
+            <p>Start a fresh battle instead.</p>
           </div>
         </header>
-        <div class="d-flex flex-wrap gap-2">
+        <div class="d-flex flex-wrap justify-content-center gap-2">
           <a class="btn btn-primary" href="{{ url_for('pages.arena') }}">Go to the arena</a>
           <a class="btn btn-outline-secondary" href="{{ url_for('pages.leaderboard') }}">See the leaderboard</a>
         </div>

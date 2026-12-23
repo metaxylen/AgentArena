@@ -171,8 +171,10 @@ def test_leaderboard_remembers_places_for_the_arrows():
 
 def test_home_preview_replays_a_real_battle_with_a_fallback():
     js = _read("js/home.js")
-    assert 'new EventSource("/api/battles/" + id + "/stream?speed=' in js
-    assert "var SCRIPT = [" in js
+    assert 'new EventSource("/api/battles/" + meta.battle.id + "/stream?speed=' in js
+    # a dropped stream falls back to the saved result, never to an invented race
+    assert "if (pv.source) showFinished(meta);" in js
+    assert "var SCRIPT" not in js
     assert "if (reduced)" in js
 
 
