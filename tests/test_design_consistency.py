@@ -35,11 +35,7 @@ def _sources():
     return "\n".join(parts)
 
 
-# main.css is left out while the calm UI pieces (T-513 to T-518) convert one page each: it is the
-# shared kit, so a rule can wait for its first page or lose its last one. T-519 restores it.
-@pytest.mark.parametrize(
-    "css_file", sorted(p.name for p in (STATIC / "css").glob("*.css") if p.name != "main.css")
-)
+@pytest.mark.parametrize("css_file", sorted(p.name for p in (STATIC / "css").glob("*.css")))
 def test_every_class_in_a_stylesheet_is_used_by_a_page(css_file):
     css = re.sub(r"/\*.*?\*/", "", _read(f"css/{css_file}"), flags=re.S)
     css = re.sub(r"url\([^)]*\)", "", css)
