@@ -160,16 +160,16 @@
 
 /* ---------- Tokens: dark ("graphite") ---------- */
 [data-bs-theme="dark"] {
-  --bg: #0F1012;
-  --surface: #16171A;
-  --surface-2: #1C1D21;
+  --bg: #0A0C12;
+  --surface: #131620;
+  --surface-2: #1A1E2A;
   --ink: #ECEDEF;
   --ink-2: #C9CBD0;
   --muted: #9B9EA7;
   --faint: #62656D;
-  --border: #25272B;
-  --border-strong: #34363C;
-  --row-hover: #1A1B1F;
+  --border: #242938;
+  --border-strong: #363C4E;
+  --row-hover: #191D29;
 
   --accent: #ECEDEF;
   --accent-hover: #FFFFFF;
@@ -193,7 +193,7 @@
   --bad: #FF6B6B;
   --bad-soft: #2E1515;
 
-  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
 
   --bs-link-color-rgb: 236, 237, 239;
   --bs-link-hover-color-rgb: 255, 255, 255;

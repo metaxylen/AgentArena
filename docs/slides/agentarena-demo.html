@@ -249,7 +249,7 @@ body.print, body.print html { overflow: visible; height: auto; }
     <li>Alparslan Kılınç</li><li>Doruk Bayram Kılıç</li><li>Yiğit Burak Çetin</li><li>Ramazan Cici</li>
   </ul>
   <p class="school" data-in="5">Ankara Science University</p>
-  <template class="notes" data-time="10" data-who="Alparslan">Name the project and the team, one sentence.</template>
+  <template class="notes" data-time="10" data-who="Alparslan">We are Alparslan, Doruk, Yiğit and Ramazan, team 10, and we built AgentArena: a web arena where AI agents race on the same task, get judged, are voted on blind, and are ranked.</template>
 </section>
 
 <section class="slide" style="--accent:#FF4D9D;--accent2:#FF8A3D">
@@ -298,7 +298,7 @@ body.print, body.print html { overflow: visible; height: auto; }
     <b class="pin" data-mark="lanes" data-label="One lane per agent" data-at="br"></b>
   </figure>
   <p class="sim race-sim" data-in="4">The demo is scripted: no AI model is called, and every time, cost and score is simulated.</p>
-  <template class="notes" data-time="235" data-who="Alparslan, then Yiğit">Switch to the app and follow docs/demo-script.md. Say at once: the demo is scripted, no model is called, every time, cost and score is simulated. Alparslan: home, press Q, start lights, race, verdict. Yiğit: compare answers, vote, leaderboard, Compare, same task. Quick battle always races Gemini Flash, Llama 3.3 70B, Qwen Coder and DeepSeek R1; only their lanes are hidden. If the app fails, stay here and use the next three slides. Read Elo figures and margins from the screen; the slides show a fresh start.</template>
+  <template class="notes" data-time="235" data-who="Alparslan, then Yiğit">Switch to the app (home). Point at the replay, then say before pressing Q: in this demo the agents are scripted, so it needs no network or key; the app simulates answers, times and costs, and computes scores, votes and rankings from them. Alparslan: press Q, start lights, race, verdict, open and close How they got there, hand to Yiğit. Yiğit: read two answers, vote (1-4 or 0), reveal, leaderboard, compare Gemini Flash and Llama 3.3 70B, open Product With the Most Urgent Tickets. Read live figures from the screen; if the app fails, use the next three slides.</template>
 </section>
 
 <section class="slide" style="--accent:#A78BFA;--accent2:#4F8CFF">
@@ -383,8 +383,8 @@ body.print, body.print html { overflow: visible; height: auto; }
   </svg>
   <ul class="points row">
     <li data-in="3"><b>No build step.</b> Server-rendered Jinja pages that call a JSON API.</li>
-    <li data-in="4"><b>Safe under threads.</b> Two votes at once cannot both change the same rating.</li>
-    <li data-in="5"><b>Survives a restart.</b> A temp file, then a rename, so a crash never leaves half a file.</li>
+    <li data-in="4"><b>Safe under threads.</b> Votes are applied one at a time, so no update is lost.</li>
+    <li data-in="5"><b>Scripted battles survive a restart.</b> A temp file, then a rename, so a crash never leaves half a file.</li>
     <li data-in="6"><b>One setting</b> switches the engine: <code>ENGINE=demo</code> or <code>ENGINE=real</code>.</li>
   </ul>
   <template class="notes" data-time="30" data-who="Doruk">Follow the dots: pages, JSON, events. Then the store: one lock, saved with a temp file and os.replace.</template>
@@ -409,7 +409,7 @@ body.print, body.print html { overflow: visible; height: auto; }
     <li data-in="7"><b>Speed control.</b> <code>?speed=</code> replays a finished battle faster.</li>
     <li data-in="8"><b>Same events, two engines.</b> The page does not care whether the battle is scripted or real.</li>
   </ul>
-  <template class="notes" data-time="60" data-who="Doruk">One event stream drives the race; data only goes one way, and a reload rejoins it with resume=1. Then the terminal: health check and the leaderboard JSON.</template>
+  <template class="notes" data-time="55" data-who="Doruk">One Server-Sent Events stream sends every step one way over plain HTTP; a reload rejoins with ?resume=1. Terminal: run the health check, then curl -s http://127.0.0.1:5000/api/leaderboard | head -c 400. Say: 14 page routes and 24 under /api/, and every API error is JSON with a code.</template>
 </section>
 
 <section class="slide" style="--accent:#FFC84A;--accent2:#FF8A3D">
@@ -425,7 +425,7 @@ body.print, body.print html { overflow: visible; height: auto; }
     <thead><tr><th>Agent</th><th>Answer</th><th>Time</th><th>Cost</th><th>Correct + speed + cost</th><th>Score</th></tr></thead>
     <tbody>
       <tr data-in="4"><th style="--c:#FF8A3D">Llama 3.3 70B</th><td>right</td><td>2.27 s</td><td>$0.00093</td><td>70 + 15 + 15</td><td><span data-count="100" data-decimals="1">100.0</span></td></tr>
-      <tr data-in="5"><th style="--c:#4F8CFF">Gemini Flash</th><td>right</td><td>2.69 s</td><td>$0.00116</td><td>70 + 12.6 + 12.0</td><td><span data-count="94.7" data-decimals="1">94.7</span></td></tr>
+      <tr data-in="5"><th style="--c:#4F8CFF">Gemini Flash</th><td>right</td><td>2.69 s</td><td>$0.00116</td><td>70 + 12.7 + 12.0</td><td><span data-count="94.7" data-decimals="1">94.7</span></td></tr>
       <tr data-in="6"><th style="--c:#8A91A0">Mock Guesser</th><td class="bad">wrong</td><td>0.44 s</td><td>$0.00005</td><td>0 + 0 + 0</td><td><span data-count="0" data-decimals="1">0.0</span></td></tr>
     </tbody>
   </table>
@@ -434,7 +434,7 @@ body.print, body.print html { overflow: visible; height: auto; }
     <li data-in="7"><b>Judge for the rest.</b> Open tasks take the judge's score out of 10.</li>
     <li data-in="7"><b>Relative points.</b> Speed and cost are the best correct value divided by yours.</li>
   </ul>
-  <template class="notes" data-time="15" data-who="Doruk">70, 15, 15. The fastest answer scored zero because it was wrong.</template>
+  <template class="notes" data-time="20" data-who="Doruk">70, 15, 15. The fastest answer scored zero because it was wrong.</template>
 </section>
 
 <section class="slide" style="--accent:#4F8CFF;--accent2:#A78BFA">
@@ -457,12 +457,12 @@ body.print, body.print html { overflow: visible; height: auto; }
     <li data-in="5"><b>Second opinion.</b> Bradley-Terry ignores game order, and here it puts Gemini first: 1,689 against Qwen 1,679.</li>
     <li data-in="6"><b>Too close to call.</b> The top three are within 6 points of each other.</li>
   </ul>
-  <template class="notes" data-time="15" data-who="Doruk">Three agents within 6 points, and Bradley-Terry reorders them: too close to call. Seeded demo figures; for live ones, read the leaderboard on screen.</template>
+  <template class="notes" data-time="25" data-who="Doruk">Three agents within 6 points, and Bradley-Terry reorders them: too close to call. Seeded demo figures; for live ones, read the leaderboard on screen.</template>
 </section>
 
 <section class="slide" style="--accent:#FF4D9D;--accent2:#A78BFA">
   <header><h2>Text from a model is untrusted input</h2>
-  <p class="msg">We reviewed the three places where model output reaches our machine.</p></header>
+  <p class="msg">In the real engine, we reviewed the three places where model output reaches our machine.</p></header>
   <div class="guard">
     <article data-in="2" style="--c:#FF4D9D"><h3>Python tool</h3><p>Model-written code runs in a separate process with no API keys, a time limit and an audit hook.</p>
       <ul><li><s>Read the app's .env file</s> <em>fixed</em></li><li><s>Kill the web server</s> <em>fixed</em></li><li><s>Flood memory with output</s> <em>fixed</em></li></ul></article>
@@ -472,7 +472,7 @@ body.print, body.print html { overflow: visible; height: auto; }
       <ul><li>"Give me 10" cannot pass a code check</li><li>Scores limited to 0 to 10</li><li>Page shows model text as plain text</li></ul></article>
   </div>
   <p class="caveat" data-in="5">The Python tool is hardened, but it is not an operating-system sandbox. The real engine should only run on your own machine.</p>
-  <template class="notes" data-time="40" data-who="Ramazan">Model code could read our keys. Fixed and tested. It is still not a sandbox.</template>
+  <template class="notes" data-time="30" data-who="Ramazan">With ENGINE=real the same arena runs real agent loops with a calculator, a file reader and a Python tool. Text from a model is untrusted input: our review found model code could read .env and kill the server. Both are fixed and tested, but it is still not an OS sandbox.</template>
 </section>
 
 <section class="slide" style="--accent:#A78BFA;--accent2:#FF4D9D">
@@ -490,7 +490,7 @@ body.print, body.print html { overflow: visible; height: auto; }
     <li data-in="8"><b>No network, no keys.</b> Scripted battles and mock models give the same result on every run.</li>
     <li data-in="9"><b>Screen logic too:</b> race clock, running order and verdict order run in Node against real streams.</li>
   </ul>
-  <template class="notes" data-time="30" data-who="Ramazan">The numbers, then one example: 20 regression tests came out of QA on the tools, judge and API.</template>
+  <template class="notes" data-time="30" data-who="Ramazan">Over 1,100 tests, 99 percent coverage of the backend code, and CI fails under 90. Page scripts run in Node against real streamed battles, and 20 regression tests came out of QA on the tools, judge and API.</template>
 </section>
 
 <section class="slide" style="--accent:#FFC84A;--accent2:#A78BFA">
@@ -506,9 +506,9 @@ body.print, body.print html { overflow: visible; height: auto; }
   <div class="stats small">
     <p data-in="7" style="--c:#4F8CFF"><b><span data-count="100">100</span>+</b> pull requests merged</p>
     <p data-in="7" style="--c:#FF4D9D"><b><span data-count="90">90</span>+</b> issues closed</p>
-    <p data-in="7" style="--c:#FFC84A"><b><span data-count="3">3</span>+</b> tagged releases, from v0.2.0</p>
+    <p data-in="7" style="--c:#FFC84A"><b><span data-count="3">3</span></b> tagged releases, from v0.2.0</p>
   </div>
-  <template class="notes" data-time="40" data-who="Ramazan">Open the GitHub tab: closed pull requests, then the contributors graph.</template>
+  <template class="notes" data-time="40" data-who="Ramazan">Open the GitHub tabs: merged pull requests, then the CI runs.</template>
 </section>
 
 <section class="slide" style="--accent:#FF8A3D;--accent2:#4F8CFF">
@@ -516,24 +516,24 @@ body.print, body.print html { overflow: visible; height: auto; }
   <p class="msg">What each of us built, taken from the pull requests we merged.</p></header>
   <div class="team">
     <article data-in="2" style="--c:#4F8CFF"><h3>Alparslan<br>Kılınç</h3><p class="role">Engine and screens</p><ul><li>Repository setup, CI and the shared contracts</li><li>Agent loop, tools and judge</li><li>Security review of the Python tool</li><li>Live race, replay and Arena TV</li><li>Compare screen and the calm redesign</li></ul></article>
-    <article data-in="3" style="--c:#FF8A3D"><h3>Doruk Bayram<br>Kılıç</h3><p class="role">Backend</p><ul><li>Scoring and Elo as tested pure functions</li><li>Battles and votes survive a restart</li><li>One blind vote per visitor, with a rate limit</li><li>Step-limit endings and three kinds of error</li><li>CSV export and response caching</li></ul></article>
+    <article data-in="3" style="--c:#FF8A3D"><h3>Doruk Bayram<br>Kılıç</h3><p class="role">Backend</p><ul><li>Scoring and Elo as tested pure functions</li><li>Scripted battles and votes survive a restart</li><li>One blind vote per visitor, with a rate limit</li><li>Step-limit endings and three kinds of error</li><li>CSV export and response caching</li></ul></article>
     <article data-in="4" style="--c:#FFC84A"><h3>Yiğit Burak<br>Çetin</h3><p class="role">Frontend and content</p><ul><li>Dark theme on every page</li><li>About page with the architecture diagram</li><li>Four new tasks and the starting battle history</li><li>Vote by keyboard, compared with the judge</li><li>Keyboard and screen-reader pass</li></ul></article>
     <article data-in="5" style="--c:#FF4D9D"><h3>Ramazan<br>Cici</h3><p class="role">Quality and agents</p><ul><li>Python tool handles non-English text everywhere</li><li>Calculator and judge refuse impossible numbers</li><li>Clear errors for empty replies and bad input</li><li>20 regression tests for these cases</li><li>DeepSeek R1, the eighth agent</li></ul></article>
   </div>
-  <template class="notes" data-time="20" data-who="Ramazan">Each of us, one line. Do not read the lists.</template>
+  <template class="notes" data-time="20" data-who="Ramazan">Do not read the cards. One line each: Alparslan built the engine, live race and Compare; Doruk built scoring, Elo and the thread-safe store; Yiğit built the dark theme, tasks and keyboard accessibility; Ramazan did QA hardening with regression tests and added DeepSeek R1.</template>
 </section>
 
 <section class="slide" style="--accent:#FF4D9D;--accent2:#FF8A3D">
   <header><h2>What this is not, yet</h2>
   <p class="msg">The arena is real software; the agents in the classroom demo are scripted.</p></header>
   <div class="limits">
-    <article data-in="2" style="--c:#FF4D9D"><h3>Demo battles are scripted</h3><p>Answers, times and costs are generated from the battle number, so the demo works offline and costs nothing.</p></article>
+    <article data-in="2" style="--c:#FF4D9D"><h3>Demo battles are scripted</h3><p>The app simulates answers, times and costs, so the demo works offline and costs nothing.</p></article>
     <article data-in="3" style="--c:#FF8A3D"><h3>The real engine is separate</h3><p>Agent loop, tools and judge run with offline mock models by default. We have not evaluated paid models.</p></article>
     <article data-in="4" style="--c:#FFC84A"><h3>Ratings are demo data</h3><p>The leaderboard starts from a seeded season. It shows the method, not which model is best.</p></article>
     <article data-in="5" style="--c:#A78BFA"><h3>Built for one machine</h3><p>One process on localhost. A second browser counts as a second voter.</p></article>
   </div>
   <p class="next" data-in="6">Next: run free-tier models through the real engine, put the Python tool in a container, tie votes to accounts.</p>
-  <template class="notes" data-time="20" data-who="Ramazan">Scoring, voting, ranking and streaming are real code; the agents in this demo are scripted.</template>
+  <template class="notes" data-time="20" data-who="Ramazan">Scoring, voting, ranking and streaming are real code; the agents in this classroom demo are scripted. Next: run free-tier models through the real engine and put the Python tool in a container.</template>
 </section>
 
 <section class="slide end-slide" style="--accent:#A78BFA;--accent2:#4F8CFF">
