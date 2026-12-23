@@ -8,8 +8,8 @@
    The preview dialog builds the poster in about 1.5 s (rows slide in in finishing order, bars
    fill, scores count up); a click or any key finishes it at once, and under
    prefers-reduced-motion it is drawn finished. Every exported file is the finished frame.
-   Before the vote the panel stays hidden, which keeps blind voting honest; "aa:battle-reset"
-   (Replay) hides it again. */
+   Before the vote the button stays hidden, which keeps blind voting honest; "aa:battle-reset"
+   (Watch again) hides it again. */
 (function () {
   "use strict";
 
@@ -339,7 +339,7 @@
     var name = fit(ctx, row.name, cols.nameW - (win ? 34 : 0));
     text(ctx, name, cols.name, mid - cols.nameSize * 0.42, nameFont, c.ink);
     if (win) flag(ctx, cols.name + ctx.measureText(name).width + 12, mid - cols.nameSize * 0.42 - 8, 24, c);
-    var sub = "AGENT " + row.label + " · " + (row.steps != null ? row.steps + " STEPS · " : "") + fmtCost(row.costUsd);
+    var sub = "AGENT " + row.label + " · " + (row.steps != null ? row.steps + (row.steps === 1 ? " STEP · " : " STEPS · ") : "") + fmtCost(row.costUsd);
     var bad = !row.answered || row.passed === false;
     if (!row.answered) sub = "AGENT " + row.label + " · NO ANSWER";
     else if (row.passed === false) sub += " · WRONG";
@@ -535,7 +535,6 @@
   function $(id) { return document.getElementById(id); }
   var dialog = $("posterDialog");
   var stage = $("posterCanvas");
-  var thumb = $("posterThumbCanvas");
   var status = $("posterStatus");
   var shareBtn = $("posterShareBtn");
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -723,7 +722,6 @@
     Promise.all([prepare(e.detail), loadFonts()]).then(function (res) {
       if (battleId !== e.detail.battleId) return;
       poster = res[0];
-      drawPoster(thumb, poster, { format: "landscape", theme: "graphite", t: 1 });
       panel.hidden = false;
     });
   });
@@ -735,8 +733,6 @@
   });
 
   $("sharePosterBtn").addEventListener("click", open);
-  $("posterThumb").addEventListener("click", open);
-  $("shareCopyBtn").addEventListener("click", copyLink);
   $("posterDownloadBtn").addEventListener("click", function () { finish(); download(); });
   $("posterCopyBtn").addEventListener("click", function () { finish(); copyImage(); });
   $("posterLinkBtn").addEventListener("click", copyLink);

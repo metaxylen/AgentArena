@@ -1,24 +1,9 @@
-{# Result poster (T-419-B): the share panel under the classification and the preview dialog.
-   Hidden until the vote reveals the names; static/js/share.js draws both canvases. #}
+{# Result poster (T-419-B): the Poster button of the result bar and the preview dialog.
+   Hidden until the vote reveals the names; static/js/share.js draws the canvas. #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/share.css') }}">
-<div id="sharePanel" class="share-panel poster-panel" hidden>
-  <button id="posterThumb" type="button" class="poster-thumb" aria-label="Open the result poster">
-    <canvas id="posterThumbCanvas" width="1200" height="630" aria-hidden="true"></canvas>
-    <span class="poster-thumb-tag" aria-hidden="true"><i class="bi bi-arrows-angle-expand"></i></span>
-  </button>
-  <div class="poster-panel-copy">
-    <span class="aa-label">Result poster</span>
-    <p class="mb-0">The classification as an image to post: podium, split, times and the judge against your vote.</p>
-    <div class="d-flex flex-wrap gap-2">
-      <button id="sharePosterBtn" type="button" class="btn btn-primary btn-sm">
-        <i class="bi bi-flag me-1" aria-hidden="true"></i>Open poster
-      </button>
-      <button id="shareCopyBtn" type="button" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>Copy link
-      </button>
-    </div>
-  </div>
-</div>
+<span id="sharePanel" class="poster-panel" hidden>
+  <button id="sharePosterBtn" type="button" class="btn btn-outline-secondary">Poster</button>
+</span>
 
 <dialog id="posterDialog" class="poster-dialog" aria-labelledby="posterDialogTitle">
   <div class="poster-frame">

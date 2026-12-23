@@ -30,8 +30,8 @@ def test_the_battle_header_arrives_with_the_page(client):
     task = client.get("/api/tasks/1").get_json()["task"]
     assert f'<h1 id="battleTaskTitle" class="battle-title">{escape(task["title"])}</h1>' in html
     assert f'class="battle-prompt">{escape(task["prompt"])}</p>' in html
-    assert '<span id="battleTaskCategory" class="aa-badge aa-badge-math">Math</span>' in html
-    assert 'class="aa-badge aa-badge-medium">Medium</span>' in html
+    assert '<span id="battleTaskCategory" class="battle-tag">Math</span>' in html
+    assert '<span id="battleTaskDifficulty" class="battle-tag">Medium</span>' in html
     assert ">Blind</span>" in html
     assert f"<title>{escape(task['title'])} — Live battle — AgentArena</title>" in html
     # the clock starts in the format the broadcast layer keeps, so its width does not change
@@ -42,7 +42,7 @@ def test_the_battle_header_arrives_with_the_page(client):
 def test_a_side_by_side_battle_says_so_before_any_script_runs(client):
     resp = client.post("/api/battles", json={"task_id": 1, "agent_ids": [1, 2], "mode": "side"})
     html = client.get(f"/battle/{resp.get_json()['battle_id']}").get_data(as_text=True)
-    assert 'class="aa-badge mode-badge is-side"' in html
+    assert 'class="battle-tag mode-badge is-side"' in html
     assert ">Side by side</span>" in html
 
 

@@ -51,9 +51,7 @@ def test_battle_page_includes_the_poster_panel_and_dialog(client):
     panel = html.split('id="sharePanel"', 1)[1].split(">", 1)[0]
     assert "hidden" in panel
     for el in (
-        "posterThumbCanvas",
         "sharePosterBtn",
-        "shareCopyBtn",
         "posterDialog",
         "posterCanvas",
         "posterDownloadBtn",

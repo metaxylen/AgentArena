@@ -57,8 +57,10 @@ def test_vote_bar_docks_until_the_vote(client):
     css = _read("css/battle.css")
     dock = css[css.index(".vote-dock {") :]
     assert "position: sticky" in dock[: dock.index("}")]
-    done = css[css.index(".vote-dock.is-done {") :]
-    assert "position: static" in done[: done.index("}")]
+    # after the vote the bar stays on the edge with the verdict; with nothing to vote on
+    # (side by side) it does not cover the answers on a phone
+    side = css[css.index(".vote-dock.is-side {") :]
+    assert "position: static" in side[: side.index("}")]
     js = _read("js/battle.js")
     assert 'if (dock) dock.classList.add("is-done");' in js
 
@@ -69,15 +71,21 @@ def test_step_animation_moves_without_fading():
     assert "opacity" not in frames[: frames.index("}\n}")]
 
 
-def test_elo_change_is_read_around_the_vote():
+def test_elo_change_comes_from_the_vote_answer():
     js = _read("js/battle.js")
-    assert 'loadLeaderboard("all")' in js
-    # the vote is posted only after the "before" read, so the two reads bracket it
     cast = js[js.index("function castVote") :]
-    assert cast.index("eloReady || Promise.resolve()") < cast.index('"/vote"')
-    assert "eloSnapshot().then(showEloDeltas)" in cast
-    assert 'el.id = "eloDelta-" + label' not in js  # ids are set on the span itself
+    assert cast.index('"/vote"') < cast.index("change: r.elo_change")
+    assert "showVoted(choice, false);" in cast
     assert 'elo.id = "eloDelta-" + label;' in js
+
+
+def test_a_finished_battle_shows_its_result_at_once():
+    js = _read("js/battle.js")
+    assert 'instant = state.battle.status === "finished";' in js
+    assert "var speed = instant ? 1000 : speedMultiplier;" in js
+    start = js[js.index("  function startStream()") : js.index("  function openStream()")]
+    # no start lights for a battle that is already over
+    assert start.index("if (instant) {") < start.index("bc.startLights(")
 
 
 def test_winner_mark_is_labelled():
