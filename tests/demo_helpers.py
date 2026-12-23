@@ -17,8 +17,8 @@ def make_battle(client, task_id=1, agent_ids=(1, 2, 3)):
     return resp.get_json()["battle_id"]
 
 
-def read_stream(client, battle_id, headers=None):
-    resp = client.get(f"/api/battles/{battle_id}/stream", headers=headers or {})
+def read_stream(client, battle_id, headers=None, query=""):
+    resp = client.get(f"/api/battles/{battle_id}/stream{query}", headers=headers or {})
     assert resp.status_code == 200
     assert resp.mimetype == "text/event-stream"
     events = []

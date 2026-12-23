@@ -314,6 +314,8 @@ def stream(battle_id):
             clock = max(clock, event["duration_ms"])
             if event["type"] == "battle_started":
                 event = {**event, "time_scale": scale}
+                if elapsed:  # where the race is now; the page sets its clock from this
+                    event["elapsed_ms"] = elapsed
             if event["type"] == "judge_result":
                 # votable from the verdict on, even if the client leaves before the last event
                 store().mark_finished(battle_id)
