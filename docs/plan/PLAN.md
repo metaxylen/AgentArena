@@ -1143,6 +1143,9 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
 - [x] **S-13** `ETag` and `304 Not Modified` on the read-only JSON routes that do not depend on the visitor (leaderboard, matrix, stats, agents, tasks, arena reference) · owner: DORUK · deps: R-05 · stretch · issue: #185 · done by @DorukSanchezz (#189)
   - Files: `src/api/caching.py` (new), `src/api/routes/api.py`, `src/api/routes/stats.py`, `docs/api.md`, `tests/test_etag.py` (new)
   - Done when: a repeat request with `If-None-Match` gets a bodyless 304, a vote changes the leaderboard's tag, and visitor-dependent routes carry no tag.
+- [x] **S-14** DeepSeek R1 as the eighth contestant through the OpenRouter provider, with list pricing, leaderboard seed rows, warm-start battles and tests · owner: @ramazancici · deps: T-205 · stretch · issue: #190 · done by @ramazancici (#191)
+  - Files: `data/agents.json`, `data/demo_battles.json`, `data/leaderboard_seed.json`, `src/agents/models/pricing.py`, `tests/test_deepseek_agent.py` (new)
+  - Done when: DeepSeek R1 shows in the arena, on the leaderboard and on its agent card, and can race in all five categories; the tests pass.
 
 ### Calm UI (`release/calm-ui`)
 
