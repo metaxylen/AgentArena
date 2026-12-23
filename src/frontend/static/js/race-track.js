@@ -83,6 +83,7 @@
     host.appendChild(root);
 
     var cars = {};
+    var ahead = {};  /* per pair of cars: the one that was last strictly ahead */
     var order = labels.slice();
     labels.forEach(function (label, i) {
       var color = token(host, "--lane-" + label.toLowerCase(), "#8a93a8");
@@ -118,7 +119,7 @@
     }
 
     function fit() {
-      var half = W < 500 ? 13.8 : 14.6;
+      var half = W < 500 ? 15.8 : 14.6;
       var kx = (W / 2) / view(half, 0, ROAD * 0.4)[0];
       var far = view(0, 0, -ROAD)[1], near = view(0, 0, ROAD)[1];
       var top = H * (W < 500 ? 0.34 : H < 380 ? 0.23 : 0.27), bottom = H * 0.93;
@@ -294,7 +295,7 @@
       var yaw = out ? 0.55 : 0;   /* a stopped car sits skewed across its lane */
       var dx = Math.cos(yaw), dz = Math.sin(yaw), nx = -dz, nz = dx;
       var shake = live ? Math.sin(now / 31 + car.lane * 2) * 0.015 : 0;
-      var size = W < 500 ? 1.15 : H < 380 ? 0.8 : 0.9;
+      var size = W < 500 ? 1.05 : H < 380 ? 0.8 : 0.9;
       function at(f, s, h) { return P(q.x + (dx * f * 1.25 + nx * s) * size, h * 1.2 * size + shake, q.z + (dz * f * 1.25 + nz * s) * size); }
       var mid = at(0, 0, 0), unit = mid[2];
 
@@ -374,7 +375,7 @@
     function drawTags(now) {
       labels.forEach(function (l) {
         var car = cars[l], out = isOut(car), q = carPlace(car, now);
-        var p = P(q.x - (W < 500 ? 2.5 : 2.05), 0.45, q.z);
+        var p = P(q.x - (W < 500 ? 2.75 : 2.05), 0.45, q.z);
         var text = car.label + (out ? "  DNF" : "");
         ctx.font = "700 16px 'Barlow Condensed', sans-serif";
         var w = Math.max(24, ctx.measureText(text).width + 14);
@@ -531,26 +532,44 @@
         return group(a) - group(b) || (group(a) === 0 ? a.finish - b.finish : b.steps - a.steps) || prev.indexOf(x) - prev.indexOf(y);
       });
       var moved = order.join() !== prev.join();
-      var before = moved ? order.map(function (l) { return cars[l].row.getBoundingClientRect(); }) : null;
       if (moved) order.forEach(function (l) { tower.appendChild(cars[l].row); });
       var started = labels.some(function (l) { return cars[l].steps > 0 || cars[l].status === "Done"; });
       var shared = 0;
       order.forEach(function (l, i) {
         var c = cars[l];
         if (!i || !level(c, cars[order[i - 1]])) shared = i + 1;
-        c.posEl.textContent = group(c) === 2 ? "DNF" : started ? "P" + shared : "\u2013";
+        var tied = (i && level(c, cars[order[i - 1]])) || (order[i + 1] && level(c, cars[order[i + 1]]));
+        c.posEl.textContent = group(c) === 2 ? "DNF" : started ? (tied ? "=" : "P") + shared : "\u2013";
         c.row.classList.toggle("is-lead", i === 0 && started && group(c) !== 2 && !(order[1] && level(c, cars[order[1]])));
       });
       if (!moved || !animate || reduced) return;
+      /* a card that changed place settles in where it now is: nothing slides across another card */
       order.forEach(function (l, i) {
-        var row = cars[l].row, now = row.getBoundingClientRect();
-        var mx = before[i].left - now.left, my = before[i].top - now.top;
-        if ((mx || my) && row.animate) {
-          row.animate([{ transform: "translate(" + mx + "px," + my + "px)" }, { transform: "none" }],
-            { duration: 450, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+        var row = cars[l].row;
+        if (prev[i] !== l && row.animate) {
+          row.animate([{ transform: "translateY(7px)", opacity: 0.45 }, { transform: "none", opacity: 1 }],
+            { duration: 280, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
         }
       });
     }
+
+    /* the car this one has just got past: one that was last strictly ahead of it. Drawing level
+       is not a pass, and neither is moving up the strip inside a tie */
+    function passedBy(car) {
+      var passed = null;
+      labels.forEach(function (l) {
+        var o = cars[l];
+        if (o === car || isOut(o) || isOut(car)) return;
+        var key = car.lane < o.lane ? car.label + l : l + car.label;
+        var d = score(car) - score(o);
+        if (!d) return;
+        if (d > 0 && ahead[key] === l && o.status === "Running" && (!passed || score(o) > score(passed))) passed = o;
+        ahead[key] = d > 0 ? car.label : l;
+      });
+      return passed;
+    }
+
+    function score(c) { return c.status === "Done" ? 1000 - c.finish : c.steps; }
 
     function stateText(car) {
       if (car.status === "Done") return "Finished";
@@ -563,7 +582,7 @@
       update: function (ev, st, animate) {
         var car = cars[ev.participant_label];
         if (!car || !st) return;
-        var was = car.status, stepsBefore = car.steps, prev = order.slice();
+        var was = car.status, stepsBefore = car.steps;
         car.status = st.status;
         car.steps = st.steps;
         if (st.status === "Done" && was !== "Done") car.finish = ++finished;
@@ -573,6 +592,7 @@
         car.stateEl.textContent = stateText(car);
         car.row.classList.toggle("is-out", isOut(car));
         reorder(animate);
+        var passed = passedBy(car);
         if (!animate) { still(); return; }
 
         var name = car.nameEl.textContent;
@@ -597,9 +617,7 @@
           car.smoke = 2.4;
           say(car.status === "Error" ? "Retired" : "Step limit", name + " is out", "#ff5a4e");
         } else if (car.status === "Running") {
-          var at = order.indexOf(car.label);
-          var passed = at < prev.indexOf(car.label) ? cars[order[at + 1]] : null;
-          if (passed && passed.steps > 0 && car.steps > passed.steps) {
+          if (passed) {
             punch = Math.max(punch, 0.7);
             say("Overtake", name + " passes " + passed.nameEl.textContent, car.color);
           }
