@@ -139,3 +139,25 @@ def test_a_model_call_past_the_time_limit_is_not_done(calls):
     )
     assert result.status == "limit" and result.final_answer is None
     assert events == ["model_call"]  # no tool runs after the time is up
+
+
+@pytest.mark.parametrize("path", ["/api/auth/register", "/api/auth/login"])
+def test_an_unpaired_surrogate_in_the_password_is_refused(real_app, path):
+    client = real_app.test_client()
+    token = client.get("/api/auth/me").get_json()["csrf_token"]
+    body = {"username": "ada_l", "password": "\ud800" * 8}
+    response = client.post(path, json=body, headers={"X-CSRFToken": token})
+    assert response.status_code == 400
+
+
+@pytest.mark.parametrize("field", ["title", "prompt"])
+def test_an_unpaired_surrogate_in_a_task_is_refused(real_app, field):
+    client = real_app.test_client()
+    body = {
+        "title": "A fine title",
+        "prompt": "What is the capital of France?",
+        "category": "reasoning",
+        "difficulty": "easy",
+    }
+    body[field] = "\ud800" + body[field]
+    assert client.post("/api/tasks", json=body).status_code == 400
