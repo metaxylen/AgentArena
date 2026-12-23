@@ -53,11 +53,12 @@ class _Battle:
         self.config = getattr(store, "engine_config", None) or {}
         self.closed = False
         self.errored: set[str] = set()  # labels that already got an agent_error event
+        self.expired: set[str] = set()  # timed out: whatever their worker does later is dropped
         self.lock = threading.Lock()
 
     def emit(self, kind, payload):
         with self.lock:
-            if self.closed:
+            if self.closed or payload.get("participant_label") in self.expired:
                 return
             if kind == "agent_error":
                 self.errored.add(payload.get("participant_label"))
@@ -65,8 +66,18 @@ class _Battle:
 
     def update(self, label, fields):
         with self.lock:
-            if not self.closed:
+            if not self.closed and label not in self.expired:
                 self.store.update_participant(self.id, label, fields)
+
+    def expire(self, label, message):
+        """The terminal state of a participant that ran out of time, set before judging."""
+        with self.lock:
+            self.expired.add(label)
+            self.errored.add(label)
+            self.store.update_participant(self.id, label, {"status": "error", "error": message})
+            self.store.append_event(
+                self.id, "agent_error", {"participant_label": label, "error": message}
+            )
 
     def close(self):
         with self.lock:
@@ -165,7 +176,7 @@ def coordinate(battle: _Battle, labels: list[str], futures) -> None:
         _, pending = wait(futures, timeout=timeout)
         for label, future in zip(labels, futures, strict=True):
             if future in pending:
-                _fail(battle, label, f"Agent did not finish within {timeout:g} s")
+                battle.expire(label, f"Agent did not finish within {timeout:g} s")
         finish_battle(battle)
     except Exception:
         log.exception("Battle %s could not be finished", battle.id)
