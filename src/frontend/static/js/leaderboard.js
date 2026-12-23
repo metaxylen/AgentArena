@@ -825,16 +825,16 @@
     requestAnimationFrame(tick);
   }
 
-  /* one bar of light across a row the vote moved, once it has settled; it removes itself */
-  function sweep(tr, d, delay, color) {
+  /* one bar of light across a row the vote moved up, once it has settled; it removes itself */
+  function sweep(tr, d, delay) {
+    if (d <= 0) return;
     const scroller = tr.closest && tr.closest(".lb-scroll");
     if (!scroller) return;
     const clip = document.createElement("div");
-    clip.className = "lb-sweep" + (d > 0 ? " is-up" : "");
+    clip.className = "lb-sweep";
     clip.setAttribute("aria-hidden", "true");
     clip.style.top = (tr.offsetTop + tr.closest("table").offsetTop) + "px";
     clip.style.height = tr.offsetHeight + "px";
-    clip.style.setProperty("--chip", color);
     const beam = document.createElement("span");
     clip.appendChild(beam);
     scroller.appendChild(clip);
@@ -889,7 +889,7 @@
         { transform: "none" }
       ], { duration: 1100, delay: 1500, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "backwards" });
       countTo(tr.querySelector(".lb-elo"), arr.before[slug], elo[slug], 500, 1000);
-      sweep(tr, d, 2350, (currentRows.find(function (r) { return r.id === slug; }) || {}).color);
+      sweep(tr, d, 2350);
       const badge = tr.querySelector(".lb-rank-badge");
       if (badge && oldIndex !== i) {
         badge.textContent = String(oldIndex + 1);
