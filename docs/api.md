@@ -380,7 +380,7 @@ curl -s $J -X POST $B/api/battles/1/votes -H 'Content-Type: application/json' \
 curl -s $J $B/api/battles
 # {"battles":[{"agents":["Llama 3.3 70B","Gemini Flash"],"category":"math","hidden":false,
 #   "id":"b-1","task_id":1,"task_title":"Compound Interest & Early Payoff",
-#   "time_ago":"just now","winner":"Llama 3.3 70B"}, ...]}
+#   "time_ago":"just now","winner":"Llama 3.3 70B","your_pick":"Llama 3.3 70B"}, ...]}
 ```
 
 - `POST /api/battles` takes `task_id` and 2 to 4 distinct enabled `agent_ids`. Ids are
@@ -403,7 +403,10 @@ curl -s $J $B/api/battles
 - The vote body is `{"participant_id": <id>}` or `{"participant_id": null}` for a tie. Voting
   before the `judge_result` event was sent is `409`.
 - `GET /api/battles` lists each battle once, newest vote first. Until this visitor voted on a
-  battle, its `agents` and `winner` are `null` and `hidden` is `true`.
+  battle, its `agents`, `winner` and `your_pick` are `null` and `hidden` is `true`. `winner` is
+  the judge's pick (the agent named by `winner_label`) and `your_pick` is this visitor's own
+  vote; either is `"Tie"` when nobody was picked. A showcase battle's result is public, so it is
+  never hidden.
 - After 10 battles in an hour one visitor gets
   `429 {"error":{"code":"rate_limited","message":"At most 10 battles per hour, try again in 3584 s"}}`
   with `Retry-After: 3584`.

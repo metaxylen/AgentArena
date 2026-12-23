@@ -4,8 +4,9 @@
 {% block page_css %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/compare.css') }}">
 {% endblock %}
+{% block main_class %}py-4 py-md-5{% endblock %}
 {% block content %}
-    <div class="container py-4 cmp">
+    <div class="container cmp">
       <header class="aa-pagehead">
         <div>
           <span class="aa-eyebrow">Head to head</span>

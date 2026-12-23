@@ -184,23 +184,28 @@ def test_the_latest_list_stays_blind_until_this_visitor_votes():
     pick = state(a, battle_id)["participants"][0]
     assert vote(a, battle_id, pick["id"]).status_code == 201
     names = [p["display_name"] for p in state(a, battle_id)["participants"]]
+    judged = state(a, battle_id)["battle"]["winner_label"]
+    judges_pick = names[[*"ABCD"].index(judged)] if judged else "Tie"
 
     seen_by_a = latest_entry(a, battle_id)
     assert seen_by_a["hidden"] is False
     assert seen_by_a["agents"] == names
-    assert seen_by_a["winner"] == names[0]
+    assert seen_by_a["winner"] == judges_pick
+    assert seen_by_a["your_pick"] == names[0]
 
     seen_by_b = latest_entry(b, battle_id)
     assert seen_by_b["hidden"] is True
     assert seen_by_b["agents"] is None and seen_by_b["winner"] is None
+    assert seen_by_b["your_pick"] is None
     assert seen_by_b["task_title"] and seen_by_b["time_ago"]  # the rest still shows
 
     assert vote(b, battle_id).status_code == 201  # b votes a tie
     seen_by_b = latest_entry(b, battle_id)
     assert seen_by_b["hidden"] is False
     assert seen_by_b["agents"] == names
-    assert seen_by_b["winner"] == "Tie"  # each visitor sees their own pick
-    assert latest_entry(a, battle_id)["winner"] == names[0]
+    assert seen_by_b["your_pick"] == "Tie"  # each visitor sees their own pick
+    assert latest_entry(a, battle_id)["your_pick"] == names[0]
+    assert seen_by_b["winner"] == judges_pick  # and nobody's vote changes the judge's
 
 
 def test_a_battle_voted_by_two_visitors_is_listed_once():

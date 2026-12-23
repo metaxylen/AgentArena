@@ -475,10 +475,6 @@
     return Math.min(1, 0.25 + games * 0.1875);
   }
 
-  function shortName(name) {
-    return name.length > 12 ? name.slice(0, 11) + "\u2026" : name;
-  }
-
   function renderMatrix(data) {
     const wrap = document.getElementById("matrixWrap");
     if (!wrap) return;
@@ -511,7 +507,7 @@
       th.style.setProperty("--chip", a.color);
       th.title = a.display_name;
       const s = document.createElement("span");
-      s.textContent = shortName(a.display_name);
+      s.textContent = a.display_name;
       th.appendChild(s);
       hr.appendChild(th);
     });
@@ -543,7 +539,7 @@
         } else {
           const tone = heatTone(c.win_rate);
           const shade = Math.round((16 + tone.strength * 74) * gameWeight(c.games));
-          cell.className = "matrix-cell is-" + tone.tone + (tone.tone === "win" && shade >= 60 ? " is-strong" : "");
+          cell.className = "matrix-cell is-" + tone.tone;
           cell.style.setProperty("--s", String(shade));
           const pct = document.createElement("span");
           pct.className = "matrix-pct";

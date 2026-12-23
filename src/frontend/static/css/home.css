@@ -233,7 +233,7 @@
 /* ---------- Latest battles: four rows, each opens its battle ---------- */
 .latest-list .latest-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 140px 230px 80px;
+  grid-template-columns: minmax(0, 1fr) 140px 230px 96px;
   align-items: center;
   gap: var(--sp-4);
   min-height: 56px;
@@ -252,6 +252,7 @@
 
 .latest-when {
   text-align: right;
+  white-space: nowrap;
 }
 
 /* a battle waiting for your vote: a text link, the whole row opens it */

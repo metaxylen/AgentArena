@@ -75,9 +75,9 @@ def is_id(value):
 def time_ago(seconds):
     if seconds < 60:
         return "just now"
-    for unit, size in (("d", 86400), ("h", 3600), ("m", 60)):
-        if seconds >= size:
-            return f"{int(seconds // size)}{unit} ago"
+    for unit, size in (("d", 86400), ("h", 3600), ("min", 60)):
+        if seconds >= size:  # worded like the pages' own timeAgo (main.js)
+            return f"{int(seconds // size)} {unit} ago"
 
 
 def _seed_matches(rows):
@@ -409,8 +409,10 @@ class DemoStore(LiveBattles):
     def latest(self, visitor=None):
         """The home page list for `visitor`: one entry per battle, newest vote first.
 
-        A battle the visitor has not voted on keeps the vote blind: `agents` and `winner` are
-        None and `hidden` is True. After their own vote they see the names and their own pick.
+        A battle the visitor has not voted on keeps the vote blind: `agents`, `winner` and
+        `your_pick` are None and `hidden` is True. After their own vote they see the names.
+        `winner` is the judge's pick, the same one history and the battle page show;
+        `your_pick` is this visitor's own vote. Either is "Tie" when nobody was picked.
         Every entry is a real battle, so each link opens (T-604-B: the old static seed list named
         battles that never existed).
         """
@@ -421,8 +423,7 @@ class DemoStore(LiveBattles):
     def _public_latest(self, entry, visitor, now):
         battle = self._battles[entry["battle_id"]]
         vote = battle["votes"].get(visitor) if visitor is not None else None
-        if vote is None and battle["id"] in self._showcase:
-            vote = battle["votes"].get(DEMO_VISITOR)  # the seeded verdict, not this visitor's
+        showcase = battle["id"] in self._showcase  # its result is public for everyone
         public = {
             "id": f"b-{battle['id']}",
             "task_id": battle["task"]["id"],
@@ -430,14 +431,20 @@ class DemoStore(LiveBattles):
             "category": battle["task"]["category"],
             "agents": None,
             "winner": None,
-            "hidden": vote is None,
+            "your_pick": None,
+            "hidden": vote is None and not showcase,
             "time_ago": time_ago(now - entry["voted_at"]),
         }
+        if not public["hidden"]:
+            names = {p["label"]: p["agent"]["display_name"] for p in battle["participants"]}
+            public["agents"] = list(names.values())
+            public["winner"] = names.get(battle["winner_label"], "Tie")
         if vote is not None:
-            parts = battle["participants"]
-            pick = next((p for p in parts if p["id"] == vote["participant_id"]), None)
-            public["agents"] = [p["agent"]["display_name"] for p in parts]
-            public["winner"] = pick["agent"]["display_name"] if pick else "Tie"
+            picked = vote["participant_id"]
+            public["your_pick"] = next(
+                (p["agent"]["display_name"] for p in battle["participants"] if p["id"] == picked),
+                "Tie",
+            )
         return public
 
     # ---------- history and agent card (T-416) ----------
