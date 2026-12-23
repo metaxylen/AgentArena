@@ -150,7 +150,9 @@ def test_a_resumed_stream_still_sends_every_event(client):
 
 
 @pytest.fixture
-def saved(tmp_path):
+def saved(tmp_path, monkeypatch):
+    # a fixed seed whose lanes differ from the order the public ids give, so losing it shows
+    monkeypatch.setattr("secrets.token_hex", lambda n: "1" * 32)
     path = tmp_path / "battles.json"
     store = _store(path)
     battle_id = store.create_battle(1, [1, 2, 3, 4], "v1")
@@ -166,7 +168,7 @@ DAMAGE = {
     "seed null": lambda e: e.update(seed=None),
     "seed empty": lambda e: e.update(seed=""),
     "seed not hex": lambda e: e.update(seed="z" * 32),
-    "another seed": lambda e: e.update(seed="0" * 32, lanes=e["lanes"][::-1]),
+    "another seed": lambda e: e.update(seed="0" * 32),
 }
 
 
@@ -187,7 +189,7 @@ def test_the_saved_lanes_hold_and_a_seedless_file_from_before_still_loads(saved)
     entry = data["battles"][0]
     store = _store(saved)
     lanes = [p["agent"]["id"] for p in store._battles[entry["id"]]["participants"]]
-    assert lanes == entry["lanes"]
+    assert lanes == entry["lanes"] != [3, 4, 1, 2]
     # saved before seeds and lanes: the order the public ids give, frozen here
     del entry["seed"], entry["lanes"]
     saved.write_text(json.dumps(data))

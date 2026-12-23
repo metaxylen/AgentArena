@@ -165,7 +165,8 @@ def test_poster_names_lanes_and_reads_the_vote(client):
     poster = _node(f"S.buildPoster({json.dumps(detail)}, {json.dumps(body)}, 'B', 'h/b')")
     assert {r["name"] for r in poster["rows"]} == {"Model A", "Model B"}
     assert poster["category"] == "Math" and poster["mode"] == "blind"
-    assert poster["verdict"]["kind"] == ("agree" if winner == "B" else "split")
+    # the battle is random: the judge may pick either lane, or neither
+    assert poster["verdict"]["kind"] == {"B": "agree", "A": "split", None: "tie"}[winner]
 
 
 @needs_node

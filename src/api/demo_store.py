@@ -854,6 +854,8 @@ class DemoStore(LiveBattles):
                 agents = [self._find(self._agents, i) for i in entry["agent_ids"]]
                 if not is_id(entry["id"]) or task is None or None in agents:
                     raise ValueError("unknown battle, task or agent id")
+                if "lanes" in entry and "seed" not in entry:
+                    raise ValueError("the seed is missing")
                 seed = entry.get("seed")  # none in older files and warm-start battles
                 if seed is not None and not (
                     isinstance(seed, str) and SEED_PATTERN.fullmatch(seed)
