@@ -126,6 +126,8 @@
     var wrap = el("div", "lane-name-wrap");
     wrap.appendChild(laneTag(label));
     var title = el("h2", "lane-name", name);
+    /* a real name is shown; "Agent A" would only repeat the letter beside it */
+    if (name !== "Agent " + label) title.title = name;
     title.id = "laneName-" + label;
     wrap.appendChild(title);
     var status = el("span", "status-pill aa-badge-neutral", "Waiting");
@@ -156,9 +158,31 @@
     wait.id = "laneWait-" + label;
     timeline.appendChild(wait);
 
+    /* earlier steps fold into a count; a click lists them above the newest one */
+    var earlier = el("button", "lane-earlier");
+    earlier.type = "button";
+    earlier.id = "laneEarlier-" + label;
+    earlier.hidden = true;
+    earlier.setAttribute("aria-expanded", "false");
+    earlier.addEventListener("click", function () {
+      var open = timeline.classList.toggle("show-trail");
+      earlier.setAttribute("aria-expanded", open ? "true" : "false");
+      countEarlier(label, timeline, earlier);
+      timeline.scrollTop = timeline.scrollHeight;
+    });
+
     box.appendChild(header);
     box.appendChild(timeline);
+    box.appendChild(earlier);
     return box;
+  }
+
+  function countEarlier(label, timeline, button) {
+    var n = timeline.querySelectorAll(".step-card").length - 1;
+    button.hidden = n < 1;
+    var words = n + (n === 1 ? " earlier step" : " earlier steps");
+    button.textContent = timeline.classList.contains("show-trail") ? "Hide earlier steps" : words;
+    button.setAttribute("aria-label", button.textContent + " of Agent " + label);
   }
 
   var PILLS = { Done: "status-finished", Error: "status-error", "Step limit": "status-limit", Running: "status-running" };
@@ -435,7 +459,7 @@
       node.appendChild(el("div", "step-final-answer font-mono" + (ev.final_answer ? "" : " is-empty") +
         (answer.length <= 18 ? " is-huge" : answer.length > 80 ? " is-long" : ""), answer));
       peek(node, answer);
-      now = "Answered in " + seconds(ev.duration_ms || 0);
+      now = "Answered";
     } else if (ev.type === "agent_error") {
       node = card("error", "step-card-error", "Agent stopped", seconds(ev.duration_ms || 0));
       node.appendChild(el("p", "step-text", ev.error || ev.text || "Agent execution failed."));
@@ -507,6 +531,9 @@
     }
     function keepUp() {
       if (follow && nearBottom) timeline.scrollTop = timeline.scrollHeight;
+      /* code is shown a few lines at a time: stay on the line being written */
+      var code = timeline.querySelector(".is-now .step-code");
+      if (code) code.scrollTop = code.scrollHeight;
     }
     var last = timeline.lastElementChild;
     if (ev.type === "tool_result") {
@@ -531,6 +558,8 @@
       }
       if (animate && made.parts.length) timeline.finishTyping = type(made.parts, keepUp);
     }
+    var button = document.getElementById("laneEarlier-" + label);
+    if (button) countEarlier(label, timeline, button);
     keepUp();
   }
 

@@ -66,16 +66,16 @@
     track.height = canvas.height;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.lineJoin = "round";
-    var ink = dark ? "141,176,255" : "40,44,60";
+    var ink = dark ? "214,216,222" : "40,44,52";
     var mid = [];
     for (var i = 0; i < N; i++) mid.push(point(i / N * Math.PI * 2, 1.5));
     g.beginPath();
     mid.forEach(function (p, k) { if (k) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); });
     g.closePath();
-    g.strokeStyle = "rgba(" + ink + ",0.16)";
+    g.strokeStyle = "rgba(" + ink + ",0.09)";
     g.lineWidth = gap * 4 + 4;
     g.stroke();
-    g.strokeStyle = dark ? "rgb(14,17,27)" : "rgb(232,230,224)";
+    g.strokeStyle = dark ? "rgb(17,18,22)" : "rgb(232,230,224)";
     g.lineWidth = gap * 4;
     g.stroke();
     g.lineWidth = 1;
@@ -83,8 +83,8 @@
       g.beginPath();
       path.forEach(function (p, k) { if (k) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); });
       g.closePath();
-      g.strokeStyle = colours[lane];
-      g.globalAlpha = 0.2;
+      g.strokeStyle = "rgb(" + ink + ")";
+      g.globalAlpha = 0.07;
       g.stroke();
     });
     g.globalAlpha = 1;
@@ -122,39 +122,36 @@
     ctx.drawImage(track, 0, 0);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.lineCap = "round";
-    ctx.globalCompositeOperation = dark ? "lighter" : "source-over";
+    /* one light on the circuit: the car in front */
+    var lead = 0;
+    cars.forEach(function (car) { if (car.on) lead = Math.max(lead, car.p); });
     cars.forEach(function (car, lane) {
       if (!car.on) return;
       var colour = colours[lane];
       ctx.strokeStyle = colour;
-      /* the road already driven stays lit */
-      if (car.p > 0.002) {
-        line(ctx, lane, 0, car.p);
-        ctx.globalAlpha = 0.3;
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-      }
-      /* the tail: three strokes, each shorter, wider and brighter */
-      [[0.16, 9, 0.12], [0.09, 5, 0.35], [0.035, 4, 0.95]].forEach(function (s) {
+      /* a short tail behind the car */
+      [[0.08, 3, 0.25], [0.03, 4, 0.9]].forEach(function (s) {
         line(ctx, lane, car.p - s[0], car.p);
         ctx.lineWidth = s[1];
         ctx.globalAlpha = s[2];
         ctx.stroke();
       });
       var head = at(lane, car.p);
-      var r = 22 + car.flare * 46;
-      var glow = ctx.createRadialGradient(head[0], head[1], 0, head[0], head[1], r);
-      glow.addColorStop(0, colour);
-      glow.addColorStop(1, "transparent");
-      ctx.globalAlpha = dark ? 0.55 + car.flare * 0.35 : 0.3;
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(head[0], head[1], r, 0, Math.PI * 2);
-      ctx.fill();
+      if (dark && lead > 0.002 && car.p >= lead - 0.0005) {
+        var r = 20 + car.flare * 24;
+        var glow = ctx.createRadialGradient(head[0], head[1], 0, head[0], head[1], r);
+        glow.addColorStop(0, colour);
+        glow.addColorStop(1, "transparent");
+        ctx.globalAlpha = 0.4;
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(head[0], head[1], r, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.globalAlpha = 1;
-      ctx.fillStyle = dark ? "#fff" : colour;
+      ctx.fillStyle = colour;
       ctx.beginPath();
-      ctx.arc(head[0], head[1], 3, 0, Math.PI * 2);
+      ctx.arc(head[0], head[1], 4, 0, Math.PI * 2);
       ctx.fill();
     });
     ctx.globalAlpha = 1;
