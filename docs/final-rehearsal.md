@@ -19,7 +19,7 @@ Rehearse it three times with a stopwatch and write the real time in the last col
 | 3:10 | 0:40 | 2 | Leaderboard moves, intervals | |
 | 3:50 | 0:30 | 2 | Compare Gemini Flash and Llama 3.3 70B: headline | |
 | 4:20 | 0:25 | 2 | Same task, side by side: the urgent-tickets task | |
-| 4:45 | 0:15 | 2 | Agent card, theme switch | |
+| 4:45 | 0:15 | 2 | Slides: the three Compare slides | |
 | 5:00 | 2:00 | 3 | Backend: slides, `curl` health and leaderboard, scoring and ranking | |
 | 7:00 | 0:40 | 4 | Real engine and security | |
 | 7:40 | 0:30 | 4 | Tests | |
@@ -27,7 +27,7 @@ Rehearse it three times with a stopwatch and write the real time in the last col
 | 8:50 | 0:40 | 4 | Team and next steps | |
 | 9:30 | | all | Questions | |
 
-Cut first, in this order: the theme switch and agent card (4:45), the **How they got there** step (1:45), the terminal `curl` (6:00), the GitHub tab (stay on the slides).
+Cut first, in this order: the Compare slides (4:45), the **How they got there** step (1:45), the terminal `curl` (6:00), the GitHub tab (stay on the slides).
 The five moments that must survive any cut: start lights, live re-sorting, verdict read last to first, blind vote and name reveal, the Compare headline.
 
 Parts: 1 Alparslan, 2 Yiğit, 3 Doruk, 4 Ramazan (a proposal; swap freely). Each speaker drives their own part and names the next one at the handover.
