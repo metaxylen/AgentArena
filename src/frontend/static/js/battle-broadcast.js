@@ -2,7 +2,8 @@
 
    battle.js owns the data; this file only stages it. battle.js calls window.AgentArena.broadcast:
      startLights(stage)        five red lights, then "lights out"; resolves when the race may start
-     race(ev, laneState, name) after every lane event: running order (FLIP), finish stamps, callouts
+     race(ev, laneState, name) after every lane event: running order (FLIP), finish flags, callouts
+                               (callouts only where the page has #bcLowerThirds: Arena TV)
      count(node, to, fmt)      a number that counts up to its new value
      verdict(rows, name)       the staged judge verdict over a dimmed board; resolves when it is done
      flip(node, apply, delay)  turns a name block over and swaps its text at the edge
@@ -232,8 +233,6 @@
       var label = order[i];
       var pos = $("racePos-" + label);
       if (pos) pos.textContent = "P" + (i + 1);
-      var chip = $("lanePos-" + label);
-      if (chip) chip.textContent = "P" + (i + 1);
       var gained = prev.indexOf(label) > i;
       if (!gained) return;
       r.classList.remove("bc-gain");
@@ -255,6 +254,8 @@
     [["raceRow-", "bc-stamp-sm"], ["lane-", "bc-stamp-lg"]].forEach(function (spot) {
       var host = $(spot[0] + label);
       if (!host || host.querySelector(".bc-stamp")) return;
+      /* the big stamp is Arena TV's; the battle page keeps only the flag in the running order */
+      if (spot[1] === "bc-stamp-lg" && !host.classList.contains("tv-lane")) return;
       var s = el("span", "bc-stamp " + spot[1] + (finished ? (pos === 1 ? " is-p1" : "") : " is-dnf"));
       s.setAttribute("aria-hidden", "true");
       if (finished) s.appendChild(el("span", "bc-check"));
@@ -362,8 +363,10 @@
     row.appendChild(tag);
     var who = el("span", "bc-vwho");
     who.appendChild(el("strong", null, nameOf(r.label)));
-    who.appendChild(el("span", "bc-vcheck" + (r.passed === false ? " is-fail" : ""),
-      r.passed === null ? "Judge scored" : r.passed ? "Check passed" : "Check failed"));
+    if (r.passed !== null) {
+      who.appendChild(el("span", "bc-vcheck" + (r.passed === false ? " is-fail" : ""),
+        r.passed ? "Check passed" : "Check failed"));
+    }
     row.appendChild(who);
     var bars = el("span", "bc-vbars");
     bars.setAttribute("aria-hidden", "true");
@@ -497,6 +500,7 @@
 
   AA.broadcast = {
     clockText: clockText,
+    raceOrder: raceOrder,
     signed: signed,
     count: count,
     startLights: startLights,

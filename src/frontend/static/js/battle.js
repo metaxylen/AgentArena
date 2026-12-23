@@ -1,8 +1,9 @@
-/* AgentArena — live battle (Server-Sent Events), race bar and blind voting (battle.js)
+/* AgentArena — live battle (Server-Sent Events), running order, result cards and blind voting
 
    The page opens EventSource("/api/battles/<id>/stream") and draws every event as it arrives.
-   "Replay" and "2x speed" open the stream again from the start (?speed=2 halves the waiting).
-   Votes go to POST /api/battles/<id>/vote; the answer names the agents behind the lanes.
+   A finished battle is read at once (?speed=1000) and shows its result with no race; "Watch
+   again" and "2x speed" run the race from the start. Votes go to POST /api/battles/<id>/vote;
+   the answer names the agents behind the lanes and says how each Elo moved.
 */
 (function () {
   "use strict";
@@ -20,9 +21,8 @@
   var CONNECT_TIMEOUT_MS = 10000;  /* T-503: no first event by then means the stream never connected */
   var connectTimer = null;
 
-  var nf = new Intl.NumberFormat("en-US");
   var usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 });
-  var laneColors = { A: "var(--lane-a)", B: "var(--lane-b)", C: "var(--lane-c)", D: "var(--lane-d)" };
+  var nf = new Intl.NumberFormat("en-US");
 
   var speedMultiplier = 1;
   var tickTimer = null;
@@ -30,15 +30,17 @@
   var hasVoted = false;
   var voting = false;
   var revealed = false;
+  var instant = false;  /* a finished battle: every event at once, nothing staged */
   var winnerLabel = null;
   var finalScores = {};  /* lane label -> final score from judge_result, for the share card */
-  var checkResults = {};  /* lane label -> check_passed from judge_result (true, false or null) */
-  var eloBefore = null;
-  var eloReady = null;   /* the read of eloBefore, a promise */  /* display name -> Elo before the vote, read when the verdict arrives */
   var judgedShown = false;
+  var agentIds = null;   /* display name -> agent id, a promise, for the compare link */
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   /* S-10: the broadcast layer (battle-broadcast.js); the page still works without it */
   var bc = window.AgentArena.broadcast || null;
+  var lanes = window.AgentArena.lanes;
+  var el = lanes.el;
+  var seconds = lanes.seconds;
   var runId = 0;  /* a replay during the start lights must not open the older run's stream */
 
   var t0 = 0;
@@ -47,34 +49,16 @@
 
   function $(id) { return document.getElementById(id); }
 
-  function el(tag, className, text) {
-    var node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text != null) node.textContent = text;
-    return node;
-  }
-
-  function icon(className) {
-    var i = document.createElement("i");
-    i.className = className;
-    i.setAttribute("aria-hidden", "true");
-    return i;
-  }
-
   function announce(text) {
     var live = $("liveAnnouncer");
-    if (live) live.textContent = text;
-  }
-
-  function seconds(ms) {
-    return (ms / 1000).toFixed(2) + "s";
+    if (live && !instant) live.textContent = text;
   }
 
   /* S-10: a number that counts up to its new value (or is just written without broadcast.js) */
   function setNum(node, value, fmt) {
     if (!node) return;
-    if (bc) bc.count(node, value, fmt);
-    else node.textContent = fmt(value);
+    if (bc && !instant) bc.count(node, value, fmt);
+    else { node._bcVal = value; node.textContent = fmt(value); }
   }
 
   function tokensText(n) { return nf.format(Math.round(n)); }
@@ -91,7 +75,7 @@
   function resetState() {
     laneState = {};
     labels.forEach(function (label) {
-      laneState[label] = { status: "Waiting", steps: 0, tokens: 0, cost: 0, durationMs: 0, running: false };
+      laneState[label] = { status: "Waiting", steps: 0, tokens: 0, cost: 0, durationMs: 0, running: false, answer: "", error: "" };
     });
     hasVoted = false;
     revealed = false;
@@ -99,9 +83,6 @@
     judgedShown = false;
     winnerLabel = null;
     finalScores = {};
-    checkResults = {};
-    eloBefore = null;
-    eloReady = null;
     if (bc) bc.reset();
     document.dispatchEvent(new CustomEvent("aa:battle-reset"));
   }
@@ -142,210 +123,23 @@
       var st = laneState[label];
       if (st.running) {
         st.durationMs = v;
-        var timeEl = $("laneTime-" + label);
-        if (timeEl) timeEl.textContent = seconds(v);
         var raceTime = $("raceTime-" + label);
         if (raceTime) raceTime.textContent = seconds(v);
       }
     });
   }
 
-  /* ---------- race bar and lane metrics ---------- */
+  /* ---------- running order and lane header ---------- */
 
-  function updateRaceBar(label) {
+  function updateLane(label) {
     var st = laneState[label];
     var fill = $("raceFill-" + label);
-    var count = $("raceCount-" + label);
     if (fill) fill.style.setProperty("--p", String(Math.min(100, Math.round((st.steps / meta.maxSteps) * 100))));
-    if (count) count.textContent = st.steps + " / " + meta.maxSteps;
     var time = $("raceTime-" + label);
     if (time) time.textContent = seconds(st.durationMs);
-    setNum($("raceTok-" + label), st.tokens, tokensText);
     setNum($("raceCost-" + label), st.cost, costText);
-    var row = $("raceRow-" + label);
-    if (row) row.dataset.status = st.status;
-  }
-
-  function pillClassFor(status) {
-    if (status === "Done") return "status-finished";
-    if (status === "Error") return "status-error";
-    if (status === "Step limit") return "status-limit";
-    if (status === "Running") return "status-running";
-    return "aa-badge-neutral";
-  }
-
-  function updateLaneMetrics(label) {
-    var st = laneState[label];
-    var statusEl = $("laneStatus-" + label);
-    var tabStatus = $("tabStatus-" + label);
-
-    if (statusEl) {
-      statusEl.className = "status-pill " + pillClassFor(st.status);
-      statusEl.textContent = st.status;
-    }
-    if (tabStatus) tabStatus.textContent = st.status;
-
-    var timeEl = $("laneTime-" + label);
-    if (timeEl) timeEl.textContent = seconds(st.durationMs);
-    var stepsEl = $("laneSteps-" + label);
-    if (stepsEl) stepsEl.textContent = String(st.steps);
     setNum($("laneTokens-" + label), st.tokens, tokensText);
-    setNum($("laneCost-" + label), st.cost, costText);
-
-    updateRaceBar(label);
-  }
-
-  /* ---------- step cards ---------- */
-
-  function appendStepCard(label, card) {
-    var timeline = $("laneTimeline-" + label);
-    if (!timeline) return;
-    var wait = $("laneWait-" + label);
-    if (wait) wait.remove();
-    var nearBottom = timeline.scrollHeight - timeline.scrollTop - timeline.clientHeight < 80;
-    timeline.appendChild(card);
-    /* follow the newest step, unless the reader scrolled up to look at an earlier one */
-    if (nearBottom) {
-      timeline.scrollTo({ top: timeline.scrollHeight, behavior: reduced ? "auto" : "smooth" });
-    }
-  }
-
-  /* The footer note is a child of the lane, below the scrolling timeline, so it stays pinned to the
-     lane's bottom edge (see .lane-rest in battle.css). */
-  function setRest(label, iconClass, text) {
-    var lane = $("lane-" + label);
-    if (!lane) return;
-    var rest = $("laneRest-" + label);
-    if (!rest) {
-      rest = el("div", "lane-rest");
-      rest.id = "laneRest-" + label;
-      lane.appendChild(rest);
-    }
-    rest.textContent = "";
-    rest.appendChild(icon(iconClass));
-    rest.appendChild(document.createTextNode(text));
-  }
-
-  function ordinal(n) {
-    return n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th");
-  }
-
-  function updateRestNotes() {
-    var finished = labels.filter(function (l) { return laneState[l].status === "Done"; })
-      .sort(function (x, y) { return laneState[x].durationMs - laneState[y].durationMs; });
-    var anyRunning = labels.some(function (l) { return laneState[l].status === "Running" || laneState[l].status === "Waiting"; });
-    labels.forEach(function (label) {
-      var st = laneState[label];
-      if (st.status === "Done") {
-        if (battleDone || judgedShown) {
-          /* race position and answer quality are separate facts: say both, so a wrong answer that
-             crossed the line first never reads like a win */
-          var verdictWord = checkResults[label] === false ? " \u00b7 answer wrong" : checkResults[label] === true ? " \u00b7 answer correct" : "";
-          setRest(label, checkResults[label] === false ? "bi bi-x-circle" : "bi bi-stopwatch",
-            "Crossed the line " + ordinal(finished.indexOf(label) + 1) + " of " + labels.length + verdictWord + " \u00b7 " + seconds(st.durationMs));
-        } else if (anyRunning) {
-          setRest(label, "bi bi-hourglass-split", "Done. Waiting for the other agents\u2026");
-        } else {
-          setRest(label, "bi bi-hourglass-split", "Done. Waiting for the judge\u2026");
-        }
-      } else if (st.status === "Error") {
-        setRest(label, "bi bi-exclamation-circle", "Stopped after " + seconds(st.durationMs));
-      } else if (st.status === "Step limit") {
-        setRest(label, "bi bi-sign-stop", "Stopped at the step limit after " + seconds(st.durationMs));
-      }
-    });
-  }
-
-  function cardHead(leftIcon, leftText, rightText, rightMono) {
-    var head = el("div", "step-card-head");
-    var left = el("span");
-    left.appendChild(icon(leftIcon + " me-1"));
-    left.appendChild(document.createTextNode(leftText));
-    head.appendChild(left);
-    if (rightText) head.appendChild(el("span", "tabular-nums" + (rightMono ? " font-mono" : ""), rightText));
-    return head;
-  }
-
-  function codeBlock(text, ariaLabel) {
-    var pre = el("pre", "step-pre font-mono", text || "");
-    pre.tabIndex = 0;
-    pre.setAttribute("role", "region");
-    pre.setAttribute("aria-label", ariaLabel);
-    return pre;
-  }
-
-  function buildStepCard(ev) {
-    var card = el("div");
-
-    if (ev.type === "model_call") {
-      card.className = "step-card step-card-thinking";
-      card.appendChild(cardHead("bi bi-chat-left-text", "Thinking · Step " + ev.step,
-        nf.format(ev.input_tokens || 0) + " in / " + nf.format(ev.output_tokens || 0) + " out", true));
-      var body = el("p", "step-text", ev.text || "No text, the model went straight to a tool call.");
-      if (!ev.text) body.classList.add("text-muted-custom");
-      card.appendChild(body);
-      if (ev.text && ev.text.length > 240) {
-        body.classList.add("is-clamped");
-        var more = el("button", "step-more", "Show more");
-        more.type = "button";
-        more.setAttribute("aria-expanded", "false");
-        more.addEventListener("click", function () {
-          var open = body.classList.toggle("is-clamped") === false;
-          more.textContent = open ? "Show less" : "Show more";
-          more.setAttribute("aria-expanded", open ? "true" : "false");
-        });
-        card.appendChild(more);
-      }
-      return card;
-    }
-
-    if (ev.type === "tool_call") {
-      card.className = "step-card step-card-tool";
-      card.appendChild(cardHead(ev.tool === "python_exec" ? "bi bi-terminal" : "bi bi-calculator",
-        "Calls " + ev.tool, "Step " + ev.step, false));
-      card.appendChild(codeBlock(ev.arguments, "Arguments for " + ev.tool));
-      return card;
-    }
-
-    if (ev.type === "tool_result") {
-      var failed = ev.ok === false;
-      card.className = "step-card step-card-result" + (failed ? " is-error" : "");
-      var out = ev.output == null ? "" : String(ev.output);
-      var size = out.length > 400 ? nf.format(out.length) + " chars" : "";
-      var head = cardHead(failed ? "bi bi-x-circle text-danger" : "bi bi-check2-circle text-success",
-        (failed ? "Failed: " : "Result: ") + ev.tool, size, true);
-      card.appendChild(head);
-      card.appendChild(codeBlock(out || "(no output)", "Output of " + ev.tool));
-      return card;
-    }
-
-    if (ev.type === "agent_finished" && ev.status === "limit") {
-      /* T-410: the agent used every step without a final answer (docs/contracts.md) */
-      card.className = "step-card step-card-limit";
-      var limitHead = cardHead("bi bi-sign-stop", "Step limit", seconds(ev.duration_ms || 0), true);
-      card.appendChild(limitHead);
-      card.appendChild(el("p", "step-final-answer is-empty", "No final answer"));
-      card.appendChild(el("p", "step-text mb-0", "Stopped after " + (ev.steps || meta.maxSteps) + " of " + meta.maxSteps + " steps."));
-      return card;
-    }
-
-    if (ev.type === "agent_finished") {
-      card.className = "step-card step-card-final";
-      card.appendChild(cardHead("bi bi-flag-fill", "Final answer", seconds(ev.duration_ms || 0), true));
-      var empty = !ev.final_answer;
-      card.appendChild(el("div", "step-final-answer font-mono" + (empty ? " is-empty" : ""),
-        empty ? "(empty answer)" : ev.final_answer));
-      return card;
-    }
-
-    if (ev.type === "agent_error") {
-      card.className = "step-card step-card-error";
-      card.appendChild(cardHead("bi bi-exclamation-triangle-fill", "Agent stopped", seconds(ev.duration_ms || 0), true));
-      card.appendChild(el("p", "step-text", ev.error || ev.text || "Agent execution failed."));
-      return card;
-    }
-
-    return null;
+    lanes.setStatus(label, st.status);
   }
 
   /* ---------- verdict ---------- */
@@ -376,11 +170,9 @@
   }
 
   /* passed is true, false, or null when only the judge scores the task (no automatic check) */
-  function checkBadge(passed) {
-    if (passed === null) return { cls: "aa-badge-neutral", icon: "bi bi-hammer", text: "Judge scored" };
-    return passed
-      ? { cls: "aa-badge-pass", icon: "bi bi-check-lg", text: "Check passed" }
-      : { cls: "aa-badge-fail", icon: "bi bi-x-lg", text: "Check failed" };
+  function checkWord(verdict) {
+    if (verdict.passed === null) return { cls: "is-judged", text: "Judged " + (verdict.judgeScore || 0) + "/10" };
+    return verdict.passed ? { cls: "is-pass", text: "Passed" } : { cls: "is-fail", text: "Failed" };
   }
 
   /* The 70/15/15 split of each final score, worked out the way scoring.py does it: correctness
@@ -414,176 +206,157 @@
     return parts;
   }
 
-  function buildVerdictRow(label, pos, verdict, part, isWinner) {
-    var row = el("div", "verdict-row lane-" + label.toLowerCase() + (isWinner ? " is-winner" : ""));
-    row.dataset.lane = label;
-
-    row.appendChild(el("span", "verdict-pos font-mono tabular-nums", String(pos)));
-    var tag = el("span", "lane-tag", label);
-    tag.setAttribute("aria-hidden", "true");
-    row.appendChild(tag);
-
-    var who = el("div", "verdict-who");
-    var nameLine = el("div", "verdict-name-line");
-    var known = revealed && meta.participants[label];
-    var name = el("strong", "verdict-name", known ? known.realName + " (Agent " + label + ")" : "Agent " + label);
-    name.id = "verdictName-" + label;
-    nameLine.appendChild(name);
-    if (isWinner) {
-      var pick = el("span", "verdict-pick");
-      pick.appendChild(crownSvg());
-      pick.appendChild(document.createTextNode("Judge's pick"));
-      nameLine.appendChild(pick);
-    }
-    who.appendChild(nameLine);
-    var check = checkBadge(verdict.passed);
-    var badge = el("span", "aa-badge " + check.cls);
-    badge.appendChild(icon(check.icon));
-    badge.appendChild(document.createTextNode(check.text));
-    var sub = el("div", "verdict-sub");
-    sub.appendChild(badge);
-    if (verdict.reason) sub.appendChild(el("span", "verdict-reason", verdict.reason));
-    who.appendChild(sub);
-    row.appendChild(who);
-
-    [["correct", 70, "Correctness", "Correct"], ["speed", 15, "Speed", "Speed"], ["cost", 15, "Cost", "Cost"]].forEach(function (c) {
-      var cell = el("span", "verdict-part part-" + c[0] + " font-mono tabular-nums", part ? points(part[c[0]]) : "\u2013");
-      cell.setAttribute("data-label", c[2]);
-      cell.setAttribute("data-short", c[3]);
-      cell.title = c[2] + " points, out of " + c[1];
-      row.appendChild(cell);
-    });
-
-    var final = el("div", "verdict-final");
-    final.appendChild(el("span", "verdict-score font-mono tabular-nums", points(verdict.score)));
-    var track = el("div", "score-bar-track");
-    track.setAttribute("aria-hidden", "true");
-    if (part) {
-      [["correct", "is-correct"], ["speed", "is-speed"], ["cost", "is-cost"]].forEach(function (c) {
-        var seg = el("span", "score-bar-fill " + c[1]);
-        seg.style.setProperty("--p", String(part[c[0]]));
-        track.appendChild(seg);
-      });
-    } else {
-      var fill = el("span", "score-bar-fill is-correct");
-      fill.style.setProperty("--p", String(verdict.score));
-      track.appendChild(fill);
-    }
-    final.appendChild(track);
-    row.appendChild(final);
-
-    var side = meta.mode === "side";
-    var elo = el("span", "verdict-elo font-mono tabular-nums is-pending", side ? "\u2013" : "vote");
-    elo.id = "eloDelta-" + label;
-    elo.title = side ? "Side-by-side battles take no vote and do not change the Elo" : "The Elo change shows after your vote";
-    row.appendChild(elo);
-    return row;
-  }
-
   function points(n) {
     return (Math.round(n * 10) / 10).toFixed(1);
   }
 
-  /* T-508: the Elo change of a vote, from the leaderboard before and after it */
-  function eloSnapshot() {
-    return window.AgentArena.loadLeaderboard("all").then(function (rows) {
-      var map = {};
-      rows.forEach(function (r) { map[r.name] = r.elo; });
-      return map;
-    });
+  function signed(n) {
+    return (n > 0 ? "+" : n < 0 ? "\u2212" : "\u00b1") + Math.abs(Math.round(n));
   }
 
-  function showEloDeltas(after) {
-    if (!eloBefore) return;
-    labels.forEach(function (label) {
-      var info = meta.participants[label];
-      var cell = $("eloDelta-" + label);
-      if (!info || !cell || eloBefore[info.realName] == null || after[info.realName] == null) return;
-      var d = after[info.realName] - eloBefore[info.realName];
-      var tone = d > 0 ? "is-up" : d < 0 ? "is-down" : "is-flat";
-      var fmt = function (x) { return (d > 0 ? "+" : d < 0 ? "\u2212" : "\u00b1") + Math.abs(Math.round(x)); };
-      cell.className = "verdict-elo font-mono tabular-nums " + tone;
-      cell.title = "Elo " + eloBefore[info.realName] + " \u2192 " + after[info.realName];
-      if (!bc) { cell.textContent = fmt(d); return; }
-      /* S-10: the change counts up, in the table and next to the revealed name */
-      bc.count(cell, d, fmt, { from: 0, ms: 900, delay: 550 });
-      var scoreLabel = $("lane-" + label) && $("lane-" + label).querySelector(".lane-score-label");
-      if (!scoreLabel || $("laneElo-" + label)) return;
-      var chip = el("span", "bc-elo-chip font-mono tabular-nums " + tone);
-      chip.title = cell.title;
-      var num = el("span", null, fmt(0));
-      num.id = "laneElo-" + label;
-      chip.appendChild(num);
-      chip.appendChild(el("span", "bc-elo-unit", " Elo"));
-      scoreLabel.appendChild(chip);
-      bc.count(num, d, fmt, { from: 0, ms: 900, delay: 550 });
+  /* One card per lane. The rows line up across the cards (subgrid), so the answers, checks and
+     scores can be compared straight across. */
+  function buildCard(label, verdict, part, isWinner) {
+    var st = laneState[label];
+    var card = el("article", "result-card lane-" + label.toLowerCase() + (isWinner ? " is-winner" : ""));
+    card.id = "card-" + label;
+    card.setAttribute("aria-labelledby", "verdictName-" + label);
+
+    var head = el("header", "result-head");
+    var who = el("div", "result-who");
+    who.appendChild(lanes.laneTag(label));
+    var known = revealed && meta.participants[label];
+    var name = el("h3", "result-name", known ? known.realName : "Agent " + label);
+    name.id = "verdictName-" + label;
+    who.appendChild(name);
+    head.appendChild(who);
+    var marks = el("p", "result-marks");
+    marks.id = "cardMarks-" + label;
+    if (isWinner) {
+      var pick = el("span", "result-pick");
+      pick.appendChild(crownSvg());
+      pick.appendChild(document.createTextNode("Judge\u2019s pick"));
+      marks.appendChild(pick);
+    }
+    head.appendChild(marks);
+    card.appendChild(head);
+
+    var check = checkWord(verdict);
+    card.appendChild(el("p", "result-check " + check.cls, check.text));
+
+    var answerBox = el("div", "result-answer-box");
+    var empty = !st.answer;
+    var text = st.answer || (st.status === "Step limit" ? "No final answer" : st.status === "Error" ? "No answer" : "(empty answer)");
+    var answer = el("div", "result-answer font-mono" + (empty ? " is-empty" : st.answer.length <= 60 ? " is-short" : ""), text);
+    answer.id = "answer-" + label;
+    answerBox.appendChild(answer);
+    var more = el("button", "step-more result-more", "Show all");
+    more.type = "button";
+    more.hidden = true;
+    more.setAttribute("aria-expanded", "false");
+    more.setAttribute("aria-controls", answer.id);
+    more.addEventListener("click", function () {
+      var open = answer.classList.toggle("is-open");
+      more.textContent = open ? "Show less" : "Show all";
+      more.setAttribute("aria-expanded", open ? "true" : "false");
     });
+    answerBox.appendChild(more);
+    card.appendChild(answerBox);
+
+    var score = el("div", "result-score");
+    var line = el("p", "result-points");
+    line.appendChild(el("strong", "verdict-score font-mono tabular-nums", points(verdict.score)));
+    line.appendChild(el("span", "result-of", "/100"));
+    var elo = el("span", "result-elo font-mono tabular-nums");
+    elo.id = "eloDelta-" + label;
+    elo.hidden = true;
+    line.appendChild(elo);
+    score.appendChild(line);
+    var track = el("div", "score-bar-track");
+    track.setAttribute("aria-hidden", "true");
+    (part ? [["correct", "is-correct"], ["speed", "is-speed"], ["cost", "is-cost"]] : [["total", "is-correct"]])
+      .forEach(function (c) {
+        var seg = el("span", "score-bar-fill " + c[1]);
+        seg.style.setProperty("--p", String(part ? part[c[0]] : verdict.score));
+        track.appendChild(seg);
+      });
+    score.appendChild(track);
+    if (part) {
+      score.appendChild(el("p", "visually-hidden",
+        "Correctness " + points(part.correct) + " of 70, speed " + points(part.speed) + " of 15, cost " + points(part.cost) + " of 15"));
+    }
+    card.appendChild(score);
+
+    card.appendChild(el("p", "result-reason", verdict.reason || ""));
+
+    var stats = el("p", "result-stats font-mono tabular-nums");
+    [seconds(st.durationMs), costText(st.cost), st.steps + (st.steps === 1 ? " step" : " steps")].forEach(function (s) {
+      stats.appendChild(el("span", null, s));
+    });
+    card.appendChild(stats);
+    return card;
+  }
+
+  /* "Show all" only where the clamp really hides something */
+  function syncAnswers() {
+    document.querySelectorAll("#judgeScoresWrap .result-answer").forEach(function (a) {
+      var more = a.parentNode.querySelector(".result-more");
+      more.hidden = !a.classList.contains("is-open") && a.scrollHeight <= a.clientHeight + 1;
+    });
+  }
+  window.addEventListener("resize", syncAnswers);
+
+  /* the finished layout: cards and vote bar on top, the race folded away below */
+  function showResults() {
+    var panel = $("resultsPanel");
+    panel.classList.remove("d-none");
+    if (!instant) panel.classList.add("results-in");
+    var race = $("raceDetails");
+    race.classList.add("is-done");
+    race.open = false;
+    $("speedToggleBtn").hidden = true;
+    var dock = $("voteDock");
+    dock.classList.remove("d-none");
+    var side = meta.mode === "side";
+    if (side) {
+      dock.classList.add("is-done", "is-side");
+      $("voteAsk").classList.add("d-none");
+      $("voteResult").classList.remove("d-none");
+    }
+    if (bc && !instant) dock.classList.add("bc-dock-in");
+    syncAnswers();
+    if (!instant) window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
   }
 
   function renderResultsPanel(ev) {
     var panel = $("resultsPanel");
-    var scoresWrap = $("judgeScoresWrap");
-    if (!panel || !scoresWrap) return;
-    scoresWrap.textContent = "";
-    scoresWrap.dataset.lanes = String(labels.length);
+    var cards = $("judgeScoresWrap");
+    if (!panel || !cards) return;
+    cards.textContent = "";
+    cards.dataset.lanes = String(labels.length);
     winnerLabel = ev.winner_label;
     judgedShown = true;
     var verdicts = {};
     ev.verdicts.forEach(function (v) {
       verdicts[v.label] = { score: v.final_score, passed: v.check_passed, judgeScore: v.judge_score, reason: v.reason };
       finalScores[v.label] = v.final_score;
-      checkResults[v.label] = v.check_passed;
-    });
-
-    labels.forEach(function (label) {
-      var verdict = verdicts[label];
-      if (!verdict) return;
-      var isWinner = ev.winner_label === label;
-
-      /* lane header: score row, crown, winner outline */
-      var scoreVal = $("laneScoreVal-" + label);
-      if (scoreVal) {
-        scoreVal.textContent = verdict.score + " / 100";
-        scoreVal.classList.remove("is-pending");
-      }
-      var scoreBadge = $("laneScoreBadge-" + label);
-      if (scoreBadge) {
-        scoreBadge.textContent = "";
-        var check = checkBadge(verdict.passed);
-        scoreBadge.className = "aa-badge " + check.cls;
-        scoreBadge.appendChild(icon(check.icon));
-        scoreBadge.appendChild(document.createTextNode(check.text));
-      }
-      if (isWinner) {
-        var laneEl = $("lane-" + label);
-        if (laneEl) laneEl.classList.add("is-winner");
-        var crownSlot = $("laneCrownSlot-" + label);
-        if (crownSlot && !crownSlot.firstChild) {
-          var crown = crownSvg();
-          crown.classList.add("is-shown");
-          crownSlot.appendChild(crown);
-        }
-      }
     });
 
     var parts = scoreBreakdown(verdicts);
-    var order = labels.filter(function (l) { return verdicts[l]; })
-      .sort(function (x, y) { return verdicts[y].score - verdicts[x].score; });
-    order.forEach(function (label, pos) {
-      scoresWrap.appendChild(buildVerdictRow(label, pos + 1, verdicts[label], parts[label], ev.winner_label === label));
+    labels.forEach(function (label) {
+      if (!verdicts[label]) return;
+      cards.appendChild(buildCard(label, verdicts[label], parts[label], ev.winner_label === label));
+      if (ev.winner_label === label) $("lane-" + label).classList.add("is-winner");
     });
 
-    panel.classList.remove("d-none");
-    panel.classList.add("results-in");
-    var dock = $("voteDock");
-    var side = meta.mode === "side";
+    var order = labels.filter(function (l) { return verdicts[l]; })
+      .sort(function (x, y) { return verdicts[y].score - verdicts[x].score; });
+    var run = runId;
     var showDock = function () {
-      if (!dock || side) return;
-      dock.classList.remove("d-none");
-      if (bc) dock.classList.add("bc-dock-in");
+      if (run === runId) showResults();
     };
-    /* S-10: the verdict is staged over the dimmed board first; the vote dock slides in after it */
-    if (bc) {
+    /* S-10: the verdict is staged over the dimmed board first; the cards follow it */
+    if (bc && !instant) {
       bc.verdict(order.map(function (label, pos) {
         var v = verdicts[label];
         return { label: label, pos: pos + 1, score: v.score, part: parts[label], passed: v.passed, isWinner: ev.winner_label === label };
@@ -591,22 +364,12 @@
     } else {
       showDock();
     }
+    var side = meta.mode === "side";
     var sideNote = $("sideNote");
     if (sideNote) sideNote.hidden = !side;
-    if (!side && !meta.voted && !hasVoted) {
-      /* castVote waits for this read, so "before" is always read before the vote lands */
-      eloReady = eloSnapshot().then(function (map) { eloBefore = map; }).catch(function () { eloBefore = null; });
-    }
-    var link = $("verdictLink");
-    if (link) link.classList.remove("d-none");
-    updateRestNotes();
-    var winnerName = !winnerLabel ? null : revealed ? meta.participants[winnerLabel].realName : "Agent " + winnerLabel;
+    var winnerName = !winnerLabel ? null : displayName(winnerLabel);
     announce("Judging finished. " + (winnerName ? "The judge picked " + winnerName + "." : "The judge found no clear winner.") +
-      (hasVoted || side ? "" : " Cast your vote below."));
-    if (!winnerName) {
-      var verdictHeading = $("verdictHeading");
-      if (verdictHeading) verdictHeading.textContent = "Judge verdict: no clear winner";
-    }
+      (hasVoted || side || meta.voted ? "" : " Cast your vote below."));
   }
 
   /* ---------- reveal and vote ---------- */
@@ -622,16 +385,10 @@
     labels.forEach(function (label, idx) {
       var info = meta.participants[label];
       if (!info) return;
-      var identityEl = $("laneIdentity-" + label);
+      var full = info.provider + " \u00b7 " + info.model;
       var lane = function () {
         var nameEl = $("laneName-" + label);
-        if (nameEl) { nameEl.textContent = info.realName; nameEl.title = info.realName; }
-        var modelEl = $("laneModel-" + label);
-        if (modelEl) {
-          modelEl.textContent = info.provider + " \u00b7 " + info.model;
-          modelEl.title = info.provider + " \u00b7 " + info.model;
-          modelEl.classList.add("font-mono");
-        }
+        if (nameEl) { nameEl.textContent = info.realName; nameEl.title = info.realName + ", " + full; }
       };
       var race = function () {
         var raceNameEl = $("raceName-" + label);
@@ -641,66 +398,128 @@
       };
       var verdict = function () {
         var verdictName = $("verdictName-" + label);
-        if (verdictName) verdictName.textContent = info.realName + " (Agent " + label + ")";
+        if (!verdictName) return;
+        verdictName.textContent = info.realName;
+        verdictName.title = full;
       };
       if (animate && bc) {
         var delay = idx * 180;
-        bc.flip(identityEl && identityEl.querySelector(".lane-name-wrap"), lane, delay);
-        bc.flip($("raceNameCol-" + label), race, delay + 60);
-        bc.flip($("verdictName-" + label), verdict, delay + 120);
+        var card = $("card-" + label);
+        bc.flip(card && card.querySelector(".result-who"), verdict, delay);
+        race();
+        lane();
         return;
-      }
-      if (animate && identityEl) {
-        identityEl.classList.remove("is-flipping");
-        void identityEl.offsetWidth;
-        identityEl.classList.add("is-flipping");
       }
       lane();
       race();
       verdict();
     });
+    showCompareLink();
   }
 
-  /* Shows the result of a vote: buttons locked, names revealed, a status line.
-     `already` is true when the visitor voted earlier (page reload or replay). */
+  function showCompareLink() {
+    var link = $("compareLink");
+    if (!link) return;
+    if (!agentIds) {
+      agentIds = window.AgentArena.fetchJson("/api/agents").then(function (body) {
+        var map = {};
+        (body.agents || []).forEach(function (a) { map[a.display_name] = a.id; });
+        return map;
+      });
+    }
+    agentIds.then(function (map) {
+      var ids = labels.map(function (l) { return meta.participants[l] && map[meta.participants[l].realName]; }).filter(Boolean);
+      if (ids.length < 2) return;
+      link.href = "/compare?agents=" + ids.join(",");
+      link.classList.remove("d-none");
+    }).catch(function () { agentIds = null; });
+  }
+
+  /* T-410: the headline under the reveal: did you agree with the judge? (winner_label of
+     judge_result; null means the judge found no clear winner, which counts as a tie) */
+  function agreementText(choice, judgeLabel) {
+    var agreed = choice === "tie" ? !judgeLabel : choice === judgeLabel;
+    return agreed ? "You agreed with the judge" : "You and the judge disagreed";
+  }
+
+  function storyText(choice, judgeLabel) {
+    var yours = choice === "tie" ? "You called it a tie." : "You picked " + displayName(choice) + ".";
+    var judges = judgeLabel ? "The judge picked " + displayName(judgeLabel) + "." : "The judge found no clear winner.";
+    /* T-604-B: say that Elo follows votes when the two differ */
+    return yours + " " + judges + (choice !== "tie" && judgeLabel && choice !== judgeLabel ? " Elo follows your vote." : "");
+  }
+
+  function showAgreement(choice) {
+    var line = $("voteAgreement");
+    var feedback = $("voteFeedback");
+    if (!line || !feedback) return;
+    line.textContent = choice ? agreementText(choice, winnerLabel) : "You already voted";
+    feedback.textContent = choice ? storyText(choice, winnerLabel)
+      : "You already voted on this battle. The real names are on the cards.";
+  }
+
+  function markYourPick(choice) {
+    var marks = choice && choice !== "tie" && $("cardMarks-" + choice);
+    if (!marks || marks.querySelector(".result-yours")) return;
+    $("card-" + choice).classList.add("is-yours");
+    marks.appendChild(el("span", "result-pick result-yours", "Your pick"));
+  }
+
+  /* T-508: how the vote moved each Elo, from the vote's own answer */
+  function showEloDeltas(animate) {
+    if (!meta.eloChange) return;
+    labels.forEach(function (label) {
+      var cell = $("eloDelta-" + label);
+      var move = meta.eloChange[label];
+      if (!cell || !move) return;
+      var d = move.change;
+      var fmt = function (x) { return signed(d === 0 ? 0 : x) + " Elo"; };
+      cell.className = "result-elo font-mono tabular-nums " + (d > 0 ? "is-up" : d < 0 ? "is-down" : "is-flat");
+      cell.title = "Elo " + move.before + " \u2192 " + move.after;
+      cell.hidden = false;
+      /* S-10: the change counts up, next to the revealed name */
+      if (bc && animate) bc.count(cell, d, fmt, { from: 0, ms: 900, delay: 550 });
+      else cell.textContent = fmt(d);
+    });
+  }
+
+  /* the vote made earlier (reload, or another tab), from the battle history */
+  function readMyVote() {
+    if (meta.myChoice) return Promise.resolve(meta.myChoice);
+    return window.AgentArena.fetchJson("/api/battles/history?status=all&limit=100").then(function (body) {
+      var item = (body.battles || []).filter(function (b) { return String(b.id) === String(battleId); })[0];
+      if (!item || !item.my_vote) return null;
+      return item.my_vote.label || "tie";
+    }).catch(function () { return null; });
+  }
+
+  /* Shows the result of a vote: names revealed, your pick marked, the two verdicts in words.
+     `already` is true when the visitor voted earlier (page reload or "Watch again"). */
   function showVoted(choice, already) {
     hasVoted = true;
     meta.voted = true;
     var dock = $("voteDock");
     if (dock) dock.classList.add("is-done");
-    if (already) {
-      labels.forEach(function (label) {
-        var cell = $("eloDelta-" + label);
-        if (cell) { cell.textContent = "\u2013"; cell.title = "Voted earlier"; }
-      });
+    $("voteAsk").classList.add("d-none");
+    $("voteResult").classList.remove("d-none");
+    if (choice) {
+      var btn = $("voteButtons").querySelector('button[data-value="' + choice + '"]');
+      if (btn) btn.classList.add("is-picked");  /* share.js reads the vote from here */
     }
-    var buttons = $("voteButtons").querySelectorAll("button");
-    buttons.forEach(function (b) {
-      /* aria-disabled, not disabled: a disabled button drops keyboard focus to <body> */
-      b.setAttribute("aria-disabled", "true");
-      if (choice && b.dataset.value === choice) {
-        b.classList.add("is-picked");
-        b.insertBefore(icon("bi bi-check-lg"), b.firstChild);
-      }
-    });
     revealAgentIdentities(!already);
-
-    var feedback = $("voteFeedback");
-    if (feedback) {
-      var text;
-      if (already) {
-        text = "You already voted on this battle. The real model behind each lane is shown above.";
-      } else {
-        var picked = choice === "tie" ? "a tie" : meta.participants[choice].realName + " (Agent " + choice + ")";
-        text = "Vote recorded for " + picked + ". The real model behind each lane is now shown above. The leaderboard has been updated.";
-      }
-      feedback.textContent = "";
-      feedback.appendChild(icon("bi bi-check-circle-fill"));
-      feedback.appendChild(el("span", null, text));
-      feedback.classList.remove("d-none");
+    showEloDeltas(!already);
+    if (already) {
+      var run = runId;
+      readMyVote().then(function (mine) {
+        if (run !== runId) return;
+        meta.myChoice = mine;
+        markYourPick(mine);
+        showAgreement(mine);
+      });
+    } else {
+      markYourPick(choice);
+      showAgreement(choice);
     }
-    /* No toast here: the role="status" feedback line above announces the vote itself */
-    if (!already) showAgreement(choice);
     publishResult();
   }
 
@@ -720,54 +539,26 @@
     }));
   }
 
-  /* T-410: one line under the reveal comparing the vote with the judge's pick (winner_label of
-     judge_result; null means the judge found no clear winner, which counts as a tie) */
-  function agreementText(choice, judgeLabel) {
-    var yours = choice === "tie" ? "Tie" : "Agent " + choice;
-    var judges = judgeLabel ? "Agent " + judgeLabel : "Tie";
-    var agreed = choice === "tie" ? !judgeLabel : choice === judgeLabel;
-    return "Your vote: " + yours + " \u00b7 Judge's pick: " + judges + " \u00b7 You " +
-      (agreed ? "agreed" : "disagreed") + " with the judge";
-  }
-
-  function showAgreement(choice) {
-    var line = $("voteAgreement");
-    if (!line) return;
-    var text = agreementText(choice, winnerLabel);
-    line.textContent = text;
-    line.classList.remove("d-none");
-    announce(text + ".");
-  }
-
-  /* T-604-B: when the vote differs from the judge's pick, say that Elo follows votes (the vote
-     response carries each lane's Elo move) */
-  function explainEloMove(choice, reveal) {
-    var line = $("voteAgreement");
-    if (!line || !reveal || choice === "tie" || !winnerLabel || choice === winnerLabel) return;
-    var move = {};
-    reveal.forEach(function (r) { move[r.label] = r.elo_change; });
-    if (move[choice] == null || move[winnerLabel] == null) return;
-    var fmt = function (n) { return (n > 0 ? "+" : n < 0 ? "\u2212" : "\u00b1") + Math.abs(n); };
-    line.textContent += ". Elo follows human votes, not the judge: Agent " + choice + " " + fmt(move[choice]) +
-      ", the judge's pick (Agent " + winnerLabel + ") " + fmt(move[winnerLabel]);
-  }
-
   function castVote(choice) {
     if (hasVoted || voting) return;
     voting = true;
     var participantId = choice === "tie" ? null : participantIds[choice];
-    (eloReady || Promise.resolve()).then(function () {
-      return window.AgentArena.fetchJson("/api/battles/" + battleId + "/vote", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ participant_id: participantId })
-      });
+    window.AgentArena.fetchJson("/api/battles/" + battleId + "/vote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ participant_id: participantId })
     }).then(function (body) {
-      body.reveal.forEach(function (r) { setIdentity(r.label, r); });
+      meta.myChoice = choice;
+      meta.eloChange = {};
+      body.reveal.forEach(function (r) {
+        setIdentity(r.label, r);
+        meta.eloChange[r.label] = { change: r.elo_change, before: r.elo_before, after: r.elo_after };
+      });
       showVoted(choice, false);
-      explainEloMove(choice, body.reveal);
       try { sessionStorage.setItem("aa-voted-battle", JSON.stringify({ battle: battleId, at: Date.now() })); } catch (e) { /* S-09: no arrival animation */ }
-      return eloSnapshot().then(showEloDeltas).catch(function () { return null; });
+      /* the vote bar was replaced; keep the keyboard on the next step */
+      var next = document.querySelector("#voteResult .btn-primary");
+      if (next) next.focus({ preventScroll: true });
     }).catch(function (err) {
       window.AgentArena.showToast(err.message, "danger");
     }).then(function () { voting = false; });
@@ -775,21 +566,15 @@
 
   function setupVoteBox() {
     var voteButtons = $("voteButtons");
-    var voteFeedback = $("voteFeedback");
     if (!voteButtons) return;
     voteButtons.textContent = "";
-    if (voteFeedback) {
-      voteFeedback.classList.add("d-none");
-      voteFeedback.textContent = "";
-    }
-    var agreement = $("voteAgreement");
-    if (agreement) {
-      agreement.classList.add("d-none");
-      agreement.textContent = "";
-    }
+    $("voteAsk").classList.remove("d-none");
+    $("voteResult").classList.add("d-none");
+    $("voteAgreement").textContent = "";
+    $("voteFeedback").textContent = "";
 
-    var choices = labels.map(function (l) { return { value: l, text: "Agent " + l, dot: "lane-dot-" + l.toLowerCase() }; });
-    choices.push({ value: "tie", text: "Tie", dot: null });
+    var choices = labels.map(function (l) { return { value: l, text: "Agent " + l }; });
+    choices.push({ value: "tie", text: "Tie" });
 
     choices.forEach(function (choice, idx) {
       var btn = el("button", "vote-btn");
@@ -798,13 +583,8 @@
       /* T-410: 1-4 vote for lane A-D, 0 or T for a tie; the hint is visual, aria-keyshortcuts tells screen readers */
       var keys = choice.value === "tie" ? "0 T" : String(idx + 1);
       btn.setAttribute("aria-keyshortcuts", keys);
-      if (choice.dot) {
-        var t = el("span", "lane-tag lane-" + choice.value.toLowerCase(), choice.value);
-        t.setAttribute("aria-hidden", "true");
-        btn.appendChild(t);
-      } else {
-        btn.appendChild(el("span", "lane-tag lane-tie", "="));
-      }
+      if (choice.value === "tie") btn.appendChild(lanes.laneTag("=", "lane-tie"));
+      else btn.appendChild(lanes.laneTag(choice.value, "lane-" + choice.value.toLowerCase()));
       btn.appendChild(el("span", "vote-text", choice.text));
       var kbd = el("kbd", "vote-kbd", choice.value === "tie" ? "0" : String(idx + 1));
       kbd.setAttribute("aria-hidden", "true");
@@ -837,198 +617,41 @@
 
   function selectMobileLane(label) {
     activeMobileLane = label;
-    var tabs = $("laneMobileTabs");
-    var grid = $("battleLanesGrid");
-    if (tabs) {
-      tabs.querySelectorAll(".lane-tab").forEach(function (b) {
-        b.setAttribute("aria-pressed", b.dataset.lane === label ? "true" : "false");
-      });
-    }
-    if (grid) {
-      grid.querySelectorAll(".battle-lane").forEach(function (laneEl) {
-        laneEl.classList.toggle("is-mobile-active", laneEl.dataset.lane === label);
-      });
-    }
+    document.querySelectorAll("#laneMobileTabs .lane-tab").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.dataset.lane === label ? "true" : "false");
+    });
+    document.querySelectorAll("#battleLanesGrid .battle-lane").forEach(function (laneEl) {
+      laneEl.classList.toggle("is-mobile-active", laneEl.dataset.lane === label);
+    });
     /* a lane hidden with display:none could not follow its newest step; jump to the latest now */
     var timeline = $("laneTimeline-" + label);
     if (timeline) timeline.scrollTop = timeline.scrollHeight;
-  }
-
-  function buildRaceRow(label) {
-    var row = el("div", "race-track-row lane-" + label.toLowerCase());
-    row.id = "raceRow-" + label;
-
-    /* S-10: live position, and token and cost tickers, broadcast timing-tower style */
-    var pos = el("span", "race-pos font-mono tabular-nums", "P" + (labels.indexOf(label) + 1));
-    pos.id = "racePos-" + label;
-
-    var nameCol = el("div", "race-name");
-    nameCol.id = "raceNameCol-" + label;
-    var tag = el("span", "lane-tag", label);
-    tag.setAttribute("aria-hidden", "true");
-    nameCol.appendChild(tag);
-    var nameSpan = el("span", null, "Agent " + label);
-    nameSpan.id = "raceName-" + label;
-    nameCol.appendChild(nameSpan);
-
-    var track = el("div", "race-track");
-    track.style.setProperty("--n", String(meta.maxSteps));
-    var fill = el("div", "race-fill lane-" + label.toLowerCase());
-    fill.id = "raceFill-" + label;
-    track.appendChild(fill);
-
-    var count = el("div", "race-count tabular-nums font-mono", "0 / " + meta.maxSteps);
-    count.id = "raceCount-" + label;
-
-    var time = el("div", "race-time tabular-nums font-mono", "0.00s");
-    time.id = "raceTime-" + label;
-
-    var tok = el("div", "race-tok tabular-nums font-mono", "0");
-    tok.id = "raceTok-" + label;
-    tok.title = "Tokens used";
-    var cost = el("div", "race-cost tabular-nums font-mono", "$0.0000");
-    cost.id = "raceCost-" + label;
-    cost.title = "Cost so far";
-
-    row.appendChild(pos);
-    row.appendChild(nameCol);
-    row.appendChild(track);
-    row.appendChild(tok);
-    row.appendChild(cost);
-    row.appendChild(count);
-    row.appendChild(time);
-    return row;
-  }
-
-  function buildTab(label, idx) {
-    var li = el("li");
-    var btn = el("button", "lane-tab");
-    btn.type = "button";
-    btn.dataset.lane = label;
-    btn.setAttribute("aria-pressed", idx === 0 ? "true" : "false");
-    btn.setAttribute("aria-controls", "lane-" + label);
-    var top = el("span", "d-inline-flex align-items-center gap-1");
-    var tabTag = el("span", "lane-tag lane-" + label.toLowerCase(), label);
-    tabTag.setAttribute("aria-hidden", "true");
-    top.appendChild(tabTag);
-    var tabName = el("span");
-    tabName.appendChild(el("span", "tab-word", "Agent "));
-    tabName.appendChild(document.createTextNode(label));
-    top.appendChild(tabName);
-    var st = el("span", "tab-status", "Waiting");
-    st.id = "tabStatus-" + label;
-    btn.appendChild(top);
-    btn.appendChild(st);
-    btn.addEventListener("click", function () { selectMobileLane(label); });
-    li.appendChild(btn);
-    return li;
-  }
-
-  function buildLane(label, idx) {
-    var lane = el("section", "battle-lane lane-" + label.toLowerCase() + (idx === 0 ? " is-mobile-active" : ""));
-    lane.id = "lane-" + label;
-    lane.dataset.lane = label;
-    lane.setAttribute("aria-labelledby", "laneName-" + label);
-
-    var header = el("div", "lane-header");
-
-    var identity = el("div", "lane-identity");
-    identity.id = "laneIdentity-" + label;
-    var nameWrap = el("div", "lane-name-wrap");
-    var laneTag = el("span", "lane-tag lane-tag-lg", label);
-    laneTag.setAttribute("aria-hidden", "true");
-    nameWrap.appendChild(laneTag);
-    var textWrap = el("div", "min-w-0");
-    textWrap.style.minWidth = "0";
-    var nameRow = el("div", "lane-name-row");
-    var nameEl = el("h2", "lane-name", "Agent " + label);
-    nameEl.id = "laneName-" + label;
-    var crownSlot = el("span", "d-inline-flex");
-    crownSlot.id = "laneCrownSlot-" + label;
-    nameRow.appendChild(nameEl);
-    nameRow.appendChild(crownSlot);
-    var modelSub = el("span", "lane-model-sub", "Identity hidden until you vote");
-    modelSub.id = "laneModel-" + label;
-    textWrap.appendChild(nameRow);
-    textWrap.appendChild(modelSub);
-    nameWrap.appendChild(textWrap);
-
-    var statusPill = el("span", "status-pill aa-badge-neutral", "Waiting");
-    statusPill.id = "laneStatus-" + label;
-
-    var lanePos = el("span", "lane-pos font-mono tabular-nums", "P" + (idx + 1));
-    lanePos.id = "lanePos-" + label;
-    lanePos.title = "Position in the running order";
-    var right = el("span", "lane-identity-right");
-    right.appendChild(lanePos);
-    right.appendChild(statusPill);
-    identity.appendChild(nameWrap);
-    identity.appendChild(right);
-
-    var metrics = el("div", "lane-metrics tabular-nums");
-    [
-      { label: "Time", id: "laneTime-" + label, val: "0.00s" },
-      { label: "Steps", id: "laneSteps-" + label, val: "0" },
-      { label: "Tokens", id: "laneTokens-" + label, val: "0" },
-      { label: "Cost", id: "laneCost-" + label, val: "$0.0000" }
-    ].forEach(function (m) {
-      var cell = el("div");
-      cell.appendChild(el("span", null, m.label));
-      var val = el("span", "lane-metric-val font-mono", m.val);
-      val.id = m.id;
-      cell.appendChild(val);
-      metrics.appendChild(cell);
-    });
-
-    var score = el("div", "lane-score");
-    var scoreLeft = el("span", "lane-score-label", "Score");
-    var scoreRight = el("span", "d-inline-flex align-items-center gap-2");
-    var scoreBadge = el("span");
-    scoreBadge.id = "laneScoreBadge-" + label;
-    var scoreVal = el("span", "lane-score-val font-mono tabular-nums is-pending", "Pending");
-    scoreVal.id = "laneScoreVal-" + label;
-    scoreRight.appendChild(scoreBadge);
-    scoreRight.appendChild(scoreVal);
-    score.appendChild(scoreLeft);
-    score.appendChild(scoreRight);
-
-    header.appendChild(identity);
-    header.appendChild(metrics);
-    header.appendChild(score);
-
-    var timeline = el("div", "lane-timeline");
-    timeline.id = "laneTimeline-" + label;
-    timeline.tabIndex = 0;
-    timeline.setAttribute("role", "region");
-    timeline.setAttribute("aria-label", "Steps of Agent " + label);
-    var wait = el("div", "lane-wait", "Waiting for the first step…");
-    wait.id = "laneWait-" + label;
-    timeline.appendChild(wait);
-
-    lane.appendChild(header);
-    lane.appendChild(timeline);
-    return lane;
   }
 
   function renderInitialLayout() {
     var raceWrap = $("raceBarTracks");
     var tabs = $("laneMobileTabs");
     var grid = $("battleLanesGrid");
-    var resultsPanel = $("resultsPanel");
-    var link = $("verdictLink");
 
-    if (resultsPanel) { resultsPanel.classList.add("d-none"); resultsPanel.classList.remove("results-in"); }
+    var panel = $("resultsPanel");
+    panel.classList.add("d-none");
+    panel.classList.remove("results-in");
     var dock = $("voteDock");
-    if (dock) { dock.classList.add("d-none"); dock.classList.remove("is-done"); }
-    if (link) link.classList.add("d-none");
-    if (raceWrap) raceWrap.textContent = "";
-    if (tabs) tabs.textContent = "";
-    if (grid) { grid.textContent = ""; grid.dataset.lanes = String(labels.length); }
+    dock.classList.add("d-none");
+    dock.classList.remove("is-done", "is-side", "bc-dock-in");
+    var race = $("raceDetails");
+    race.classList.remove("is-done");
+    race.open = true;
+    $("speedToggleBtn").hidden = false;
+    raceWrap.textContent = "";
+    tabs.textContent = "";
+    grid.textContent = "";
+    grid.dataset.lanes = String(labels.length);
 
     labels.forEach(function (label, idx) {
-      if (raceWrap) raceWrap.appendChild(buildRaceRow(label));
-      if (tabs) tabs.appendChild(buildTab(label, idx));
-      if (grid) grid.appendChild(buildLane(label, idx));
+      raceWrap.appendChild(lanes.towerRow(label, "Agent " + label, meta.maxSteps, idx + 1));
+      tabs.appendChild(lanes.tab(label, idx === 0, selectMobileLane));
+      grid.appendChild(lanes.lane(label, "Agent " + label, idx === 0));
     });
     activeMobileLane = labels[0];
     setupVoteBox();
@@ -1037,8 +660,16 @@
 
   /* ---------- events ---------- */
 
+  /* a finished battle stays behind its loading box until every event is drawn */
+  function showStage() {
+    clearStateBox();
+    var stage = $("raceStage");
+    if (stage) stage.classList.remove("is-pending");
+  }
+
   function handleEvent(ev) {
     if (ev.type === "battle_started") {
+      if (instant) return;
       /* the lane clocks start now, on the server's time scale */
       timeScale = ev.time_scale || timeScale;
       t0 = performance.now();
@@ -1047,12 +678,12 @@
       return;
     }
     if (ev.type === "judging_started") {
-      updateRestNotes();
       setBattleStatus("Judging", "status-judging");
       announce("All agents finished. The judge is scoring the answers.");
       return;
     }
     if (ev.type === "judge_result") {
+      if (instant) showStage();
       renderResultsPanel(ev);
       if (meta.mode === "side") publishResult();
       else if (meta.voted) showVoted(null, true);
@@ -1061,7 +692,7 @@
     if (ev.type === "battle_finished") {
       closeStream();  /* before the server ends the response, so EventSource does not reconnect and replay */
       battleDone = true;
-      updateRestNotes();
+      if (instant && !judgedShown) showStage();  /* a battle that ended without a verdict */
       setClock(ev.duration_ms || 0);
       setBattleStatus("Finished", "status-finished");
       return;
@@ -1092,20 +723,20 @@
       st.status = "Done";
       st.running = false;
       st.durationMs = ev.duration_ms || st.durationMs;
+      st.answer = ev.final_answer || "";
       /* polite, so a screen reader hears each finish without the lanes being read out (T-305-b) */
       announce("Agent " + label + " finished in " + seconds(st.durationMs) + ".");
     } else if (ev.type === "agent_error") {
       st.status = "Error";
       st.running = false;
       st.durationMs = ev.duration_ms || st.durationMs;
+      st.error = ev.error || "";
       announce("Agent " + label + " stopped with an error.");
     }
 
-    updateLaneMetrics(label);
-    if (bc) bc.race(ev, laneState, displayName);
-    var card = buildStepCard(ev);
-    if (card) appendStepCard(label, card);
-    if (ev.type === "agent_finished" || ev.type === "agent_error") updateRestNotes();
+    updateLane(label);
+    if (bc && !instant) bc.race(ev, laneState, displayName);
+    lanes.addStep(label, ev, meta.maxSteps, !instant);
   }
 
   /* ---------- stream control ---------- */
@@ -1118,11 +749,16 @@
     resetState();
     renderInitialLayout();
     if (meta.voted || meta.mode === "side") revealAgentIdentities();
+    var stage = $("raceStage");
+    var run = ++runId;
+    if (instant) {
+      setBattleStatus("Loading", "status-judging");
+      openStream();
+      return;
+    }
     clearStateBox();
     /* R-05: the lanes are laid out, the stage no longer needs to hold their room */
-    var stage = $("raceStage");
     if (stage) stage.classList.remove("is-pending");
-    var run = ++runId;
     /* S-10: the stream opens on "lights out"; without broadcast.js it opens at once */
     setBattleStatus("On the grid", "status-judging");
     (bc ? bc.startLights($("raceStage")) : Promise.resolve()).then(function () {
@@ -1131,8 +767,9 @@
   }
 
   function openStream() {
-    setBattleStatus("Connecting", "status-judging");
-    source = new EventSource("/api/battles/" + battleId + "/stream?speed=" + speedMultiplier);
+    if (!instant) setBattleStatus("Connecting", "status-judging");
+    var speed = instant ? 1000 : speedMultiplier;
+    source = new EventSource("/api/battles/" + battleId + "/stream?speed=" + speed);
     connectTimer = setTimeout(function () {
       closeStream();
       setBattleStatus("Disconnected", "status-error");
@@ -1173,8 +810,6 @@
     var category = window.AgentArena.categoryLabels[task.category] || task.category;
     var difficulty = task.difficulty.charAt(0).toUpperCase() + task.difficulty.slice(1);
     var titleEl = $("battleTaskTitle");
-    var catEl = $("battleTaskCategory");
-    var diffEl = $("battleTaskDifficulty");
     var promptEl = $("battleTaskPrompt");
     var promptToggle = $("promptToggle");
     var replayBtn = $("replayBtn");
@@ -1183,17 +818,14 @@
 
     if (titleEl) titleEl.textContent = task.title;
     document.title = task.title + " — Live battle — AgentArena";
-    catEl.textContent = category;
-    catEl.className = "aa-badge " + window.AgentArena.getCategoryBadgeClass(category);
-    diffEl.textContent = difficulty;
-    diffEl.className = "aa-badge " + window.AgentArena.getDifficultyBadgeClass(difficulty);
+    $("battleTaskCategory").textContent = category;
+    $("battleTaskDifficulty").textContent = difficulty;
     if (promptEl) promptEl.textContent = task.prompt;
     if (maxLabel) maxLabel.textContent = "Steps used, max " + meta.maxSteps;
     var modeEl = $("battleMode");
     if (modeEl) {
-      modeEl.hidden = false;
       modeEl.textContent = meta.mode === "side" ? "Side by side" : "Blind";
-      modeEl.className = "aa-badge mode-badge" + (meta.mode === "side" ? " is-side" : "");
+      modeEl.className = "battle-tag mode-badge" + (meta.mode === "side" ? " is-side" : "");
       modeEl.title = meta.mode === "side" ? "Names shown from the start, no vote, not counted on the leaderboard"
         : "Names hidden until you vote";
     }
@@ -1202,7 +834,7 @@
       syncPromptToggle();
       promptToggle.addEventListener("click", function () {
         var open = promptEl.classList.toggle("is-open");
-        promptToggle.textContent = open ? "Show less" : "Show full prompt";
+        promptToggle.textContent = open ? "Hide prompt" : "Show prompt";
         promptToggle.setAttribute("aria-expanded", open ? "true" : "false");
         /* the open prompt scrolls (max-height), so keyboard users need to be able to focus it */
         if (open) {
@@ -1217,26 +849,32 @@
       });
     }
 
-    if (replayBtn) replayBtn.addEventListener("click", startStream);
+    if (replayBtn) {
+      replayBtn.addEventListener("click", function () {
+        instant = false;
+        startStream();
+      });
+    }
 
     if (speedBtn) {
       speedBtn.addEventListener("click", function () {
         speedMultiplier = speedMultiplier === 1 ? 2 : 1;
         /* constant label, state lives in aria-pressed (a label that flips plus aria-pressed reads twice) */
         speedBtn.setAttribute("aria-pressed", speedMultiplier === 2 ? "true" : "false");
+        instant = false;
         startStream();
       });
     }
   }
 
-  /* "Show full prompt" only when the two-line prompt is clipped. The server renders the prompt,
+  /* "Show prompt" only when the one-line prompt is clipped. The server renders the prompt,
      so this runs before the first data arrives and the link never pops in or out (R-05). */
   function syncPromptToggle() {
     var promptEl = $("battleTaskPrompt");
     var promptToggle = $("promptToggle");
     if (!promptEl || !promptToggle) return;
     var open = promptEl.classList.contains("is-open");
-    var clipped = promptEl.scrollHeight > promptEl.clientHeight + 1;
+    var clipped = promptEl.scrollWidth > promptEl.clientWidth + 1;
     promptToggle.classList.toggle("d-none", !open && !clipped);
   }
   syncPromptToggle();
@@ -1250,7 +888,6 @@
   }
 
   function startBattle(state) {
-    clearStateBox();
     labels = [];
     meta = {
       task: state.battle.task, maxSteps: state.battle.max_steps, voted: state.battle.voted, participants: {},
@@ -1263,6 +900,7 @@
       if (p.display_name) setIdentity(p.label, p);
     });
     activeMobileLane = labels[0];
+    instant = state.battle.status === "finished";
     showHeader();
     startStream();
   }

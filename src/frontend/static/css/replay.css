@@ -1,20 +1,14 @@
 /* AgentArena — battle replay (replay.css, S-04)
-   The lanes, running order and header come from battle.css; this file adds the transport bar:
-   play and restart, the timeline and the speed slider. Tokens come from main.css. */
-
-.replay-total {
-  margin-left: var(--sp-1);
-  font-size: 0.875rem;
-  color: var(--muted);
-}
+   The header, running order and lanes come from battle.css; this file adds the transport row:
+   play and restart, the timeline, the time and the speed. Tokens come from main.css. */
 
 .replay-transport {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(220px, 300px);
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: var(--sp-3) var(--sp-5);
-  margin-bottom: var(--sp-4);
-  padding: var(--sp-3) var(--sp-4);
+  gap: var(--sp-3) var(--sp-6);
+  margin-bottom: var(--gap-panel);
+  padding: var(--sp-4) var(--sp-6);
 }
 
 .replay-buttons {
@@ -22,7 +16,6 @@
   gap: var(--sp-2);
 }
 
-/* the same small buttons as the battle header's 2x speed and Replay */
 .replay-buttons .btn {
   display: inline-flex;
   align-items: center;
@@ -31,26 +24,25 @@
 
 .replay-play {
   gap: var(--sp-1);
-  min-width: 96px;
+  min-width: 104px;
 }
 
-.replay-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  min-width: 0;
-}
-
-.replay-speed-head {
+.replay-time {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
+  gap: var(--sp-1);
+  margin: 0;
+  font-size: var(--fs-data);
+  white-space: nowrap;
 }
 
-.replay-speed-out {
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--ink);
+.replay-total {
+  color: var(--muted);
+}
+
+.replay-time .status-pill {
+  min-width: 8.5em;
+  margin-left: var(--sp-3);
 }
 
 /* a flat track with a square thumb, in ink like the rest of the controls */
@@ -72,27 +64,27 @@
 
 /* the played part in ink: replay.js keeps --fill (0% to 100%) in step with the value */
 .replay-range::-webkit-slider-runnable-track {
-  height: 4px;
+  height: 6px;
   background: linear-gradient(to right, var(--ink) var(--fill, 0%), var(--border-strong) var(--fill, 0%));
   border-radius: 2px;
 }
 
 .replay-range::-moz-range-track {
-  height: 4px;
+  height: 6px;
   background: var(--border-strong);
   border-radius: 2px;
 }
 
 .replay-range::-moz-range-progress {
-  height: 4px;
+  height: 6px;
   background: var(--ink);
   border-radius: 2px;
 }
 
 .replay-range::-webkit-slider-thumb {
   width: 14px;
-  height: 18px;
-  margin-top: -7px;
+  height: 22px;
+  margin-top: -8px;
   background: var(--ink);
   border: 2px solid var(--surface);
   border-radius: var(--r-1);
@@ -102,22 +94,43 @@
 
 .replay-range::-moz-range-thumb {
   width: 12px;
-  height: 16px;
+  height: 20px;
   background: var(--ink);
   border: 2px solid var(--surface);
   border-radius: var(--r-1);
 }
 
-.replay-marks {
-  display: flex;
-  justify-content: space-between;
-  padding: 0 1px;
-  font-size: 0.6875rem;
-  color: var(--muted);
+@media (max-width: 991.98px) {
+  .replay-transport {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--sp-3);
+    padding: var(--sp-3);
+  }
+
+  .replay-seek {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .replay-time {
+    justify-self: end;
+  }
+
+  .replay-speed {
+    grid-column: 1 / -1;
+  }
+
+  .replay-speed > .btn {
+    flex: 1 1 0;
+  }
 }
 
-@media (max-width: 767.98px) {
-  .replay-transport {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 575.98px) {
+  .replay-time {
+    font-size: var(--fs-body);
+  }
+
+  .replay-time .status-pill {
+    display: none;
   }
 }

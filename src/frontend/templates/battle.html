@@ -9,103 +9,102 @@
 <div id="battlePage" data-battle-id="{{ battle_id }}" hidden></div>
 <div id="liveAnnouncer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
     <div class="container">
-      <!-- Battle header: task on the left, race clock and controls on the right -->
+      <!-- Battle header: the task on the left, the race clock and two quiet controls on the right -->
       <section class="battle-header" aria-labelledby="battleTaskTitle">
         <div class="battle-head-main">
           {%- set task = battle.task %}
           {%- set cat = {"math": "Math", "code": "Code", "file_qa": "File QA", "reasoning": "Reasoning", "arena_hard": "Arena Hard"}.get(task.category, task.category) %}
-          {%- set cat_class = {"math": "math", "code": "code", "file_qa": "fileqa", "reasoning": "reasoning", "arena_hard": "arenahard"}.get(task.category, "neutral") %}
           <div class="battle-meta">
-            <span class="aa-eyebrow">Battle {{ battle_id }}</span>
-            <span id="battleTaskCategory" class="aa-badge aa-badge-{{ cat_class }}">{{ cat }}</span>
-            <span id="battleTaskDifficulty" class="aa-badge aa-badge-{{ task.difficulty }}">{{ task.difficulty|capitalize }}</span>
-            <span id="battleMode" class="aa-badge mode-badge{% if battle.mode == 'side' %} is-side{% endif %}" title="{{ 'Names shown from the start, no vote, not counted on the leaderboard' if battle.mode == 'side' else 'Names hidden until you vote' }}">{{ "Side by side" if battle.mode == "side" else "Blind" }}</span>
+            <span>Battle {{ battle_id }}</span>
+            <span id="battleTaskCategory" class="battle-tag">{{ cat }}</span>
+            <span id="battleTaskDifficulty" class="battle-tag">{{ task.difficulty|capitalize }}</span>
+            <span id="battleMode" class="battle-tag mode-badge{% if battle.mode == 'side' %} is-side{% endif %}" title="{{ 'Names shown from the start, no vote, not counted on the leaderboard' if battle.mode == 'side' else 'Names hidden until you vote' }}">{{ "Side by side" if battle.mode == "side" else "Blind" }}</span>
           </div>
           <h1 id="battleTaskTitle" class="battle-title">{{ task.title }}</h1>
-          <p id="battleTaskPrompt" class="battle-prompt">{{ task.prompt }}</p>
-          <button id="promptToggle" type="button" class="step-more" aria-expanded="false">Show full prompt</button>
+          <div class="battle-prompt-row">
+            <p id="battleTaskPrompt" class="battle-prompt">{{ task.prompt }}</p>
+            <button id="promptToggle" type="button" class="step-more" aria-expanded="false">Show prompt</button>
+          </div>
         </div>
         <div class="battle-control">
           <div class="battle-clockbox">
-            <span class="aa-label">Race clock</span>
-            <span class="battle-clock" aria-hidden="true"><strong id="battleClockVal" class="font-mono tabular-nums">0:00.0</strong></span>
             <span id="battleStatusPill" class="status-pill status-judging">Loading</span>
+            <span class="battle-clock" aria-hidden="true"><strong id="battleClockVal" class="font-mono tabular-nums">0:00.0</strong></span>
           </div>
           <div class="battle-buttons">
-            <button id="speedToggleBtn" type="button" class="btn btn-outline-secondary btn-sm" aria-pressed="false">2x speed</button>
-            <button id="replayBtn" type="button" class="btn btn-outline-secondary btn-sm">
-              <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Replay
+            <button id="speedToggleBtn" type="button" class="btn btn-link-quiet btn-sm" aria-pressed="false">2x speed</button>
+            <button id="replayBtn" type="button" class="btn btn-link-quiet btn-sm">
+              <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Watch again
             </button>
-            <a id="verdictLink" href="#resultsPanel" class="btn btn-primary btn-sm d-none">Results<i class="bi bi-arrow-down ms-1" aria-hidden="true"></i></a>
           </div>
         </div>
       </section>
 
-      <!-- S-10: the race stage holds the start lights over the running order and the lanes.
-           R-05: it keeps the room of the lanes while it loads (is-pending), and the loading and
-           error box sits inside it, so nothing below jumps when the race is laid out -->
-      <div id="raceStage" class="race-stage is-pending">
-      <!-- Loading and error states (T-503) -->
-      <div id="battleStateBox" class="mb-3" hidden></div>
-      <!-- Running order: one row per lane, the step meter fills as the agent works -->
-      <section class="race-bar-card" aria-labelledby="raceHeading">
-        <div class="race-head">
-          <h2 id="raceHeading">Running order</h2>
-          <span id="raceMax" class="aa-label">Steps used, max 8</span>
-        </div>
-        <div class="race-cols aa-label" aria-hidden="true">
-          <span>Pos</span><span>Agent</span><span>Progress</span><span>Tokens</span><span>Cost</span><span>Steps</span><span>Time</span>
-        </div>
-        <div id="raceBarTracks"></div>
-      </section>
-
-      <!-- Lane switcher (below 992px, one lane at a time) -->
-      <ul id="laneMobileTabs" class="lane-mobile-tabs" aria-label="Show agent lane"></ul>
-
-      <!-- Live lanes, side by side -->
-      <div id="battleLanesGrid" class="battle-lanes-grid"></div>
-      </div>
-
-      <!-- S-10: broadcast lower-third callouts (first tool call, new leader, first to finish) -->
-      <div id="bcLowerThirds" class="bc-lower-thirds" role="status" aria-live="polite"></div>
-
-      <!-- Blind vote: docks to the bottom of the screen from the verdict until the vote -->
-      <section id="voteDock" class="vote-dock d-none" aria-labelledby="voteHeading">
-        <div class="vote-panel">
-          <div class="vote-copy">
-            <h2 id="voteHeading" class="vote-title">Which answer is better?</h2>
-            <p class="vote-help">Vote blind; the real models are revealed after. Keys: the number on each button, <kbd>0</kbd> or <kbd>T</kbd> a tie.</p>
-          </div>
-          <div id="voteButtons" class="vote-grid" role="group" aria-labelledby="voteHeading"></div>
-          <div id="voteFeedback" class="vote-feedback d-none" role="status"></div>
-          <p id="voteAgreement" class="vote-agreement d-none"></p>
-        </div>
-      </section>
-
-      <!-- Judge results: classification with the score breakdown and the Elo change -->
+      <!-- Judge results: one card per lane, the answers side by side -->
       <section id="resultsPanel" class="results-panel d-none" aria-labelledby="verdictHeading">
         <div class="results-head">
-          <h2 id="verdictHeading" class="results-title">Classification</h2>
-          <span class="aa-label">Final = 70 correctness + 15 speed + 15 cost</span>
+          <h2 id="verdictHeading" class="results-title">Results</h2>
+          <span class="results-legend">Final score: 70 correct, 15 speed, 15 cost</span>
         </div>
-        <p id="sideNote" class="side-note" hidden><i class="bi bi-layout-split me-2" aria-hidden="true"></i>Side by side: the names were shown from the start, so this battle takes no vote from you. <a href="{{ url_for('pages.arena') }}">Start a blind battle</a> to vote.</p>
-        <div class="verdict-cols aa-label" aria-hidden="true">
-          <span>Pos</span><span></span><span>Agent</span><span>Correct /70</span><span>Speed /15</span><span>Cost /15</span><span>Final</span><span>Elo</span>
+        <div id="judgeScoresWrap" class="result-cards"></div>
+      </section>
+
+      <!-- The race. Open while it runs; after the verdict it folds into "How they got there" -->
+      <details id="raceDetails" class="race-details" open>
+        <summary>How they got there</summary>
+        <!-- S-10: the race stage holds the start lights over the running order and the lanes.
+             R-05: it keeps the room of the lanes while it loads (is-pending), and the loading and
+             error box sits inside it, so nothing below jumps when the race is laid out -->
+        <div id="raceStage" class="race-stage is-pending">
+          <!-- Loading and error states (T-503) -->
+          <div id="battleStateBox" class="mb-3" hidden></div>
+          <!-- Running order: one row per lane, the step meter fills as the agent works -->
+          <section class="race-bar-card" aria-labelledby="raceHeading">
+            <div class="race-head">
+              <h2 id="raceHeading">Running order</h2>
+              <span id="raceMax" class="race-max">Steps used, max 8</span>
+            </div>
+            <div class="race-cols aa-label" aria-hidden="true">
+              <span>Pos</span><span>Agent</span><span>Progress</span><span>Cost</span><span>Time</span>
+            </div>
+            <div id="raceBarTracks"></div>
+          </section>
+
+          <!-- Lane switcher (below 992px, one lane at a time) -->
+          <ul id="laneMobileTabs" class="lane-mobile-tabs" aria-label="Show agent lane"></ul>
+
+          <!-- Live lanes, side by side -->
+          <div id="battleLanesGrid" class="battle-lanes-grid"></div>
         </div>
-        <div id="judgeScoresWrap" class="verdict-grid"></div>
+      </details>
 
-        {% include "_share_poster.html" %}
-
-        <div class="vote-foot">
-          <a href="{{ url_for('pages.replay', battle_id=battle_id) }}" class="link-arrow">Watch the replay &rarr;</a>
-          <a href="{{ url_for('pages.arena') }}" class="link-arrow">Start another battle &rarr;</a>
-          <a href="{{ url_for('pages.leaderboard') }}" class="link-arrow">View leaderboard &rarr;</a>
+      <!-- Vote bar: sticks to the bottom of the screen; after the vote it says how you and the
+           judge compare -->
+      <section id="voteDock" class="vote-dock d-none" aria-label="Your vote">
+        <div id="voteAsk" class="vote-ask">
+          <h2 id="voteHeading" class="vote-title">Which answer is better?</h2>
+          <p class="visually-hidden">Vote blind; the real models are revealed after. Keys: the number on each button, <kbd>0</kbd> or <kbd>T</kbd> a tie.</p>
+          <div id="voteButtons" class="vote-grid" role="group" aria-labelledby="voteHeading"></div>
+        </div>
+        <div id="voteResult" class="vote-result d-none">
+          <div class="vote-story">
+            <p id="voteAgreement" class="vote-agreement"></p>
+            <p id="voteFeedback" class="vote-feedback" role="status"></p>
+            <p id="sideNote" class="vote-feedback" hidden>Side by side, no vote. <a href="{{ url_for('pages.arena') }}">Start a blind battle</a> to vote.</p>
+          </div>
+          <div class="vote-actions">
+            <a class="btn btn-primary" href="{{ url_for('pages.leaderboard') }}">See the leaderboard</a>
+            <a id="compareLink" class="btn btn-outline-secondary d-none" href="{{ url_for('pages.compare') }}">Compare these agents</a>
+            {% include "_share_poster.html" %}
+            <a class="btn btn-outline-secondary" href="{{ url_for('pages.replay', battle_id=battle_id) }}">Replay</a>
+          </div>
         </div>
       </section>
     </div>
 {% endblock %}
 {% block page_js %}
   <script src="{{ url_for('static', filename='js/battle-broadcast.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/race-lanes.js') }}"></script>
   <script src="{{ url_for('static', filename='js/battle.js') }}"></script>
   <script src="{{ url_for('static', filename='js/share.js') }}"></script>
 {% endblock %}
