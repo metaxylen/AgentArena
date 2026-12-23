@@ -160,6 +160,26 @@ def test_latest_battles_list(client):
     )
 
 
+def test_latest_and_history_name_the_same_winner(client):
+    """A vote against the judge must not turn the voted agent into the home page's winner."""
+    battle_id = make_battle(client)
+    read_stream(client, battle_id)
+    state = client.get(f"/api/battles/{battle_id}").get_json()
+    judged = state["battle"]["winner_label"]
+    loser = next(p for p in state["participants"] if p["label"] != judged)
+    client.post(f"/api/battles/{battle_id}/vote", json={"participant_id": loser["id"]})
+
+    latest = client.get("/api/battles").get_json()["battles"][0]
+    [row] = [
+        b
+        for b in client.get("/api/battles/history?limit=100").get_json()["battles"]
+        if b["id"] == battle_id
+    ]
+    named = {p["label"]: p["display_name"] for p in row["participants"]}
+    assert latest["winner"] == named.get(row["winner_label"], "Tie")
+    assert latest["your_pick"] == named[loser["label"]] != latest["winner"]
+
+
 # ---------- the stream ----------
 
 
@@ -390,9 +410,9 @@ def test_voted_battle_time_ago_ages(client, monkeypatch):
     newest = client.get("/api/battles").get_json()["battles"][0]
     assert newest["time_ago"] == "just now" and "voted_at" not in newest
     monkeypatch.setattr(demo_store.time, "time", lambda: now + 5 * 60 + 5)
-    assert client.get("/api/battles").get_json()["battles"][0]["time_ago"] == "5m ago"
+    assert client.get("/api/battles").get_json()["battles"][0]["time_ago"] == "5 min ago"
     monkeypatch.setattr(demo_store.time, "time", lambda: now + 3 * 3600 + 5)
-    assert client.get("/api/battles").get_json()["battles"][0]["time_ago"] == "3h ago"
+    assert client.get("/api/battles").get_json()["battles"][0]["time_ago"] == "3 h ago"
 
 
 def test_latest_battles_list_is_capped():

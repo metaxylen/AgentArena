@@ -459,7 +459,7 @@
         v.timers.push(setTimeout(function () {
           built[winner].classList.add("is-flagged");
           var line = foot.querySelector(".bc-verdict-line");
-          line.textContent = nameOf(winner) + " wins the judge's verdict";
+          line.textContent = nameOf(winner) + " is the judge's pick";
           flagWinner(winner);
         }, t + 80));
         t += 80;

@@ -133,7 +133,7 @@
     if (v == null) return "No data";
     if (key === "win_rate") return one.format(v) + "%";
     if (key === "avg_score") return one.format(v);
-    if (key === "avg_duration_ms") return one.format(v / 1000) + " s";
+    if (key === "avg_duration_ms") return one.format(v / 1000) + "s";
     return usd.format(v);
   }
 
@@ -141,7 +141,7 @@
   function delta(key, gap) {
     if (key === "win_rate") return one.format(gap) + " pts behind";
     if (key === "avg_score") return one.format(gap) + " lower";
-    if (key === "avg_duration_ms") return "+" + one.format(gap / 1000) + " s slower";
+    if (key === "avg_duration_ms") return "+" + one.format(gap / 1000) + "s slower";
     return "+" + usd.format(gap) + " more";
   }
 
@@ -279,7 +279,7 @@
     list.textContent = "";
     [
       { key: "avg_score", label: "Quality", figure: function (m) { return "+" + one.format(m); }, unit: "judge score points" },
-      { key: "avg_duration_ms", label: "Speed", figure: function (m) { return one.format(m / 1000) + " s"; }, unit: "faster per task" },
+      { key: "avg_duration_ms", label: "Speed", figure: function (m) { return one.format(m / 1000) + "s"; }, unit: "faster per task" },
       { key: "avg_cost_usd", label: "Cost", figure: function (m) { return usd.format(m); }, unit: "cheaper per task" },
       { key: "win_rate", label: "Wins", figure: function (m) { return "+" + one.format(m); }, unit: "points of win rate" }
     ].forEach(function (item) {
@@ -626,7 +626,7 @@
     var facts = el("dl", "cmp-facts");
     [
       ["Score", score.final_score == null ? "-" : int.format(score.final_score)],
-      ["Time", one.format(p.duration_ms / 1000) + " s"],
+      ["Time", one.format(p.duration_ms / 1000) + "s"],
       ["Cost", usd.format(p.cost_usd)],
       ["Steps", p.steps]
     ].forEach(function (f) {

@@ -918,6 +918,18 @@ Shared rules for every code task (not repeated below): write the test first and 
 
 - [ ] **R-04** Release `v0.9.0` (release candidate) · owner: ALP · deps: T-502, T-504, T-507, T-503, T-506, R-03 · M5 · issue: #54
 
+- [x] **T-511** Harden tool, judge, client and API edge-case validation · owner: RAMAZAN · M5 · issue: #192 · done by @ramazancici (#193)
+  - Why: testing found six inputs that could crash a run or poison a score (non-UTF-8 tool output, non-finite numbers, empty model replies, whitespace-only passwords).
+  - Files: `src/agents/`, `src/api/routes/`, `tests/test_qa_hardening.py`
+  - Done when: each case is rejected or handled and has a regression test.
+  - Verify: `python -m pytest tests/test_qa_hardening.py -q`
+
+- [ ] **T-519** Demo script, screenshots and polish for the calm UI · owner: ALP · stretch · issue: #202
+  - Why: the screens were rebuilt in parallel; they must read as one product and the demo script must match them.
+  - Files: `docs/demo-script.md`, README screenshots, small fixes across `src/frontend/`
+  - Done when: the ten-minute path includes Compare and matches the screens.
+  - Verify: `python scripts/check_frontend.py` and `python -m pytest -q`
+
 ### Phase 6: Release and demo (M6, W6)
 
 - [ ] **T-601** Release `v1.0.0` · owner: ALP · deps: R-04, T-602 · M6 · issue: #55
