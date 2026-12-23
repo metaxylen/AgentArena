@@ -9,6 +9,34 @@
   var viewArena = document.getElementById("viewArena");
   if (!viewOurs || !viewArena) return;
 
+  /* ---------- view tabs (our leaderboard / Arena reference) ---------- */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".lb-view-tab"));
+
+  function showView(name, focusTab) {
+    var arena = name === "arena";
+    viewOurs.hidden = arena;
+    viewArena.hidden = !arena;
+    tabs.forEach(function (t) {
+      var on = t.dataset.view === name;
+      t.classList.toggle("is-active", on);
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      if (on && focusTab) t.focus();
+    });
+  }
+
+  tabs.forEach(function (t, i) {
+    t.addEventListener("click", function () { showView(t.dataset.view, false); });
+    t.addEventListener("keydown", function (e) {
+      var next = null;
+      if (e.key === "ArrowRight") next = tabs[(i + 1) % tabs.length];
+      else if (e.key === "ArrowLeft") next = tabs[(i - 1 + tabs.length) % tabs.length];
+      else if (e.key === "Home") next = tabs[0];
+      else if (e.key === "End") next = tabs[tabs.length - 1];
+      if (next) { e.preventDefault(); showView(next.dataset.view, true); }
+    });
+  });
+
   /* the view tabs work at once; the table fills in when the snapshot has arrived */
   function load() {
     var body = document.getElementById("arenaBody");
@@ -18,6 +46,9 @@
     });
   }
 
+  /* #arena, #arena-text, #arena-webdev */
+  var hash = window.location.hash.replace("#", "");
+  if (hash.indexOf("arena") === 0) showView("arena", false);
   load();
 
   function start(ref) {
@@ -109,6 +140,9 @@
 
     var intro = document.getElementById("arenaIntro");
     intro.textContent = "The public Arena board for " + board.what + ". Not our ranking.";
+    if (state.board === "agent") {
+      intro.textContent += " Scores use Arena's own agent scale: higher is better, not Elo.";
+    }
 
     /* head */
     var head = document.getElementById("arenaHead");
@@ -197,34 +231,6 @@
     attr.appendChild(document.createTextNode(" (lmarena-ai/leaderboard-dataset)."));
   }
 
-  /* ---------- view tabs (our leaderboard / Arena reference) ---------- */
-  var tabs = Array.prototype.slice.call(document.querySelectorAll(".lb-view-tab"));
-
-  function showView(name, focusTab) {
-    var arena = name === "arena";
-    viewOurs.hidden = arena;
-    viewArena.hidden = !arena;
-    tabs.forEach(function (t) {
-      var on = t.dataset.view === name;
-      t.classList.toggle("is-active", on);
-      t.setAttribute("aria-selected", on ? "true" : "false");
-      t.tabIndex = on ? 0 : -1;
-      if (on && focusTab) t.focus();
-    });
-  }
-
-  tabs.forEach(function (t, i) {
-    t.addEventListener("click", function () { showView(t.dataset.view, false); });
-    t.addEventListener("keydown", function (e) {
-      var next = null;
-      if (e.key === "ArrowRight") next = tabs[(i + 1) % tabs.length];
-      else if (e.key === "ArrowLeft") next = tabs[(i - 1 + tabs.length) % tabs.length];
-      else if (e.key === "Home") next = tabs[0];
-      else if (e.key === "End") next = tabs[tabs.length - 1];
-      if (next) { e.preventDefault(); showView(next.dataset.view, true); }
-    });
-  });
-
   var boardGroup = document.getElementById("arenaBoards");
   function setBoard(name) {
     if (!BOARDS[name]) return;
@@ -254,7 +260,6 @@
     var which = hash.split("-")[1];
     if (which && BOARDS[which]) state.board = which;
     window.AgentArena.chips.press(boardGroup, "data-board", state.board);
-    showView("arena", false);
   }
   render();
   }

@@ -148,7 +148,11 @@
       }
       list.textContent = "";
       if (!body.battles.length) {
-        api.showEmpty(list, state.status === "pending" ? "Every battle has been judged." : "No battles match these filters yet.",
+        var none = "No battles match these filters yet.";
+        if (state.status === "pending") {
+          none = state.category ? "No pending battles match these filters." : "Every battle has been judged.";
+        }
+        api.showEmpty(list, none,
           { href: "/arena", label: "Start a battle" });
       } else {
         body.battles.forEach(function (b) { list.appendChild(row(b)); });
@@ -193,5 +197,11 @@
       load().then(function () { $("historyList").scrollIntoView({ block: "nearest" }); });
     });
     load();
+  });
+
+  /* Back from a battle can restore this page from the back/forward cache, still asking for a
+     vote that was just cast: ask the API again. The filters and the page stay in `state`. */
+  window.addEventListener("pageshow", function (e) {
+    if (e.persisted) load();
   });
 })();
