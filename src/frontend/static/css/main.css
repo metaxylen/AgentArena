@@ -860,22 +860,6 @@ button,
 .aa-badge-medium { --d2: var(--ink-2); }
 .aa-badge-hard { --d2: var(--ink-2); --d3: var(--ink-2); }
 
-/* check results (battle verdict) */
-.aa-badge-pass {
-  color: var(--good);
-  border-color: currentColor;
-}
-
-.aa-badge-fail {
-  color: var(--bad);
-  border-color: currentColor;
-}
-
-.aa-badge-arena {
-  color: var(--muted);
-  border-style: dashed;
-}
-
 /* ---------- Lane identity ---------- */
 .lane-dot {
   display: inline-block;
@@ -1152,27 +1136,6 @@ button,
   border-top: 0;
 }
 
-.aa-row-main {
-  min-width: 0;
-}
-
-.aa-row-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1) var(--sp-2);
-  font-weight: 600;
-  font-size: var(--fs-body);
-  overflow-wrap: anywhere;
-}
-
-.aa-row-sub {
-  font-size: var(--fs-sm);
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-
-
 .aa-row:focus-visible {
   outline-offset: -2px;
 }
@@ -1207,10 +1170,6 @@ kbd {
 
   a.aa-row:hover {
     background-color: var(--row-hover);
-  }
-
-  a.aa-row:hover .aa-row-title > span:first-child {
-    text-decoration: underline;
   }
 
   .aa-footer a:hover,
@@ -1273,10 +1232,6 @@ kbd {
     row-gap: var(--sp-1);
   }
 
-  .aa-row-main {
-    flex: 1 1 100%;
-  }
-
 }
 
 /* ---------- Reduced motion: no pulses, no slides; opacity changes stay ---------- */
@@ -1288,8 +1243,7 @@ kbd {
   .status-pill .dot-live,
   .step-card,
   .lane-identity.is-flipping,
-  .score-bar-fill,
-  .elo-bar {
+  .score-bar-fill {
     animation: none !important;
   }
 

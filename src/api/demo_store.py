@@ -307,6 +307,8 @@ class DemoStore(LiveBattles):
         participants, events, winner = build_battle(battle_id, task, agents, self.time_scale, seed)
         for number, participant in enumerate(participants, 1):
             participant["id"] = battle_id * 10 + number
+            outcome = participant["outcome"]  # a live run sets its status itself
+            participant["status"] = outcome if outcome in ("limit", "error") else "done"
         battle = {
             "id": battle_id,
             "task": task,
@@ -378,11 +380,13 @@ class DemoStore(LiveBattles):
     @staticmethod
     def _public_participant(p, reveal, judged):
         """`reveal`: the visitor voted, so names show. `judged`: the verdict was streamed, so
-        the answer and the score show (T-307: before that the result would leak via curl)."""
+        the answer, the score and the status show (T-307: before that the result would leak via
+        curl)."""
         agent = p["agent"]
         return {
             "id": p["id"],
             "label": p["label"],
+            "status": p["status"] if judged else None,  # done, limit or error
             "steps": p["steps"],
             "duration_ms": p["duration_ms"],
             "cost_usd": p["cost_usd"],
@@ -645,14 +649,14 @@ class DemoStore(LiveBattles):
     def _record_vote(self, battle, participant_id, visitor, at):
         """Count a vote everywhere it shows: the battle, the leaderboard rows, the latest list."""
         battle["votes"][visitor] = {"visitor": visitor, "participant_id": participant_id, "at": at}
-        self._apply_vote(battle, participant_id, at)
+        self._apply_vote(battle, participant_id, visitor, at)
         # one entry per battle: the newest vote moves it to the top (names are added per
         # visitor in `latest`, so nothing here can leak them)
         self._latest = [e for e in self._latest if e.get("battle_id") != battle["id"]]
         self._latest.insert(0, {"battle_id": battle["id"], "voted_at": at})
         del self._latest[MAX_LATEST:]
 
-    def _apply_vote(self, battle, participant_id, at):
+    def _apply_vote(self, battle, participant_id, visitor, at):
         """Count the vote on the "all" board and on the battle's category board (T-402)."""
         category = battle["task"]["category"]
         pairs = scoring.vote_pairs(battle["participants"], participant_id)
@@ -661,7 +665,7 @@ class DemoStore(LiveBattles):
             self._matches[board].extend(pairs)
             self._intervals.pop(board, None)
             self._bt.pop(board, None)
-            self._add_points(board, battle, at)
+            self._add_points(board, battle, visitor, at)
 
     # ---------- Elo history (S-09) ----------
 
@@ -683,7 +687,7 @@ class DemoStore(LiveBattles):
         }
         self._seq[board] = scoring.SEED_ROUNDS + 1
 
-    def _add_points(self, board, battle, at):
+    def _add_points(self, board, battle, visitor, at):
         """One point per agent of the battle, all at the board's next x (one vote, one step).
 
         The history is not written to the battles file: `_restore` replays the saved votes in
@@ -700,23 +704,20 @@ class DemoStore(LiveBattles):
                     "at": at,
                     "elo": self._rows[board][slug]["elo"],
                     "seed": False,
+                    "visitor": visitor,  # never sent out: `elo_history` builds each point
                 }
             )
 
     def elo_history(self, category="all", visitor=None):
         """Every agent's Elo points on a board, oldest first, in leaderboard order.
 
-        A point names its battle only when `visitor` voted on it: a blind battle someone else
-        voted on shows the Elo move (as the leaderboard itself does) but not which battle it was.
+        A point names its battle only when `visitor`'s own vote made it: another vote shows the
+        Elo move (as the leaderboard itself does) but not which battle it was, and the board can
+        tell this visitor's vote apart from others on the same battle.
         """
         with self._lock:
             rows = self.leaderboard(category)
             history = self._history[category]
-            mine = {
-                b["id"]
-                for b in self._battles.values()
-                if visitor is not None and visitor in b["votes"]
-            }
             return {
                 "category": category,
                 "seed_rounds": scoring.SEED_ROUNDS,
@@ -725,9 +726,13 @@ class DemoStore(LiveBattles):
                         **{k: r[k] for k in ("agent_id", "slug", "display_name", "color", "elo")},
                         "points": [
                             {
-                                **p,
+                                "seq": p["seq"],
+                                "battle_id": p["battle_id"]
+                                if visitor is not None and p.get("visitor") == visitor
+                                else None,
+                                "at": p["at"],
                                 "elo": round(p["elo"]),
-                                "battle_id": p["battle_id"] if p["battle_id"] in mine else None,
+                                "seed": p["seed"],
                             }
                             for p in history[r["slug"]]
                         ],

@@ -33,6 +33,9 @@
     sortDir: "asc"
   };
 
+  /* the newest request of each kind: an older answer, or its error, is dropped */
+  const latest = { rows: 0, matrix: 0 };
+
   /* T-516: ticked agents (agent ids) and phone rows opened, both kept across re-renders */
   const MAX_PICKS = 4;
   const picked = new Set();
@@ -464,7 +467,7 @@
 
   /* ---------- T-415: head-to-head win matrix, a real table whose cells are shaded by win rate ---------- */
 
-  /* win rate 0..100 -> {tone: "win" | "loss", strength 0..1 = distance from 50%}; null when never met */
+  /* win rate 0..100 -> {tone: "win" | "loss", strength 0..1 = distance from 50%}; null without games */
   function heatTone(rate) {
     if (rate == null) return null;
     return { tone: rate >= 50 ? "win" : "loss", strength: Math.min(1, Math.abs(rate - 50) / 50) };
@@ -534,8 +537,8 @@
           cell.appendChild(visuallyHidden("same agent"));
         } else if (!c || !c.games) {
           cell.className = "matrix-cell is-none";
-          cell.title = a.display_name + " never met " + b.display_name + " in a vote";
-          cell.appendChild(visuallyHidden("never met"));
+          cell.title = "No head-to-head votes yet between " + a.display_name + " and " + b.display_name;
+          cell.appendChild(visuallyHidden("no votes yet"));
         } else {
           const tone = heatTone(c.win_rate);
           const shade = Math.round((16 + tone.strength * 74) * gameWeight(c.games));
@@ -569,27 +572,33 @@
 
   function loadMatrix() {
     const wrap = document.getElementById("matrixWrap");
+    const run = ++latest.matrix;
     window.AgentArena.showLoading(wrap, "Loading the matrix\u2026");
     return window.AgentArena.fetchJson("/api/leaderboard/matrix?category=" + encodeURIComponent(state.category))
-      .then(renderMatrix)
-      .catch(function () { window.AgentArena.showError(wrap, "The win matrix could not be loaded.", loadMatrix); });
+      .then(function (data) { if (run === latest.matrix) renderMatrix(data); })
+      .catch(function () {
+        if (run === latest.matrix) window.AgentArena.showError(wrap, "The win matrix could not be loaded.", loadMatrix);
+      });
   }
 
   /* ---------- loading ---------- */
 
   function loadRows() {
     const body = document.getElementById("leaderboardBody");
+    const run = ++latest.rows;
     window.AgentArena.showLoading(body, "Loading the leaderboard\u2026");
     return Promise.all([
       window.AgentArena.loadLeaderboard(state.category, state.rankBy),
       EH.load(state.category).catch(function () { return null; })
     ]).then(function (loaded) {
+      if (run !== latest.rows) return;
       const rows = loaded[0];
       rows.forEach(function (row, i) { row.pos = i + 1; });
       currentRows = rows;
       eloData = loaded[1];
       renderAll();
     }).catch(function () {
+      if (run !== latest.rows) return;
       window.AgentArena.showError(body, "The leaderboard could not be loaded.", loadRows);
     });
   }
@@ -690,8 +699,10 @@
     const names = {};
     const colors = {};
     currentRows.forEach(function (r) { names[r.id] = r.name; colors[r.id] = r.color; });
-    const now = currentRows.slice().sort(function (a, b) { return a.pos - b.pos; }).map(function (r) { return r.id; });
-    const was = EH.rankOrder(arr.before, now);
+    const board = currentRows.slice().sort(function (a, b) { return a.pos - b.pos; }).map(function (r) { return r.id; });
+    /* the places just before and just after this vote, whatever has been voted on since */
+    const was = EH.rankOrder(arr.before, board);
+    const now = EH.rankOrder(arr.after, board);
     const moved = arr.slugs.slice().sort(function (a, b) {
       return (arr.after[b] - arr.before[b]) - (arr.after[a] - arr.before[a]);
     });
@@ -714,6 +725,12 @@
     h.className = "eh-arrival-title";
     h.textContent = headline;
     head.appendChild(h);
+    if (currentRows.some(function (r) { return arr.after[r.id] !== r.elo; })) {
+      const since = document.createElement("p");
+      since.className = "eh-arrival-since";
+      since.textContent = "Your vote alone. Later votes have moved the board since.";
+      head.appendChild(since);
+    }
     box.appendChild(head);
 
     const list = document.createElement("ul");
@@ -791,7 +808,13 @@
     if (!tbody) return;
     const trs = Array.prototype.slice.call(tbody.querySelectorAll("tr.lb-row"));
     const now = trs.map(function (tr) { return tr.dataset.slug; });
-    const was = EH.rankOrder(arr.before, now);
+    /* the board as it stands, without this vote: later votes stay in every figure */
+    const elo = {}, without = {};
+    currentRows.forEach(function (r) {
+      elo[r.id] = r.elo;
+      without[r.id] = r.elo - (arr.after[r.id] - arr.before[r.id]);
+    });
+    const was = EH.rankOrder(without, now);
     const tops = trs.map(function (tr) { return tr.offsetTop; });
     trs.forEach(function (tr, i) {
       const slug = tr.dataset.slug;
@@ -823,7 +846,7 @@
         { transform: "translateY(" + (dy / 2) + "px)" + lift, offset: 0.5 },
         { transform: "none" }
       ], { duration: 750, delay: 850, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "backwards" });
-      countTo(tr.querySelector(".lb-elo"), arr.before[slug], arr.after[slug], 250, 650);
+      countTo(tr.querySelector(".lb-elo"), without[slug], elo[slug], 250, 650);
       const badge = tr.querySelector(".lb-rank-badge");
       if (badge && oldIndex !== i) {
         badge.textContent = String(oldIndex + 1);

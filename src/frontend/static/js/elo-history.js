@@ -116,8 +116,10 @@
     };
   }
 
-  /* what the vote on `battleId` changed: {seq, slugs, before: {slug: elo}, after: {slug: elo}}.
-     `before` is every agent's Elo just before that vote; null when the vote is not on this board. */
+  /* what the visitor's vote on `battleId` changed: {seq, slugs, before: {slug: elo},
+     after: {slug: elo}}, every agent's Elo just before and just after that one vote; later votes
+     are not in it. The API names the battle only on the visitor's own point, so other votes on
+     the same battle are never taken for this one. null when the vote is not on this board. */
   function arrival(agents, battleId) {
     var seq = null;
     agents.forEach(function (a) {
@@ -126,9 +128,9 @@
     if (seq == null) return null;
     var before = {}, after = {}, slugs = [];
     agents.forEach(function (a) {
-      var v = valueAt(a.points, seq - 1);
-      before[a.slug] = v == null ? a.elo : v;
-      after[a.slug] = a.elo;
+      var was = valueAt(a.points, seq - 1), is = valueAt(a.points, seq);
+      before[a.slug] = was == null ? a.elo : was;
+      after[a.slug] = is == null ? a.elo : is;
       if (a.points.some(function (p) { return p.seq === seq; })) slugs.push(a.slug);
     });
     return { seq: seq, slugs: slugs, before: before, after: after };
