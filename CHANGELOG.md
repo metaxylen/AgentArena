@@ -45,7 +45,7 @@ Release candidate: hardening. API errors are JSON with a stable shape, every pag
 ### Changed
 - CI fails when test coverage of `src` drops under 90 percent (#125, T-504).
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-12-23
 
 The race control release, as integrated on `release/demo-integration` (#167): every page redesigned, the battle as a live broadcast, rankings with intervals and history, accounts, replay, visitor tasks and the real agent engine. The README, demo script and slides of 0.9.0 and 1.0.0 (#130, #133) are covered in those entries.
 
@@ -66,6 +66,9 @@ The race control release, as integrated on `release/demo-integration` (#167): ev
 - Arena TV at `/tv`: a full-screen presentation loop of a battle, the result, the standings and a head to head, with Space, N, F and Esc keys and an upright phone layout (#172, S-11).
 - Result card after the vote: a 1200 x 630 PNG with the task, each agent's score bar and the judge's pick, plus a copy-link button; the race result poster of #162 builds on it (#127, T-419).
 - Three seeded battles on the home Latest list show their verdict from the first visit (`showcase` in `data/demo_battles.json`); voting on such a public-result battle returns a 409 (#179, T-604-B).
+- CSV downloads of the leaderboard (`GET /api/leaderboard.csv`) and the human votes (`GET /api/votes.csv`) with links on the leaderboard page; votes on a battle the caller may not see yet are left out (#188, S-12).
+- Weak `ETag` and `304 Not Modified` on the read-only JSON that every visitor gets the same (#189, S-13).
+- `docs/final-rehearsal.md`: a timed run of show, likely instructor questions and a fallback ladder for the rehearsal (#181, T-603).
 
 ### Changed
 - About states the real Elo settings: ratings start from a seeded record (the board sits around 1500), K = 16 per vote, and the 95% interval is a bootstrap of 200 resamples; the 1000 start and K = 32 belong to the replay design only (#179, #182, T-604-B, R-03).
@@ -76,6 +79,7 @@ The race control release, as integrated on `release/demo-integration` (#167): ev
 - One design system across every page: shared type, spacing, table and page-header tokens in `main.css` (#173, T-508).
 - No green or teal in the UI: the success colour is violet (#178, T-509).
 - The battle rate limit says "try again in 48 minutes" instead of raw seconds; `Retry-After` and `retry_after` keep exact seconds (#179, T-604-B).
+- The test suite passes on Windows (#187, T-510).
 
 ### Fixed
 - Demo QA: no layout shift when the battle loads, the race starts at once under reduced motion, one filter chip row on every list page, and visitor tasks stay out of the quick-battle pool (#170, R-05).

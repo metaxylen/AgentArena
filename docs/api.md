@@ -541,9 +541,10 @@ of a lane do not name its agent exactly.
 **Events and resume.** The battle is stored as a list of events with the types from PLAN.md
 section 9.3. The stream route sends them as Server-Sent Events whose `id:` is the index in that
 list, and waits between them in proportion to the agent clock (`duration_ms`) times
-`STREAM_TIME_SCALE` divided by `?speed=`. When the browser reconnects it sends the last id it
-saw in `Last-Event-ID`, and the stream continues from the next one. When the `judge_result`
-event goes out the store marks the battle finished, so a visitor who closes the tab right after
+`STREAM_TIME_SCALE` divided by `?speed=`. A client that reconnects with the last id it saw in
+`Last-Event-ID` gets the stream from the next one. The battle page does not use that: a reload
+asks for `?resume=1`, and Retry after a dropped connection runs the race again from the start.
+When the `judge_result` event goes out the store marks the battle finished, so a visitor who closes the tab right after
 the verdict can still vote.
 
 **Visitors and blind voting.** `before_request` gives every browser a random id in the signed
