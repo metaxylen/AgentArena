@@ -21,6 +21,7 @@ class El {
   get firstChild() { return this.children[0] || null; }
   get options() { return this.children; }
   appendChild(c) { this.children.push(c); c.parentNode = this; return c; }
+  removeChild(c) { this.children.splice(this.children.indexOf(c), 1); return c; }
   insertBefore(c) { this.children.unshift(c); c.parentNode = this; return c; }
   after() {}
   remove() { const list = this.parentNode && this.parentNode.children; if (list) list.splice(list.indexOf(this), 1); }
