@@ -35,5 +35,5 @@ def test_exactly_one_judge_and_it_is_a_real_enabled_model():
 
 def test_the_demo_store_still_loads_the_catalog():
     store = DemoStore(DATA, 0)
-    assert len(store.agents()) == len(agents())
+    assert len([a for a in store.agents() if not a.get("recorded")]) == len(agents())
     assert "system_prompt" not in store.agents()[0]  # the API shape did not change

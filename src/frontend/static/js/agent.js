@@ -122,9 +122,9 @@
     eloFig.classList.add("ag-fig-elo");
     list.appendChild(eloFig);
     list.appendChild(figure("Win rate", o.battles ? pct(o.win_rate) : "\u2013",
-      o.battles ? int.format(o.wins) + " of " + count(o.battles, "rated game") + " won, seeded season included" : "no rated games yet"));
+      o.battles ? int.format(o.wins) + " of " + count(o.battles, "rated game") + (card.agent.recorded ? " won" : " won, seeded season included") : "no rated games yet"));
     list.appendChild(figure("Judge score", o.battles ? dec1.format(o.avg_score) : "\u2013",
-      o.battles ? "of 100, seeded season average" : "no rated games yet"));
+      o.battles ? card.agent.recorded ? "of 100, rated recorded battles" : "of 100, seeded season average" : "no rated games yet"));
   }
 
   function renderMore(card) {
@@ -259,6 +259,7 @@
   /* ---------- S-09: this agent's Elo over time, the rest of the board as ghosts ---------- */
 
   var historySlug = null;
+  var historyRecorded = false; /* a recorded agent has no seeded record to name */
   var historyCategory = "all";
   var historyRun = 0; /* the newest history request: older answers and errors are dropped */
 
@@ -269,7 +270,7 @@
     var run = ++historyRun;
     api.eloHistory.load(historyCategory).then(function (data) {
       if (run !== historyRun) return;
-      api.eloHistory.chart(box, data, { focus: historySlug, height: 260 });
+      api.eloHistory.chart(box, data, { focus: historySlug, height: 260, unseeded: historyRecorded });
       var me = data.agents.filter(function (a) { return a.slug === historySlug; })[0];
       var note = $("agentEloNote");
       if (note && me) {
@@ -325,6 +326,7 @@
       renderMore(card);
       renderOpponents(card);
       renderRecent(card);
+      historyRecorded = !!card.agent.recorded;
       setupHistory(card.agent.slug);
     }).catch(function (err) {
       figures.textContent = "";

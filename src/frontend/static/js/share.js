@@ -139,6 +139,7 @@
       difficulty: task.difficulty ? String(task.difficulty).toUpperCase() : "",
       mode: battle.mode || "blind",
       scripted: !!detail.scripted,
+      recorded: !!detail.recorded,
       winnerLabel: detail.winnerLabel || null,
       vote: vote,
       verdict: verdict(detail.winnerLabel || null, vote, battle.mode),
@@ -407,7 +408,7 @@
     ctx.globalAlpha = a;
     ctx.fillStyle = c.border;
     ctx.fillRect(pad, H - 52, W - pad * 2, 1);
-    label(ctx, (P.scripted ? "Scripted demo · " : "") + "Final = 70 correctness + 15 speed + 15 cost", pad, H - 22, 11, c.faint);
+    label(ctx, (P.scripted ? "Scripted demo · " : P.recorded ? "Recorded real runs · " : "") + "Final = 70 correctness + 15 speed + 15 cost", pad, H - 22, 11, c.faint);
     text(ctx, P.link + "  →", W - pad, H - 22, "600 16px " + MONO, c.ink, "right");
     ctx.globalAlpha = 1;
   }

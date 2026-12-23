@@ -43,9 +43,13 @@
         </div>
       </header>
 
+      {%- if agent.recorded %}
+      <p class="demo-note small text-body-secondary">Recorded real runs, 23 December 2026: made with the vendor's command-line tool and replayed, not a live API call. Rated only by visitor votes, against other recorded agents.</p>
+      {%- else %}
       {%- with demo_note = "This record is seeded and simulated, and does not measure " ~ agent.display_name ~ "." %}
       {% include "_demo_note_results.html" %}
       {%- endwith %}
+      {%- endif %}
 
       <div id="agentState" class="mb-3" hidden></div>
 

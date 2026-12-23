@@ -22,6 +22,7 @@
       <div id="viewOurs" role="tabpanel" aria-labelledby="tabOurs" tabindex="0">
         {%- with demo_note = "Ratings and win rates come from a seeded season, simulated battles and visitor votes. They do not rank the models named." %}
         {% include "_demo_note_results.html" %}
+        <p class="demo-note small text-body-secondary">Claude, GPT and Gemini agents replay recorded real runs (23 December 2026). They start at 1000 with no games and are rated only against each other.</p>
         {%- endwith %}
         <div id="ehArrival" class="eh-arrival" role="status" aria-live="polite" hidden></div>
         <div class="lb-toolbar">
