@@ -34,15 +34,15 @@
   var BOARDS = {
     agent: {
       label: "Agent", rows: ref.agent, date: ref.dates.agent, decimals: 3, obsLabel: "Observations",
-      what: "agent sessions (IPS score)"
+      what: "agent sessions"
     },
     text: {
       label: "Text", rows: ref.text, date: ref.dates.text, decimals: 0, obsLabel: "Votes",
-      what: "text battles (top 50 shown)"
+      what: "text battles"
     },
     webdev: {
       label: "WebDev", rows: ref.webdev, date: ref.dates.webdev, decimals: 0, obsLabel: "Votes",
-      what: "WebDev battles (top 30 shown)"
+      what: "WebDev battles"
     }
   };
 
@@ -108,24 +108,24 @@
       "Arena " + board.label + " leaderboard, snapshot of " + fmtDate(board.date) + ", " + rows.length + " models";
 
     var intro = document.getElementById("arenaIntro");
-    intro.textContent = "This is the public Arena leaderboard, snapshot of " + fmtDate(board.date) +
-      ", ranking models on " + board.what + ". It is not our ranking: AgentArena ranks agents on our own tasks, with a judge and blind votes.";
+    intro.textContent = "The public Arena board for " + board.what + ". Not our ranking.";
 
     /* head */
     var head = document.getElementById("arenaHead");
     head.textContent = "";
     var tr = el("tr");
-    var hRank = th("Rank", "lb-col-rank");
-    var hModel = th("Model", "lb-col-agent");
-    tr.appendChild(hRank);
-    tr.appendChild(hModel);
-    tr.appendChild(th("Organization", "d-none d-md-table-cell"));
+    tr.appendChild(th("Rank", "lb-col-rank"));
+    tr.appendChild(th("Model", "lb-col-agent"));
     tr.appendChild(th("Score (95% CI)"));
-    tr.appendChild(th(board.obsLabel, "lb-num"));
     if (isAgent) {
-      tr.appendChild(th("Cost per task (p50)", "lb-num"));
-      tr.appendChild(th("Output tokens per task (p50)", "lb-num"));
+      var hCost = th("Cost per task", "lb-num");
+      hCost.classList.add("lb-arena-cost");
+      tr.appendChild(hCost);
     }
+    var hObs = th(board.obsLabel, "lb-num");
+    hObs.classList.add("lb-extra");
+    tr.appendChild(hObs);
+    if (isAgent) tr.appendChild(th("Output tokens", "lb-num lb-extra"));
     head.appendChild(tr);
 
     /* body */
@@ -145,13 +145,8 @@
 
       var tdModel = el("td");
       tdModel.appendChild(el("span", "fw-semibold", row.model));
-      /* phones: the organization column is hidden, so it moves under the model name */
-      tdModel.appendChild(el("span", "d-block d-md-none small text-muted-custom", row.org));
+      tdModel.appendChild(el("span", "lb-agent-sub d-block", row.org));
       r.appendChild(tdModel);
-
-      var tdOrg = el("td", "d-none d-md-table-cell");
-      tdOrg.appendChild(el("span", "aa-badge aa-badge-neutral", row.org));
-      r.appendChild(tdOrg);
 
       var tdScore = el("td");
       var scoreWrap = el("div", "ci-cell");
@@ -164,10 +159,18 @@
       tdScore.appendChild(scoreWrap);
       r.appendChild(tdScore);
 
-      r.appendChild(el("td", "lb-num font-mono tabular-nums", int.format(Math.round(row.obs))));
       if (isAgent) {
-        r.appendChild(el("td", "lb-num font-mono tabular-nums", row.cost == null ? "-" : usd2.format(row.cost)));
-        r.appendChild(el("td", "lb-num font-mono tabular-nums", row.tokens == null ? "-" : compact.format(row.tokens)));
+        var tdCost = el("td", "lb-num font-mono tabular-nums", row.cost == null ? "-" : usd2.format(row.cost));
+        tdCost.classList.add("lb-arena-cost");
+        r.appendChild(tdCost);
+      }
+      var tdObs = el("td", "lb-num font-mono tabular-nums", int.format(Math.round(row.obs)));
+      tdObs.classList.add("lb-extra");
+      r.appendChild(tdObs);
+      if (isAgent) {
+        var tdTokens = el("td", "lb-num font-mono tabular-nums", row.tokens == null ? "-" : compact.format(row.tokens));
+        tdTokens.classList.add("lb-extra");
+        r.appendChild(tdTokens);
       }
       body.appendChild(r);
     });
@@ -233,6 +236,12 @@
 
   /* the board chips: chips.js, the same row as the category chips */
   window.AgentArena.chips.bind(boardGroup, "data-board", setBoard);
+
+  var columns = document.getElementById("arenaColumns");
+  columns.addEventListener("click", function () {
+    var on = document.getElementById("arenaTable").classList.toggle("is-more");
+    columns.setAttribute("aria-pressed", on ? "true" : "false");
+  });
 
   document.getElementById("arenaMore").addEventListener("click", function () {
     state.expanded = !state.expanded;

@@ -39,6 +39,17 @@
     };
   }
 
+  /* boxes are [left, right] extents in the order they matter: the indexes of those to keep, each
+     at least `gap` clear of every box kept before it */
+  function keepApart(boxes, gap) {
+    var kept = [];
+    boxes.forEach(function (b, i) {
+      var clear = kept.every(function (k) { return b[0] >= boxes[k][1] + gap || b[1] <= boxes[k][0] - gap; });
+      if (clear) kept.push(i);
+    });
+    return kept;
+  }
+
   /* y positions of end labels pushed apart to at least `gap`, kept inside [lo, hi], order kept */
   function spreadLabels(ys, gap, lo, hi) {
     var order = ys.map(function (y, i) { return i; }).sort(function (a, b) { return ys[a] - ys[b]; });
@@ -336,19 +347,26 @@
     /* lead changes in the vote era, the last two named */
     if (!focus && firstVote != null) {
       var flags = svgEl("g", { class: "eh-flags" }, svg);
-      var lastFlagX = Infinity;
-      /* newest first, so the current leader's flag always shows; an older one too close is dropped */
-      leadChanges(agents, seedRounds).slice(-2).reverse().forEach(function (c) {
+      var boxes = [];
+      /* newest first, so the current leader's flag always shows */
+      var drawn = leadChanges(agents, seedRounds).slice(-2).reverse().map(function (c) {
         var who = byslug[c.slug];
         var fx = x(c.seq), fy = y(valueAt(who.agent.points, c.seq));
-        if (lastFlagX - fx < 150) return;
-        lastFlagX = fx;
-        svgEl("line", { x1: fx, y1: y0 - 6, x2: fx, y2: fy - 5, class: "eh-flag-stem" }, flags);
-        svgEl("path", { d: "M" + fx + " " + (fy - 4) + "l4 4l-4 4l-4 -4z", class: "eh-flag-mark", style: "fill:" + who.ink }, flags);
-        var t = svgEl("text", { x: fx - 4, y: y0 - 12, class: "eh-flag-text", "text-anchor": fx > x1 - 140 ? "end" : "start" }, flags);
-        if (fx <= x1 - 140) t.setAttribute("x", String(fx + 4));
+        var g = svgEl("g", {}, flags);
+        svgEl("line", { x1: fx, y1: y0 - 6, x2: fx, y2: fy - 5, class: "eh-flag-stem" }, g);
+        svgEl("path", { d: "M" + fx + " " + (fy - 4) + "l4 4l-4 4l-4 -4z", class: "eh-flag-mark", style: "fill:" + who.ink }, g);
+        var toLeft = fx > x1 - 140;
+        var tx = toLeft ? fx - 4 : fx + 4;
+        var t = svgEl("text", { x: tx, y: y0 - 12, class: "eh-flag-text", "text-anchor": toLeft ? "end" : "start" }, g);
         t.textContent = who.agent.display_name + " takes 1st";
+        /* a chart drawn while hidden measures nothing: estimate from the letter count then */
+        var w = (t.getComputedTextLength && t.getComputedTextLength()) || t.textContent.length * 9;
+        boxes.push(toLeft ? [tx - w, tx] : [tx, tx + w]);
+        return g;
       });
+      /* an older label extends right and a newer one left, so compare the boxes, not the x positions */
+      var keep = keepApart(boxes, 12);
+      drawn.forEach(function (g, i) { if (keep.indexOf(i) === -1) flags.removeChild(g); });
     }
 
     /* labelled line ends: name and Elo, pushed apart so none overlap */
@@ -526,7 +544,9 @@
     thead.appendChild(hr);
     table.appendChild(thead);
     var tbody = el("tbody");
-    agents.filter(function (a) { return !focus || a.slug === focus; }).forEach(function (a) {
+    /* the rows read in ranking order, highest Elo now first */
+    agents.filter(function (a) { return !focus || a.slug === focus; })
+      .sort(function (a, b) { return b.elo - a.elo; }).forEach(function (a) {
       var tr = el("tr");
       var th = el("th", null, a.display_name);
       th.scope = "row";

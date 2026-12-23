@@ -38,9 +38,9 @@
 .eh-tick,
 .eh-flag-text {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   letter-spacing: 0.06em;
-  fill: var(--faint);
+  fill: var(--muted);
 }
 
 .eh-zone-label {
@@ -123,14 +123,14 @@
 }
 
 .eh-label-name {
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   font-weight: 600;
   fill: var(--lane-ink);
 }
 
 .eh-label-elo {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-label);
   font-weight: 700;
   fill: var(--ink);
 }
@@ -186,7 +186,7 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--r-1);
   box-shadow: var(--shadow-pop);
-  font-size: 0.75rem;
+  font-size: var(--fs-label);
   pointer-events: none;
 }
 
@@ -195,7 +195,7 @@
   flex-direction: column;
   margin-bottom: var(--sp-1);
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--fs-label);
   letter-spacing: 0.04em;
   color: var(--muted);
   text-transform: uppercase;
@@ -241,7 +241,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--sp-1) var(--sp-5);
-  font-size: 0.75rem;
+  font-size: var(--fs-label);
   color: var(--muted);
 }
 
@@ -253,7 +253,7 @@
 /* the text alternative */
 .eh-data {
   margin-top: var(--sp-2);
-  font-size: 0.8125rem;
+  font-size: var(--fs-label);
 }
 
 .eh-data summary {
@@ -272,7 +272,7 @@
 
 /* ---------- sparkline in the timing tower ---------- */
 
-.lb-col-trend {
+.lb-table th.lb-col-trend {
   width: 112px;
 }
 
@@ -325,7 +325,7 @@
   border-radius: 3px;
   background: var(--ink);
   color: var(--bg);
-  font-size: 0.6875rem;
+  font-size: var(--fs-label);
   line-height: 1.4;
   white-space: nowrap;
   pointer-events: none;
@@ -334,14 +334,15 @@
 /* ---------- arrival after a vote ---------- */
 
 .lb-table {
-  --eh-flash: color-mix(in srgb, var(--good) 10%, var(--surface));
+  --eh-flash: color-mix(in srgb, var(--good) 12%, var(--surface));
 }
 
 [data-bs-theme="dark"] .lb-table {
-  --eh-flash: color-mix(in srgb, #B7A4FF 9%, var(--surface));
+  --eh-flash: color-mix(in srgb, #B7A4FF 14%, var(--surface));
 }
 
 .eh-arrival {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(220px, auto) 1fr auto;
   align-items: center;
@@ -372,7 +373,7 @@
 .eh-arrival-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.625rem;
+  font-size: var(--fs-section);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: 0.01em;
@@ -391,11 +392,12 @@
 
 .eh-arrival-list li {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
   padding-left: var(--sp-2);
   border-left: 3px solid var(--chip, var(--muted));
-  font-size: 0.8125rem;
+  font-size: var(--fs-label);
 }
 
 .eh-arrival-name {
@@ -409,7 +411,7 @@
 
 .eh-arrival-place {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--fs-label);
   color: var(--muted);
 }
 
@@ -424,7 +426,7 @@
   padding: 1px 6px;
   border-radius: 3px;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--fs-label);
   font-weight: 700;
   line-height: 1.5;
 }
@@ -459,8 +461,18 @@
   z-index: 3;
 }
 
+/* the rows the vote just moved stay tinted, with a violet edge */
+.lb-table tbody tr.eh-voted > td {
+  background-color: var(--eh-flash);
+}
+
 .lb-table tbody tr.eh-voted > td:first-child {
-  box-shadow: inset 3px 0 0 var(--good);
+  box-shadow: inset 4px 0 0 var(--good);
+}
+
+/* the delta takes the interval whisker's place in that row, so the Elo column keeps its width */
+.lb-table tr.eh-voted .lb-elo-wrap > .ci-whisker {
+  display: none;
 }
 
 .lb-table tbody tr.eh-voted .lb-elo {
@@ -477,9 +489,14 @@
     grid-template-columns: 1fr auto;
   }
 
+  /* on a phone the rows below carry each change, so the list is for screen readers only and the
+     table stays in the first screen */
   .eh-arrival-list {
-    grid-column: 1 / -1;
-    grid-row: 2;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
   }
 
   .eh-story {

@@ -125,7 +125,7 @@ def test_data_tables_share_the_head_and_number_style(client):
     assert 'class="table aa-table about-table"' in about
     assert '<td class="aa-num">$0.004</td>' in about
     board = client.get("/leaderboard").get_data(as_text=True)
-    assert board.count('class="table aa-table lb-table"') == 2
+    assert board.count('class="table aa-table lb-table') == 2
     assert '"table aa-table lb-table eh-data-table"' in _read("js/elo-history.js")
 
 
