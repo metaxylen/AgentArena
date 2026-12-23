@@ -22,7 +22,7 @@
   /* the race control tokens of main.css, fixed here so a poster looks the same wherever it lands */
   var THEMES = {
     graphite: {
-      bg: "#0F1012", surface: "#16171A", surface2: "#1C1D21", ink: "#ECEDEF", ink2: "#C9CBD0",
+      bg: "#0A0C12", surface: "#131620", surface2: "#1A1E2A", ink: "#ECEDEF", ink2: "#C9CBD0",
       muted: "#9B9EA7", faint: "#62656D", border: "#25272B", borderStrong: "#34363C",
       good: "#B7A4FF", bad: "#FF6B6B", live: "#F5A524",
       lanes: { A: "#5E8EFF", B: "#FF8B3D", C: "#EBC03A", D: "#F26AAE" }
