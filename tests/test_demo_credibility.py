@@ -80,6 +80,15 @@ def test_battle_and_replay_say_that_the_demo_is_scripted(engine, shown):
         assert ("Scripted demo" in client.get(url).get_data(as_text=True)) is shown
 
 
+@pytest.mark.parametrize(("engine", "shown"), [("demo", True), ("real", False)])
+def test_screens_that_rank_real_model_names_say_that_the_demo_is_scripted(engine, shown):
+    config = type("Engine", (TestConfig,), {"ENGINE": engine, "BATTLE_RUNNER": lambda *a: None})
+    client = create_app(config).test_client()
+    for url in ("/", "/leaderboard", "/agents/1", "/compare", "/tv"):
+        html = client.get(url).get_data(as_text=True)
+        assert ("scripted demo" in html.lower()) is shown, url
+
+
 def test_compare_has_a_notice_to_include(app):
     with app.test_request_context():
         from flask import render_template

@@ -2,6 +2,28 @@
 
 All notable changes to this project are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+Changes since v0.4.0: calmer screens for the presentation, a Compare screen and an eighth agent.
+
+### Added
+- Compare at `/compare?agents=1,2` (two to four agents): who leads, by how much and whether it is settled, who wins on quality, speed, cost and win rate, a scorecard, Elo by category, head to head and the same task side by side (#205, #208, T-513).
+- DeepSeek R1 as the eighth agent, with list pricing, seeded ratings and warm-start battles (#191, S-14).
+- Screens that show ratings beside model names say that the demo is scripted; nothing is added with `ENGINE=real` (#215, #216).
+
+### Changed
+- One visual system on every page: 13 px minimum type, two surface levels, one label style, and each screen answering one question (#203, #204, #210, T-512, T-517, T-519).
+- Home: one action, a short replay, standings and four latest battles; the ticker and the repeated panels are gone (#206, T-515).
+- Battle and replay: one running order, result cards with Passed or Failed and the full answer, a vote bar that stays at the bottom, and a finished battle that opens finished (#209, #211, T-514).
+- Leaderboard and agent card: the table first, extra columns behind **More columns**, ticked rows open Compare (#207, T-516).
+- Arena TV is calmer and readable from the back of a room (#212, T-518).
+- Quick battle draws no mock agent and only tasks with an automatic check (#215).
+- The demo script, rehearsal pack, checklist and README follow the new screens, in four speaking parts (#216, T-519).
+
+### Fixed
+- The scripted answer, check result, score, reason and judge's pick agree; a reload joins the race where it is; the lanes of a blind battle stay secret (#211, #214, #215).
+- Non-UTF-8 tool output, non-finite numbers, empty model replies and whitespace-only passwords are rejected or handled (#193, T-511).
+
 ## [1.0.0] - Unreleased
 
 The demo release: everything in 0.9.0 plus the material for the class demo.

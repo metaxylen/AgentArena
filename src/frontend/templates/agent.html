@@ -43,6 +43,10 @@
         </div>
       </header>
 
+      {%- with demo_note = "This record is seeded and simulated, and does not measure " ~ agent.display_name ~ "." %}
+      {% include "_demo_note_results.html" %}
+      {%- endwith %}
+
       <div id="agentState" class="mb-3" hidden></div>
 
       <!-- R-05: the strip holds its height and the loading line until the figures arrive -->

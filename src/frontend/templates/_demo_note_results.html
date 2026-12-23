@@ -1,4 +1,5 @@
-{#- Pages of results (Compare): the same notice for figures that mix seed data and battles. #}
+{#- Pages of results (Compare, home, leaderboard, agent card): the same notice for figures that
+    mix seed data and battles. A page may word it for itself with `demo_note`. #}
 {%- if scripted_demo %}
-<p class="demo-note small text-body-secondary">Scripted demo: no AI model is called. These figures come from seeded records, simulated battles and visitor votes, and do not measure the models named.</p>
+<p class="demo-note small text-body-secondary">Scripted demo: no AI model is called. {{ demo_note or "These figures come from seeded records, simulated battles and visitor votes, and do not measure the models named." }}</p>
 {%- endif %}

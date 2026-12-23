@@ -121,7 +121,7 @@ def run_code(code: str, ctx: ToolContext) -> ToolResult:
         else:  # pragma: no cover
             log.warning("python_exec: no resource limits on this platform (only the timeout)")
         process = subprocess.Popen(
-            [sys.executable, "-I", str(GUARD), workdir, code],
+            [sys.executable, "-I", "-X", "utf8", str(GUARD), workdir, code],
             cwd=workdir,
             env=sandbox_env(workdir),
             stdin=subprocess.DEVNULL,
