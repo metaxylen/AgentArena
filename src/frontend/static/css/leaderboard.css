@@ -909,7 +909,7 @@
 }
 
 /* quiet rows: one strong figure, the uncertainty as small text beside what it qualifies */
-.lb-story {
+.lb-pagehead .lb-story {
   justify-content: flex-start;
   margin: 0;
   font-size: var(--fs-body);

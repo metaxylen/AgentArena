@@ -37,6 +37,7 @@
 
   /* T-516: ticked agents (agent ids) and phone rows opened, both kept across re-renders */
   const MAX_PICKS = 4;
+  const LEVEL_GAP = 5;
   const picked = new Set();
   const opened = new Set();
 
@@ -316,7 +317,8 @@
       if (rankNum === 1) {
         const flag = document.createElement("span");
         flag.className = "lb-leader-tag";
-        flag.textContent = "Leader";
+        const level = state.rankBy === "elo" && byPos.length > 1 && byPos[0].elo - byPos[1].elo < LEVEL_GAP;
+        flag.textContent = level ? "Level on Elo" : "Leader";
         text.appendChild(flag);
       }
       text.appendChild(agentLink(row));
@@ -641,7 +643,12 @@
       span.appendChild(b);
       strap.appendChild(span);
     }
-    part("Leader", story.leader.display_name + (story.margin ? " by " + int.format(story.margin) : ""), story.leader.color);
+    /* the same rule as Compare: a gap under 5 points is not a lead */
+    const tied = eloData.agents.filter(function (a) { return story.leader.elo - a.elo < LEVEL_GAP; })
+      .sort(function (a, b) { return b.elo - a.elo; })
+      .map(function (a) { return a.display_name; });
+    if (tied.length > 1) part("Level on Elo", tied.slice(0, -1).join(", ") + " and " + tied[tied.length - 1]);
+    else part("Leader", story.leader.display_name + (story.margin ? " by " + int.format(story.margin) : ""), story.leader.color);
     part("Votes", int.format(story.votes));
     const at = lastVoteAt(eloData.agents, eloData.seed_rounds);
     if (at) part("Last vote", when.format(new Date(at * 1000)));
