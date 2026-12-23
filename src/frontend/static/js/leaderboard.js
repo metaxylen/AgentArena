@@ -1,6 +1,6 @@
 /* AgentArena — leaderboard (leaderboard.html)
    A timing tower sorted by the chosen ranking (Elo, Bradley-Terry, score per dollar or steps per
-   solve, T-415), with the 95% Elo interval as a whisker, the rank spread behind "More columns"
+   solve, T-415), with the 95% Elo interval as a quiet range, the rank spread beside each place
    (T-413), two to four ticked agents that open /compare (T-516), Elo over time and the
    head-to-head win matrix as a heat map table (T-415). */
 (function () {
@@ -14,9 +14,8 @@
   const int = new Intl.NumberFormat("en-US");
   const dec1 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const usd4 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
-
-  const ns = "http://www.w3.org/2000/svg";
 
   /* T-415: what each ranking shows. `value` reads the row, `fmt` writes it, `lowFirst` when fewer is better */
   const RANKINGS = {
@@ -123,55 +122,7 @@
     return cell;
   }
 
-  /* ---------- T-413: interval whisker and rank spread ---------- */
-
-  /* x position of value v on a track `width` px wide whose ends (inside `pad`) are lo and hi */
-  function scaleX(v, lo, hi, width, pad) {
-    if (hi <= lo) return width / 2;
-    return pad + ((v - lo) / (hi - lo)) * (width - pad * 2);
-  }
-
-  /* one shared scale for every whisker in the table, so the lines compare across rows */
-  function whiskerDomain(rows) {
-    const lows = rows.map(function (r) { return r.eloLow != null ? r.eloLow : r.elo; });
-    const highs = rows.map(function (r) { return r.eloHigh != null ? r.eloHigh : r.elo; });
-    const lo = Math.min.apply(null, lows);
-    const hi = Math.max.apply(null, highs);
-    const pad = Math.max(10, (hi - lo) * 0.04);
-    return [lo - pad, hi + pad];
-  }
-
-  function whisker(row, domain) {
-    const W = 240, H = 24, pad = 6;
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-    svg.setAttribute("width", String(W));
-    svg.setAttribute("height", String(H));
-    svg.setAttribute("class", "ci-whisker lb-whisker");
-    svg.setAttribute("aria-hidden", "true");
-    const x = function (v) { return scaleX(v, domain[0], domain[1], W, pad); };
-    function line(x1, y1, x2, y2, cls) {
-      const l = document.createElementNS(ns, "line");
-      l.setAttribute("x1", String(x1)); l.setAttribute("y1", String(y1));
-      l.setAttribute("x2", String(x2)); l.setAttribute("y2", String(y2));
-      l.setAttribute("class", cls);
-      svg.appendChild(l);
-    }
-    line(pad, H / 2, W - pad, H / 2, "ci-track");
-    const lo = row.eloLow != null ? row.eloLow : row.elo;
-    const hi = row.eloHigh != null ? row.eloHigh : row.elo;
-    line(x(lo), H / 2, x(hi), H / 2, "ci-range");
-    line(x(lo), H / 2 - 8, x(lo), H / 2 + 8, "ci-range");
-    line(x(hi), H / 2 - 8, x(hi), H / 2 + 8, "ci-range");
-    const dot = document.createElementNS(ns, "circle");
-    dot.setAttribute("cx", String(x(row.elo)));
-    dot.setAttribute("cy", String(H / 2));
-    dot.setAttribute("r", "6");
-    dot.setAttribute("class", "ci-dot");
-    dot.style.fill = row.color;
-    svg.appendChild(dot);
-    return svg;
-  }
+  /* ---------- T-413: rank spread, the places the 95% intervals allow ---------- */
 
   function spreadText(row) {
     if (row.rankLow == null || row.rankHigh == null) return "\u2013";
@@ -320,7 +271,6 @@
 
     /* Pos is the server's order for this ranking, not the row position: sorting by name must not renumber */
     const byPos = currentRows.slice().sort(function (a, b) { return a.pos - b.pos; });
-    const domain = whiskerDomain(currentRows);
     const best = bestValues(currentRows);
     const showMetric = state.rankBy !== "elo";
     /* compare with the places saved on the previous page view, read once per board, so
@@ -344,6 +294,17 @@
       rankBadge.className = "lb-rank-badge tabular-nums" + (rankNum <= 3 ? " lb-rank-" + rankNum : "");
       rankBadge.textContent = String(rankNum);
       posWrap.appendChild(rankBadge);
+      /* the spread sits beside the place it qualifies */
+      if (row.rankLow != null) {
+        const spread = document.createElement("span");
+        spread.className = "lb-spread font-mono tabular-nums";
+        spread.textContent = spreadText(row);
+        spread.title = row.rankLow === row.rankHigh ? "Place " + row.rankLow + " whatever the intervals"
+          : "Could place anywhere from " + row.rankLow + " to " + row.rankHigh + " given the intervals";
+        spread.setAttribute("aria-label", spread.title);
+        spread.setAttribute("role", "note");
+        posWrap.appendChild(spread);
+      }
       posWrap.appendChild(moveCell(before[row.id], rankNum));
       tdRank.appendChild(posWrap);
       tr.appendChild(tdRank);
@@ -371,7 +332,13 @@
       const tdElo = td("lb-num lb-elo-cell");
       const eloWrap = document.createElement("div");
       eloWrap.className = "lb-elo-wrap";
-      eloWrap.appendChild(whisker(row, domain));
+      if (row.eloLow != null) {
+        const range = document.createElement("span");
+        range.className = "lb-range font-mono tabular-nums";
+        range.setAttribute("aria-hidden", "true");
+        range.textContent = int.format(row.eloLow) + "\u2013" + int.format(row.eloHigh);
+        eloWrap.appendChild(range);
+      }
       const eloNum = document.createElement("span");
       eloNum.className = "lb-elo font-mono tabular-nums";
       eloNum.textContent = int.format(row.elo);
@@ -394,13 +361,6 @@
       const tdTrend = td("lb-trend lb-col-trend");
       if (curves[row.id]) tdTrend.appendChild(EH.sparkline(curves[row.id]));
       tr.appendChild(tdTrend);
-
-      const tdSpread = td("lb-num lb-extra font-mono tabular-nums", spreadText(row));
-      if (row.rankLow != null) {
-        tdSpread.title = row.rankLow === row.rankHigh ? "Place " + row.rankLow + " whatever the intervals"
-          : "Could place anywhere from " + row.rankLow + " to " + row.rankHigh + " given the intervals";
-      }
-      tr.appendChild(tdSpread);
 
       const tdBattles = td("lb-num lb-extra font-mono tabular-nums", int.format(row.battles));
       const wlt = document.createElement("span");
@@ -683,6 +643,17 @@
     }
     part("Leader", story.leader.display_name + (story.margin ? " by " + int.format(story.margin) : ""), story.leader.color);
     part("Votes", int.format(story.votes));
+    const at = lastVoteAt(eloData.agents, eloData.seed_rounds);
+    if (at) part("Last vote", when.format(new Date(at * 1000)));
+  }
+
+  /* seconds since the epoch of the newest recorded vote on this board; 0 before the first one */
+  function lastVoteAt(agents, seedRounds) {
+    let at = 0;
+    agents.forEach(function (a) {
+      a.points.forEach(function (p) { if (p.seq > seedRounds && p.at > at) at = p.at; });
+    });
+    return at;
   }
 
   function renderHistory(drawFrom, delay) {
