@@ -16,6 +16,7 @@
 
 .battle-lanes-grid .battle-lane.is-hot { border-color: var(--lane-color); }
 .battle-lanes-grid .battle-lane.is-winner { border: 2px solid var(--good); }
+.battle-lanes-grid .battle-lane[data-state="error"] { border: 2px solid var(--bad); }
 
 /* ---------- header: the letter and what it is doing ---------- */
 .battle-lane .lane-header {
@@ -54,7 +55,7 @@
 .battle-lanes-grid .bc-stamp-lg { display: none; }
 
 /* the replay has no result cards, so the pill carries the judge's score */
-#replayPage ~ .container .battle-lanes-grid .status-pill { display: inline-flex; margin-left: var(--sp-2); }
+#replayPage ~ .container .battle-lanes-grid .status-pill.is-scored { display: inline-flex; margin-left: var(--sp-2); }
 
 .lane-subline { min-width: 0; }
 
