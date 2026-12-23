@@ -89,7 +89,7 @@ def test_motion_respects_reduced_motion():
     assert "prefers-reduced-motion: reduce" in eh
     assert "if (reduceMotion) return;" in eh
     lb = _read("js/leaderboard.js")
-    assert "if (EH.reduceMotion) return;" in lb  # rows stay put, deltas still show
+    assert "if (EH.reduceMotion || moved) return;" in lb  # rows stay put, deltas still show
     css = _read("css/elo-history.css")
     assert "@media (prefers-reduced-motion: reduce)" in css
 

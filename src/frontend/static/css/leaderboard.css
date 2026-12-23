@@ -317,6 +317,14 @@
   min-width: 4.2ch;
 }
 
+.lb-foot {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-6);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-label);
+  color: var(--muted);
+}
+
 .lb-whisker .ci-range {
   stroke: var(--ink-2);
   stroke-width: 1.5;
