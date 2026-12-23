@@ -1136,7 +1136,7 @@ Source for T-411 to T-417: `docs/research/2026-11-25-arena-ideas.md` (arena.ai f
 
 A visual overhaul for the presentation: each screen answers one question, and the answer is the biggest thing on it. Every piece branches from `release/calm-ui` and merges back into it through its own PR; one PR then goes to `main` for the team's review. Pieces own separate files. T-512 lands first. The P0 PR ticks only T-512; the other lines are ticked in the final PR to `main`, so parallel branches never edit this file.
 
-- [ ] **T-512** Calm UI foundation: tokens, type, shared panel, table, label and segmented styles, Compare nav entry and route · owner: ALP · deps: none · stretch · issue: #195
+- [x] **T-512** Calm UI foundation: tokens, type, shared panel, table, label and segmented styles, Compare nav entry and route · owner: ALP · deps: none · stretch · issue: #195 · done by @metaxylen (#203)
   - Files: `css/main.css`, `templates/base.html`, `js/main.js`, `src/api/routes/pages.py`, `templates/compare.html` (stub), shared tests
   - Done when: every page still works at 1440 and 390 px in both themes, `/compare` renders, nothing on the shared layer is under 13 px; the gates pass, with screenshots at 1440 and 390 px in both themes.
 - [ ] **T-513** Compare screen: who is better, at what and by how much · owner: ALP · deps: T-512 · stretch · issue: #196
