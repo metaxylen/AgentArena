@@ -1,6 +1,6 @@
 {#- Battle and replay: says that what the lanes show is scripted. Nothing with the real engine. #}
 {%- if battle.recorded %}
-<p class="demo-note small text-body-secondary mb-0">Recorded real runs, 23 December 2026: made with the vendors' command-line tools and replayed. This is not a live API call.</p>
+<p class="demo-note small text-body-secondary mb-0">Recorded real runs, 23 December 2026: made with the vendors' command-line tools and replayed. This is not a live API call. A long run is replayed faster, all lanes by the same factor; times are as measured.</p>
 {%- elif not battle.live %}
 <p class="demo-note small text-body-secondary mb-0">Scripted demo: no AI model is called. Answers, timings, costs and scores are simulated.</p>
 {%- endif %}

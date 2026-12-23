@@ -259,6 +259,7 @@
   /* ---------- S-09: this agent's Elo over time, the rest of the board as ghosts ---------- */
 
   var historySlug = null;
+  var historyRecorded = false; /* a recorded agent has no seeded record to name */
   var historyCategory = "all";
   var historyRun = 0; /* the newest history request: older answers and errors are dropped */
 
@@ -269,7 +270,7 @@
     var run = ++historyRun;
     api.eloHistory.load(historyCategory).then(function (data) {
       if (run !== historyRun) return;
-      api.eloHistory.chart(box, data, { focus: historySlug, height: 260 });
+      api.eloHistory.chart(box, data, { focus: historySlug, height: 260, unseeded: historyRecorded });
       var me = data.agents.filter(function (a) { return a.slug === historySlug; })[0];
       var note = $("agentEloNote");
       if (note && me) {
@@ -325,6 +326,7 @@
       renderMore(card);
       renderOpponents(card);
       renderRecent(card);
+      historyRecorded = !!card.agent.recorded;
       setupHistory(card.agent.slug);
     }).catch(function (err) {
       figures.textContent = "";

@@ -109,10 +109,7 @@ def _reason(outcome, task, run):
         return f"Matches the expected answer. The recorded run took {took}."
     if outcome == "wrong":
         reference = str(task["solution"]["answer"]).rstrip(".")
-        text = f"Incorrect. The answer given does not match the verified result ({reference})."
-        if "".join(run["answer"].split()) == "".join(reference.split()):
-            text += " Only the spacing differs, and the exact check counts that."
-        return text
+        return f"Incorrect. The answer given does not match the verified result ({reference})."
     return "No answer: the recorded run ended without one."
 
 

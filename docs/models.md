@@ -68,5 +68,5 @@ Prices were read on 23 December 2026. Costs are list price times the tokens each
 - Time is wall-clock time of the whole command, the tool's start-up included. Only that total was measured; the replay spreads the steps evenly over it and plays in real time at most.
 - Token counts include each tool's own instructions, so they compare the tools as much as the models. The tools were not identical: `claude` ran with `--safe-mode` and only a shell limited to `python3`; `codex` ran read-only and `agy` with its own tool set, both with the machine owner's settings. `codex` received the prompt as a file.
 - The replay leaves out `codex` progress notes and the step that reads the prompt file, which would name the lane before the vote; both stay in the data file.
-- The existing check decides. Its `exact` type counts `B, D, A, C` against `B,D,A,C` as wrong, and the recording is not adjusted.
+- The existing check decides, the same way for every agent. Spacing around commas is ignored (`B, D, A, C` equals `B,D,A,C`); the recorded text is not changed.
 - One run per task is not a benchmark.

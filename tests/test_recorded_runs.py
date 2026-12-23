@@ -89,3 +89,23 @@ def test_the_pages_call_it_recorded_and_not_scripted(client):
     battle_id = store.create_battle(1, _recorded(store))
     page = client.get(f"/battle/{battle_id}").get_data(as_text=True)
     assert "Recorded real runs" in page and "Scripted demo" not in page
+
+
+def test_spacing_around_commas_never_decides():
+    assert check("exact", "B, D, A, C", "B,D,A,C") is True
+    assert check("regex", "B , A", "B,A") is True
+    assert check("contains", "North, South", "north,south") is True
+    assert check("exact", "B,D,C,A", "B,D,A,C") is False
+    for task in TASKS.values():
+        solution = task.get("solution", {})
+        if task["check_type"] != "judge_only" and "wrong" in solution:
+            expected = str(solution["answer"])
+            assert check(task["check_type"], solution["wrong"], expected) is False
+
+
+def test_a_long_recording_replays_faster_and_keeps_its_times():
+    store = DemoStore(DATA, 2.2)
+    battle_id = store.create_battle(1, _recorded(store))
+    slowest = max(p["duration_ms"] for p in store.battle(battle_id)["participants"])
+    assert slowest > 15_000
+    assert slowest * store.pace(battle_id) == pytest.approx(13_000)

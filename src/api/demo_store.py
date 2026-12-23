@@ -35,6 +35,7 @@ WARM_VOTE_SPACING_S = 900
 # The visitor recorded with warm-start votes and with saved votes from before T-208; a real
 # visitor id is 16 hex digits (`secrets.token_hex(8)`), so it can never be "demo".
 DEMO_VISITOR = "demo"
+REPLAY_CAP_MS = 13_000  # the slowest lane of a replayed recording
 RATE_WINDOW_S = 3600  # battles per visitor are counted over the last hour (T-208)
 
 # T-412: the seed rows carry no match history, so each seeded win, loss and tie counts as one
@@ -224,10 +225,15 @@ class DemoStore(LiveBattles):
         return [r for r in rows if r["battles"] or not r.get("recorded")]
 
     def pace(self, battle_id):
-        """Stretch of the agent clock on screen: a recording plays in real time at most."""
+        """Stretch of the agent clock on screen. A recording plays in real time at most, and a
+        long one faster: every lane by the same factor, so its slowest takes REPLAY_CAP_MS.
+        Only the replay speed changes; the times shown are the measured ones."""
         with self._lock:
-            recorded = self._battles[battle_id].get("recorded")
-        return min(self.time_scale, 1) if recorded else self.time_scale
+            battle = self._battles[battle_id]
+            if not battle.get("recorded"):
+                return self.time_scale
+            slowest = max(p["duration_ms"] for p in battle["participants"])
+        return min(self.time_scale, 1, REPLAY_CAP_MS / max(slowest, 1))
 
     # ---------- catalog ----------
 

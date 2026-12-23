@@ -58,6 +58,11 @@ def _numeric(answer: str, expected: str) -> bool:
     return bool(decimals) and round(got, len(decimals)) == round(want, len(decimals))
 
 
+def _commas(text: str) -> str:
+    """Spacing around commas never decides: "B, A" is "B,A"."""
+    return re.sub(r"\s*,\s*", ",", text)
+
+
 def check(check_type: str, answer: str | None, expected: str | None) -> bool | None:
     """The deterministic check of section 10; None for judge_only or a missing reference."""
     if check_type == "judge_only" or expected is None:
@@ -66,14 +71,14 @@ def check(check_type: str, answer: str | None, expected: str | None) -> bool | N
         return False
     answer = answer[:MAX_ANSWER_CHARS]
     if check_type == "exact":
-        return answer.strip().lower() == expected.strip().lower()
+        return _commas(answer).strip().lower() == _commas(expected).strip().lower()
     if check_type == "numeric":
         return _numeric(answer, expected)
     if check_type == "contains":
-        return expected.strip().lower() in answer.lower()
+        return _commas(expected).strip().lower() in _commas(answer).lower()
     if check_type == "regex":
         try:
-            return re.search(expected, answer) is not None
+            return any(re.search(expected, text) for text in (answer, _commas(answer)))
         except re.error:
             return False
     raise ValueError(f"unknown check_type {check_type!r}")
