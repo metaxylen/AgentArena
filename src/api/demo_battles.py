@@ -3,8 +3,9 @@
 `build_battle` turns a task, the chosen agents and the battle id into a full event list
 (PLAN.md section 9.3) plus the scores. The same inputs and `seed` always give the same battle,
 so a restart rebuilds exactly what the first run showed. A new battle gets a secret random seed:
-everything else about it is public, and a visitor must not be able to work out which agent is in
-which lane before voting.
+everything else about it is public, so the lane order must not follow from it. A blind battle
+hides names only; what a lane does (cost, time, tools) stays visible (docs/security.md).
+A visitor's own task has no script: it gets no answers and no verdict.
 """
 
 import random
@@ -37,8 +38,8 @@ ERROR_MESSAGES = {
 }
 ERROR_KINDS = tuple(ERROR_MESSAGES)
 
-# A seeded run's price per token moves this far around the list price, so the cost and token
-# figures of a lane do not name its agent exactly.
+# A seeded run's price per token moves this far around the list price, so a lane's cost is not an
+# exact multiple of one list price. It does not make the agents indistinguishable.
 PRICE_SPREAD = 0.25
 
 # Phrasing (T-418): picked from the agent's own random stream, so two battles on the same
@@ -90,9 +91,8 @@ LIMIT_RETRIES = (
 )
 
 
-# The script for a task a visitor submitted (S-03). Such a task has no reference answer and no
-# files, so the demo agents answer without tools and the judge alone scores the answer. The
-# answers say plainly, in a sentence a visitor reads without a second look, that no model ran.
+# A task a visitor submitted (S-03) has no script, so the scripted engine gives it no answers
+# and no verdict. The real engine's offline mock model still reads this one.
 VISITOR_SOLUTION = {
     "plan": "There is no reference answer, so I will answer the prompt part by part.",
     "steps": [],
@@ -102,23 +102,6 @@ VISITOR_SOLUTION = {
     "wrong": "This is a demo, so no model wrote this answer. This lane plays an agent that "
     "leaves part of your prompt unanswered.",
     "guess": "Answering straight from the prompt, without tools.",
-}
-
-# A visitor's prompt can be about anything, so its runs open and close without the "compute it"
-# and "the output" lines of the catalog categories (R-05). Same tuple sizes as the catalog's, so
-# a battle id still reads the same from its random stream.
-VISITOR_OPENERS = (
-    "Let me read the prompt carefully first.",
-    "I will take the prompt one part at a time.",
-    "First, what exactly is being asked.",
-)
-VISITOR_WRAP_UPS = {
-    "right": ("", " That should answer it.", " Ready to submit."),
-    "wrong": (
-        "I may have missed a part, but I will answer with what I have.",
-        "Not sure I covered everything; I will submit it anyway.",
-        "Good enough, I will submit this.",
-    ),
 }
 
 
@@ -148,6 +131,8 @@ def _run_agent(rng, task, agent, label, price_factor=1.0):
     if error_kind in ("timeout", "bad_arguments") and not solution["steps"]:
         error_kind = "rate_limit"  # no tool step to fail on: the provider refuses instead
     guesses = not tools_ok or agent["slug"] == "mock-guesser"
+    if guesses:
+        outcome = "wrong"  # the guess text argues for the wrong answer, so it must give that one
     speed = agent["speed"]
     price = agent["usd_per_1k_tokens"] / 1000 * price_factor
 
@@ -213,14 +198,10 @@ def _run_agent(rng, task, agent, label, price_factor=1.0):
     if guesses:
         # a guesser makes one model call and always answers, so it never errors or runs out
         model_call(solution["guess"], first=True)
-        finish(solution["answer"] if outcome == "right" else solution["wrong"])
-        return events, "right" if outcome == "right" else "wrong", cost(), step, clock
+        finish(solution["wrong"])
+        return events, "wrong", cost(), step, clock
 
-    if task.get("submitted"):
-        openers, wrap_ups = VISITOR_OPENERS, VISITOR_WRAP_UPS
-    else:
-        openers = PLAN_OPENERS.get(task["category"], PLAN_OPENERS["arena_hard"])
-        wrap_ups = WRAP_UPS
+    openers = PLAN_OPENERS.get(task["category"], PLAN_OPENERS["arena_hard"])
     opener = rng.choice(openers)
     model_call(f"{opener} {solution['plan']}", first=True)
 
@@ -260,32 +241,61 @@ def _run_agent(rng, task, agent, label, price_factor=1.0):
         return events, "error", cost(), step, clock
     if outcome == "right":
         wrap = solution["wrap"].format(out=last_output.splitlines()[-1] if last_output else "")
-        model_call(wrap + rng.choice(wrap_ups["right"]))
+        model_call(wrap + rng.choice(WRAP_UPS["right"]))
     else:
-        model_call(rng.choice(wrap_ups["wrong"]))
+        model_call(rng.choice(WRAP_UPS["wrong"]))
     finish(solution["answer"] if outcome == "right" else solution["wrong"])
     return events, outcome, cost(), step, clock
 
 
 def _verdict_reason(outcome, task, run_ms, steps):
-    solution = task["solution"]
-    if task.get("submitted") and outcome in ("right", "wrong"):
-        if outcome == "right":
-            return f"The judge rated the answer complete. Took {run_ms / 1000:.2f}s."
-        return "The judge found parts of the prompt unanswered. There is no reference answer."
+    judge_only = task["check_type"] == "judge_only"
     if outcome == "right":
         plural = "s" if steps != 1 else ""
-        seconds = run_ms / 1000
-        return f"Matches the expected answer. Used {steps} step{plural}, took {seconds:.2f}s."
+        opening = "Correct and complete." if judge_only else "Matches the expected answer."
+        return f"{opening} Used {steps} step{plural}, took {run_ms / 1000:.2f}s."
     if outcome == "wrong":
-        verified = solution["answer"]
-        if len(verified) > 80:
-            verified = verified[:80].rsplit(" ", 1)[0] + "\u2026"
-        verified = verified.rstrip(".")  # the sentence around it brings its own full stop
-        return f"Incorrect. The answer given does not match the verified result ({verified})."
+        reference = task["solution"]["answer"]
+        if len(reference) > 80:
+            reference = reference[:80].rsplit(" ", 1)[0] + "\u2026"
+        reference = reference.rstrip(".")  # the sentence around it brings its own full stop
+        kind = "reference" if judge_only else "verified"
+        return f"Incorrect. The answer given does not match the {kind} result ({reference})."
     if outcome == "limit":
         return f"Stopped at the {MAX_STEPS}-step limit without a final answer."
     return "No answer: the run stopped with an error before a final answer."
+
+
+def _lanes(rng, agents):
+    order = list(agents)
+    rng.shuffle(order)
+    return [{"label": LABELS[i], "agent": agent} for i, agent in enumerate(order)]
+
+
+def _unscripted(battle_id, task, agents, time_scale, seed):
+    """A task with no script: lanes, but no answers, no figures, no verdict and no winner."""
+    rng = random.Random(battle_id * 7919 + task["id"] if seed is None else f"{seed}:lanes")
+    participants = _lanes(rng, agents)
+    for participant in participants:
+        participant.update(
+            outcome=None, steps=0, duration_ms=None, cost_usd=None, final_answer=None, score=None
+        )
+    head = {
+        "type": "battle_started",
+        "participant_label": None,
+        "duration_ms": 0,
+        "task_title": task["title"],
+        "labels": [p["label"] for p in participants],
+        "time_scale": time_scale,
+    }
+    end = {
+        "type": "battle_finished",
+        "participant_label": None,
+        "duration_ms": 0,
+        "status": "finished",
+        "winner_label": None,
+    }
+    return participants, [head, end], None
 
 
 def build_battle(battle_id, task, agents, time_scale, seed=None):
@@ -295,10 +305,10 @@ def build_battle(battle_id, task, agents, time_scale, seed=None):
     the battle's secret; without one (the warm-start battles and battles saved before it) the
     randomness comes from the public ids, as it always did, so those rebuild unchanged.
     """
+    if task.get("submitted"):
+        return _unscripted(battle_id, task, agents, time_scale, seed)
     rng = random.Random(battle_id * 7919 + task["id"] if seed is None else f"{seed}:lanes")
-    order = list(agents)
-    rng.shuffle(order)
-    participants = [{"label": LABELS[i], "agent": agent} for i, agent in enumerate(order)]
+    participants = _lanes(rng, agents)
     labels = [p["label"] for p in participants]
 
     timeline = []
@@ -322,7 +332,6 @@ def build_battle(battle_id, task, agents, time_scale, seed=None):
                 "duration_ms": int(clock),
                 "cost_usd": cost,
                 "steps": steps,
-                "jitter": agent_rng.randint(0, 2),
                 "reason": _verdict_reason(outcome, task, int(clock), steps),
             }
         )

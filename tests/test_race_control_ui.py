@@ -83,7 +83,7 @@ def test_a_finished_battle_shows_its_result_at_once():
     js = _read("js/battle.js")
     assert 'instant = state.battle.status === "finished";' in js
     assert "var speed = instant ? 1000 : speedMultiplier;" in js
-    start = js[js.index("  function startStream()") : js.index("  function openStream()")]
+    start = js[js.index("  function startStream()") : js.index("  function openStream(")]
     # no start lights for a battle that is already over
     assert start.index("if (instant) {") < start.index("bc.startLights(")
 

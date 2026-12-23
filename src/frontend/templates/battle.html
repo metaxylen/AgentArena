@@ -18,13 +18,14 @@
             <span>Battle {{ battle_id }}</span>
             <span id="battleTaskCategory" class="battle-tag">{{ cat }}</span>
             <span id="battleTaskDifficulty" class="battle-tag">{{ task.difficulty|capitalize }}</span>
-            <span id="battleMode" class="battle-tag mode-badge{% if battle.mode == 'side' %} is-side{% endif %}" title="{{ 'Names shown from the start, no vote, not counted on the leaderboard' if battle.mode == 'side' else 'Names hidden until you vote' }}">{{ "Side by side" if battle.mode == "side" else "Blind" }}</span>
+            {% if not battle.unscripted %}<span id="battleMode" class="battle-tag mode-badge{% if battle.mode == 'side' %} is-side{% endif %}" title="{{ 'Names shown from the start, no vote, not counted on the leaderboard' if battle.mode == 'side' else 'Names hidden until you vote' }}">{{ "Side by side" if battle.mode == "side" else "Blind" }}</span>{% endif %}
           </div>
           <h1 id="battleTaskTitle" class="battle-title">{{ task.title }}</h1>
           <div class="battle-prompt-row">
             <p id="battleTaskPrompt" class="battle-prompt">{{ task.prompt }}</p>
             <button id="promptToggle" type="button" class="step-more" aria-expanded="false">Show prompt</button>
           </div>
+          {% include "_demo_note.html" %}
         </div>
         <div class="battle-control">
           <div class="battle-clockbox">
@@ -38,6 +39,13 @@
             </button>
           </div>
         </div>
+      </section>
+
+      <!-- A visitor's own task has no script: no answers, no verdict, no vote -->
+      <section id="unscriptedNote" class="aa-panel aa-panel-body" aria-labelledby="unscriptedHeading"{% if not battle.unscripted %} hidden{% endif %}>
+        <h2 id="unscriptedHeading" class="aa-section-title">The demo cannot answer your own task</h2>
+        <p>No AI model is connected, and there is no prepared script for a task you wrote. So there are no answers, no scores and no vote, and nothing changes on the leaderboard. With <code>ENGINE=real</code> the agents work on your prompt and a judge scores them.</p>
+        <p class="mb-0"><a class="btn btn-primary" href="{{ url_for('pages.tasks') }}">Pick a catalog task</a></p>
       </section>
 
       <!-- Judge results: one card per lane, the answers side by side -->

@@ -238,14 +238,8 @@ def test_elo_with_no_battles_is_empty_and_uses_standard_constants():
 # --- the demo's scripted battles (T-402 part two) ----------------------------------------
 
 
-def run(label, outcome="right", ms=1000, cost=0.01, jitter=0):
-    return {
-        "label": label,
-        "outcome": outcome,
-        "duration_ms": ms,
-        "cost_usd": cost,
-        "jitter": jitter,
-    }
+def run(label, outcome="right", ms=1000, cost=0.01):
+    return {"label": label, "outcome": outcome, "duration_ms": ms, "cost_usd": cost}
 
 
 CHECKED = {"check_type": "exact"}
@@ -282,15 +276,15 @@ SCRIPTED = {
     "limit participant": (CHECKED, [run("A", "limit"), run("B")], {"A": 0.0, "B": 100.0}, "B"),
     "limit on judge_only": (
         JUDGE_ONLY,
-        [run("A", "limit", jitter=2), run("B", "wrong", jitter=0)],
-        {"A": 0.0, "B": 14.0},
-        "B",
+        [run("A", "limit"), run("B", "wrong")],
+        {"A": 0.0, "B": 0.0},
+        None,
     ),
-    # judge_only: correctness = judge_score / 10, but speed and cost only for right answers
+    # judge_only: a wrong answer earns nothing, like on a checked task
     "judge_only": (
         JUDGE_ONLY,
-        [run("A", jitter=2), run("B", "wrong", ms=500, cost=0.001, jitter=1)],
-        {"A": 100.0, "B": 21.0},
+        [run("A"), run("B", "wrong", ms=500, cost=0.001)],
+        {"A": 100.0, "B": 0.0},
         "A",
     ),
 }
@@ -304,11 +298,11 @@ def test_score_scripted_runs(task, runs, finals, winner):
 
 
 def test_scripted_verdicts_carry_check_judge_score_and_reason():
-    runs = [run("A", jitter=1), run("B", "wrong", jitter=2), run("C", "error")]
+    runs = [run("A"), run("B", "wrong"), run("C", "error")]
     runs[0]["reason"] = "Matches the expected answer."
     verdicts, _ = score_scripted_runs(CHECKED, runs)
     assert [v["check_passed"] for v in verdicts] == [True, False, False]
-    assert [v["judge_score"] for v in verdicts] == [9, 4, 0]  # 8 + jitter, 2 + jitter, 0
+    assert [v["judge_score"] for v in verdicts] == [10, 0, 0]
     assert verdicts[0]["reason"] == "Matches the expected answer."
     judged, _ = score_scripted_runs(JUDGE_ONLY, runs)
     assert all(v["check_passed"] is None for v in judged)

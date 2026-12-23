@@ -8,8 +8,8 @@ The demo is built around five moments a professor should remember: **the start l
 
 **The night before**
 
-- Check out the branch being presented, `pip install -r requirements.txt`, and run `python -m pytest -q` once (912 passed on 2026-12-13).
-- `flask --app run demo-reset`, then play three battles and vote on two of them, so the home ticker, the history and the Elo curves show recent votes. Note the id of one finished, voted four-agent battle: it is the fallback battle below (`/battle/<id>`).
+- Check out the branch being presented, `pip install -r requirements.txt`, and run `python -m pytest -q` once (1130 passed, 1 skipped on 2026-12-23).
+- `flask --app run demo-reset`, then play three battles and vote on two of them, so the latest battles, the history and the Elo curves show recent votes. Note the id of one finished, voted four-agent battle: it is the fallback battle below (`/battle/<id>`).
 - Record a screen capture of the whole walk (home to leaderboard) as the last fallback, and copy [the walkthrough GIF](screenshots/demo/walkthrough.gif) and the slides PDF to the laptop desktop.
 
 **At the room, 10 minutes before**
@@ -35,8 +35,8 @@ Times are from the start. **A** is Alparslan, **D** Doruk, **Y** Yiğit. "Slide 
 | 0:00 | A | Slide 1 | Title. | "AgentArena: same task, four AI agents, one finish line." |
 | 0:20 | A | Slide 2 | The problem. | "A new model every week, each one says it is the best. A benchmark is an average; you have one job. Picking a model is guesswork." |
 | 0:50 | A | Slide 3 | The idea in one picture. | "So we race them. Same task, live, side by side. A judge scores, you vote blind, the votes rank them." |
-| 1:10 | Y | Tab 1, home | Let the hero replay run for 3 seconds; point at the ticker. | "This is a real finished battle replaying. The strip on top is live arena numbers." |
-| 1:25 | Y | Home | Press **Q** (Quick battle). The grid draw shows the task and four sealed lanes. | "One key: a random task, four random agents, blind lanes A to D." |
+| 1:10 | Y | Tab 1, home | Let the hero replay run for 3 seconds. | "This is a finished battle replaying." |
+| 1:25 | Y | Home | Press **Q** (Quick battle). The grid draw shows the task and four sealed lanes. The task always has an automatic check, and no mock agent is drawn. | "One key: a random task, four agents, names hidden behind lanes A to D. The answers are scripted; the screen says so." |
 | 1:35 | Y | Battle page | **Moment 1: the start lights.** Five pairs light up, then go out. | Say nothing until lights out, then: "Lights out. The clock starts at zero exactly now." |
 | 1:40 | Y | Battle page | **Moment 2: the race.** Point at the tower as lanes overtake, then at one lane's steps. | "Each lane is one agent: you see it think, call a tool, read the result. Tokens and cost tick up live. When one overtakes, the tower re-sorts." |
 | 2:00 | Y | Battle page | Finishers get the chequered stamp; an error or step limit drops to the back. | "Agents can fail: a crash or the step limit puts them out, like a car in the gravel." |
@@ -52,7 +52,7 @@ Times are from the start. **A** is Alparslan, **D** Doruk, **Y** Yiğit. "Slide 
 | 6:00 | D | Terminal | Run the `curl` health check; then `curl -s localhost:5000/api/leaderboard \| head -c 400`. | "Every page is a client of a JSON API: 34 routes, 22 of them JSON, every error is JSON with a code." |
 | 6:30 | D | Slides 6 and 7 (scoring, ranking) | 70/15/15, then Elo, Bradley-Terry, intervals. | Use the Q&A answers below in one sentence each. |
 | 7:00 | A | Slide 8 (engine and security) | The real engine. | "Behind one setting, `ENGINE=real`, the same arena runs real agents: an agent loop with step, time and token limits, a calculator, a file reader and a Python tool, then the judge. We reviewed where model output meets the machine and hardened the Python tool." |
-| 7:40 | A | Slide 9 (testing and process) | The numbers. | "912 tests, 99.7 percent coverage, CI blocks a merge under 90. The animations are tested too: their logic runs in Node against real streamed battles." |
+| 7:40 | A | Slide 9 (testing and process) | The numbers. | "Over 1,100 tests, 99 percent coverage, CI blocks a merge under 90. The animations are tested too: their logic runs in Node against real streamed battles." |
 | 8:10 | A | Tab 6, GitHub | Pull requests (closed), the contributors graph. | "Every task in the plan has an id, an owner and a verify command; every change went through a branch, a pull request and a green CI run." |
 | 8:50 | A | Slides 10 and 11 | Team, what's next. | "Next: run the real engine on free-tier models and let the votes decide." |
 | 9:30 | all | Slide 12 | Questions. | |
@@ -92,7 +92,7 @@ Elo updates one game at a time: after each vote the winner takes points from eve
 Each whisker is a 95 percent bootstrap interval: we resample the games with replacement 200 times (with a fixed seed, so the page is stable), replay Elo on each resample, and take the 2.5th and 97.5th percentiles. The Rank column then gives the best and worst place the interval allows: if two agents' whiskers overlap, the data cannot yet tell them apart, so both get a rank range. That is the honest answer to "who is the best" after a few dozen votes.
 
 **Why blind voting?**
-Brand bias: people rate a famous model's answer higher because of the name. Lanes are A to D until you vote, the history and the latest-battles list keep names hidden on battles you have not voted on, and the fastest-solve item on the home ticker shows no agent name. A *side by side* mode exists for showing off, and its votes do not count.
+Brand bias: people rate a famous model's answer higher because of the name. Lanes are A to D until you vote, and the history and the latest-battles list keep names hidden on battles you have not voted on. Only names are hidden: cost, time and tool calls stay visible, so someone who knows the agents well can guess ([docs/security.md](security.md)). A *side by side* mode exists for showing off, and its votes do not count.
 
 **Is the judge not just another model with its own bias?**
 Correctness comes first from a deterministic check where the task has one (exact, numeric, contains or regex), and that is 70 of the 100 points. The judge model's rubric score is used only on open, judge-only tasks. We also show judge agreement: how often the human vote picked the judge's winner, per agent.

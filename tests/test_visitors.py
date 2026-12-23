@@ -74,10 +74,12 @@ def test_the_same_visitor_cannot_vote_twice():
     assert vote(b, battle_id).status_code == 201  # the other visitor is not blocked
 
 
+TenAnHour = type("TenAnHour", (TestConfig,), {"BATTLES_PER_SESSION_PER_HOUR": 10})
+
+
 def test_the_eleventh_battle_in_an_hour_is_rate_limited():
-    app, a, b = two_visitors()
+    app, a, b = two_visitors(TenAnHour)
     limit = app.config["BATTLES_PER_SESSION_PER_HOUR"]
-    assert limit == 10
     for _ in range(limit):
         make_battle(a)
 
@@ -106,7 +108,7 @@ def test_the_wait_is_said_in_plain_units(seconds, text):
 
 
 def test_the_rate_limit_message_is_human_and_keeps_the_seconds():
-    app, a, _b = two_visitors()
+    app, a, _b = two_visitors(TenAnHour)
     now = [1000.0]
     app.config["STORE"]._clock = lambda: now[0]
     for _ in range(10):
@@ -121,7 +123,7 @@ def test_the_rate_limit_message_is_human_and_keeps_the_seconds():
 
 
 def test_the_rate_window_slides_after_an_hour():
-    app, a, _b = two_visitors()
+    app, a, _b = two_visitors(TenAnHour)
     store = app.config["STORE"]
     now = [1000.0]
     store._clock = lambda: now[0]
@@ -227,6 +229,12 @@ def test_the_latest_list_starts_empty_without_a_seed_list():
     assert a.get("/api/battles").get_json()["battles"] == []
 
 
+def test_a_team_can_rehearse_without_using_up_the_live_demo():
+    app, a, _b = two_visitors()
+    for _ in range(40):
+        make_battle(a)
+
+
 def test_a_limit_of_zero_or_less_means_no_limit():
     for limit in (0, -1):
         config = type("NoLimitConfig", (TestConfig,), {"BATTLES_PER_SESSION_PER_HOUR": limit})
@@ -248,4 +256,6 @@ def test_answers_and_scores_stay_hidden_until_the_verdict():
     finished = state(b, battle_id)
     assert finished["battle"]["status"] == "finished"
     assert all(p["score"] is not None for p in finished["participants"])
-    assert any(p["final_answer"] for p in finished["participants"])
+    # an answer exactly on the lanes that finished; a random battle may have none (T-418)
+    for p in finished["participants"]:
+        assert (p["final_answer"] is not None) == (p["status"] == "done")

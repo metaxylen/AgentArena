@@ -47,6 +47,12 @@ File: `src/agents/judge.py`. Test: `tests/test_judge.py`.
 
 Accepted: on `judge_only` tasks the judge score is the correctness, so a judge model that ignores the rubric can be swayed. The escaping and the rubric are the only defence there.
 
+## What a blind battle hides
+
+A blind battle hides the agents' names, models and providers until the visitor votes, and nothing else. Lane order comes from a secret random seed, so it cannot be worked out from the battle id, the task or the chosen agents.
+
+Each lane's cost, time, token count, step count and tool calls are shown before the vote, on purpose: they make the race readable. The limit of that choice: agents differ in price, speed and tools, so an attentive visitor who knows them can often guess which lane is which, in the scripted demo and with the real engine alike. In the demo the price per token moves by up to 25% per battle, which blurs exact figures and does not close this gap. Two other traces: the request that creates a battle lists the chosen agent ids (not their lanes), and a Quick battle draws from the few agents that are not mocks. So the blind vote guards against brand bias for an honest voter; it is not anonymity against someone who sets out to identify the agents.
+
 ## Model output in the UI — checked
 
 `src/frontend/static/js/battle.js` writes model text, tool arguments and outputs with `textContent` (`el()`), never `innerHTML`, so an answer containing HTML is shown as text.

@@ -435,11 +435,28 @@
     }).catch(function () { agentIds = null; });
   }
 
+  /* Another tab of this visitor may have voted meanwhile: then show the result, not a vote bar */
+  function syncVote() {
+    if (!meta || hasVoted || voting || !judgedShown || meta.mode === "side") return;
+    var run = runId;
+    window.AgentArena.fetchJson("/api/battles/" + battleId).then(function (state) {
+      if (run !== runId || hasVoted || !state.battle.voted) return;
+      state.participants.forEach(function (p) { if (p.display_name) setIdentity(p.label, p); });
+      meta.myChoice = state.battle.my_vote ? state.battle.my_vote.label || "tie" : null;
+      showVoted(null, true);
+    }).catch(function () { /* the vote bar stays; voting again says why */ });
+  }
+  window.addEventListener("focus", syncVote);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) syncVote(); });
+  window.addEventListener("storage", function (e) { if (e.key === "aa-vote-cast") syncVote(); });
+
   /* T-410: the headline under the reveal: did you agree with the judge? (winner_label of
      judge_result; null means the judge found no clear winner, which counts as a tie) */
   function agreementText(choice, judgeLabel) {
-    var agreed = choice === "tie" ? !judgeLabel : choice === judgeLabel;
-    return agreed ? "You agreed with the judge" : "You and the judge disagreed";
+    if (choice === (judgeLabel || "tie")) return "You agreed with the judge";
+    /* a tie on either side is not a disagreement about who won */
+    if (!judgeLabel) return "The judge found no clear winner";
+    return choice === "tie" ? "You called it a tie" : "You and the judge disagreed";
   }
 
   function storyText(choice, judgeLabel) {
@@ -512,6 +529,10 @@
         battleId: battleId,
         task: { title: meta.task.title, category: meta.task.category },
         winnerLabel: winnerLabel,
+        /* what the poster needs when it cannot read the battle again */
+        mode: meta.mode,
+        scripted: !meta.live,
+        vote: meta.myChoice,
         rows: labels.map(function (label) {
           var info = meta.participants[label] || {};
           return { label: label, name: info.realName, score: finalScores[label] };
@@ -536,13 +557,14 @@
         meta.eloChange[r.label] = { change: r.elo_change, before: r.elo_before, after: r.elo_after };
       });
       showVoted(choice, false);
+      try { localStorage.setItem("aa-vote-cast", battleId + " " + Date.now()); } catch (e) { /* private mode */ }
       try { sessionStorage.setItem("aa-voted-battle", JSON.stringify({ battle: battleId, at: Date.now() })); } catch (e) { /* S-09: no arrival animation */ }
       /* the vote bar was replaced; keep the keyboard on the next step */
       var next = document.querySelector("#voteResult .btn-primary");
       if (next) next.focus({ preventScroll: true });
     }).catch(function (err) {
       window.AgentArena.showToast(err.message, "danger");
-    }).then(function () { voting = false; });
+    }).then(function () { voting = false; syncVote(); });
   }
 
   function setupVoteBox() {
@@ -655,7 +677,7 @@
       if (instant) return;
       /* the lane clocks start now, on the server's time scale */
       timeScale = ev.time_scale || timeScale;
-      t0 = performance.now();
+      t0 = performance.now() - (meta.resumeMs || 0) * timeScale;
       tickTimer = setInterval(tick, TICK_MS);
       setBattleStatus("Running", "status-running");
       return;
@@ -670,6 +692,7 @@
       renderResultsPanel(ev);
       if (meta.mode === "side") publishResult();
       else if (meta.voted) showVoted(null, true);
+      else syncVote();  /* voted in another tab while this one was racing */
       return;
     }
     if (ev.type === "battle_finished") {
@@ -733,6 +756,13 @@
     if (meta.voted || meta.mode === "side") revealAgentIdentities();
     var stage = $("raceStage");
     var run = ++runId;
+    var race = meta.race;  /* joining a race under way: no lights, the clock starts where it is */
+    meta.race = null;      /* "Watch again" and "2x speed" start from zero */
+    meta.resumeMs = race && !instant ? race.elapsed_ms : 0;
+    if (race && !instant) {
+      speedMultiplier = race.speed === 2 ? 2 : 1;
+      $("speedToggleBtn").setAttribute("aria-pressed", speedMultiplier === 2 ? "true" : "false");
+    }
     if (instant) {
       setBattleStatus("Loading", "status-judging");
       openStream();
@@ -741,6 +771,10 @@
     clearStateBox();
     /* R-05: the lanes are laid out, the stage no longer needs to hold their room */
     if (stage) stage.classList.remove("is-pending");
+    if (race) {
+      openStream(true);
+      return;
+    }
     /* S-10: the stream opens on "lights out"; without broadcast.js it opens at once */
     setBattleStatus("On the grid", "status-judging");
     (bc ? bc.startLights($("raceStage")) : Promise.resolve()).then(function () {
@@ -748,10 +782,10 @@
     });
   }
 
-  function openStream() {
+  function openStream(resume) {
     if (!instant) setBattleStatus("Connecting", "status-judging");
     var speed = instant ? 1000 : speedMultiplier;
-    source = new EventSource("/api/battles/" + battleId + "/stream?speed=" + speed);
+    source = new EventSource("/api/battles/" + battleId + "/stream?speed=" + speed + (resume ? "&resume=1" : ""));
     connectTimer = setTimeout(function () {
       closeStream();
       setBattleStatus("Disconnected", "status-error");
@@ -849,6 +883,7 @@
       /* T-411: "side" battles show the names from the start and take no vote */
       mode: state.battle.mode === "side" ? "side" : "blind",
       live: state.battle.live,  /* run by the real engine: events arrive in real time */
+      race: state.battle.race,
       myChoice: state.battle.my_vote ? state.battle.my_vote.label || "tie" : null
     };
     state.participants.forEach(function (p) {
@@ -859,7 +894,18 @@
     activeMobileLane = labels[0];
     instant = state.battle.status === "finished";
     showHeader();
+    if (state.battle.unscripted) return showUnscripted();
     startStream();
+  }
+
+  /* a visitor's own task in the demo: nothing ran, the server's notice says so */
+  function showUnscripted() {
+    clearStateBox();
+    $("raceDetails").hidden = true;
+    document.querySelector(".battle-clockbox .battle-clock").hidden = true;
+    document.querySelector(".battle-buttons").hidden = true;
+    $("unscriptedNote").hidden = false;
+    setBattleStatus("Not scored", "status-finished");
   }
 
   loadBattle();

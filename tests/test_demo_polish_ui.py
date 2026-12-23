@@ -83,7 +83,7 @@ def test_the_race_stage_holds_the_loading_box_and_its_room_until_the_lanes_exist
     assert ".race-stage.is-pending {\n  min-height: 100vh;\n}" in css
     assert ".race-stage.is-pending > .race-bar-card {\n  display: none;\n}" in css
     js = _read("js/battle.js")
-    start = js[js.index("  function startStream()") : js.index("  function openStream()")]
+    start = js[js.index("  function startStream()") : js.index("  function openStream(")]
     assert start.index("renderInitialLayout();") < start.index(
         'stage.classList.remove("is-pending");'
     )

@@ -27,7 +27,7 @@ def test_default_config_has_every_limit_from_plan_section_5():
     assert cfg["MAX_TOKENS_PER_AGENT"] == 20_000
     assert cfg["TOOL_TIMEOUT_S"] == 5
     assert cfg["TOOL_OUTPUT_CHARS"] == 4_000
-    assert cfg["BATTLES_PER_SESSION_PER_HOUR"] == 10
+    assert cfg["BATTLES_PER_SESSION_PER_HOUR"] == 100
     assert cfg["WORKER_THREADS"] == 8
     assert isinstance(cfg["DAILY_BUDGET_USD"], float)
 

@@ -45,7 +45,7 @@ Tick each line on your own machine. Do it once in light mode and once in dark mo
 | 11 | Theme button in the navbar | Switches mode, choice survives a reload, no light flash on load |
 | 12 | `/about` | Readable in both modes |
 | 13 | Every page at 390 px (DevTools device toolbar) | No horizontal scroll, every button reachable |
-| 14 | Start 11 battles in one browser within an hour | The 11th shows a "try again" message (`429`) |
+| 14 | Restart with `BATTLES_PER_SESSION_PER_HOUR=10` and start 11 battles in one browser | The 11th shows a "try again" message (`429`); the default limit is 100 |
 
 ## 4. Run log
 

@@ -9,7 +9,7 @@
   var MAX_AGENTS = 4;
   var MIN_AGENTS = 2;
 
-  var DEFAULT_SLUGS = ["gemini-flash", "mock-guesser", "qwen-coder"];
+  var DEFAULT_SLUGS = ["gemini-flash", "deepseek-r1", "qwen-coder"];
 
   var LETTERS = ["A", "B", "C", "D"];
 

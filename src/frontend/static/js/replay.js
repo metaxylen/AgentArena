@@ -304,7 +304,7 @@
     $("battleTaskTitle").textContent = task.title;
     document.title = task.title + " — Replay — AgentArena";
     $("battleTaskPrompt").textContent = task.prompt;
-    lanes.promptToggle($("battleTaskPrompt"), $("promptToggle"));
+    syncPrompt();
     $("battleTaskCategory").textContent = category;
     $("battleTaskCategory").hidden = false;
     $("battleTaskDifficulty").textContent = difficulty;
@@ -339,6 +339,15 @@
     setStatus("Not finished", "aa-badge-neutral");
   }
 
+  function nothingToReplay() {
+    var box = stateBox();
+    box.textContent = "";
+    box.appendChild(el("div", "aa-state aa-state-empty",
+      "The demo cannot answer your own task, so there is nothing to replay."));
+    $("battleTaskTitle").textContent = meta.task.title;
+    setStatus("Not scored", "aa-badge-neutral");
+  }
+
   function load() {
     window.AgentArena.showLoading(stateBox(), "Loading the replay…");
     window.AgentArena.fetchJson("/api/battles/" + battleId).then(function (state) {
@@ -350,6 +359,7 @@
       });
       activeMobileLane = labels[0];
       if (state.battle.status !== "finished") return notFinished();
+      if (state.battle.unscripted) return nothingToReplay();
       showHeader();
       return fetch("/api/battles/" + battleId + "/stream?speed=1000").then(function (res) {
         if (!res.ok) throw new Error("Request failed (" + res.status + ")");
@@ -360,6 +370,8 @@
     });
   }
 
+  /* bound once: a retried load runs showHeader again */
+  var syncPrompt = lanes.promptToggle($("battleTaskPrompt"), $("promptToggle"));
   document.querySelectorAll("#replaySpeed button").forEach(function (b) {
     b.addEventListener("click", function () { setSpeed(Number(b.dataset.speed)); });
   });

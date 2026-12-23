@@ -22,6 +22,7 @@
             <p id="battleTaskPrompt" class="battle-prompt"></p>
             <button id="promptToggle" type="button" class="step-more d-none" aria-expanded="false">Show prompt</button>
           </div>
+          {% include "_demo_note.html" %}
         </div>
         <div class="battle-control">
           <a class="btn btn-link-quiet btn-sm" href="{{ url_for('pages.battle', battle_id=battle_id) }}">Battle page</a>

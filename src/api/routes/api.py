@@ -292,20 +292,22 @@ def stream(battle_id):
         speed = max(0.25, float(request.args.get("speed", 1)))
     except ValueError:
         return error_response(400, "bad_request", "Last-Event-ID and speed must be numbers")
-    scale = store().time_scale / speed
     if store().is_live(battle_id):
         return _event_stream(live_events(battle_id, start))
+    elapsed, speed = store().start_race(battle_id, speed, request.args.get("resume") == "1")
+    scale = store().time_scale / speed
 
     @stream_with_context
     def generate():
         # the agent clock (`duration_ms`) paces the replay, stretched so a reader can follow
         clock = events[start - 1]["duration_ms"] if start > 0 else 0
+        clock = max(clock, elapsed)  # a resumed race: what already happened goes out at once
         for event_id in range(start, len(events)):
             event = events[event_id]
             wait = (event["duration_ms"] - clock) * scale / 1000
             if wait > 0:
                 time.sleep(wait)
-            clock = event["duration_ms"]
+            clock = max(clock, event["duration_ms"])
             if event["type"] == "battle_started":
                 event = {**event, "time_scale": scale}
             if event["type"] == "judge_result":

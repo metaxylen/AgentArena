@@ -11,6 +11,7 @@ PRICES: dict[str, tuple[float, float]] = {
     "gemini-2.5-flash": (0.30, 2.50),
     "llama-3.3-70b-versatile": (0.59, 0.79),
     "qwen/qwen-2.5-coder-32b-instruct": (0.07, 0.16),
+    "deepseek/deepseek-r1-0528": (0.50, 2.15),
     "llama3.1:8b": (0.0, 0.0),  # Ollama runs locally
 }
 

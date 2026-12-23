@@ -8,6 +8,7 @@ threads (the SSE stream runs in its own thread per connection) never see a half-
 import json
 import logging
 import math
+import re
 import secrets
 import statistics
 import threading
@@ -40,6 +41,7 @@ RATE_WINDOW_S = 3600  # battles per visitor are counted over the last hour (T-20
 FIELD = "__field__"
 # S-09: Elo points kept per agent and board; the oldest (the seeded curve first) drop out
 HISTORY_LIMIT = 200
+SEED_PATTERN = re.compile(r"[0-9a-f]{32}")  # what `secrets.token_hex(16)` makes
 # Tasks visitors submit (S-03): judge-only, no files (so no file_qa), ids from 1001 so they
 # never meet the catalog's ids.
 VISITOR_TASK_FIRST_ID = 1001
@@ -308,7 +310,9 @@ class DemoStore(LiveBattles):
         for number, participant in enumerate(participants, 1):
             participant["id"] = battle_id * 10 + number
             outcome = participant["outcome"]  # a live run sets its status itself
-            participant["status"] = outcome if outcome in ("limit", "error") else "done"
+            status = outcome if outcome in ("limit", "error") else "done"
+            participant["status"] = None if task.get("submitted") else status
+        unscripted = bool(task.get("submitted"))  # no script: nothing ran, nothing to judge
         battle = {
             "id": battle_id,
             "task": task,
@@ -318,7 +322,8 @@ class DemoStore(LiveBattles):
             "participants": participants,
             "events": events,
             "winner_label": winner,
-            "finished": False,
+            "finished": unscripted,
+            "unscripted": unscripted,
             "votes": {},  # visitor -> vote record: one blind vote per visitor (T-208)
             "mode": "blind",
             "created_at": time.time(),
@@ -326,6 +331,26 @@ class DemoStore(LiveBattles):
         }
         self._battles[battle_id] = battle
         return battle
+
+    def start_race(self, battle_id, speed, resume=False):
+        """(agent ms already run, speed) for a new stream of a scripted battle.
+
+        `resume` joins the race that is under way, at its own speed, so a reload continues it;
+        otherwise the race starts again from zero. A finished battle has no race."""
+        with self._lock:
+            battle = self._battles[battle_id]
+            if battle["finished"]:
+                return 0, speed
+            if resume and battle.get("race"):
+                return self._race_ms(battle), battle["race"][1]
+            battle["race"] = (self._clock(), speed)
+            return 0, speed
+
+    def _race_ms(self, battle):
+        started, speed = battle["race"]
+        if self.time_scale <= 0:
+            return 0
+        return int((self._clock() - started) * 1000 * speed / self.time_scale)
 
     def battle(self, battle_id, visitor=None):
         """Battle state for `visitor`, names hidden until this visitor voted."""
@@ -353,6 +378,11 @@ class DemoStore(LiveBattles):
                     "winner_label": battle["winner_label"] if battle["finished"] else None,
                     "max_steps": 8,
                     "live": bool(battle.get("live")),  # the real engine: no speed to change
+                    "unscripted": bool(battle.get("unscripted")),
+                    # a scripted race under way: how far it is, so a reload joins it there
+                    "race": {"elapsed_ms": self._race_ms(battle), "speed": battle["race"][1]}
+                    if battle.get("race") and not battle["finished"]
+                    else None,
                     "my_vote": self._my_vote(battle, visitor),
                 },
                 "participants": [
@@ -373,9 +403,13 @@ class DemoStore(LiveBattles):
         return {"participant_id": pick, "label": labels.get(pick)}
 
     def _names_public(self, battle):
-        """True when anyone may see the names without voting: side mode, or a showcase battle
-        whose seeded verdict the home list already shows."""
-        return battle["mode"] == "side" or battle["id"] in self._showcase
+        """True when anyone may see the names without voting: side mode, a showcase battle
+        whose seeded verdict the home list already shows, or a battle with nothing to vote on."""
+        return (
+            battle["mode"] == "side"
+            or battle["id"] in self._showcase
+            or bool(battle.get("unscripted"))
+        )
 
     @staticmethod
     def _public_participant(p, reveal, judged):
@@ -464,6 +498,7 @@ class DemoStore(LiveBattles):
                 b
                 for b in sorted(self._battles.values(), key=lambda b: b["id"], reverse=True)
                 if status in ("all", "finished" if b["finished"] else "pending")
+                and not b.get("unscripted")  # no result to list, and nothing for the TV to show
                 and category in (None, b["task"]["category"])
             ]
             return {
@@ -582,6 +617,7 @@ class DemoStore(LiveBattles):
                 b
                 for b in sorted(self._battles.values(), key=lambda b: b["id"], reverse=True)
                 if b["finished"]
+                and not b.get("unscripted")
                 and any(p["agent"]["id"] == agent_id for p in b["participants"])
                 and (self._names_public(b) or (visitor is not None and visitor in b["votes"]))
             ]
@@ -610,6 +646,10 @@ class DemoStore(LiveBattles):
             if not battle["finished"]:
                 raise DemoStoreError(
                     409, "conflict", "The battle is still running, vote after the judge's verdict"
+                )
+            if battle.get("unscripted"):
+                raise DemoStoreError(
+                    409, "conflict", "The demo cannot answer your own task, so there is no vote"
                 )
             if battle["mode"] == "side":
                 raise DemoStoreError(409, "conflict", "Side-by-side battles take no votes")
@@ -753,6 +793,8 @@ class DemoStore(LiveBattles):
                 "task_id": b["task"]["id"],
                 "agent_ids": b["agent_ids"],
                 "seed": b["seed"],
+                # which agent sat in lanes A, B, ...: a restore that would move one is refused
+                "lanes": [p["agent"]["id"] for p in b["participants"]],
                 "finished": b["finished"],
                 "mode": b["mode"],
                 "created_at": b["created_at"],
@@ -806,15 +848,26 @@ class DemoStore(LiveBattles):
                 log.warning("Skipping saved task %r: %s", entry, err)
         votes = []
         for entry in saved["battles"]:
+            built = None
             try:
                 task = self._find(self._tasks, entry["task_id"])
                 agents = [self._find(self._agents, i) for i in entry["agent_ids"]]
                 if not is_id(entry["id"]) or task is None or None in agents:
                     raise ValueError("unknown battle, task or agent id")
+                if "lanes" in entry and "seed" not in entry:
+                    raise ValueError("the seed is missing")
                 seed = entry.get("seed")  # none in older files and warm-start battles
-                if seed is not None and not isinstance(seed, str):
-                    raise ValueError("seed must be a string")
+                if seed is not None and not (
+                    isinstance(seed, str) and SEED_PATTERN.fullmatch(seed)
+                ):
+                    raise ValueError("seed must be 32 hexadecimal characters")
+                if entry["id"] in self._battles:
+                    raise ValueError("this battle id was saved twice")
                 battle = self._build(entry["id"], task, agents, seed=seed)
+                built = entry["id"]
+                lanes = [p["agent"]["id"] for p in battle["participants"]]
+                if entry.get("lanes", lanes) != lanes:  # files saved before have no "lanes"
+                    raise ValueError("the seed does not give the saved lanes")
                 battle["finished"] = entry["finished"] is True
                 battle["mode"] = "side" if entry.get("mode") == "side" else "blind"
                 created = entry.get("created_at")
@@ -824,10 +877,8 @@ class DemoStore(LiveBattles):
                     battle["created_at"] = min(float(v["at"]) for v in entry["votes"])
                 created_by = entry.get("created_by")  # files from before S-06 have none
                 battle["created_by"] = created_by if isinstance(created_by, str) else None
-                if entry.get("showcase") is True:
-                    self._showcase.add(entry["id"])
                 ids = {p["id"] for p in battle["participants"]}
-                visitors = set()
+                visitors, cast = set(), []  # counted only once the whole battle checks out
                 for vote in entry["votes"]:
                     if vote["participant_id"] is not None and vote["participant_id"] not in ids:
                         raise ValueError("vote for a participant outside the battle")
@@ -835,11 +886,14 @@ class DemoStore(LiveBattles):
                     if visitor in visitors:
                         continue  # one vote per visitor: keep the first one in the file
                     visitors.add(visitor)
-                    votes.append((float(vote["at"]), battle, visitor, vote))
+                    cast.append((float(vote["at"]), battle, visitor, vote))
+                if entry.get("showcase") is True:
+                    self._showcase.add(entry["id"])
+                if not battle["unscripted"]:  # an unscripted task never reaches the Elo board
+                    votes.extend(cast)
             except (KeyError, TypeError, ValueError) as err:
                 log.warning("Skipping saved battle %r: %s", entry, err)
-                if isinstance(entry, dict) and is_id(entry.get("id")):
-                    self._battles.pop(entry["id"], None)  # built before its vote turned out bad
+                self._battles.pop(built, None)  # built before something in it turned out bad
         # Elo depends on the order of votes, so replay them in the order they were cast.
         for at, battle, visitor, vote in sorted(votes, key=lambda v: v[0]):
             self._record_vote(battle, vote["participant_id"], visitor, at)
@@ -934,6 +988,7 @@ class DemoStore(LiveBattles):
             b
             for b in self._battles.values()
             if b["finished"]
+            and not b.get("unscripted")
             and board in ("all", b["task"]["category"])
             and (b["votes"] or self._names_public(b))
         ]

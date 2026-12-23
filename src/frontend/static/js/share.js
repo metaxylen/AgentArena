@@ -97,10 +97,10 @@
   function verdict(judgeLabel, vote, mode) {
     if (mode === "side") return { kind: "side", word: "NO VOTE", text: "Side by side, no vote" };
     if (vote == null) return { kind: "none", word: "NOT VOTED", text: "No vote" };
-    var agreed = vote === "tie" ? !judgeLabel : vote === judgeLabel;
-    return agreed
-      ? { kind: "agree", word: "SAME CALL", text: "Judge and vote agree" }
-      : { kind: "split", word: "SPLIT DECISION", text: "Judge and vote disagree" };
+    if (vote === (judgeLabel || "tie")) return { kind: "agree", word: "SAME CALL", text: "Judge and vote agree" };
+    if (!judgeLabel) return { kind: "tie", word: "JUDGE: TIE", text: "The judge found no clear winner" };
+    if (vote === "tie") return { kind: "tie", word: "VOTE: TIE", text: "The vote called it a tie" };
+    return { kind: "split", word: "SPLIT DECISION", text: "Judge and vote disagree" };
   }
 
   /* Poster data from the result event, the battle body and the visitor's vote, best first. */
@@ -137,6 +137,7 @@
       category: categoryName(task.category),
       difficulty: task.difficulty ? String(task.difficulty).toUpperCase() : "",
       mode: battle.mode || "blind",
+      scripted: !!detail.scripted,
       winnerLabel: detail.winnerLabel || null,
       vote: vote,
       verdict: verdict(detail.winnerLabel || null, vote, battle.mode),
@@ -405,7 +406,7 @@
     ctx.globalAlpha = a;
     ctx.fillStyle = c.border;
     ctx.fillRect(pad, H - 52, W - pad * 2, 1);
-    label(ctx, "Final = 70 correctness + 15 speed + 15 cost", pad, H - 22, 11, c.faint);
+    label(ctx, (P.scripted ? "Scripted demo · " : "") + "Final = 70 correctness + 15 speed + 15 cost", pad, H - 22, 11, c.faint);
     text(ctx, P.link + "  →", W - pad, H - 22, "600 16px " + MONO, c.ink, "right");
     ctx.globalAlpha = 1;
   }
@@ -577,7 +578,11 @@
       return buildPoster(d, body, readVote(body.battle || {}), shortLink(d.battleId));
     }).catch(function () {
       /* the event alone still makes a poster: names, scores and the winner */
-      var battle = { task: d.task };
+      var battle = {
+        task: d.task,
+        mode: d.mode,
+        my_vote: d.vote ? { label: d.vote === "tie" ? null : d.vote } : null
+      };
       return buildPoster(d, {
         battle: battle,
         participants: (d.rows || []).map(function (r) {

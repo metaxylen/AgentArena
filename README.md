@@ -9,11 +9,11 @@ Choosing which model or agent fits a task is usually guesswork: a benchmark is a
 ## Features
 
 **The battle, as a broadcast**
-- **Quick battle** on the home page (button or the `Q` key): a random task and four different agents in random lanes, a short grid draw, then the battle page.
+- **Quick battle** on the home page (button or the `Q` key): a random task with an automatic check and up to four different agents (not the mock ones) in random lanes, a short grid draw, then the battle page.
 - **Start lights.** A five-light gantry; the stream opens on lights out, so the race clock starts at 0:00.0 exactly then. Skippable with Esc or the button.
 - **Live race.** A timing tower with live positions (P1 to P4), token and cost tickers and a clock in tenths. Lanes re-sort as they overtake; finishers get a chequered stamp, errors and step limits drop to the back. Each lane streams its own steps: thinking, tool calls, tool results, final answer.
 - **Verdict.** The judge's classification reads out from last place to the winner: scores count up and the 70/15/15 bars (correctness, speed, cost) fill in order.
-- **Blind vote, then the reveal.** Vote with 1 to 4 (T or 0 for a tie) before you know which model is which. The names then flip lane by lane and each agent's Elo change counts up. *Side by side* mode shows names from the start and does not count.
+- **Blind vote, then the reveal.** Vote with 1 to 4 (T or 0 for a tie) with the names hidden (cost and time stay visible). The names then flip lane by lane and each agent's Elo change counts up. *Side by side* mode shows names from the start and does not count.
 - **Result poster.** A shareable 1200x630 or 1080x1350 image of the classification with the judge's pick against the crowd's ("split decision"), in a Graphite or Paper style; download, copy image, copy link, native share; Open Graph tags for link previews.
 - **Replay** of any finished battle at 0.25x to 8x, with a timeline to seek.
 
@@ -26,7 +26,7 @@ Choosing which model or agent fits a task is usually guesswork: a benchmark is a
 
 **Around it**
 - **Accounts** (optional): register and sign in with salted password hashes and CSRF tokens; your battles carry your name. Battles and votes stay open to everyone.
-- **Visitor tasks:** submit your own question at `/tasks/new`; it is judged by the rubric only (no reference answer) and opens in the arena preselected.
+- **Visitor tasks:** submit your own question at `/tasks/new`; it opens in the arena preselected. With `ENGINE=real` it is judged by the rubric only (no reference answer). The scripted demo has no answers for it, so it says so and gives no score, vote or Elo change.
 - **Real agent engine** behind `ENGINE=real`: an agent loop with step, time and token limits; a calculator, a file reader confined to the task folder and a Python tool hardened after a [security review](docs/security.md); a judge that runs deterministic checks first; one thread per agent. With `AGENTARENA_MODE=mock` (the default) it uses offline mock models.
 - **Race control design:** a graphite dark theme and a warm paper light theme, lane colours A blue, B orange, C amber, D magenta, vendored Barlow Condensed, Inter and JetBrains Mono. Every animation has a static equivalent under `prefers-reduced-motion`; keyboard and screen reader support on every page.
 - Pages, CSS, JS and JSON are gzipped; no CDN, no build step, no chart or animation library.
@@ -128,7 +128,7 @@ Settings are read from `.env` and the environment (`.env.example` lists them all
 | `STREAM_TIME_SCALE` | `2.2` | Replay speed of scripted battles: larger is slower, `0` sends a battle at once. |
 | `BATTLES_FILE` | `instance/battles.json` | Where battles, votes and visitor tasks are saved; empty turns saving off. |
 | `USERS_FILE` | `instance/users.json` | Where accounts are saved; empty keeps them in memory only. |
-| `BATTLES_PER_SESSION_PER_HOUR` | `10` | Battles one visitor may start per hour; `0` or less means no limit. |
+| `BATTLES_PER_SESSION_PER_HOUR` | `100` | Battles one visitor may start per hour, enough to rehearse on one laptop; the count is kept in memory, so a server restart clears it; `0` or less means no limit. |
 | `TASKS_PER_SESSION_PER_HOUR` | `5` | Tasks one visitor may submit per hour on `/tasks/new`; `0` or less means no limit. |
 | `ENGINE` | `demo` | `demo` plays scripted battles; `real` runs every new battle through the agent engine in `src/agents`. |
 | `AGENTARENA_MODE` | `mock` | For `ENGINE=real`: `mock` never calls a provider; `live` uses the keys below. |
@@ -180,7 +180,7 @@ src/agents/               real engine: runner, agent loop, judge
   models/                 mock models, the OpenAI-compatible client, pricing
   tools/                  calculator, file reader, python_exec and its audit-hook guard
 src/frontend/             Jinja2 templates, CSS, plain JS, vendored Bootstrap and fonts
-data/                     22 tasks, 7 agents, seed leaderboard, Arena reference snapshot
+data/                     22 tasks, 8 agents, seed leaderboard, Arena reference snapshot
 scripts/                  frontend rule checker, demo smoke test, slide builder
 tests/                    pytest suite (54 test files)
 docs/                     plan, API reference, demo script, slides, security review, screenshots
