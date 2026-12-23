@@ -1,6 +1,7 @@
 /* AgentArena — atmosphere: the ground, the lit surfaces and the page transition that every
    page shares. Loaded after main.css and before the page stylesheets, so a page can still
-   override any of it. Only tokens; no colour behind content, light mode stays clean. */
+   override any of it. Neutral lines and a trace of violet behind content; light mode
+   stays clean. */
 
 /* ---------- The ground: one neutral near-black, with a little light from above ---------- */
 html {
@@ -11,13 +12,53 @@ body {
   background-color: transparent;
 }
 
+/* js/atmosphere.js draws the hexagonal field into these layers, behind everything */
+.aa-ground {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.aa-ground-layer {
+  position: absolute;
+  top: -48px;
+  left: -48px;
+}
+
+.aa-ground-lamp {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 640px;
+  height: 640px;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  -webkit-mask-image: radial-gradient(closest-side, #000, transparent);
+  mask-image: radial-gradient(closest-side, #000, transparent);
+}
+
+.is-lamp .aa-ground-lamp {
+  opacity: 1;
+}
+
+/* one soft light from the side it falls from */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   pointer-events: none;
-  background: radial-gradient(70% 45% at 50% -10%, color-mix(in srgb, var(--ink) 4%, transparent), transparent 70%);
+  background: radial-gradient(80% 60% at 6% -12%, color-mix(in srgb, var(--ink) 6%, transparent), transparent 70%);
+}
+
+@media print {
+  .aa-ground {
+    display: none;
+  }
 }
 
 /* ---------- Lit surfaces: light from above, shadow below, no hairline box ---------- */

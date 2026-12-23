@@ -27,12 +27,6 @@
   margin-bottom: var(--sp-4);
 }
 
-.about-h3 {
-  margin: var(--sp-8) 0 var(--sp-1);
-  font-size: var(--fs-body);
-  font-weight: 700;
-}
-
 /* ---------- Diagram: a wide drawing on desktop, a tall one below it ---------- */
 .about-diagram-wrap {
   padding: var(--sp-6) var(--sp-4);

@@ -126,6 +126,8 @@
     };
     wire(login, "/api/auth/login", loginFields, function (status, message) {
       showAlert(login, message); /* 401: the same message whether the name or the password is wrong */
+      login.classList.remove("was-validated"); /* or the emptied field shows a second error */
+      loginFields.password.removeAttribute("aria-invalid");
       loginFields.password.value = "";
       loginFields.password.focus();
     });

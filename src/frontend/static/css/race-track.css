@@ -1,0 +1,124 @@
+/* The race on the battle page (race-track.js): one dark neutral scene with four cars, and
+   position, letter and time over it. Dark in both themes (data-bs-theme on the card). */
+.race-bar-card.race-track-card {
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0a0b0f;
+  color: #eceef3;
+  box-shadow: 0 18px 50px -22px rgba(0, 0, 0, 0.7);
+}
+
+.rtk-stage {
+  position: relative;
+  height: clamp(260px, calc(100vh - 385px), 520px);
+}
+
+.rtk-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.rtk-tower {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid #23252d;
+}
+
+.rtk-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 18px;
+  background: #0f1116;
+}
+
+.rtk-pos {
+  min-width: 40px;
+  font: 700 30px/1 "Barlow Condensed", sans-serif;
+  color: #8f95a6;
+}
+
+.rtk-row.is-lead { z-index: 1; }
+.rtk-row.is-lead .rtk-pos { color: #fff; }
+
+.rtk-tag {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: var(--c);
+  color: #0a0b0f;
+  font: 700 19px/1 "Barlow Condensed", sans-serif;
+}
+
+.rtk-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 600 17px/1.2 "Barlow Condensed", sans-serif;
+  text-transform: uppercase;
+}
+
+.rtk-time {
+  margin-left: auto;
+  font: 600 18px/1.2 "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.rtk-row.is-out .rtk-pos { color: #ff7b70; font-size: 22px; }
+.rtk-row.is-winner { box-shadow: inset 0 -3px 0 var(--violet, #a79be0); }
+
+.rtk-callout {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  max-width: calc(100% - 32px);
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 16px 9px 14px;
+  border-left: 3px solid var(--c);
+  background: rgba(10, 11, 15, 0.92);
+  font: 700 22px/1 "Barlow Condensed", sans-serif;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateX(-24px);
+  transition: opacity 0.2s, transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+  pointer-events: none;
+}
+
+.rtk-callout.is-on { opacity: 1; transform: none; }
+.rtk-callout-kicker { color: #9aa0b0; font-size: 16px; }
+
+@media (max-width: 767.98px) {
+  .rtk-tower { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rtk-row { padding: 7px 12px; gap: 8px; }
+  .rtk-pos { font-size: 24px; min-width: 30px; }
+  .rtk-time { font-size: 15px; }
+  .rtk-stage { height: 250px; }
+  .rtk-callout { left: 8px; top: 8px; font-size: 17px; }
+  .rtk-callout-kicker { font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rtk-callout { transition: none; transform: none; }
+}
+
+/* The header above the race is three lines: the demo note sits quietly on the meta line, and
+   "Show prompt" stays on the prompt's line */
+.battle-meta p.demo-note { font-size: 13px; opacity: 0.8; }
+.battle-meta p.demo-note::before { content: "\00b7"; margin-right: var(--sp-2); }
+.battle-prompt-row .battle-prompt:not(.is-open) { flex: 0 1 auto; min-width: 0; }
+.battle-prompt-row:has(.battle-prompt:not(.is-open)) { flex-wrap: nowrap; }
+@media (max-width: 767.98px) { .battle-meta p.demo-note::before { content: none; } }

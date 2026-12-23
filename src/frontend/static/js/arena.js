@@ -182,6 +182,8 @@
     }
   }
 
+  var laneShown = [];
+
   function renderSummary() {
     var task = tasks.find(function (t) { return t.id === state.selectedTaskId; });
     var taskText = task ? task.title : "No task selected yet";
@@ -199,6 +201,10 @@
     if (els.agentCounter) els.agentCounter.textContent = count + " of " + MAX_AGENTS + " lanes";
     if (els.modeNote) els.modeNote.textContent = MODE_NOTES[state.mode];
 
+    /* the grid lights up while a start is on its way (pages-night.css) */
+    var board = document.querySelector(".arena-board");
+    if (board) board.classList.toggle("is-starting", Boolean(starting));
+
     if (els.summaryAgents) {
       els.summaryAgents.textContent = "";
       LETTERS.forEach(function (letter, idx) {
@@ -208,6 +214,8 @@
         li.appendChild(el("span", "lane-tag", letter));
         var info = el("span", "slot-info");
         if (agent) {
+          /* only a lane taken just now slides in, not every redraw */
+          if (laneShown.indexOf(id) === -1) li.className += " is-new";
           li.title = agent.model;
           info.appendChild(el("span", "slot-name wrap-anywhere", agent.name));
           info.appendChild(el("span", "slot-provider", agent.provider));
@@ -231,6 +239,7 @@
         }
         els.summaryAgents.appendChild(li);
       });
+      laneShown = state.selectedAgentIds.slice();
     }
 
     var ready = Boolean(task) && count >= MIN_AGENTS && count <= MAX_AGENTS;
@@ -244,6 +253,8 @@
     if (btn.disabled || starting) return;
     starting = true;
     [els.startBtn, els.startBtnBar].forEach(function (b) { if (b) b.disabled = true; });
+    var board = document.querySelector(".arena-board");
+    if (board) board.classList.add("is-starting");
     window.AgentArena.fetchJson("/api/battles", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

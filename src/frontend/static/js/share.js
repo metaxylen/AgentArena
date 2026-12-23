@@ -81,7 +81,7 @@
   function fmtGap(ms, leaderMs) {
     if (ms == null || leaderMs == null) return "";
     var d = (ms - leaderMs) / 1000;
-    if (!d) return "";
+    if (Math.abs(d) < 0.005) return "";  /* never "+0.00s" */
     return (d >= 0 ? "+" : "−") + Math.abs(d).toFixed(2) + "s";
   }
 
@@ -468,7 +468,7 @@
       var a = seg(t, start + 0.18, start + 0.4);
       ctx.globalAlpha = a;
       var top = floor - h;
-      text(ctx, fmtTime(row.durationMs) + (rank === 0 ? "  WINNER" : "  " + fmtGap(row.durationMs, P.rows[0].durationMs)), x, top - 16, "600 16px " + MONO, rank === 0 ? lane : c.muted);
+      text(ctx, fmtTime(row.durationMs) + (row.label === P.winnerLabel ? "  WINNER" : "  " + fmtGap(row.durationMs, P.rows[0].durationMs)), x, top - 16, "600 16px " + MONO, rank === 0 ? lane : c.muted);
       ctx.font = "700 30px " + SANS;
       var lines = wrap(ctx, row.name, bw, 2);
       lines.forEach(function (line, i) {

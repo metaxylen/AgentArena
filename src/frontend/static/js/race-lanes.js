@@ -126,6 +126,8 @@
     var wrap = el("div", "lane-name-wrap");
     wrap.appendChild(laneTag(label));
     var title = el("h2", "lane-name", name);
+    /* a real name is shown; "Agent A" would only repeat the letter beside it */
+    if (name !== "Agent " + label) title.title = name;
     title.id = "laneName-" + label;
     wrap.appendChild(title);
     var status = el("span", "status-pill aa-badge-neutral", "Waiting");
@@ -156,9 +158,31 @@
     wait.id = "laneWait-" + label;
     timeline.appendChild(wait);
 
+    /* earlier steps fold into a count; a click lists them above the newest one */
+    var earlier = el("button", "lane-earlier");
+    earlier.type = "button";
+    earlier.id = "laneEarlier-" + label;
+    earlier.hidden = true;
+    earlier.setAttribute("aria-expanded", "false");
+    earlier.addEventListener("click", function () {
+      var open = timeline.classList.toggle("show-trail");
+      earlier.setAttribute("aria-expanded", open ? "true" : "false");
+      countEarlier(label, timeline, earlier);
+      timeline.scrollTop = timeline.scrollHeight;
+    });
+
     box.appendChild(header);
     box.appendChild(timeline);
+    box.appendChild(earlier);
     return box;
+  }
+
+  function countEarlier(label, timeline, button) {
+    var n = timeline.querySelectorAll(".step-card").length - 3;
+    button.hidden = n < 1;
+    var words = n + (n === 1 ? " earlier step" : " earlier steps");
+    button.textContent = timeline.classList.contains("show-trail") ? "Hide earlier steps" : words;
+    button.setAttribute("aria-label", button.textContent + " of Agent " + label);
   }
 
   var PILLS = { Done: "status-finished", Error: "status-error", "Step limit": "status-limit", Running: "status-running" };
@@ -382,7 +406,7 @@
   function stepCard(ev, maxSteps) {
     var node, parts = [], now;
     if (ev.type === "model_call") {
-      node = card("think", "step-card-thinking", "Step " + ev.step + ", thinking",
+      node = card("think", "step-card-thinking", "Thought",
         nf.format((ev.input_tokens || 0) + (ev.output_tokens || 0)) + " tokens so far");
       var thought = el("p", "step-text step-thought" + (ev.text ? "" : " text-muted-custom"));
       var words = document.createTextNode(ev.text || "No text, the model went straight to a tool call.");
@@ -394,7 +418,8 @@
     } else if (ev.type === "tool_call") {
       var kind = toolKind(ev.tool);
       var args = argumentText(ev.arguments);
-      node = card(kind, "step-card-tool is-pending", "Step " + ev.step + ", " + ev.tool);
+      node = card(kind, "step-card-tool is-pending",
+        { python: "Python", calc: "Calculator", file: "Read file" }[kind] || ev.tool);
       node.dataset.tool = ev.tool;
       var screen = el("div", SCREENS[kind]);
       if (kind === "python") {
@@ -435,7 +460,7 @@
       node.appendChild(el("div", "step-final-answer font-mono" + (ev.final_answer ? "" : " is-empty") +
         (answer.length <= 18 ? " is-huge" : answer.length > 80 ? " is-long" : ""), answer));
       peek(node, answer);
-      now = "Answered in " + seconds(ev.duration_ms || 0);
+      now = "Answered";
     } else if (ev.type === "agent_error") {
       node = card("error", "step-card-error", "Agent stopped", seconds(ev.duration_ms || 0));
       node.appendChild(el("p", "step-text", ev.error || ev.text || "Agent execution failed."));
@@ -507,6 +532,16 @@
     }
     function keepUp() {
       if (follow && nearBottom) timeline.scrollTop = timeline.scrollHeight;
+      /* code is shown a few lines at a time: stay on the line being written */
+      var now = timeline.querySelector(".is-now");
+      if (!now) return;
+      var code = now.querySelector(".step-code");
+      var caret = now.querySelector(".type-caret");
+      if (code) {
+        if (caret) code.scrollTop += caret.getBoundingClientRect().bottom - code.getBoundingClientRect().bottom + 8;
+        else code.scrollTop = code.scrollHeight;
+      }
+      if (caret) now.scrollTop += Math.max(0, caret.getBoundingClientRect().bottom - now.getBoundingClientRect().bottom + 4);
     }
     var last = timeline.lastElementChild;
     if (ev.type === "tool_result") {
@@ -531,6 +566,8 @@
       }
       if (animate && made.parts.length) timeline.finishTyping = type(made.parts, keepUp);
     }
+    var button = document.getElementById("laneEarlier-" + label);
+    if (button) countEarlier(label, timeline, button);
     keepUp();
   }
 
@@ -544,10 +581,49 @@
     node.open = true;
     node.classList.add("is-now");
     timeline.appendChild(node);
+    /* the two steps before the newest stay in sight below it */
+    var cards = timeline.querySelectorAll(".step-card");
+    Array.prototype.forEach.call(cards, function (c, i) {
+      c.classList.toggle("is-prev1", i === cards.length - 2);
+      c.classList.toggle("is-prev2", i === cards.length - 3);
+    });
+  }
+
+  /* the results screen: every step open and in order; only long code or output is shortened */
+  function showWork(grid) {
+    Array.prototype.forEach.call(grid.querySelectorAll(".lane-timeline"), function (timeline) {
+      if (timeline.finishTyping) {
+        timeline.finishTyping();
+        timeline.finishTyping = null;
+      }
+      timeline.classList.add("show-trail");
+      timeline.scrollTop = 0;
+      Array.prototype.forEach.call(timeline.querySelectorAll(".step-card"), function (c) {
+        c.open = true;
+        c.classList.remove("is-live");
+      });
+      Array.prototype.forEach.call(timeline.querySelectorAll(".step-pre"), shorten);
+    });
+  }
+
+  function shorten(pre) {
+    var long = pre.textContent.length > 320 || pre.textContent.split("\n").length > 8 ||
+      pre.querySelectorAll(".file-row").length > 8;
+    if (!long || pre.classList.contains("is-short")) return;
+    pre.classList.add("is-short");
+    var more = el("button", "lane-more", "Show all");
+    more.type = "button";
+    more.setAttribute("aria-expanded", "false");
+    more.addEventListener("click", function () {
+      var all = pre.classList.toggle("is-all");
+      more.textContent = all ? "Show less" : "Show all";
+      more.setAttribute("aria-expanded", all ? "true" : "false");
+    });
+    pre.parentNode.insertBefore(more, pre.nextSibling);
   }
 
   AA.lanes = {
     el: el, seconds: seconds, laneTag: laneTag, towerRow: towerRow, tab: tab, lane: lane,
-    setStatus: setStatus, addStep: addStep, tokenTotal: tokenTotal, promptToggle: promptToggle
+    setStatus: setStatus, addStep: addStep, showWork: showWork, tokenTotal: tokenTotal, promptToggle: promptToggle
   };
 })();
