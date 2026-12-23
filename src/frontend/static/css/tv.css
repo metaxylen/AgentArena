@@ -1535,10 +1535,10 @@ body.tv-body {
 }
 
 /* the dark housing keeps the dark lane colours in both themes */
-.tv-ticker .lane-a { --lane-color: #5E8EFF; }
-.tv-ticker .lane-b { --lane-color: #FF8B3D; }
-.tv-ticker .lane-c { --lane-color: #EBC03A; }
-.tv-ticker .lane-d { --lane-color: #F26AAE; }
+.tv-ticker .lane-a { --lane-color: #6C8FD6; }
+.tv-ticker .lane-b { --lane-color: #D08A52; }
+.tv-ticker .lane-c { --lane-color: #CDB25E; }
+.tv-ticker .lane-d { --lane-color: #C77BA3; }
 
 .tv-stage[data-scene="battle"] .tv-ticker,
 .tv-stage[data-scene="results"] .tv-ticker {
@@ -1580,10 +1580,10 @@ body.tv-body {
   background: var(--lane-color);
 }
 
-.tv-wipe .lane-a { --lane-color: #5E8EFF; }
-.tv-wipe .lane-b { --lane-color: #FF8B3D; }
-.tv-wipe .lane-c { --lane-color: #EBC03A; }
-.tv-wipe .lane-d { --lane-color: #F26AAE; }
+.tv-wipe .lane-a { --lane-color: #6C8FD6; }
+.tv-wipe .lane-b { --lane-color: #D08A52; }
+.tv-wipe .lane-c { --lane-color: #CDB25E; }
+.tv-wipe .lane-d { --lane-color: #C77BA3; }
 
 .tv-wipe-band b {
   display: flex;

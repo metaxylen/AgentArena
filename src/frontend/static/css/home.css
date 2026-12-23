@@ -373,8 +373,8 @@
   height: calc(100% + 80px);
   pointer-events: none;
   /* fainter where the words are */
-  -webkit-mask-image: radial-gradient(34% 42% at 17% 44%, rgba(0, 0, 0, 0.18) 55%, #000);
-  mask-image: radial-gradient(34% 42% at 17% 44%, rgba(0, 0, 0, 0.18) 55%, #000);
+  -webkit-mask-image: radial-gradient(40% 52% at 16% 48%, rgba(0, 0, 0, 0.14) 68%, #000);
+  mask-image: radial-gradient(40% 52% at 16% 48%, rgba(0, 0, 0, 0.14) 68%, #000);
 }
 
 /* a shade behind the headline, so no light trail competes with a letter */
