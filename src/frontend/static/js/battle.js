@@ -603,6 +603,14 @@
     else delete panel.dataset.aim;
   }
 
+  /* time, cost, steps and the judge's reason, for every card at once */
+  var moreBtn = $("resultsMore");
+  if (moreBtn) moreBtn.addEventListener("click", function () {
+    var open = $("resultsPanel").classList.toggle("show-details");
+    moreBtn.setAttribute("aria-pressed", open ? "true" : "false");
+    syncAnswers();
+  });
+
   function setupVoteBox() {
     var voteButtons = $("voteButtons");
     if (!voteButtons) return;
