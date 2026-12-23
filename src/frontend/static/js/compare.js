@@ -1,4 +1,5 @@
 /* AgentArena — compare two to four agents (compare.html, T-513)
+   Without ?agents= it opens the best-ranked pair that has a visible task in common.
    The page answers "who is better, at what and by how much" from the public API only: the
    leaderboard per category, the win matrix, the battle history and single battles. A battle
    whose names this visitor may not see has no agent ids, so it is never matched. */
@@ -8,6 +9,7 @@
   var MAX = 4;
   var CATEGORIES = ["math", "code", "file_qa", "reasoning"];
   var LOOKUPS = 8; /* shared battles read to find one where the check results differ */
+  var DEFAULT_LOOKUPS = 24; /* newest visible battles read to choose the opening pair */
 
   var usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 });
   var int = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
@@ -102,6 +104,27 @@
     if (s.check_passed === false) return { kind: "fail", word: "Failed" };
     if (s.judge_score != null) return { kind: "judged", word: "Judged " + s.judge_score + "/10" };
     return { kind: "judged", word: "Not judged" };
+  }
+
+  /* the pair to open with when the address names none. `order` is the board's ids, best first;
+     `kinds` maps a battle id to {agent id: result}. The highest-ranked pair (judged by its lower
+     member, then the other) whose check results differ on a shared task, else the highest-ranked
+     pair that shares a task at all, else null. A blind battle has no agent ids, so it never counts. */
+  function pickPair(order, battles, kinds, category) {
+    var shared = null;
+    for (var j = 1; j < order.length; j++) {
+      for (var i = 0; i < j; i++) {
+        var pair = [order[i], order[j]];
+        var runs = sharedBattles(battles, pair, category).slice(0, LOOKUPS);
+        var differs = runs.some(function (b) {
+          var k = kinds[b.id] || {};
+          return k[pair[0]] && k[pair[1]] && k[pair[0]] !== k[pair[1]];
+        });
+        if (differs) return pair;
+        if (!shared && runs.length) shared = pair;
+      }
+    }
+    return shared;
   }
 
   /* ---------- formatting ---------- */
@@ -558,7 +581,8 @@
       replay.href = "/battle/" + item.id + "/replay";
       add(rail, el("span", "aa-label", "Test"), el("span", "cmp-rail-check", checks[task.check_type] || task.check_type), replay);
 
-      var cols = add(el("div", "cmp-results"), rail);
+      var cols = add(el("div", "cmp-results" + (ids.length > 3 ? " cmp-crowded" : "")), rail);
+      cols.style.setProperty("--cmp-cols", ids.length);
       ids.forEach(function (id) {
         var who = item.participants.filter(function (p) { return p.agent_id === id; })[0];
         var p = who && detail.participants.filter(function (d) { return d.label === who.label; })[0];
@@ -586,7 +610,7 @@
       return col;
     }
     var result = resultOf(p);
-    if (result.kind !== "judged") col.classList.add(result.kind === "pass" ? "cmp-pass" : "cmp-fail");
+    col.classList.add(result.kind === "pass" ? "cmp-pass" : result.kind === "fail" ? "cmp-fail" : "cmp-judged");
     var word = el("span", "cmp-word");
     if (result.kind !== "judged") {
       var icon = el("i", "bi " + (result.kind === "pass" ? "bi-check-lg" : "bi-x-lg"));
@@ -682,10 +706,40 @@
     add(status, add(box, top));
   }
 
-  function topTwo(rows) {
+  /* agent ids, best Elo first; equal Elo falls back to the id, so the order never changes */
+  function ranked(rows) {
     return Object.keys(rows).map(function (k) { return rows[k]; })
-      .sort(function (a, b) { return b.elo - a.elo; }).slice(0, 2)
+      .sort(function (a, b) { return b.elo - a.elo || a.agent_id - b.agent_id; })
       .map(function (r) { return r.agent_id; });
+  }
+
+  function topTwo(rows) { return ranked(rows).slice(0, 2); }
+
+  /* each side's result word per battle, read from the battle itself; an unreadable one is skipped */
+  function resultKinds(battles) {
+    var kinds = {};
+    return Promise.all(battles.map(function (item) {
+      return get("/api/battles/" + item.id).then(function (detail) {
+        var byLabel = {};
+        item.participants.forEach(function (p) { byLabel[p.label] = p.agent_id; });
+        kinds[item.id] = {};
+        detail.participants.forEach(function (p) { kinds[item.id][byLabel[p.label]] = resultOf(p).kind; });
+      }).catch(function () {});
+    })).then(function () { return kinds; });
+  }
+
+  /* the opening pair: one with something to show side by side, or the top two when no pair has.
+     The skeleton stays up until this is known, so the page never swaps one pair for another */
+  function defaultPair(category) {
+    return Promise.all([board(category), history(0, []).catch(function () { return []; })]).then(function (got) {
+      var visible = got[1].filter(function (b) {
+        return (category === "all" || b.task.category === category) &&
+          b.participants.filter(function (p) { return p.agent_id != null; }).length >= 2;
+      }).slice(0, DEFAULT_LOOKUPS);
+      return resultKinds(visible).then(function (kinds) {
+        return pickPair(ranked(got[0]), visible, kinds, category) || topTwo(got[0]);
+      });
+    });
   }
 
   function load() {
@@ -726,7 +780,7 @@
       var query = parseQuery(window.location.search, state.agents.map(function (a) { return a.id; }));
       state.category = query.category;
       AA.chips.press($("cmpCategories"), "data-category", state.category);
-      var pick = query.ids ? Promise.resolve(query.ids) : board(state.category).then(topTwo);
+      var pick = query.ids ? Promise.resolve(query.ids) : defaultPair(state.category);
       return pick.then(function (ids) {
         state.ids = ids;
         if (query.dropped) {
