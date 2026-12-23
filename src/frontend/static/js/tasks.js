@@ -1,9 +1,8 @@
 /* AgentArena — task catalog grouped by category (tasks.html)
 
-   One panel per category, one dense row per task: id, title with the start of the prompt,
-   difficulty, how the answer is checked, and a link that opens the arena with the task picked.
-   The category chips (chips.js, the same row as on the arena, history and leaderboard) show one
-   category or all of them; the choice lives in the address as ?category=. */
+   One section per category, one row per task: title and difficulty, a link that opens the arena
+   with the task picked, and the prompt behind a click. The category chips (chips.js; a select on
+   phones) show one category or all of them; the choice lives in the address as ?category=. */
 (function () {
   "use strict";
 
@@ -23,14 +22,18 @@
     return "cat-" + cat.toLowerCase().replace(/\s+/g, "-");
   }
 
+  /* title and difficulty; the prompt and how it is checked open on click */
   function taskRow(task) {
     var li = el("li", "cat-row");
 
-    li.appendChild(el("span", "cat-id font-mono tabular-nums", "T" + String(task.id).padStart(2, "0")));
-
-    var main = el("div", "cat-main");
-    main.appendChild(el("h3", "cat-title wrap-anywhere", task.title));
-    main.appendChild(el("p", "cat-prompt wrap-anywhere", task.prompt));
+    var more = el("details", "cat-main");
+    var summary = el("summary", "cat-summary");
+    summary.appendChild(el("h3", "cat-title wrap-anywhere", task.title));
+    summary.appendChild(el("span", "cat-level", task.difficulty));
+    more.appendChild(summary);
+    more.appendChild(el("p", "cat-prompt wrap-anywhere", task.prompt));
+    more.appendChild(el("p", "cat-check", "Scored by: " +
+      (task.checkType === "judge only" ? "the judge alone" : task.checkType + " check")));
     if (task.source && task.source.url) {
       var src = el("p", "task-source cat-source");
       var srcLink = el("a", null, task.source.label);
@@ -38,16 +41,13 @@
       srcLink.target = "_blank";
       srcLink.rel = "noopener noreferrer";
       src.appendChild(srcLink);
-      main.appendChild(src);
+      more.appendChild(src);
     } else if (task.source) {
-      main.appendChild(el("p", "task-source cat-source", task.source.label)); /* a visitor's task (S-03) */
+      more.appendChild(el("p", "task-source cat-source", task.source.label)); /* a visitor's task (S-03) */
     }
-    li.appendChild(main);
+    li.appendChild(more);
 
-    li.appendChild(el("span", "aa-badge " + window.AgentArena.getDifficultyBadgeClass(task.difficulty), task.difficulty));
-    li.appendChild(el("span", "cat-check font-mono", task.checkType));
-
-    var link = el("a", "btn btn-outline-secondary btn-sm cat-go", "Battle");
+    var link = el("a", "btn btn-link cat-go", "Battle");
     link.href = "/arena?task=" + encodeURIComponent(task.id);
     link.setAttribute("aria-label", "Battle this task: " + task.title);
     li.appendChild(link);
@@ -67,18 +67,14 @@
       if (!items.length) return;
 
       var headingId = slug(cat);
-      var section = el("section", "aa-panel cat-panel");
+      var section = el("section", "cat-group");
       section.setAttribute("aria-labelledby", headingId);
 
-      var head = el("div", "aa-panel-head");
-      var h2 = el("h2", "cat-heading");
+      var h2 = el("h2", "aa-section-title", cat);
       h2.id = headingId;
-      h2.appendChild(el("span", "aa-badge " + window.AgentArena.getCategoryBadgeClass(cat), cat));
-      head.appendChild(h2);
-      head.appendChild(el("span", "aa-label", items.length + (items.length === 1 ? " task" : " tasks")));
-      section.appendChild(head);
+      section.appendChild(h2);
 
-      var list = el("ol", "cat-list");
+      var list = el("ol", "aa-panel cat-list");
       items.forEach(function (task) { list.appendChild(taskRow(task)); });
       section.appendChild(list);
       wrap.appendChild(section);
@@ -103,10 +99,18 @@
   var group = document.getElementById("taskFilterGroup");
   var start = new URLSearchParams(window.location.search).get("category");
   if (start && window.AgentArena.chips.press(group, "data-category", start)) filter = start;
-  window.AgentArena.chips.bind(group, "data-category", function (value) {
+  var select = document.getElementById("taskFilterSelect");
+  select.value = filter;
+  function pick(value) {
     filter = value;
+    select.value = value;
     syncUrl();
     if (allTasks) render(allTasks);
+  }
+  window.AgentArena.chips.bind(group, "data-category", pick);
+  select.addEventListener("change", function () {
+    window.AgentArena.chips.press(group, "data-category", select.value);
+    pick(select.value);
   });
 
   var api = window.AgentArena;

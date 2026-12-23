@@ -10,85 +10,76 @@
         <div>
           <span class="aa-eyebrow">New battle</span>
           <h1 class="aa-title">Set the grid</h1>
-          <p>Pick one task, then put two to four agents in lanes A to D. They race on the same prompt at the same time.</p>
+          <p>Pick a task, fill the lanes, start.</p>
         </div>
       </header>
 
       <div class="arena-grid">
         <section class="aa-panel arena-tasks" aria-labelledby="tasksHeading">
           <div class="aa-panel-head">
-            <h2 id="tasksHeading"><span class="arena-stepno">1</span>Task</h2>
+            <h2 id="tasksHeading">Task</h2>
             <span id="taskCount" class="aa-label tabular-nums"></span>
           </div>
           <div class="arena-toolbar">
             <label class="visually-hidden" for="taskSearch">Search tasks</label>
             <div class="arena-search">
               <i class="bi bi-search" aria-hidden="true"></i>
-              <input id="taskSearch" type="search" class="form-control form-control-sm" placeholder="Search tasks&hellip;" autocomplete="off" spellcheck="false">
+              <input id="taskSearch" type="search" class="form-control form-control-sm" placeholder="Search&hellip;" autocomplete="off" spellcheck="false">
             </div>
-            <div id="categoryFilterGroup" class="aa-seg" role="group" aria-label="Filter tasks by category">
-              <button type="button" class="btn btn-outline-secondary btn-sm active" data-category="all" aria-pressed="true">All</button>
-              <button type="button" class="btn btn-outline-secondary btn-sm" data-category="math" aria-pressed="false">Math</button>
-              <button type="button" class="btn btn-outline-secondary btn-sm" data-category="code" aria-pressed="false">Code</button>
-              <button type="button" class="btn btn-outline-secondary btn-sm" data-category="file_qa" aria-pressed="false">File QA</button>
-              <button type="button" class="btn btn-outline-secondary btn-sm" data-category="reasoning" aria-pressed="false">Reasoning</button>
-              <button type="button" class="btn btn-outline-secondary btn-sm" data-category="arena_hard" aria-pressed="false">Arena Hard</button>
+            <div class="d-none d-md-block">
+              <div id="categoryFilterGroup" class="aa-seg" role="group" aria-label="Filter tasks by category">
+                <button type="button" class="btn btn-outline-secondary btn-sm active" data-category="all" aria-pressed="true">All</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-category="math" aria-pressed="false">Math</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-category="code" aria-pressed="false">Code</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-category="file_qa" aria-pressed="false">File QA</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-category="reasoning" aria-pressed="false">Reasoning</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-category="arena_hard" aria-pressed="false">Arena Hard</button>
+              </div>
             </div>
-          </div>
-          <div class="task-cols aa-label" aria-hidden="true">
-            <span></span><span>#</span><span>Task</span><span>Category</span><span>Level</span><span>Check</span>
+            <select id="categorySelect" class="form-select d-md-none arena-select" aria-label="Filter tasks by category">
+              <option value="all">All categories</option>
+              <option value="math">Math</option>
+              <option value="code">Code</option>
+              <option value="file_qa">File QA</option>
+              <option value="reasoning">Reasoning</option>
+              <option value="arena_hard">Arena Hard</option>
+            </select>
           </div>
           <div id="taskGrid" class="task-list"></div>
         </section>
 
         <div class="arena-side">
-          <section class="aa-panel" aria-labelledby="agentsHeading">
+          <section class="aa-panel arena-board" aria-labelledby="agentsHeading">
             <div class="aa-panel-head">
-              <h2 id="agentsHeading"><span class="arena-stepno">2</span>Grid</h2>
-              <span id="agentCounter" class="aa-label tabular-nums" role="status">2 of 4 selected</span>
+              <h2 id="agentsHeading">Grid</h2>
+              <span id="agentCounter" class="aa-label tabular-nums" role="status">2 of 4 lanes</span>
             </div>
             <ol id="summaryAgents" class="slot-list" aria-label="Lanes"></ol>
-            <div class="arena-sub aa-label">Agents</div>
-            <div id="agentList" class="agent-list"></div>
-          </section>
-
-          <section class="aa-panel arena-summary-card" aria-labelledby="summaryHeading">
-            <div class="aa-panel-head">
-              <h2 id="summaryHeading"><span class="arena-stepno">3</span>Start</h2>
-            </div>
-            <div class="aa-panel-body">
-              <div class="aa-label mb-1">Task</div>
-              <div id="summaryTask" class="arena-summary-task wrap-anywhere">No task selected yet</div>
+            <div id="agentList" class="agent-list" role="group" aria-label="Add agents"></div>
+            <div class="arena-go">
+              <p class="arena-summary-task wrap-anywhere" id="summaryTaskLine"><span class="aa-label">Task</span> <span id="summaryTask">No task selected yet</span></p>
               <fieldset class="mode-pick" id="modePick">
-                <legend class="aa-label mb-1">Mode</legend>
+                <legend class="visually-hidden">Mode</legend>
                 <label class="mode-opt">
                   <input type="radio" name="battleMode" value="blind" checked>
-                  <span class="mode-mark" aria-hidden="true"></span>
-                  <span class="mode-text">
-                    <span class="mode-name">Blind battle</span>
-                    <span class="mode-desc">Names stay hidden until you vote. Your vote moves the Elo.</span>
-                  </span>
+                  <span class="mode-name">Blind battle</span>
                 </label>
                 <label class="mode-opt">
                   <input type="radio" name="battleMode" value="side">
-                  <span class="mode-mark" aria-hidden="true"></span>
-                  <span class="mode-text">
-                    <span class="mode-name">Side by side</span>
-                    <span class="mode-desc">Names show from the start. No vote, so nothing counts on the leaderboard.</span>
-                  </span>
+                  <span class="mode-name">Side by side</span>
                 </label>
               </fieldset>
+              <p id="modeNote" class="arena-note">Names stay hidden until you vote.</p>
               <button id="startBattleBtn" type="button" class="btn btn-primary btn-lg btn-go w-100" disabled>
                 <i class="bi bi-play-fill me-1" aria-hidden="true"></i>Start battle
               </button>
-              <p id="modeNote" class="arena-note">Agents stay anonymous until you vote.</p>
             </div>
           </section>
         </div>
       </div>
     </div>
 
-    <div class="arena-bar" id="arenaBar">
+    <div class="arena-bar is-away" id="arenaBar">
       <div class="arena-bar-text">
         <strong id="barTask">No task selected yet</strong>
         <span id="barAgents" class="text-muted-custom">2 agents</span>
