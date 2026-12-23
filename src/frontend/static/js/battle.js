@@ -41,6 +41,7 @@
   var lanes = window.AgentArena.lanes;
   var el = lanes.el;
   var seconds = lanes.seconds;
+  var track = null;  /* the circuit (race-track.js) */
   var runId = 0;  /* a replay during the start lights must not open the older run's stream */
 
   var t0 = 0;
@@ -123,8 +124,7 @@
       var st = laneState[label];
       if (st.running) {
         st.durationMs = v;
-        var raceTime = $("raceTime-" + label);
-        if (raceTime) raceTime.textContent = seconds(v);
+        if (track) track.time(label, v);
       }
     });
   }
@@ -133,11 +133,6 @@
 
   function updateLane(label) {
     var st = laneState[label];
-    var fill = $("raceFill-" + label);
-    if (fill) fill.style.setProperty("--p", String(Math.min(100, Math.round((st.steps / meta.maxSteps) * 100))));
-    var time = $("raceTime-" + label);
-    if (time) time.textContent = seconds(st.durationMs);
-    setNum($("raceCost-" + label), st.cost, costText);
     setNum($("laneTokens-" + label), st.tokens, tokensText);
     lanes.setStatus(label, st.status);
   }
@@ -336,6 +331,7 @@
     cards.textContent = "";
     cards.dataset.lanes = String(labels.length);
     winnerLabel = ev.winner_label;
+    if (track) track.winner(winnerLabel);
     judgedShown = true;
     var verdicts = {};
     ev.verdicts.forEach(function (v) {
@@ -401,10 +397,7 @@
         if (nameEl) { nameEl.textContent = info.realName; nameEl.title = info.realName + ", " + full; }
       };
       var race = function () {
-        var raceNameEl = $("raceName-" + label);
-        if (raceNameEl) raceNameEl.textContent = info.realName;
-        var raceNameCol = $("raceNameCol-" + label);
-        if (raceNameCol) raceNameCol.title = info.realName;
+        if (track) track.name(label, info.realName);
       };
       var verdict = function () {
         var verdictName = $("verdictName-" + label);
@@ -712,11 +705,12 @@
     grid.dataset.lanes = String(labels.length);
 
     labels.forEach(function (label, idx) {
-      raceWrap.appendChild(lanes.towerRow(label, "Agent " + label, meta.maxSteps, idx + 1));
       tabs.appendChild(lanes.tab(label, idx === 0, selectMobileLane));
       grid.appendChild(lanes.lane(label, "Agent " + label, idx === 0));
     });
     activeMobileLane = labels[0];
+    if (track) track.destroy();
+    track = window.AgentArena.raceTrack.mount(raceWrap, { labels: labels, maxSteps: meta.maxSteps });
     setupVoteBox();
     setClock(0);
   }
@@ -800,6 +794,7 @@
     }
 
     updateLane(label);
+    if (track) track.update(ev, st, !instant);
     if (bc && !instant) bc.race(ev, laneState, displayName);
     lanes.addStep(label, ev, meta.maxSteps, !instant);
   }
