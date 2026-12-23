@@ -2,9 +2,9 @@
 
    One job: start a battle. A one-click Quick battle (random task, four different agents,
    blind) with a short "grid draw" before the battle page, beside it the race tower of a real
-   recent battle that plays once, then the standings and the latest battles.
-   Data comes from /api/stats, /api/leaderboard, /api/leaderboard/matrix, /api/battles and
-   /api/battles/<id>. With reduced motion nothing moves: the replay shows its finished state. */
+   finished battle with a full grid that plays once, then the standings and the latest battles.
+   Data comes from /api/stats, /api/leaderboard, /api/leaderboard/matrix, /api/battles,
+   /api/battles/history and /api/battles/<id>. With reduced motion nothing moves: the replay shows its finished state. */
 (function () {
   "use strict";
 
@@ -88,6 +88,16 @@
       if (y.n !== x.n) return y.n - x.n;
       return x.label < y.label ? -1 : 1;
     }).map(function (l) { return l.label; });
+  }
+
+  /* The battle the home page replays, from the history (newest first): the most lanes, then
+     the newest, among results this visitor may already see (public, or their own vote), so the
+     replay gives away no blind battle's verdict. With none of those, any finished battle. */
+  function pickReplay(battles) {
+    var open = battles.filter(function (b) { return b.mode === "side" || b.voted; });
+    return (open.length ? open : battles).reduce(function (best, b) {
+      return !best || b.participants.length > best.participants.length ? b : best;
+    }, null);
   }
 
   /* race clock: 7421 ms -> "00:07.42" */
@@ -237,10 +247,8 @@
       recentTaskIds = battles.slice(0, 6).map(function (b) { return b.task_id; });
       if (battles.length) renderLatest(battles);
       else api.showEmpty(latestEl, "No battles yet. Be the first to start one.", { href: "/arena", label: "Start a battle" });
-      loadPreview(battles);
     }).catch(function () {
       api.showError(latestEl, "Could not load the latest battles.", loadBattles);
-      previewNote("No replay right now", "The arena did not answer.");
     });
   }
 
@@ -248,6 +256,7 @@
     loadFacts();
     loadStandings();
     loadBattles();
+    loadPreview();
   }
 
   /* ---------- Quick battle: draw a grid, seat the agents, then hand over to the battle
@@ -644,26 +653,22 @@
     setToggle(null);
   }
 
-  /* the newest finished battle with the fullest grid: four racing lanes say more than two */
-  function loadPreview(battles) {
+  function loadPreview() {
     var run = ++pv.run;
-    var ids = battles.slice(0, 6).map(function (b) { return battleNumber(b.id); }).filter(Boolean);
-    Promise.all(ids.map(function (id) {
-      return api.fetchJson("/api/battles/" + id).catch(function () { return null; });
-    })).then(function (metas) {
+    api.fetchJson("/api/battles/history?status=finished&limit=100").then(function (page) {
+      var best = pickReplay(page.battles);
+      return best && api.fetchJson("/api/battles/" + best.id);
+    }).then(function (meta) {
       if (run !== pv.run) return;
-      var best = null;
-      metas.forEach(function (m) {
-        if (!m || !m.battle || m.battle.status !== "finished") return;
-        if (!best || m.participants.length > best.participants.length) best = m;
-      });
-      if (!best) {
+      if (!meta) {
         previewNote("No battle to replay yet", "Start one with Quick battle.");
         return;
       }
-      pv.meta = best;
-      if (reduced) showFinished(best);
-      else playStream(best);
+      pv.meta = meta;
+      if (reduced) showFinished(meta);
+      else playStream(meta);
+    }).catch(function () {
+      if (run === pv.run) previewNote("No replay right now", "The arena did not answer.");
     });
   }
 

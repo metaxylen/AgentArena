@@ -104,5 +104,15 @@
   ],
   "vote_slug": "qwen-coder",
   "showcase": true
+ },
+ {
+  "task_slug": "fileqa-contract-clauses",
+  "agent_slugs": [
+   "gemini-flash",
+   "llama-33-70b",
+   "qwen-coder",
+   "deepseek-r1"
+  ],
+  "showcase": true
  }
 ]
