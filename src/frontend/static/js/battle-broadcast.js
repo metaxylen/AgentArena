@@ -199,6 +199,7 @@
       plan.on.forEach(function (ms, idx) {
         state.timers.push(setTimeout(function () {
           pods[idx].classList.add("is-on");
+          gantry.setAttribute("data-lit", String(idx + 1));
           label.textContent = "Lights " + (idx + 1) + " / 5";
         }, ms));
       });
@@ -452,25 +453,36 @@
       skip.addEventListener("click", endVerdict);
       node.addEventListener("click", function (e) { if (e.target === node) endVerdict(); });
 
-      var t = 380;
-      revealOrder(rows).forEach(function (r) {
+      /* quick through the field, then a held breath before first place */
+      var t = 300;
+      var line = foot.querySelector(".bc-verdict-line");
+      var readOut = revealOrder(rows);
+      readOut.forEach(function (r, i) {
+        var last = i === readOut.length - 1;
+        if (i) t += last ? 1000 : 480;
+        if (last && i && winner) {
+          v.timers.push(setTimeout(function () {
+            line.classList.add("is-waiting");
+            line.textContent = "And the judge's pick is\u2026";
+          }, t - 850));
+        }
         v.timers.push(setTimeout(function () {
           var row = built[r.label];
           row.classList.add("is-in");
-          count(row._score, r.score, function (x) { return (Math.round(x * 10) / 10).toFixed(1); }, { ms: 700, from: 0 });
+          count(row._score, r.score, function (x) { return (Math.round(x * 10) / 10).toFixed(1); }, { ms: 450, from: 0 });
         }, t));
-        t += 720;
       });
       if (winner && built[winner]) {
+        t += 200;
         v.timers.push(setTimeout(function () {
           built[winner].classList.add("is-flagged");
-          var line = foot.querySelector(".bc-verdict-line");
+          board.classList.add("has-winner");
+          line.classList.remove("is-waiting");
           line.textContent = nameOf(winner) + " is the judge's pick";
           flagWinner(winner);
-        }, t + 80));
-        t += 80;
+        }, t));
       }
-      v.timers.push(setTimeout(endVerdict, t + 1700));
+      v.timers.push(setTimeout(endVerdict, t + 2100));
     });
   }
 
