@@ -23,7 +23,7 @@
 .hs-cols,
 .hs-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 1fr) 11ch;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 1fr) 7rem;
   column-gap: var(--sp-6);
   align-items: center;
 }
