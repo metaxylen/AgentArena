@@ -114,3 +114,11 @@
 @media (prefers-reduced-motion: reduce) {
   .rtk-callout { transition: none; transform: none; }
 }
+
+/* The header above the race is three lines: the demo note sits quietly on the meta line, and
+   "Show prompt" stays on the prompt's line */
+.battle-meta p.demo-note { font-size: 13px; opacity: 0.8; }
+.battle-meta p.demo-note::before { content: "\00b7"; margin-right: var(--sp-2); }
+.battle-prompt-row .battle-prompt:not(.is-open) { flex: 0 1 auto; min-width: 0; }
+.battle-prompt-row:has(.battle-prompt:not(.is-open)) { flex-wrap: nowrap; }
+@media (max-width: 767.98px) { .battle-meta p.demo-note::before { content: none; } }
