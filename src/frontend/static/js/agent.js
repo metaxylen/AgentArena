@@ -123,7 +123,7 @@
     list.appendChild(figure("Win rate", o.battles ? pct(o.win_rate) : "\u2013",
       o.battles ? int.format(o.wins) + " of " + count(o.battles, "rated game") + " won, seeded season included" : "no rated games yet"));
     list.appendChild(figure("Judge score", o.battles ? dec1.format(o.avg_score) : "\u2013",
-      o.battles ? "of 100, over " + count(o.battles, "rated game") : "no rated games yet"));
+      o.battles ? "of 100, seeded season average" : "no rated games yet"));
   }
 
   function renderMore(card) {
