@@ -209,9 +209,16 @@
     return a;
   }
 
+  /* an agent with no rated game has no figure to show */
+  function orDash(value, format, unit) {
+    return value == null ? "\u2013" : format.format(value) + (unit || "");
+  }
+
   /* the best figure of each column: highest, or lowest for time and cost */
   function bestValues(rows) {
-    function of(key, pick) { return pick.apply(null, rows.map(function (r) { return r[key]; })); }
+    function of(key, pick) {
+      return pick.apply(null, rows.map(function (r) { return r[key]; }).filter(function (v) { return v != null; }));
+    }
     return { winRate: of("winRate", Math.max), avgScore: of("avgScore", Math.max), avgTime: of("avgTime", Math.min), avgCost: of("avgCost", Math.min) };
   }
 
@@ -255,9 +262,9 @@
     dl.className = "lb-facts";
     const facts = [
       ["95% interval", row.eloLow == null ? "\u2013" : int.format(row.eloLow) + " to " + int.format(row.eloHigh)],
-      ["Judge score", dec1.format(row.avgScore)],
-      ["Time", dec1.format(row.avgTime) + "s"],
-      ["Cost", usd4.format(row.avgCost)],
+      ["Judge score", orDash(row.avgScore, dec1)],
+      ["Time", orDash(row.avgTime, dec1, "s")],
+      ["Cost", orDash(row.avgCost, usd4)],
       ["Rank range", spreadText(row)],
       ["Rated games", int.format(row.battles) + " (" + row.wins + "-" + row.losses + "-" + row.ties + ")"],
       ["Judge agree", row.agreement == null ? "too few votes" : dec1.format(row.agreement) + "%"]
@@ -385,10 +392,10 @@
 
       if (showMetric) tr.appendChild(metricCell(row));
 
-      tr.appendChild(figureCell("lb-col-win", dec1.format(row.winRate) + "%", row.winRate === best.winRate));
-      tr.appendChild(figureCell("lb-col-main", dec1.format(row.avgScore), row.avgScore === best.avgScore));
-      tr.appendChild(figureCell("lb-col-main", dec1.format(row.avgTime) + "s", row.avgTime === best.avgTime));
-      tr.appendChild(figureCell("lb-col-main", usd4.format(row.avgCost), row.avgCost === best.avgCost));
+      tr.appendChild(figureCell("lb-col-win", orDash(row.winRate, dec1, "%"), row.winRate === best.winRate));
+      tr.appendChild(figureCell("lb-col-main", orDash(row.avgScore, dec1), row.avgScore === best.avgScore));
+      tr.appendChild(figureCell("lb-col-main", orDash(row.avgTime, dec1, "s"), row.avgTime === best.avgTime));
+      tr.appendChild(figureCell("lb-col-main", orDash(row.avgCost, usd4), row.avgCost === best.avgCost));
 
       /* S-09: the Elo trend, last 24 points in the agent's colour */
       const tdTrend = td("lb-trend lb-col-trend");
@@ -712,7 +719,8 @@
     const names = {};
     const colors = {};
     currentRows.forEach(function (r) { names[r.id] = r.name; colors[r.id] = r.color; });
-    const board = currentRows.slice().sort(function (a, b) { return a.pos - b.pos; }).map(function (r) { return r.id; });
+    const board = currentRows.slice().sort(function (a, b) { return a.pos - b.pos; }).map(function (r) { return r.id; })
+      .filter(function (id) { return id in arr.after; });
     /* the places just before and just after this vote, whatever has been voted on since */
     const was = EH.rankOrder(arr.before, board);
     const now = EH.rankOrder(arr.after, board);
@@ -852,10 +860,11 @@
     const tbody = document.getElementById("leaderboardBody");
     if (!tbody) return;
     const trs = Array.prototype.slice.call(tbody.querySelectorAll("tr.lb-row"));
-    const now = trs.map(function (tr) { return tr.dataset.slug; });
+    /* an agent nobody has rated is not in the history: it is listed last and stays where it is */
+    const now = trs.map(function (tr) { return tr.dataset.slug; }).filter(function (slug) { return slug in arr.after; });
     const elo = {};
     currentRows.forEach(function (r) { elo[r.id] = r.elo; });
-    const moved = currentRows.some(function (r) { return arr.after[r.id] !== r.elo; });
+    const moved = currentRows.some(function (r) { return r.id in arr.after && arr.after[r.id] !== r.elo; });
     const was = moved ? now : EH.rankOrder(arr.before, now);
     const tops = trs.map(function (tr) { return tr.offsetTop; });
     trs.forEach(function (tr, i) {

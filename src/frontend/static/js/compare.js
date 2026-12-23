@@ -519,7 +519,7 @@
       var result = line.best && !skip ? compare(values, 1, line.best === "low") : { best: [] };
       tableRow(body, n, line.label, line.hint, function (i, td) {
         var r = rows[i];
-        var text = line.text ? line.text(r) : r[line.key] == null ? line.none || "No data" : line.fmt(r[line.key]);
+        var text = line.text ? line.text(r) : r[line.key] == null ? (!r.recorded && line.none) || "No data" : line.fmt(r[line.key]);
         figure(td, text, result.best.indexOf(i) >= 0);
       });
     });
@@ -571,7 +571,7 @@
     matrix.agents.forEach(function (a, i) { index[a.agent_id] = i; });
     /* the grid of three or four needs the whole width; a duel sits beside the categories */
     box.closest(".cmp-duo").classList.toggle("cmp-many", state.ids.length > 2);
-    function cell(a, b) { return matrix.cells[index[a]][index[b]]; }
+    function cell(a, b) { return index[a] >= 0 && index[b] >= 0 ? matrix.cells[index[a]][index[b]] : null; } /* unrated: no record */
 
     if (state.ids.length === 2) {
       var c = cell(state.ids[0], state.ids[1]);

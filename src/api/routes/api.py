@@ -300,7 +300,7 @@ def stream(battle_id):
     if store().is_live(battle_id):
         return _event_stream(live_events(battle_id, start))
     elapsed, speed = store().start_race(battle_id, speed, request.args.get("resume") == "1")
-    scale = store().time_scale / speed
+    scale = store().pace(battle_id) / speed
 
     @stream_with_context
     def generate():

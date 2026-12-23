@@ -557,7 +557,8 @@
         winnerLabel: winnerLabel,
         /* what the poster needs when it cannot read the battle again */
         mode: meta.mode,
-        scripted: !meta.live,
+        scripted: !meta.live && !meta.recorded,
+        recorded: meta.recorded,
         vote: meta.myChoice,
         rows: labels.map(function (label) {
           var info = meta.participants[label] || {};
@@ -940,6 +941,7 @@
       task: state.battle.task, maxSteps: state.battle.max_steps, voted: state.battle.voted, participants: {},
       /* T-411: "side" battles show the names from the start and take no vote */
       mode: state.battle.mode === "side" ? "side" : "blind",
+      recorded: state.battle.recorded,
       live: state.battle.live,  /* run by the real engine: events arrive in real time */
       race: state.battle.race,
       myChoice: state.battle.my_vote ? state.battle.my_vote.label || "tie" : null

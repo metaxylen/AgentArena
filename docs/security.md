@@ -53,6 +53,8 @@ A blind battle hides the agents' names, models and providers until the visitor v
 
 Each lane's cost, time, token count, step count and tool calls are shown before the vote, on purpose: they make the race readable. The limit of that choice: agents differ in price, speed and tools, so an attentive visitor who knows them can often guess which lane is which, in the scripted demo and with the real engine alike. In the demo the price per token moves by up to 25% per battle, which blurs exact figures and does not close this gap. Two other traces: the request that creates a battle lists the chosen agent ids (not their lanes), and a Quick battle draws from the few agents that are not mocks. So the blind vote guards against brand bias for an honest voter; it is not anonymity against someone who sets out to identify the agents.
 
+Recorded battles (T-519) replay real model text. Vendor and model names in it are replaced with `[model name hidden]`, and tool names are unified to `shell`. Style, speed, token count, cost and the number of steps stay visible and can give a lane away. The data file holds answers and tool output only, with this machine's paths removed; the raw command streams are not in the repository.
+
 ## Model output in the UI — checked
 
 `src/frontend/static/js/battle.js` writes model text, tool arguments and outputs with `textContent` (`el()`), never `innerHTML`, so an answer containing HTML is shown as text.

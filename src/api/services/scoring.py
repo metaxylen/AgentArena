@@ -95,13 +95,13 @@ def score_scripted_runs(task: dict, runs: list[dict]) -> tuple[list[dict], str |
     judge_only = task["check_type"] == "judge_only"
     correct = [r for r in runs if r["outcome"] == "right"]
     fastest = min((r["duration_ms"] for r in correct), default=None)
-    cheapest = min((r["cost_usd"] for r in correct), default=None)
+    cheapest = min((r["cost_usd"] for r in correct if r["cost_usd"] is not None), default=None)
     verdicts = []
     for run in runs:
         right = run["outcome"] == "right"
         speed = (fastest / run["duration_ms"]) if right and run["duration_ms"] else 0.0
         cost = 0.0
-        if right:
+        if right and run["cost_usd"] is not None:  # an unrecorded cost earns no points
             if run["cost_usd"] == cheapest:
                 cost = 1.0
             else:
@@ -370,7 +370,9 @@ def sort_rows(rows: list[dict], rank_by: str = "elo") -> list[dict]:
         def key(r: dict) -> tuple:
             return (-r["elo"],)
 
-    return sorted(rows, key=key)
+    # a recorded agent nobody has rated yet has nothing to rank
+    unrated = [r for r in rows if r.get("recorded") and not r["battles"]]
+    return sorted((r for r in rows if r not in unrated), key=key) + unrated
 
 
 def win_matrix(

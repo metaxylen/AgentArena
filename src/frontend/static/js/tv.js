@@ -37,6 +37,7 @@
      last is skipped while there is another.
      The TV never creates a battle: that would use up the visitor's hourly limit. */
   function pickReplay(battles, lastId, rand) {
+    battles = battles.filter(function (b) { return !b.recorded; }); /* shown as "Scripted demo" here */
     var r = rand || Math.random;
     var all = (battles || []).filter(function (b) { return b && b.status !== "pending" && (b.participants || []).length >= 2; });
     var side = all.filter(function (b) { return b.mode === "side"; });

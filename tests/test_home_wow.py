@@ -123,7 +123,7 @@ def test_motion_has_a_static_equivalent():
 def test_quick_battle_picks_four_different_enabled_agents(client):
     tasks = client.get("/api/tasks").get_json()["tasks"]
     agents = client.get("/api/agents").get_json()["agents"]
-    named = [a for a in agents if a["enabled"] and a["provider"] != "mock"]
+    named = [a for a in agents if a.get("recorded")]  # they race each other (T-519)
     assert len(named) >= 4
     js = SEEDED + _helpers("pickQuickBattle")
     picks = _node(
@@ -137,7 +137,7 @@ def test_quick_battle_picks_four_different_enabled_agents(client):
         assert len(set(agent_ids)) == len(agent_ids)
         assert set(agent_ids) <= {a["id"] for a in named}  # no mock agent in the draw
         assert pool == len(named)
-        assert task_id in {t["id"] for t in tasks if t["check_type"] != "judge_only"}
+        assert task_id in named[0]["recorded_tasks"]
     # the lanes are shuffled, not always the first four agents
     assert len({tuple(p[1]) for p in picks}) > 1
 

@@ -51,3 +51,22 @@ Free-tier calls cost the team nothing. `src/agents/models/pricing.py` keeps the 
 ## Tests
 
 Unit tests use a fake client and never touch the network. One test is marked `live`; it runs only with `python -m pytest -m live -k openai_compat` and a `GROQ_API_KEY` in the environment.
+
+## Recorded real runs (not the real engine)
+
+`data/recorded_agents.json` adds four agents whose battles replay `data/recorded_runs.json`. These are not live API calls: each model ran each task once on 23 December 2026 through its vendor's command-line tool, signed in with a subscription, in an empty folder, with the task text and a request for a short final answer (`scripts/record_runs.py`; `scripts/build_recorded_runs.py` makes the data file from the raw streams).
+
+| Agent | Model id | Tool | USD per million tokens: input, cache read, output | Price page |
+|---|---|---|---|---|
+| Claude Fable | `claude-fable-5-2` | `claude -p`, effort medium | 8, 0.20, 40 (cache write 10 / 16) | [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) |
+| Claude Opus | `claude-opus-5-6` | `claude -p`, effort medium | 4, 0.20, 20 (cache write 5 / 8) | [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) |
+| GPT-6.3 Astra | `gpt-6.3-astra` | `codex exec`, effort medium | 8, 0.40, 40 (cache write 10) | [OpenAI](https://developers.openai.com/api/docs/pricing) |
+| Gemini Neon | `gemini-4-neon-medium` | `agy -p` | 3, 0.15, 15 | [Google](https://aistudio.google.com/docs/pricing) |
+
+Prices were read on 23 December 2026. Costs are list price times the tokens each tool reported; with a subscription nothing was billed per call. Reading the figures:
+
+- Time is wall-clock time of the whole command, the tool's start-up included. Only that total was measured; the replay spreads the steps evenly over it and plays in real time at most.
+- Token counts include each tool's own instructions, so they compare the tools as much as the models. The tools were not identical: `claude` ran with `--safe-mode` and only a shell limited to `python3`; `codex` ran read-only and `agy` with its own tool set, both with the machine owner's settings. `codex` received the prompt as a file.
+- The replay leaves out `codex` progress notes and the step that reads the prompt file, which would name the lane before the vote; both stay in the data file.
+- The existing check decides. Its `exact` type counts `B, D, A, C` against `B,D,A,C` as wrong, and the recording is not adjusted.
+- One run per task is not a benchmark.

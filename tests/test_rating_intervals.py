@@ -98,7 +98,7 @@ def rows(client, category="all"):
 
 @pytest.mark.parametrize("category", ["all", "math", "code", "file_qa", "reasoning"])
 def test_every_row_has_an_interval_around_its_elo_and_a_rank_spread(category):
-    board = rows(make_client(), category)
+    board = [r for r in rows(make_client(), category) if not r.get("recorded")]
     for row in board:
         assert row["elo_ci_low"] <= row["elo"] <= row["elo_ci_high"]
         assert row["elo_ci_low"] < row["elo_ci_high"]
@@ -108,7 +108,7 @@ def test_every_row_has_an_interval_around_its_elo_and_a_rank_spread(category):
 
 
 def test_agents_whose_intervals_overlap_share_ranks():
-    board = rows(make_client())
+    board = [r for r in rows(make_client()) if not r.get("recorded")]
     for a in board:
         for b in board:
             if a is not b and a["elo_ci_low"] <= b["elo_ci_high"] <= a["elo_ci_high"]:

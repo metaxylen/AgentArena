@@ -39,6 +39,16 @@
     var pool = agents.filter(function (a) { return a.enabled !== false; }).slice();
     var named = pool.filter(function (a) { return String(a.provider).toLowerCase() !== "mock"; });
     if (named.length >= 2) pool = named;
+    /* recorded agents replay real runs and race only each other, on tasks all of them ran */
+    var recorded = pool.filter(function (a) { return a.recorded; });
+    if (recorded.length >= 4) {
+      pool = recorded;
+      tasks = tasks.filter(function (t) {
+        return recorded.every(function (a) { return (a.recordedTasks || a.recorded_tasks || []).indexOf(t.id) !== -1; });
+      });
+    } else {
+      pool = pool.filter(function (a) { return !a.recorded; });
+    }
     if (pool.length < 2) return null;
     for (var i = pool.length - 1; i > 0; i--) {
       var j = Math.floor(r() * (i + 1));
@@ -94,6 +104,7 @@
      the newest, among results this visitor may already see (public, or their own vote), so the
      replay gives away no blind battle's verdict. With none of those, any finished battle. */
   function pickReplay(battles) {
+    battles = battles.filter(function (b) { return !b.recorded; }); /* shown as "Scripted demo" here */
     var open = battles.filter(function (b) { return b.mode === "side" || b.voted; });
     return (open.length ? open : battles).reduce(function (best, b) {
       return !best || b.participants.length > best.participants.length ? b : best;

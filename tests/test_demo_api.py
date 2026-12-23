@@ -76,6 +76,7 @@ def test_agents_shape_and_one_disabled(client):
 
 def test_leaderboard_shape_and_order(client):
     rows = client.get("/api/leaderboard").get_json()["rows"]
+    rows = [r for r in rows if not r.get("recorded")]  # unrated, listed last (T-519)
     assert len(rows) == 8
     keys = {
         "agent_id",

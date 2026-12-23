@@ -19,6 +19,7 @@ from pathlib import Path
 from . import persistence
 from .demo_battles import VISITOR_SOLUTION, build_battle
 from .live_battles import LiveBattles
+from .recorded import build_recorded_battle, load_runs
 from .services import scoring
 
 log = logging.getLogger(__name__)
@@ -144,6 +145,10 @@ class DemoStore(LiveBattles):
         self.engine_config = engine_config or {}
         self._tasks = _load(data_dir / "tasks.json")
         self._agents = _load(data_dir / "agents.json")
+        recorded = data_dir / "recorded_agents.json"  # replayed real runs (recorded.py)
+        if recorded.exists():
+            self._agents += _load(recorded)
+        self._runs = load_runs(data_dir / "recorded_runs.json")
         self._latest = []  # {battle_id, voted_at}, newest vote first (votes and warm start)
         # warm-start battles whose result every visitor sees on the home list, so a first
         # visit shows some outcomes; the rest stay blind until the visitor votes
@@ -159,6 +164,70 @@ class DemoStore(LiveBattles):
         self._history, self._seq = {}, {}  # S-09: board -> {slug: Elo points}, next x
         for board, rows in self._rows.items():
             self._seed_history(board, rows)
+        self._add_recorded_rows()
+
+    # ---------- recorded agents ----------
+
+    def _add_recorded_rows(self):
+        """Recorded agents join every board at the starting rating, with no games and no past."""
+        for board, rows in self._rows.items():
+            for agent in self._agents:
+                if not agent.get("recorded"):
+                    continue
+                rows[agent["slug"]] = dict.fromkeys(SEED_FIELDS, 0)
+                rows[agent["slug"]].update(elo=float(scoring.ELO_START), votes_cast=0, votes_won=0)
+                self._history[board][agent["slug"]] = deque(
+                    [
+                        {
+                            "seq": scoring.SEED_ROUNDS,
+                            "battle_id": None,
+                            "at": None,
+                            "elo": float(scoring.ELO_START),
+                            "seed": True,
+                        }
+                    ],
+                    maxlen=HISTORY_LIMIT,
+                )
+
+    def _groups(self, board):
+        """[(rows, games)] of the seeded and the recorded agents. They never meet, so their
+        intervals and fits are worked out apart and recorded votes move no seeded figure."""
+        recorded = {a["slug"] for a in self._agents if a.get("recorded")}
+        groups = []
+        for wanted in (False, True):
+            rows = {s: r for s, r in self._rows[board].items() if (s in recorded) is wanted}
+            games = [m for m in self._matches[board] if (m[0] in recorded) is wanted]
+            if rows:
+                groups.append((rows, games))
+        return groups
+
+    def _recorded_figures(self, board, slug):
+        """A recorded agent's averages over its rated battles; None before the first."""
+        runs = [
+            p
+            for b in self._board_battles(board)
+            for p in b["participants"]
+            if p["agent"]["slug"] == slug
+        ]
+        costs = [p["cost_usd"] for p in runs if p["cost_usd"] is not None]
+        if not runs:
+            return dict.fromkeys(("avg_score", "avg_duration_ms", "avg_cost_usd"))
+        return {
+            "avg_score": round(statistics.fmean(p["score"]["final_score"] for p in runs), 1),
+            "avg_duration_ms": round(statistics.fmean(p["duration_ms"] for p in runs)),
+            "avg_cost_usd": round(statistics.fmean(costs), 6) if costs else None,
+        }
+
+    def _rated(self, rows):
+        """Leaderboard rows without the recorded agents nobody has rated: they have no curve
+        and no head-to-head record to draw."""
+        return [r for r in rows if r["battles"] or not r.get("recorded")]
+
+    def pace(self, battle_id):
+        """Stretch of the agent clock on screen: a recording plays in real time at most."""
+        with self._lock:
+            recorded = self._battles[battle_id].get("recorded")
+        return min(self.time_scale, 1) if recorded else self.time_scale
 
     # ---------- catalog ----------
 
@@ -173,7 +242,15 @@ class DemoStore(LiveBattles):
 
     def agents(self):
         with self._lock:
-            return [self._public_agent(a) for a in self._agents]
+            listed = []
+            for agent in self._agents:
+                public = self._public_agent(agent)
+                if agent.get("recorded"):
+                    public["recorded_tasks"] = sorted(
+                        t for slug, t in self._runs if slug == agent["slug"]
+                    )
+                listed.append(public)
+            return listed
 
     @staticmethod
     def _find(items, item_id):
@@ -196,7 +273,10 @@ class DemoStore(LiveBattles):
             "color",
             "tools",
         )
-        return {k: agent[k] for k in keys}
+        public = {k: agent[k] for k in keys}
+        if agent.get("recorded"):
+            public["recorded"] = True
+        return public
 
     # ---------- stats ----------
 
@@ -244,10 +324,18 @@ class DemoStore(LiveBattles):
                 raise DemoStoreError(
                     400, "bad_request", f"{', '.join(disabled)} is not available right now"
                 )
+            recorded = [bool(a.get("recorded")) for a in agents]
+            if any(recorded):
+                if not all(recorded):
+                    raise DemoStoreError(400, "bad_request", "Recorded agents race only each other")
+                if any((a["slug"], task_id) not in self._runs for a in agents):
+                    raise DemoStoreError(
+                        400, "bad_request", "These agents have no recorded run on this task"
+                    )
             self._count(self._created, self._battles_per_hour, visitor, "battles")
             battle_id = self._next_id
             self._next_id += 1
-            if self.engine == "real":
+            if self.engine == "real" and not any(recorded):
                 battle = self._build_live(battle_id, task, agents)
             else:
                 battle = self._build(battle_id, task, agents, seed=secrets.token_hex(16))
@@ -307,7 +395,15 @@ class DemoStore(LiveBattles):
 
     def _build(self, battle_id, task, agents, seed=None):
         """Run the scripted battle and keep it; the same inputs always give the same battle."""
-        participants, events, winner = build_battle(battle_id, task, agents, self.time_scale, seed)
+        recorded = all(a.get("recorded") for a in agents)
+        if recorded:
+            participants, events, winner = build_recorded_battle(
+                battle_id, task, agents, self._runs, self.time_scale, seed
+            )
+        else:
+            participants, events, winner = build_battle(
+                battle_id, task, agents, self.time_scale, seed
+            )
         for number, participant in enumerate(participants, 1):
             participant["id"] = battle_id * 10 + number
             outcome = participant["outcome"]  # a live run sets its status itself
@@ -316,6 +412,7 @@ class DemoStore(LiveBattles):
         unscripted = bool(task.get("submitted"))  # no script: nothing ran, nothing to judge
         battle = {
             "id": battle_id,
+            "recorded": recorded,
             "task": task,
             # in the visitor's pick order: build_battle shuffles from it, so a rebuild needs it
             "agent_ids": [a["id"] for a in agents],
@@ -350,9 +447,10 @@ class DemoStore(LiveBattles):
 
     def _race_ms(self, battle):
         started, speed = battle["race"]
-        if self.time_scale <= 0:
+        scale = self.pace(battle["id"])
+        if scale <= 0:
             return 0
-        return int((self._clock() - started) * 1000 * speed / self.time_scale)
+        return int((self._clock() - started) * 1000 * speed / scale)
 
     def battle(self, battle_id, visitor=None):
         """Battle state for `visitor`, names hidden until this visitor voted."""
@@ -379,6 +477,7 @@ class DemoStore(LiveBattles):
                     "created_by": battle["created_by"],
                     "winner_label": battle["winner_label"] if battle["finished"] else None,
                     "max_steps": 8,
+                    "recorded": bool(battle.get("recorded")),
                     "live": bool(battle.get("live")),  # the real engine: no speed to change
                     "unscripted": bool(battle.get("unscripted")),
                     # a scripted race under way: how far it is, so a reload joins it there
@@ -568,7 +667,7 @@ class DemoStore(LiveBattles):
         reveal = vote is not None or names_public
         task = battle["task"]
         created = time.gmtime(battle["created_at"])
-        return {
+        item = {
             "id": battle["id"],
             "task": {k: task[k] for k in ("id", "title", "category", "difficulty")},
             "mode": "side" if names_public else battle["mode"],
@@ -593,6 +692,9 @@ class DemoStore(LiveBattles):
                 for p in battle["participants"]
             ],
         }
+        if battle.get("recorded"):
+            item["recorded"] = True  # the home page and Arena TV replay scripted battles only
+        return item
 
     def agent_card(self, agent_id, visitor=None, recent=5):
         """Profile, overall row, per-category ratings, record per opponent and recent battles.
@@ -612,12 +714,17 @@ class DemoStore(LiveBattles):
                 keys = ("elo", "elo_ci_low", "elo_ci_high", "battles", "win_rate")
                 categories.append({"category": board, **{k: row[k] for k in keys}})
             matrix = self.matrix("all")
-            index = [a["slug"] for a in matrix["agents"]].index(slug)
-            opponents = [
-                {**other, **cell}
-                for other, cell in zip(matrix["agents"], matrix["cells"][index], strict=True)
-                if cell is not None and cell["games"]
-            ]
+            listed = [a["slug"] for a in matrix["agents"]]
+            index = listed.index(slug) if slug in listed else None
+            opponents = (
+                []
+                if index is None
+                else [
+                    {**other, **cell}
+                    for other, cell in zip(matrix["agents"], matrix["cells"][index], strict=True)
+                    if cell is not None and cell["games"]
+                ]
+            )
             visible = [
                 b
                 for b in sorted(self._battles.values(), key=lambda b: b["id"], reverse=True)
@@ -764,7 +871,7 @@ class DemoStore(LiveBattles):
         tell this visitor's vote apart from others on the same battle.
         """
         with self._lock:
-            rows = self.leaderboard(category)
+            rows = self._rated(self.leaderboard(category))
             history = self._history[category]
             return {
                 "category": category,
@@ -956,7 +1063,9 @@ class DemoStore(LiveBattles):
         moved onto the rating the board shows, so the interval always sits around that rating.
         """
         if board not in self._intervals:
-            boot = scoring.elo_intervals(self._matches[board], k=scoring.DEMO_ELO_K)
+            boot = {}
+            for _, games in self._groups(board):
+                boot.update(scoring.elo_intervals(games, k=scoring.DEMO_ELO_K))
             bounds = {}
             for slug, row in self._rows[board].items():
                 elo = round(row["elo"])
@@ -965,7 +1074,9 @@ class DemoStore(LiveBattles):
                     min(elo, round(row["elo"] + low - point)),
                     max(elo, round(row["elo"] + high - point)),
                 )
-            spread = scoring.rank_spread(bounds)
+            spread = {}
+            for rows, _ in self._groups(board):
+                spread.update(scoring.rank_spread({s: bounds[s] for s in rows}))
             self._intervals[board] = {s: bounds[s] + spread[s] for s in bounds}
         return self._intervals[board]
 
@@ -976,14 +1087,15 @@ class DemoStore(LiveBattles):
         the two columns can then be read side by side.
         """
         if board not in self._bt:
-            fit = scoring.bradley_terry(self._matches[board])
-            rows = self._rows[board]
-            shift = statistics.fmean(r["elo"] for r in rows.values()) - statistics.fmean(
-                fit.get(slug, scoring.ELO_START) for slug in rows
-            )
-            self._bt[board] = {
-                slug: round(fit.get(slug, scoring.ELO_START) + shift) for slug in rows
-            }
+            self._bt[board] = {}
+            for rows, games in self._groups(board):
+                fit = scoring.bradley_terry(games)
+                shift = statistics.fmean(r["elo"] for r in rows.values()) - statistics.fmean(
+                    fit.get(slug, scoring.ELO_START) for slug in rows
+                )
+                self._bt[board].update(
+                    {slug: round(fit.get(slug, scoring.ELO_START) + shift) for slug in rows}
+                )
         return self._bt[board]
 
     def _board_battles(self, board):
@@ -1026,7 +1138,7 @@ class DemoStore(LiveBattles):
     def matrix(self, category="all"):
         """Pairwise vote record between the board's agents, in leaderboard order (T-414)."""
         with self._lock:
-            rows = self.leaderboard(category)
+            rows = self._rated(self.leaderboard(category))
             slugs = [r["slug"] for r in rows]
             games = [m for m in self._matches[category] if FIELD not in m[:2]]
             cells = scoring.win_matrix(games, slugs)
@@ -1081,4 +1193,14 @@ class DemoStore(LiveBattles):
                 ) = efficiency[slug]
                 rows[-1]["judge_agreement_min_votes"] = scoring.MIN_AGREEMENT_VOTES
                 rows[-1]["bt_rating"] = bt[slug]
+                if agent.get("recorded"):
+                    rows[-1].update(recorded=True, **self._recorded_figures(category, slug))
+                    qpd = rows[-1]["avg_cost_usd"]
+                    rows[-1]["quality_per_dollar"] = (
+                        scoring.quality_per_dollar(rows[-1]["avg_score"], qpd) if qpd else None
+                    )
+                    if not battles:
+                        rows[-1].update(
+                            rank_low=None, rank_high=None, win_rate=None, vote_win_rate=None
+                        )
             return scoring.sort_rows(rows, rank_by)
