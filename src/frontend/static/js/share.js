@@ -81,6 +81,7 @@
   function fmtGap(ms, leaderMs) {
     if (ms == null || leaderMs == null) return "";
     var d = (ms - leaderMs) / 1000;
+    if (!d) return "";
     return (d >= 0 ? "+" : "−") + Math.abs(d).toFixed(2) + "s";
   }
 

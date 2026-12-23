@@ -476,7 +476,9 @@
     var yours = choice === "tie" ? "You called it a tie." : "You picked " + displayName(choice) + ".";
     var judges = judgeLabel ? "The judge picked " + displayName(judgeLabel) + "." : "The judge found no clear winner: the top two scores are within half a point.";
     /* T-604-B: say that Elo follows votes when the two differ */
-    return yours + " " + judges + (choice !== "tie" && judgeLabel && choice !== judgeLabel ? " Elo follows your vote." : "");
+    /* why a tie can cost one agent more than another */
+    var tie = choice === "tie" ? " A tie moves points from higher-rated agents to lower-rated ones." : "";
+    return yours + " " + judges + tie + (choice !== "tie" && judgeLabel && choice !== judgeLabel ? " Elo follows your vote." : "");
   }
 
   function showAgreement(choice) {
@@ -747,6 +749,7 @@
     if (ev.type === "battle_finished") {
       closeStream();  /* before the server ends the response, so EventSource does not reconnect and replay */
       battleDone = true;
+      setReplayLabel("Watch again");
       if (instant && !judgedShown) showStage();  /* a battle that ended without a verdict */
       setClock(ev.duration_ms || 0);
       setBattleStatus("Finished", "status-finished");
@@ -817,6 +820,7 @@
       openStream();
       return;
     }
+    setReplayLabel("Restart");  /* there is nothing to watch "again" until the flag */
     clearStateBox();
     /* R-05: the lanes are laid out, the stage no longer needs to hold their room */
     if (stage) stage.classList.remove("is-pending");
@@ -829,6 +833,11 @@
     (bc ? bc.startLights($("raceStage")) : Promise.resolve()).then(function () {
       if (run === runId) openStream();
     });
+  }
+
+  function setReplayLabel(text) {
+    var label = $("replayLabel");
+    if (label) label.textContent = text;
   }
 
   function openStream(resume) {
