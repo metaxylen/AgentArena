@@ -200,6 +200,18 @@
     return d;
   }
 
+  /* three or four columns do not fit a phone: the table is stacked there (compare.css), so every
+     cell carries its agent's name and the roles keep it a table for a screen reader */
+  function stackable(table) {
+    table.classList.toggle("cmp-stack", state.ids.length > 2);
+    table.setAttribute("role", "table");
+  }
+
+  function roled(node, role) {
+    node.setAttribute("role", role);
+    return node;
+  }
+
   function named(cls, agent) {
     return add(el("span", cls), dot(agent.color), el("span", "cmp-name", agent.name));
   }
@@ -447,9 +459,8 @@
     var body = el("tbody");
     var lines = [
       { label: "Bradley-Terry", key: "bt_rating", fmt: int.format, best: "high" },
-      { label: "Vote win rate", key: "vote_win_rate", fmt: function (v) { return one.format(v) + "%"; }, best: "high" },
       { label: "Record", hint: "won, lost, tied", text: function (r) { return r.wins + " - " + r.losses + " - " + r.ties; } },
-      { label: "Battles", key: "battles", fmt: int.format },
+      { label: "Rated games", key: "battles", fmt: int.format },
       { label: "Rank range", text: function (r) { return r.rank_low == null ? "No data" : r.rank_low === r.rank_high ? "P" + r.rank_low : "P" + r.rank_low + " to P" + r.rank_high; } },
       { label: "Score per dollar", key: "quality_per_dollar", fmt: int.format, best: "high", none: "Free" },
       { label: "Steps per solve", hint: "lower is better", key: "steps_per_solve", fmt: one.format, best: "low", none: "No solve yet" },
@@ -477,9 +488,10 @@
   function renderCategories(boards) {
     var table = $("cmpCats");
     table.textContent = "";
-    var head = add(el("tr"), add(el("th"), el("span", "visually-hidden", "Category")));
+    stackable(table);
+    var head = roled(add(el("tr"), add(roled(el("th"), "columnheader"), el("span", "visually-hidden", "Category"))), "row");
     state.ids.forEach(function (id) {
-      var th = add(el("th"), named("cmp-cats-name", byId(id)));
+      var th = roled(add(el("th"), named("cmp-cats-name", byId(id))), "columnheader");
       th.scope = "col";
       add(head, th);
     });
@@ -488,16 +500,17 @@
     CATEGORIES.forEach(function (category, n) {
       var rows = state.ids.map(function (id) { return boards[n][id]; });
       var result = compare(rows.map(function (r) { return r.battles ? r.elo : null; }), 0, false);
-      var tr = el("tr", category === state.category ? "cmp-current" : "");
-      var th = el("th", "", AA.categoryLabels[category]);
+      var tr = roled(el("tr", category === state.category ? "cmp-current" : ""), "row");
+      var th = roled(el("th", "", AA.categoryLabels[category]), "rowheader");
       th.scope = "row";
       add(tr, th);
       rows.forEach(function (r, i) {
-        var td = el("td");
-        if (!r.battles) add(td, el("span", "cmp-hint", "No battles"));
+        var td = roled(el("td"), "cell");
+        add(td, named("cmp-cell-name", byId(state.ids[i])));
+        if (!r.battles) add(td, el("span", "cmp-hint", "No rated games"));
         else {
           figure(td, int.format(r.elo), result.best.indexOf(i) >= 0);
-          add(td, el("span", "cmp-hint", int.format(r.win_rate) + "% of " + r.battles));
+          add(td, el("span", "cmp-hint", int.format(r.win_rate) + "% of " + plural(r.battles, "game")));
         }
         add(tr, td);
       });
@@ -528,25 +541,27 @@
         add(duel, side);
       });
       add(box, duel, el("p", "cmp-h2h-note", met
-        ? plural(c.games, "blind vote") + " between them" + (c.ties ? ", " + plural(c.ties, "tie") : "")
+        ? plural(c.games, "recorded vote") + " between them, seeded season not included" + (c.ties ? ", " + plural(c.ties, "tie") : "")
         : "No head-to-head votes yet. A vote counts for two agents when it picks one of them, or is a tie."));
       return;
     }
     var table = el("table", "cmp-grid");
-    var head = add(el("tr"), add(el("th"), el("span", "visually-hidden", "Agent")));
+    stackable(table);
+    var head = roled(add(el("tr"), add(roled(el("th"), "columnheader"), el("span", "visually-hidden", "Agent"))), "row");
     state.ids.forEach(function (id) {
-      var th = add(el("th"), named("cmp-cats-name", byId(id)));
+      var th = roled(add(el("th"), named("cmp-cats-name", byId(id))), "columnheader");
       th.scope = "col";
       add(head, th);
     });
     add(table, add(el("thead"), head));
     var body = el("tbody");
     state.ids.forEach(function (a) {
-      var th = add(el("th"), named("cmp-cats-name", byId(a)));
+      var th = roled(add(el("th"), named("cmp-cats-name", byId(a))), "rowheader");
       th.scope = "row";
-      var tr = add(el("tr"), th);
+      var tr = roled(add(el("tr"), th), "row");
       state.ids.forEach(function (b) {
-        var td = el("td");
+        var td = roled(el("td", a === b ? "cmp-self" : ""), "cell");
+        add(td, named("cmp-cell-name", byId(b)));
         var c = a === b ? null : cell(a, b);
         if (a === b) add(td, el("span", "cmp-hint", "—"));
         else if (!c || !c.games) add(td, el("span", "cmp-hint", "No votes yet"));
@@ -556,7 +571,7 @@
       });
       add(body, tr);
     });
-    add(box, add(table, body), el("p", "cmp-h2h-note", "Blind votes won and lost, read along each row."));
+    add(box, add(table, body), el("p", "cmp-h2h-note", "Recorded votes won and lost, read along each row. The seeded season is not included."));
   }
 
   /* ---------- same task, side by side ---------- */
@@ -819,20 +834,23 @@
     });
   }
 
-  /* the opening pair of the category on screen: one picked while it loads starts over */
+  /* the opening pair of the category on screen: one picked while it loads starts over, whether
+     the old one's requests answer or fail */
   function openingPair() {
     var category = state.category;
     return defaultPair(category).then(function (ids) {
       return category === state.category ? ids : openingPair();
+    }, function (err) {
+      if (category === state.category) throw err;
+      return openingPair();
     });
   }
 
   function start() {
+    state.failed = false;
     Promise.all([AA.loadAgents(), board("all")]).then(function (got) {
       state.agents = got[0];
       var query = parseQuery(window.location.search, state.agents.map(function (a) { return a.id; }));
-      state.category = query.category;
-      AA.chips.press($("cmpCategories"), "data-category", state.category);
       state.choosing = !query.ids;
       var pick = query.ids ? Promise.resolve(query.ids) : openingPair();
       return pick.then(function (ids) {
@@ -847,16 +865,23 @@
         load();
       });
     }).catch(function (err) {
+      state.choosing = false;
+      state.failed = true;
       AA.showError($("cmpStatus"), "The comparison could not be loaded. " + err.message, start);
     });
   }
 
   AA.chips.bind($("cmpCategories"), "data-category", function (category) {
     state.category = category;
+    /* still loading: the choice is read when the agents arrive. After a failed load it is a retry */
+    if (state.failed) return start();
     if (!state.agents.length || state.choosing) return;
     writeAddress();
     load();
   });
+  /* the address is read before any click can land, and never again over a visitor's choice */
+  state.category = parseQuery(window.location.search, []).category;
+  AA.chips.press($("cmpCategories"), "data-category", state.category);
   $("cmpAdd").addEventListener("change", function (e) {
     if (e.target.value) setIds(state.ids.concat([Number(e.target.value)]), "cmpAdd");
   });

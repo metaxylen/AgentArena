@@ -31,14 +31,14 @@ def _node(script):
     return json.loads(out.stdout.splitlines()[-1])
 
 
-def _page(scripts, data, body, search="", dataset=None):
+def _page(scripts, data, body, search="", dataset=None, motion=False):
     """Load main.js, chips.js and `scripts`, run `body` (async JS using `p` and `data`)."""
     sources = [_js(name) for name in ("main.js", "chips.js", *scripts)]
     return _node(
         f"const {{ page, El }} = require({json.dumps(str(TESTS / 'page_harness.js'))});\n"
         f"const data = {json.dumps(data)};\n"
         f"const p = page({json.dumps(sources)}, "
-        f"{json.dumps({'search': search, 'dataset': dataset or {}})});\n"
+        f"{json.dumps({'search': search, 'dataset': dataset or {}, 'motion': motion})});\n"
         f"(async () => {{ {body} }})()"
         ".then((r) => console.log(JSON.stringify(r)), (e) => { console.error(e); "
         "process.exit(1); });\n"
@@ -410,3 +410,187 @@ def test_arena_reference_headers_say_median_per_task(client):
     )
     assert "Median cost per task" in out
     assert "Median output tokens per task" in out
+
+
+# ---------- last fix round: the arrival after a vote ----------
+
+
+def _pure_arrival(agents, battle_id):
+    js = _js("elo-history.js")
+    source = ""
+    for name in ("valueAt", "arrival"):
+        start = js.index(f"  function {name}(")
+        source += js[start : js.index("\n  }\n", start) + 4]
+    return _node(
+        f"{source}\nconsole.log(JSON.stringify(arrival({json.dumps(agents)}, {battle_id})))"
+    )
+
+
+@needs_node
+@pytest.mark.parametrize("oldest", [7, 9])
+def test_no_arrival_once_the_history_no_longer_reaches_behind_the_vote(oldest):
+    """The server keeps a limited number of points: without the one before the vote there is
+    no figure for "before" (7), and a lane whose point is gone would be left out (9)."""
+
+    def point(seq, elo, battle=None):
+        return {"seq": seq, "battle_id": battle, "elo": elo}
+
+    agents = [
+        {"slug": "a", "elo": 1530, "points": [point(0, 1500), point(7, 1510, 3)]},
+        {"slug": "b", "elo": 1470, "points": [point(oldest, 1490, 3 if oldest == 7 else None)]},
+    ]
+    assert _pure_arrival(agents, 3) is None
+
+
+def _voted_board(app):
+    """A visitor's vote on the all board, then another visitor's, on the same agents."""
+    mine, other = app.test_client(), app.test_client()
+    battle_id = _finish(mine)
+    store = app.config["STORE"]
+    lanes = [x["agent"]["display_name"] for x in store._battles[battle_id]["participants"]]
+    reveal = _vote_for(mine, battle_id, lanes[0])
+    return mine, other, battle_id, lanes, reveal
+
+
+def _elo_cells(client, battle_id, motion_body=""):
+    data = _leaderboard_data(client)
+    return _page(
+        ["elo-history.js", "leaderboard.js"],
+        data,
+        """
+        const of = (cat) => (url) => url.includes("matrix") ? data[cat].matrix
+          : url.includes("history") ? data[cat].history : data[cat].rows;
+        await p.answer(p.open("arena-reference"), data.reference);
+        await p.answer(p.open("category=all"), of("all"));
+        const rows = () => p.byId("leaderboardBody").querySelectorAll("tr.lb-row");
+        const elos = () => Object.fromEntries(
+          rows().map((tr) => [tr.dataset.slug, tr.querySelector(".lb-elo").textContent]));
+        """
+        + (motion_body or "return elos();"),
+        search=f"?from=battle/{battle_id}",
+        motion=True,
+    )
+
+
+@needs_node
+def test_the_board_never_counts_up_from_a_rating_that_did_not_exist(app):
+    mine, other, battle_id, lanes, reveal = _voted_board(app)
+    fresh = _elo_cells(mine, battle_id)
+    slugs = {a["display_name"]: a["slug"] for a in _get(mine, "/api/agents")["agents"]}
+    for r in reveal:  # nothing voted since: the count starts at the real figure before the vote
+        assert fresh[slugs[r["display_name"]]] == f"{r['elo_before']:,}"
+    later = _finish(other, task_id=2)
+    _vote_for(other, later, lanes[1])
+    rows = _get(mine, "/api/leaderboard?category=all")["rows"]
+    assert _elo_cells(mine, battle_id) == {r["slug"]: f"{r['elo']:,}" for r in rows}
+
+
+@needs_node
+@pytest.mark.parametrize(
+    "change",
+    [
+        'await p.chip("leaderboardTabs", "data-category", "math");',
+        'await p.chip("rankByTabs", "data-rank", "bt");',
+    ],
+)
+def test_the_arrival_leaves_with_the_board_it_belongs_to(app, change):
+    mine, _, battle_id, _, _ = _voted_board(app)
+    shown = _elo_cells(
+        mine,
+        battle_id,
+        f"""
+        const box = p.byId("ehArrival");
+        const before = box.hidden;
+        {change}
+        return [before, box.hidden, box.textContent];
+        """,
+    )
+    assert shown == [False, True, ""]
+
+
+@needs_node
+def test_a_duplicate_request_cannot_throw_away_a_good_board(client):
+    out = _page(
+        ["elo-history.js", "leaderboard.js"],
+        _leaderboard_data(client),
+        """
+        const of = (url) => url.includes("history") ? data.math.history
+          : url.includes("matrix") ? data.math.matrix : data.math.rows;
+        await p.chip("leaderboardTabs", "data-category", "math");
+        const first = p.open("category=math");
+        await p.answer(p.open("arena-reference"), data.reference);
+        await p.answer(first, of);
+        await p.answer(p.open("category=math"), {}, 500);
+        return p.byId("leaderboardBody").textContent;
+        """,
+    )
+    assert "Math0" in out and "could not be loaded" not in out
+    assert "Arena " in out  # the reference chips still join the rows
+
+
+# ---------- last fix round: Compare while it is still loading ----------
+
+
+@needs_node
+def test_compare_keeps_a_category_picked_before_the_agents_arrive(client):
+    out = _page(
+        ["compare.js"],
+        _compare_data(client),
+        SERVE
+        + """
+        await p.chip("cmpCategories", "data-category", "math");
+        await drain();
+        return [text("cmpScope"), text("cmpHeadline")];
+        """,
+        search="?agents=1,2",
+    )
+    assert out[0] == "Math tasks only" and out[1]
+
+
+@needs_node
+def test_a_failed_opening_request_does_not_block_a_newer_category(client):
+    data = _compare_data(client)
+    data["history"] = {"battles": [], "total": 0}
+    out = _page(
+        ["compare.js"],
+        data,
+        SERVE
+        + """
+        await p.answer(p.open("/api/agents"), serve);
+        await p.answer(p.open("category=all"), serve);
+        await p.chip("cmpCategories", "data-category", "math");
+        await p.answer(p.open("history"), data.history);
+        await p.chip("cmpCategories", "data-category", "code");
+        await p.answer(p.open("category=math"), {}, 500);
+        await drain();
+        return [text("cmpStatus"), text("cmpScope"), text("cmpHeadline")];
+        """,
+    )
+    assert out[0] == "" and out[1] == "Code tasks only" and out[2]
+
+
+# ---------- last fix round: one name for one figure ----------
+
+
+@needs_node
+def test_the_agent_card_says_what_its_counts_count(client):
+    card = _get(client, "/api/agents/2")
+    data = {"card": card, "board": _get(client, "/api/leaderboard?category=all")}
+    data["history"] = _get(client, "/api/leaderboard/history")
+    out = _page(
+        ["elo-history.js", "agent.js"],
+        data,
+        """
+        await p.answer(p.open("/api/agents/2"), data.card);
+        await p.answer(p.open("/api/leaderboard?"), data.board);
+        await p.answer(p.open("history"), data.history);
+        const t = (id) => p.byId(id).textContent;
+        return [t("agentFigures"), t("agentAverages"), t("agentEloNote")];
+        """,
+        dataset={"agentPage": {"agentId": "2"}},
+    )
+    o = card["overall"]
+    assert f"of {o['battles']} rated games" in out[0]
+    assert "seeded season" in out[0]
+    assert "Vote win rate" not in out[1]
+    assert "on this board" not in out[2]

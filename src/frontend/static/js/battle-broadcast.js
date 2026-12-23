@@ -332,14 +332,20 @@
 
   var verdictState = null;
 
-  function endVerdict() {
+  /* the one way a verdict board goes, read out or cut short: its key listener, its timers and
+     its node go with it and the waiting caller is let go. `now` skips the leaving fade */
+  function endVerdict(now) {
     if (!verdictState) return;
     var v = verdictState;
     verdictState = null;
     document.removeEventListener("keydown", v.onKey, true);
     v.timers.forEach(clearTimeout);
-    v.node.classList.add("is-leaving");
-    setTimeout(function () { v.node.remove(); }, reduced() ? 0 : 280);
+    if (now === true) {
+      v.node.remove();
+    } else {
+      v.node.classList.add("is-leaving");
+      setTimeout(function () { v.node.remove(); }, reduced() ? 0 : 280);
+    }
     document.body.classList.remove("bc-verdict-open");
     v.finish();
   }
@@ -486,12 +492,7 @@
 
   function reset() {
     endLights();
-    if (verdictState) {
-      verdictState.timers.forEach(clearTimeout);
-      verdictState.node.remove();
-      document.body.classList.remove("bc-verdict-open");
-      verdictState = null;
-    }
+    endVerdict(true);
     timers.forEach(clearTimeout);
     timers = [];
     clearLowerThirds();

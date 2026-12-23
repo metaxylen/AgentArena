@@ -259,8 +259,7 @@
       ["Time", dec1.format(row.avgTime) + "s"],
       ["Cost", usd4.format(row.avgCost)],
       ["Rank range", spreadText(row)],
-      ["Battles", int.format(row.battles) + " (" + row.wins + "-" + row.losses + "-" + row.ties + ")"],
-      ["Vote win", dec1.format(row.voteWinRate) + "%"],
+      ["Rated games", int.format(row.battles) + " (" + row.wins + "-" + row.losses + "-" + row.ties + ")"],
       ["Judge agree", row.agreement == null ? "too few votes" : dec1.format(row.agreement) + "%"]
     ];
     const r = ranking();
@@ -295,6 +294,22 @@
     btn.innerHTML = '<i class="bi bi-chevron-down" aria-hidden="true"></i>';
     cell.appendChild(btn);
     return cell;
+  }
+
+  /* Same model family present in the public Arena text leaderboard: its Arena score, reference
+     only. It is a separate file and may arrive after the rows, so it is added to them in place */
+  const subLines = {};
+
+  function addArena(slug) {
+    const ref = arenaReference;
+    const match = ref && ref.matches && ref.matches[slug];
+    const sub = subLines[slug];
+    if (!match || !sub || sub.querySelector(".lb-arena")) return;
+    const arena = document.createElement("span");
+    arena.className = "lb-arena";
+    arena.textContent = ", Arena " + int.format(Math.round(match.score));
+    arena.title = match.model + ", Arena " + match.board + " score, rank " + match.rank + " (snapshot " + ref.dates.text + ")";
+    sub.appendChild(arena);
   }
 
   function renderTable(rows) {
@@ -340,16 +355,8 @@
       const sub = document.createElement("span");
       sub.className = "lb-agent-sub";
       sub.textContent = row.provider;
-      /* Same model family present in the public Arena text leaderboard: its Arena score, reference only */
-      const ref = arenaReference;
-      const match = ref && ref.matches && ref.matches[row.id];
-      if (match) {
-        const arena = document.createElement("span");
-        arena.className = "lb-arena";
-        arena.textContent = ", Arena " + int.format(Math.round(match.score));
-        arena.title = match.model + ", Arena " + match.board + " score, rank " + match.rank + " (snapshot " + ref.dates.text + ")";
-        sub.appendChild(arena);
-      }
+      subLines[row.id] = sub;
+      addArena(row.id);
       text.appendChild(sub);
       tdAgent.appendChild(text);
       tr.appendChild(tdAgent);
@@ -396,7 +403,6 @@
       tdBattles.appendChild(wlt);
       tr.appendChild(tdBattles);
 
-      tr.appendChild(td("lb-num lb-extra font-mono tabular-nums", dec1.format(row.voteWinRate) + "%"));
       tr.appendChild(td("lb-num lb-extra font-mono tabular-nums", row.agreement == null ? "\u2013" : dec1.format(row.agreement) + "%"));
       tr.appendChild(expandCell(row));
 
@@ -768,6 +774,10 @@
     replay.innerHTML = '<i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Replay';
     replay.addEventListener("click", function () {
       if (!lastArrival) return;
+      /* the rows glide in the board's own order, whatever column it was sorted by since */
+      state.sortKey = "rank";
+      state.sortDir = "asc";
+      updateHeaderSortIndicators();
       renderTable(getSortedRows());
       playArrival(lastArrival, true);
     });
@@ -782,6 +792,16 @@
     actions.appendChild(close);
     box.appendChild(actions);
     box.hidden = false;
+  }
+
+  /* the vote's story belongs to the board it arrived on: another category or ranking drops it */
+  function dropArrival() {
+    pendingArrival = null;
+    lastArrival = null;
+    const box = document.getElementById("ehArrival");
+    if (!box) return;
+    box.textContent = "";
+    box.hidden = true;
   }
 
   /* count a number from `from` to `to` in the element's text */
@@ -800,7 +820,8 @@
 
   /* Arriving from a vote: the voted rows glide from their old places to their new ones (FLIP),
      their Elo counts up, the new chart points draw in. Under reduced motion only the end state
-     shows, with the same deltas and the banner. */
+     shows, with the same deltas and the banner. So it does once later votes have moved the board:
+     counting up to today's figures would start from ratings nobody ever had. */
   function playArrival(arr, again) {
     if (!again) renderArrivalBanner(arr);
     renderHistory(arr.seq - 1, 250);
@@ -808,13 +829,10 @@
     if (!tbody) return;
     const trs = Array.prototype.slice.call(tbody.querySelectorAll("tr.lb-row"));
     const now = trs.map(function (tr) { return tr.dataset.slug; });
-    /* the board as it stands, without this vote: later votes stay in every figure */
-    const elo = {}, without = {};
-    currentRows.forEach(function (r) {
-      elo[r.id] = r.elo;
-      without[r.id] = r.elo - (arr.after[r.id] - arr.before[r.id]);
-    });
-    const was = EH.rankOrder(without, now);
+    const elo = {};
+    currentRows.forEach(function (r) { elo[r.id] = r.elo; });
+    const moved = currentRows.some(function (r) { return arr.after[r.id] !== r.elo; });
+    const was = moved ? now : EH.rankOrder(arr.before, now);
     const tops = trs.map(function (tr) { return tr.offsetTop; });
     trs.forEach(function (tr, i) {
       const slug = tr.dataset.slug;
@@ -835,7 +853,7 @@
         if (!EH.reduceMotion) chip.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
           { duration: 300, delay: 1500, easing: "ease-out", fill: "backwards" });
       }
-      if (EH.reduceMotion) return;
+      if (EH.reduceMotion || moved) return;
       const oldIndex = was.indexOf(slug);
       const dy = tops[oldIndex] - tops[i];
       /* first the number counts, then the row overtakes; a climber passes over the rows it beats */
@@ -846,7 +864,7 @@
         { transform: "translateY(" + (dy / 2) + "px)" + lift, offset: 0.5 },
         { transform: "none" }
       ], { duration: 750, delay: 850, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "backwards" });
-      countTo(tr.querySelector(".lb-elo"), without[slug], elo[slug], 250, 650);
+      countTo(tr.querySelector(".lb-elo"), arr.before[slug], elo[slug], 250, 650);
       const badge = tr.querySelector(".lb-rank-badge");
       if (badge && oldIndex !== i) {
         badge.textContent = String(oldIndex + 1);
@@ -934,6 +952,7 @@
     /* category and ranking chips: chips.js, the same row as on the arena, tasks and history */
     window.AgentArena.chips.bind(tabs, "data-category", function (value) {
       state.category = value;
+      dropArrival();
       syncUrl();
       loadRows();
       loadMatrix();
@@ -956,6 +975,7 @@
     function chooseRanking(value) {
       if (!Object.prototype.hasOwnProperty.call(RANKINGS, value)) return;
       state.rankBy = value;
+      dropArrival();
       /* a new ranking starts in its own order */
       state.sortKey = "rank";
       state.sortDir = "asc";
@@ -980,8 +1000,12 @@
       });
     });
 
-    /* the Arena reference file is only needed for the small "Arena: 1,417" chips next to our agents */
-    window.AgentArena.arenaReference().then(function (ref) { arenaReference = ref; }).catch(function () {}).then(loadRows);
+    loadRows();
     loadMatrix();
+    /* only for the small "Arena 1,417" notes next to our agents, so the board never waits for it */
+    window.AgentArena.arenaReference().then(function (ref) {
+      arenaReference = ref;
+      currentRows.forEach(function (r) { addArena(r.id); });
+    }).catch(function () {});
   });
 })();

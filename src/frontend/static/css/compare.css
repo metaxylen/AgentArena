@@ -664,4 +664,54 @@
   .cmp-cats td {
     padding-inline: var(--sp-2);
   }
+
+  /* three or four agents: one block per row, one line per agent, names and figures whole */
+  .cmp-stack,
+  .cmp-stack tbody,
+  .cmp-stack tr,
+  .cmp-stack th,
+  .cmp-stack td {
+    display: block;
+  }
+
+  .cmp-stack thead,
+  .cmp-stack .cmp-self {
+    display: none;
+  }
+
+  .cmp-stack tbody tr {
+    padding: var(--sp-3) var(--sp-4);
+  }
+
+  .cmp-stack th,
+  .cmp-stack td {
+    height: auto;
+    padding: 0;
+  }
+
+  .cmp-stack td {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--sp-3);
+    margin-top: var(--sp-3);
+  }
+
+  .cmp-stack td > :not(.cmp-cell-name) {
+    grid-column: 2;
+    justify-self: end;
+    text-align: right;
+  }
+
+  .cmp-grid.cmp-stack tbody th::after {
+    content: "against";
+    display: block;
+    font-size: var(--fs-label);
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .cmp-stack td > .cmp-cell-name {
+    grid-row: 1 / span 2;
+  }
 }
