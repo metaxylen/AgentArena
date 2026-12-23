@@ -734,6 +734,14 @@
   font-size: clamp(2.25rem, 6vw, 5rem);
 }
 
+.cmp-from-left {
+  transform-origin: left;
+}
+
+.cmp-vs-level {
+  text-transform: uppercase;
+}
+
 .cmp-versus {
   display: grid;
   gap: var(--sp-4);
@@ -1126,6 +1134,10 @@
   .cmp-versus-duel {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--sp-2);
+  }
+
+  .cmp-vs-level {
+    color: var(--ink);
   }
 
   .cmp-versus-duel .cmp-vs {

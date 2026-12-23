@@ -301,7 +301,7 @@
   /* one corner: who, their rating in their own light, and the record behind it */
   function fighter(row, isLeader, side) {
     var agent = byId(row.agent_id);
-    var node = el("article", "cmp-fighter cmp-from-" + side + (isLeader ? " cmp-leader" : ""));
+    var node = el("article", "cmp-fighter " + (side === "right" ? "cmp-from-right" : "cmp-from-left") + (isLeader ? " cmp-leader" : ""));
     node.style.setProperty("--chip", agent.color);
     var link = el("a", "cmp-fighter-name", agent.name);
     link.href = "/agents/" + agent.id;
@@ -350,7 +350,7 @@
         /* the arrow points at the corner that leads */
         var way = v.level ? "level" : v.lead === rows[0] ? "left" : "right";
         add(mid, el("span", "cmp-vs-word", "VS"),
-          el("span", "cmp-vs-gap cmp-vs-" + way, v.level ? "Level" : "+" + int.format(v.margin)),
+          el("span", "cmp-vs-gap " + (way === "left" ? "cmp-vs-left" : way === "right" ? "cmp-vs-right" : "cmp-vs-level"), v.level ? "Level" : "+" + int.format(v.margin)),
           el("span", "cmp-vs-unit", v.level ? "on Elo" : "Elo"));
         add(box, mid);
       }
