@@ -83,15 +83,17 @@ def test_names_flip_in_turn_only_after_a_fresh_vote():
     js = _read("js/battle.js")
     assert "revealAgentIdentities(!already);" in js
     reveal = js[js.index("  function revealAgentIdentities") :]
-    assert "var delay = idx * 180;" in reveal
-    flip = 'bc.flip(card && card.querySelector(".result-who"), verdict, delay);'
-    assert flip in reveal
+    assert "var delay = revealDelay(label);" in reveal
+    assert 'card.style.setProperty("--reveal-delay", delay + "ms");' in reveal
+    css = _read("css/finale.css")
+    assert ".results-panel.is-revealing .result-who { animation: fnName" in css
 
 
 def test_elo_change_counts_up_on_the_result_cards():
     js = _read("js/battle.js")
     deltas = js[js.index("  function showEloDeltas") : js.index("  /* Shows the result of a vote")]
-    assert "bc.count(cell, d, fmt, { from: 0, ms: 900, delay: 550 });" in deltas
+    count = "bc.count(cell, d, fmt, { from: 0, ms: 600, delay: revealDelay(label) + 260 });"
+    assert count in deltas
     assert 'elo.id = "eloDelta-" + label;' in js
     css = _read("css/battle.css")
     assert ".result-elo.is-up { color: var(--good); }" in css

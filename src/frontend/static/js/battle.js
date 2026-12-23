@@ -239,6 +239,7 @@
       marks.appendChild(pick);
     }
     head.appendChild(marks);
+    head.appendChild(el("p", "result-model", known ? known.provider + " \u00b7 " + known.model : ""));
     card.appendChild(head);
 
     var check = checkWord(verdict);
@@ -378,8 +379,17 @@
     meta.participants[label] = { label: label, realName: who.display_name, model: who.model, provider: who.provider };
   }
 
-  /* S-10: with `animate` (a fresh vote) each lane turns over in turn, and the real name lands
-     at the edge of the turn */
+  /* the names are turned out from the lowest score to the highest, so the best comes last */
+  var REVEAL_STEP = 260;
+  function revealDelay(label) {
+    var own = finalScores[label] || 0;
+    return labels.filter(function (l) {
+      var other = finalScores[l] || 0;
+      return other < own || (other === own && labels.indexOf(l) < labels.indexOf(label));
+    }).length * REVEAL_STEP;
+  }
+
+  /* with `animate` (a fresh vote) each card comes out of the dark in turn */
   function revealAgentIdentities(animate) {
     revealed = true;
     labels.forEach(function (label, idx) {
@@ -401,11 +411,14 @@
         if (!verdictName) return;
         verdictName.textContent = info.realName;
         verdictName.title = full;
+        var model = verdictName.closest(".result-head").querySelector(".result-model");
+        if (model) model.textContent = info.provider + " \u00b7 " + info.model;
       };
       if (animate && bc) {
-        var delay = idx * 180;
+        var delay = revealDelay(label);
         var card = $("card-" + label);
-        bc.flip(card && card.querySelector(".result-who"), verdict, delay);
+        if (card) card.style.setProperty("--reveal-delay", delay + "ms");
+        verdict();  /* the name is in place; the card's own light turns it out of the dark */
         race();
         lane();
         return;
@@ -495,7 +508,7 @@
       cell.title = "Elo " + move.before + " \u2192 " + move.after;
       cell.hidden = false;
       /* S-10: the change counts up, next to the revealed name */
-      if (bc && animate) bc.count(cell, d, fmt, { from: 0, ms: 900, delay: 550 });
+      if (bc && animate) bc.count(cell, d, fmt, { from: 0, ms: 600, delay: revealDelay(label) + 260 });
       else cell.textContent = fmt(d);
     });
   }
@@ -514,6 +527,17 @@
       var btn = $("voteButtons").querySelector('button[data-value="' + choice + '"]');
       if (btn) btn.classList.add("is-picked");  /* share.js reads the vote from here */
     }
+    if (!already && !reduced) {
+      /* the line about you and the judge lands after the last name */
+      dock.style.setProperty("--verdict-delay", labels.length * REVEAL_STEP + 250 + "ms");
+      dock.classList.add("is-revealing");
+      $("resultsPanel").classList.remove("results-in");
+      $("resultsPanel").classList.add("is-revealing");
+    }
+    dock.classList.remove("is-agree", "is-split");
+    if (choice && choice === (winnerLabel || "tie")) dock.classList.add("is-agree");
+    else if (choice && choice !== "tie" && winnerLabel) dock.classList.add("is-split");
+    delete $("resultsPanel").dataset.aim;
     revealAgentIdentities(!already);
     showEloDeltas(!already);
     markYourPick(choice);
@@ -545,6 +569,7 @@
     if (hasVoted || voting) return;
     voting = true;
     var participantId = choice === "tie" ? null : participantIds[choice];
+    lockIn(choice);
     window.AgentArena.fetchJson("/api/battles/" + battleId + "/vote", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -564,7 +589,23 @@
       if (next) next.focus({ preventScroll: true });
     }).catch(function (err) {
       window.AgentArena.showToast(err.message, "danger");
-    }).then(function () { voting = false; syncVote(); });
+    }).then(function () { voting = false; lockIn(null); syncVote(); });
+  }
+
+  /* the chosen button lights up while the vote is counted; null lets go */
+  function lockIn(choice) {
+    var grid = $("voteButtons");
+    grid.classList.toggle("is-casting", !!choice);
+    grid.querySelectorAll(".vote-btn").forEach(function (b) {
+      b.classList.toggle("is-locking", b.dataset.value === choice);
+    });
+  }
+
+  /* aiming at a lane's button puts the spotlight on its card */
+  function aimAt(value) {
+    var panel = $("resultsPanel");
+    if (value && value !== "tie" && !hasVoted) panel.dataset.aim = value;
+    else delete panel.dataset.aim;
   }
 
   function setupVoteBox() {
@@ -593,6 +634,12 @@
       kbd.setAttribute("aria-hidden", "true");
       btn.appendChild(kbd);
       btn.addEventListener("click", function () { castVote(choice.value); });
+      ["mouseenter", "focus"].forEach(function (type) {
+        btn.addEventListener(type, function () { aimAt(choice.value); });
+      });
+      ["mouseleave", "blur"].forEach(function (type) {
+        btn.addEventListener(type, function () { aimAt(null); });
+      });
       voteButtons.appendChild(btn);
     });
   }
@@ -638,10 +685,11 @@
 
     var panel = $("resultsPanel");
     panel.classList.add("d-none");
-    panel.classList.remove("results-in");
+    panel.classList.remove("results-in", "is-revealing");
+    delete panel.dataset.aim;
     var dock = $("voteDock");
     dock.classList.add("d-none");
-    dock.classList.remove("is-done", "is-side", "bc-dock-in");
+    dock.classList.remove("is-done", "is-side", "bc-dock-in", "is-revealing", "is-agree", "is-split");
     var race = $("raceDetails");
     race.classList.remove("is-done");
     race.open = true;
