@@ -24,8 +24,8 @@ def test_each_finished_agent_is_announced(client):
 
 
 def test_chart_text_alternative_reads_in_ranking_order(client):
-    # T-415: the chart follows the chosen ranking, so its text alternative reads in that order
-    js = _js(client, "leaderboard.js")
-    chart = js[js.index("function renderEloChart") :]
-    assert "in ranking order" in chart
-    assert "a.pos - b.pos" in chart
+    # T-516: the bar chart is gone; the Elo history chart's table is the chart alternative left,
+    # and it reads highest Elo first
+    js = _js(client, "elo-history.js")
+    table = js[js.index("function dataTable") : js.index("/* ---------- sparkline")]
+    assert ".sort(function (a, b) { return b.elo - a.elo; })" in table

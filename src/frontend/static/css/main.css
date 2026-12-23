@@ -1129,22 +1129,6 @@ button,
   font-variant-numeric: tabular-nums;
 }
 
-/* the twelve-column leaderboard must still fit a 992px screen with the larger type; T-516 cuts it
-   to six columns and deletes this rule */
-.aa-table.lb-table {
-  font-size: var(--fs-sm);
-}
-
-.aa-table.lb-table th,
-.aa-table.lb-table td {
-  padding-inline: var(--sp-2);
-}
-
-.aa-table.lb-table thead th {
-  white-space: normal;
-  letter-spacing: normal;
-}
-
 /* ---------- Lists (latest battles) ---------- */
 .aa-list {
   margin: 0;

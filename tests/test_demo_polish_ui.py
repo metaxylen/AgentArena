@@ -95,17 +95,21 @@ def test_the_agent_card_header_is_rendered_on_the_server(client):
     assert f'<h1 id="agentName" class="aa-title">{escape(agent["display_name"])}</h1>' in html
     assert f'style="--chip: {agent["color"]}"' in html
     assert f"{agent['model']}</p>" in html
-    assert '<span class="aa-badge ag-on">Enabled</span>' in html
-    assert html.count('<i class="bi bi-wrench" aria-hidden="true"></i>') == len(agent["tools"])
+    # T-516: only an unavailable agent is marked, and the tools are one plain sentence
+    assert "Unavailable</span>" not in html
+    words = {"python_exec": "Python", "calculator": "a calculator", "file_read": "a file reader"}
+    sentence = html[html.index('<p class="ag-tools">') :]
+    sentence = sentence[: sentence.index("</p>")]
+    assert all(words[t] in sentence for t in agent["tools"])
     assert f"<title>{escape(agent['display_name'])} — Agent card — AgentArena</title>" in html
     # the "of N agents" line keeps its height before the position is known
     assert '<span id="agentPosOf" class="aa-label">&nbsp;</span>' in html
 
 
-def test_a_disabled_agent_shows_off_and_its_reason_without_a_script(client):
+def test_a_disabled_agent_shows_unavailable_and_its_reason_without_a_script(client):
     off = next(a for a in client.get("/api/agents").get_json()["agents"] if not a["enabled"])
     html = client.get(f"/agents/{off['id']}").get_data(as_text=True)
-    assert '<span class="aa-badge ag-off" title="' in html
+    assert '<span class="aa-badge ag-off" title="' in html and ">Unavailable</span>" in html
     assert f'<span class="ag-off-reason">{escape(off["disabled_reason"])}</span>' in html
 
 
