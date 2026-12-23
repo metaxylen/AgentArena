@@ -191,7 +191,7 @@ Measured on 2026-12-23 with `python -m pytest -q --cov=src`.
 - [docs/api.md](docs/api.md): API reference and backend notes
 - [docs/demo-backend.md](docs/demo-backend.md): the backend in two minutes, the route table, the numbers
 - [docs/slides/AgentArena-Final-Presentation.pptx](docs/slides/AgentArena-Final-Presentation.pptx): the presentation the team hands in and presents
-- [docs/demo-script.md](docs/demo-script.md): the 10-minute live demo run sheet in four parts, fallbacks and Q&A
+- [docs/demo-script.md](docs/demo-script.md): the 10-minute live demo run sheet for four speakers, with fallbacks
 - [docs/slides/agentarena-demo.html](docs/slides/agentarena-demo.html): an extended version of the deck (download it and double click; `?` shows the keys), with a [PDF copy](docs/slides/agentarena-demo.pdf)
 - [docs/security.md](docs/security.md): security review of the Python tool, the file reader and the judge
 - [docs/models.md](docs/models.md): the real engine, providers and free keys

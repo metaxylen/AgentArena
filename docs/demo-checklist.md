@@ -32,15 +32,15 @@ Tick each line on your own machine. Do it once in light mode and once in dark mo
 
 | # | Step | Expected |
 |---|---|---|
-| 1 | Open `/` | The headline, **Quick battle**, a finished battle replaying once, Standings and four latest battles (warm start); names hidden on battles you did not vote on; a line says the demo is scripted |
-| 2 | Press **Q** | Grid card, start lights, running order re-sorting, the verdict read from last place to first, then one result card per lane and the vote bar |
-| 3 | `/arena`: pick a task and 2 agents, Start battle | Moves to `/battle/<id>`, two lanes stream steps live; on a phone width, lane tabs switch between them |
+| 1 | Open `/` | The headline, **Quick battle**, a finished battle replaying once, Standings and four latest battles (warm start); names hidden on battles you did not vote on; under Standings a line says the demo is scripted |
+| 2 | Press **Q** | Grid card, start lights, four cars racing, a line saying these are recorded real runs and not a live API call, the verdict read from last place to first, then result cards, **How they worked** open with one column per agent, and the vote bar |
+| 3 | `/arena`: pick a task and 2 agents (recorded models race only each other), Start battle | Moves to `/battle/<id>`, two lanes stream steps live; on a phone width, lane tabs switch between them |
 | 4 | Refresh the battle page mid-race | The race continues where it was, nothing shown twice; **Watch again** restarts it |
 | 5 | Open the same battle in a second tab | Both tabs show the same events |
 | 6 | Vote with the mouse, then on another battle with the keyboard (`1` to `4`, `0` or `T` for a tie) | Names revealed with the Elo changes, a line says whether you and the judge agreed |
 | 7 | Open the same battle in a second browser (or a private window) | Still blind there; that browser can vote too |
-| 8 | **See the leaderboard** | The arrival banner says what moved; category tabs, **Rank by** and sorting work |
-| 9 | Tick two agents, **Compare 2 agents**; also open `/compare?agents=1,2` | A headline with the margin, the scorecard, categories, head to head and the same task side by side |
+| 8 | **See the leaderboard** | After a vote on rated (scripted) agents the arrival banner says what moved; after a quick battle the table does not move and the four models sit under **Recorded real runs, not rated yet**. Category tabs, **Rank by** and sorting work |
+| 9 | Tick two agents, **Compare 2 agents**; also open `/compare?agents=1,2` | For rated agents a headline with the margin, the scorecard, categories, head to head and the same task side by side; for recorded models under 10 votes, "Too few votes to compare ratings" |
 | 10 | Open `/battle/7`, then an agent from the leaderboard | A finished side-by-side battle with its results at once; the agent card with Elo, categories and recent battles |
 | 11 | Stop the server (`Ctrl+C`), start it again, open `/leaderboard` and the battle | Votes and battles are still there |
 | 12 | Stop the server, `flask --app run demo-reset`, start it again | Back to the warm-start leaderboard: 13 battles, 11 votes |
@@ -52,7 +52,7 @@ Tick each line on your own machine. Do it once in light mode and once in dark mo
 ## Before the talk
 
 - Open [AgentArena-Final-Presentation.pptx](slides/AgentArena-Final-Presentation.pptx), the deck the team presents and hands in, on the demo laptop and check every slide. The HTML deck and its PDF are an extended version.
-- The talk is ten minutes (team 10), on or after Friday 2026-12-25 at 09:00, in team order.
+- The talk is ten minutes (team 10), Friday 25 December 2026 at 09:00.
 
 ## 4. Run log
 
@@ -70,3 +70,8 @@ Problems found, each with an issue and a plan line:
 | #119 | T-308 | `PORT` and `STREAM_TIME_SCALE` are not read through `Config`, and `.env.example` does not list them |
 
 Already planned, not filed again: API errors that are still HTML (`405` on a wrong method) and no request size limit are T-502.
+
+### 2026-12-24, ALP (macOS, the final slides' app, branch `docs/readme-final`)
+
+- `python -m pytest` 1213 passed, 1 skipped, 1 deselected; `scripts/smoke_demo.py` 21 of 21; the pages in step 10 of [final-rehearsal.md](final-rehearsal.md) answer 200.
+- By hand, dark theme, desktop width: home, quick battle, race, verdict, How they worked, blind vote, leaderboard, Compare and `/battle/7`. Light theme and 390 px were not part of this run.
