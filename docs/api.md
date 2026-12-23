@@ -86,7 +86,7 @@ Every error under `/api/` has one shape and the matching status code:
 | 401 | `unauthorized` | Wrong username or password (the same message for an unknown username) |
 | 404 | `not_found` | Unknown task, agent, battle or API route |
 | 405 | `method_not_allowed` | Wrong method; the `Allow` header lists the right ones |
-| 409 | `conflict` | A second vote by the same visitor, a vote before the judge's verdict, a username that is taken, or a full catalog of visitor tasks |
+| 409 | `conflict` | A second vote by the same visitor, a vote before the judge's verdict or on a failed battle, a username that is taken, or a full catalog of visitor tasks |
 | 413 | `too_large` | Body above `MAX_CONTENT_LENGTH` (16 KiB) |
 | 429 | `rate_limited` | More than `BATTLES_PER_SESSION_PER_HOUR` (100) battles or `TASKS_PER_SESSION_PER_HOUR` (5) submitted tasks by one visitor in an hour; `Retry-After` gives the seconds to wait |
 | 500 | `server_error` | A bug; the traceback goes to the server log, never into the response |
@@ -448,6 +448,8 @@ curl -s $J "$B/api/battles/history?category=math&limit=2"
 #  "category":"math","limit":2,"offset":0,"status":"finished","total":5}
 ```
 
+- A real-engine battle that ended `failed` has no verdict: it is in no history list and on no
+  agent card, it does not count on the leaderboard, and its vote is `409`.
 - `total` counts every battle that matches the filters, so pages are `offset` steps of
   `limit` until `offset >= total`.
 - `voted` and `my_vote` are this visitor's: `my_vote` is `null` before a vote and
