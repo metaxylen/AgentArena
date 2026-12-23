@@ -143,7 +143,11 @@
     if (ev.type === "judge_result") {
       ev.verdicts.forEach(function (v) {
         var pill = $("laneStatus-" + v.label);
-        if (pill) pill.textContent += ", " + v.final_score.toFixed(1);
+        if (pill) {
+          /* shown only now: until the verdict the large words already say what the lane does */
+          pill.textContent = v.final_score.toFixed(1);
+          pill.classList.add("is-scored");
+        }
       });
       if (ev.winner_label && $("lane-" + ev.winner_label)) {
         var lane = $("lane-" + ev.winner_label);
