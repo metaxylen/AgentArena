@@ -49,6 +49,9 @@
           <h2 id="todayHeading" class="aa-section-title">Standings</h2>
           <a href="{{ url_for('pages.leaderboard') }}" class="btn-link-quiet">Full leaderboard<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         </div>
+        {%- with demo_note = "Elo and win rates here come from seeded and simulated battles, not from the models named." %}
+        {% include "_demo_note_results.html" %}
+        {%- endwith %}
         <div class="aa-panel aa-panel-body standings">
           <div class="standings-podium">
             <ol id="podium" class="podium"></ol>

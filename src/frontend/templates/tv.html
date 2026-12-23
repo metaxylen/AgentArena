@@ -70,7 +70,7 @@
     <!-- 3. standings: the timing tower and the Elo history -->
     <section id="tvSceneStandings" class="tv-scene tv-standings" data-scene="standings" aria-label="Standings">
       <header class="tv-scene-head">
-        <span class="tv-kicker">Leaderboard</span>
+        <span class="tv-kicker">Leaderboard{% if scripted_demo %} &middot; scripted demo{% endif %}</span>
         <h2 class="tv-scene-title">Standings</h2>
         <span id="tvStandingsSub" class="tv-scene-sub"></span>
       </header>
@@ -84,7 +84,7 @@
     <!-- 4. head to head: the closest rivalry and the win matrix -->
     <section id="tvSceneH2H" class="tv-scene tv-h2h" data-scene="h2h" aria-label="Head to head">
       <header class="tv-scene-head">
-        <span class="tv-kicker">Win matrix</span>
+        <span class="tv-kicker">Win matrix{% if scripted_demo %} &middot; scripted demo{% endif %}</span>
         <h2 class="tv-scene-title">Head to head</h2>
         <span id="tvH2HSub" class="tv-scene-sub"></span>
       </header>
