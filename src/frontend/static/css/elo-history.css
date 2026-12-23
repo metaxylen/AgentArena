@@ -338,7 +338,7 @@
 }
 
 [data-bs-theme="dark"] .lb-table {
-  --eh-flash: color-mix(in srgb, #B7A4FF 14%, var(--surface));
+  --eh-flash: color-mix(in srgb, #A79BE0 14%, var(--surface));
 }
 
 .eh-arrival {
@@ -453,7 +453,7 @@
 }
 
 [data-bs-theme="dark"] .eh-delta.is-up {
-  color: #B7A4FF;
+  color: #A79BE0;
   background: rgba(183, 164, 255, 0.14);
 }
 
