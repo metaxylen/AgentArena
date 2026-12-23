@@ -1,8 +1,10 @@
 """Scripted battles for the demo: no model is called.
 
 `build_battle` turns a task, the chosen agents and the battle id into a full event list
-(PLAN.md section 9.3) plus the scores. The same battle id always gives the same battle,
-so a replay or a reconnect shows exactly what the first run showed.
+(PLAN.md section 9.3) plus the scores. The same inputs and `seed` always give the same battle,
+so a restart rebuilds exactly what the first run showed. A new battle gets a secret random seed:
+everything else about it is public, and a visitor must not be able to work out which agent is in
+which lane before voting.
 """
 
 import random
@@ -35,8 +37,12 @@ ERROR_MESSAGES = {
 }
 ERROR_KINDS = tuple(ERROR_MESSAGES)
 
+# A seeded run's price per token moves this far around the list price, so the cost and token
+# figures of a lane do not name its agent exactly.
+PRICE_SPREAD = 0.25
+
 # Phrasing (T-418): picked from the agent's own random stream, so two battles on the same
-# task read differently while one battle id always reads the same.
+# task read differently while one battle always reads the same.
 PLAN_OPENERS = {
     "math": (
         "Let me work this out exactly.",
@@ -128,7 +134,7 @@ def _answer_for(rng, agent, task, tools_ok):
     return "right" if rng.random() < skill else "wrong"
 
 
-def _run_agent(rng, task, agent, label):
+def _run_agent(rng, task, agent, label, price_factor=1.0):
     """Events of one agent, each with `duration_ms`: the agent's own clock.
 
     Every run ends with exactly one `agent_finished` (status `done` or `limit`) or
@@ -143,7 +149,7 @@ def _run_agent(rng, task, agent, label):
         error_kind = "rate_limit"  # no tool step to fail on: the provider refuses instead
     guesses = not tools_ok or agent["slug"] == "mock-guesser"
     speed = agent["speed"]
-    price = agent["usd_per_1k_tokens"] / 1000
+    price = agent["usd_per_1k_tokens"] / 1000 * price_factor
 
     events = []
     clock = rng.randint(90, 180)
@@ -279,13 +285,14 @@ def _verdict_reason(outcome, task, run_ms, steps):
     return "No answer: the run stopped with an error before a final answer."
 
 
-def build_battle(battle_id, task, agents, time_scale):
+def build_battle(battle_id, task, agents, time_scale, seed=None):
     """Return (participants, events, winner_label).
 
-    `agents` is the list the visitor picked. Labels are assigned in a shuffled order that
-    depends only on the battle id, so the lane letter does not give the pick order away.
+    `agents` is the list the visitor picked. Labels are assigned in a shuffled order. `seed` is
+    the battle's secret; without one (the warm-start battles and battles saved before it) the
+    randomness comes from the public ids, as it always did, so those rebuild unchanged.
     """
-    rng = random.Random(battle_id * 7919 + task["id"])
+    rng = random.Random(battle_id * 7919 + task["id"] if seed is None else f"{seed}:lanes")
     order = list(agents)
     rng.shuffle(order)
     participants = [{"label": LABELS[i], "agent": agent} for i, agent in enumerate(order)]
@@ -295,9 +302,14 @@ def build_battle(battle_id, task, agents, time_scale):
     runs = []
     for participant in participants:
         agent = participant["agent"]
-        agent_rng = random.Random(battle_id * 104729 + agent["id"] * 31 + task["id"])
+        agent_rng = random.Random(
+            battle_id * 104729 + agent["id"] * 31 + task["id"]
+            if seed is None
+            else f"{seed}:{agent['id']}"
+        )
+        factor = 1.0 if seed is None else agent_rng.uniform(1 - PRICE_SPREAD, 1 + PRICE_SPREAD)
         events, outcome, cost, steps, clock = _run_agent(
-            agent_rng, task, agent, participant["label"]
+            agent_rng, task, agent, participant["label"], factor
         )
         timeline.extend(events)
         runs.append(
