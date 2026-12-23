@@ -564,31 +564,26 @@
   function shortLink(id) { return window.location.host + "/battle/" + id; }
   function fullLink(id) { return window.location.origin + "/battle/" + id; }
 
-  /* the visitor's vote: the picked button on this page, else their own vote from the history */
-  function readVote(id, mode) {
-    if (mode === "side") return Promise.resolve(null);
+  /* the visitor's vote: the picked button on this page, else what the battle body says */
+  function readVote(battle) {
+    if (battle.mode === "side") return null;
     var picked = document.querySelector("#voteButtons .is-picked");
-    if (picked && picked.dataset.value) return Promise.resolve(picked.dataset.value);
-    return window.AgentArena.fetchJson("/api/battles/history?status=all&limit=100").then(function (body) {
-      var item = (body.battles || []).filter(function (b) { return String(b.id) === String(id); })[0];
-      if (!item || !item.my_vote) return null;
-      return item.my_vote.label || "tie";
-    }).catch(function () { return null; });
+    if (picked && picked.dataset.value) return picked.dataset.value;
+    return battle.my_vote ? battle.my_vote.label || "tie" : null;
   }
 
   function prepare(d) {
     return window.AgentArena.fetchJson("/api/battles/" + d.battleId).then(function (body) {
-      return readVote(d.battleId, body.battle && body.battle.mode).then(function (vote) {
-        return buildPoster(d, body, vote, shortLink(d.battleId));
-      });
+      return buildPoster(d, body, readVote(body.battle || {}), shortLink(d.battleId));
     }).catch(function () {
       /* the event alone still makes a poster: names, scores and the winner */
+      var battle = { task: d.task };
       return buildPoster(d, {
-        battle: { task: d.task },
+        battle: battle,
         participants: (d.rows || []).map(function (r) {
           return { label: r.label, display_name: r.name, final_answer: "", score: { final_score: r.score } };
         })
-      }, null, shortLink(d.battleId));
+      }, readVote(battle), shortLink(d.battleId));
     });
   }
 

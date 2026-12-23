@@ -32,6 +32,7 @@
   var speed = 1;
   var playing = false;
   var lastFrame = null;
+  var frameId = 0;       /* the one pending animation frame */
   var laneState = {};
   var activeMobileLane = null;
 
@@ -155,8 +156,7 @@
     var st = label && laneState[label];
     if (!st) return;
     if (ev.step != null) st.steps = Math.max(st.steps, ev.step);
-    if (ev.type === "model_call") st.tokens += (ev.input_tokens || 0) + (ev.output_tokens || 0);
-    if (ev.type === "agent_finished" && st.tokens === 0) st.tokens = (ev.input_tokens || 0) + (ev.output_tokens || 0);
+    st.tokens = lanes.tokenTotal(st.tokens, ev);
     if (ev.cost_usd != null) st.cost = Math.max(st.cost, ev.cost_usd);
     if (ev.type === "agent_started") {
       st.status = "Running";
@@ -238,19 +238,20 @@
     if (!playing) return;
     if (lastFrame !== null) seek(pos + (now - lastFrame) * speed, true);
     lastFrame = now;
-    if (playing) window.requestAnimationFrame(frame);
+    if (playing) frameId = window.requestAnimationFrame(frame);
   }
 
   function setPlaying(on) {
     playing = on;
     lastFrame = null;
+    window.cancelAnimationFrame(frameId);  /* Restart while playing must not add a second loop */
     var btn = $("replayPlay");
     btn.setAttribute("aria-pressed", on ? "true" : "false");
     btn.querySelector("i").className = on ? "bi bi-pause-fill" : "bi bi-play-fill";
     btn.querySelector("span").textContent = on ? "Pause" : "Play";
     if (on) {
       setStatus("Playing", "status-running");
-      window.requestAnimationFrame(frame);
+      frameId = window.requestAnimationFrame(frame);
     } else if (pos < total) {
       setStatus("Paused", "aa-badge-neutral");
     }
@@ -303,6 +304,7 @@
     $("battleTaskTitle").textContent = task.title;
     document.title = task.title + " — Replay — AgentArena";
     $("battleTaskPrompt").textContent = task.prompt;
+    lanes.promptToggle($("battleTaskPrompt"), $("promptToggle"));
     $("battleTaskCategory").textContent = category;
     $("battleTaskCategory").hidden = false;
     $("battleTaskDifficulty").textContent = difficulty;
