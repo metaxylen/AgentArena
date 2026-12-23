@@ -33,13 +33,15 @@
   }
 
   /* A finished battle to replay, from the history list (newest first). Side-by-side battles show
-     the agent names, so they come first; the one shown last is skipped while there is another.
+     the agent names, so they come first, then the others this visitor may see named; the one shown
+     last is skipped while there is another.
      The TV never creates a battle: that would use up the visitor's hourly limit. */
   function pickReplay(battles, lastId, rand) {
     var r = rand || Math.random;
     var all = (battles || []).filter(function (b) { return b && b.status !== "pending" && (b.participants || []).length >= 2; });
     var side = all.filter(function (b) { return b.mode === "side"; });
-    var pool = side.length ? side : all;
+    var named = all.filter(function (b) { return b.participants.every(function (p) { return p && p.display_name; }); });
+    var pool = side.length ? side : named.length ? named : all;
     var fresh = pool.filter(function (b) { return b.id !== lastId; });
     var from = fresh.length ? fresh : pool;
     if (!from.length) return null;
@@ -97,6 +99,7 @@
   function tickerItems(stats, rows) {
     var items = [];
     var s = stats || {};
+    var fixed = function (v) { return v == null ? "–" : Number(v).toFixed(1); };
     rows = rows || [];
     if (rows[0]) items.push(["Leader", rows[0].display_name + " " + rows[0].elo + " Elo"]);
     if (s.battles != null) items.push(["Battles run", String(s.battles)]);
@@ -104,11 +107,11 @@
     var played = rows.filter(function (r) { return r.battles >= 10; });
     if (played.length) {
       var wr = played.slice().sort(function (a, b) { return b.win_rate - a.win_rate; })[0];
-      items.push(["Best win rate", wr.display_name + " " + wr.win_rate.toFixed(1) + "%"]);
+      items.push(["Best win rate", wr.display_name + " " + fixed(wr.win_rate) + "%"]);
       var fast = played.slice().sort(function (a, b) { return a.avg_duration_ms - b.avg_duration_ms; })[0];
       items.push(["Quickest on average", fast.display_name + " " + (fast.avg_duration_ms / 1000).toFixed(1) + "s"]);
       var acc = played.slice().sort(function (a, b) { return b.avg_score - a.avg_score; })[0];
-      items.push(["Highest judge score", acc.display_name + " " + acc.avg_score.toFixed(1)]);
+      items.push(["Highest judge score", acc.display_name + " " + fixed(acc.avg_score)]);
     }
     if (s.enabled_agents != null) items.push(["Agents on the grid", String(s.enabled_agents)]);
     if (s.tasks != null) items.push(["Tasks", String(s.tasks)]);
@@ -220,14 +223,17 @@
 
   function hold(ms) { return ms * PACE; }
 
-  /* the show runs unattended: a request that never answers must not stop the loop */
-  function within(promise, ms) {
+  /* the show runs unattended: a request that never answers must not stop the loop, nor pile up
+     behind it. `ask` gets the options to fetch with; after `ms` the request is aborted */
+  function within(ask, ms) {
+    var abort = new AbortController();
+    var timer;
     return new Promise(function (resolve, reject) {
-      var timer = setTimeout(function () { reject(new Error("timeout")); }, ms || 8000);
-      promise.then(function (v) { clearTimeout(timer); resolve(v); }, function (e) { clearTimeout(timer); reject(e); });
-    });
+      timer = setTimeout(function () { abort.abort(); reject(new Error("timeout")); }, ms || 8000);
+      ask({ signal: abort.signal }).then(resolve, reject);
+    }).finally(function () { clearTimeout(timer); });
   }
-  function get(url) { return within(AA.fetchJson(url)); }
+  function get(url) { return within(function (options) { return AA.fetchJson(url, options); }); }
 
   /* ---------- corner bug, rail, ticker, hint ---------- */
 
@@ -340,10 +346,16 @@
     var wipeEl = $("tvWipe");
     $("tvWipeLabel").textContent = label || LABELS[name] || "";
     var band = wipeEl.querySelector(".tv-wipe-band");
-    if (reduced || !band.animate || shown === null) {
-      swap();
+    /* a scene that cannot be drawn is reported to the loop, after the stage is clear again */
+    var failed = null;
+    function put() {
+      try { swap(); } catch (err) { failed = err; }
       show(name);
-      return Promise.resolve();
+    }
+    function settled() { return failed ? Promise.reject(failed) : Promise.resolve(); }
+    if (reduced || !band || !band.animate || shown === null) {
+      put();
+      return settled();
     }
     return new Promise(function (resolve) {
       wiping = true;
@@ -356,14 +368,27 @@
         { transform: "translateX(-550px)", offset: 0.58, easing: "cubic-bezier(0.65, 0, 0.45, 1)" },
         { transform: "translateX(" + stageW + "px)" }
       ], { duration: 1500 });
-      setTimeout(function () { swap(); show(name); }, 750);
-      anim.onfinish = function () {
+      var swapped = false;
+      var over = false;
+      function half() {
+        if (swapped) return;
+        swapped = true;
+        put();
+      }
+      function end() {
+        if (over) return;
+        over = true;
+        half();
         wipeEl.classList.remove("is-on");
         wiping = false;
         resolve();
         applyPendingPause();
-      };
-    });
+      }
+      setTimeout(half, 750);
+      anim.onfinish = end;
+      anim.oncancel = end;
+      setTimeout(end, 2500); /* an animation that reports neither still has to let the show go on */
+    }).then(settled);
   }
 
   /* ---------- 1. the battle ---------- */
@@ -392,7 +417,10 @@
         var lanes = {};
         meta.participants.forEach(function (p) { lanes[p.label] = p; });
         return { id: b.id, replay: b.replay, meta: meta, task: meta.battle.task, maxSteps: meta.battle.max_steps || 8,
-          labels: meta.participants.map(function (p) { return p.label; }), lanes: lanes, verdicts: null, winner: null };
+          labels: meta.participants.map(function (p) { return p.label; }), lanes: lanes, verdicts: null, winner: null,
+          /* a blind battle this screen never voted on has no names to turn over */
+          named: meta.participants.every(function (p) { return !!p.display_name; }),
+          kind: meta.battle.mode === "side" ? "side by side" : "blind battle" };
       });
     });
   }
@@ -428,7 +456,7 @@
       cell.appendChild(el("span", "tv-tag", label));
       var who = el("span", "tv-slate-who");
       who.appendChild(el("strong", null, "Agent " + label));
-      who.appendChild(el("span", null, "Hidden until the verdict"));
+      who.appendChild(el("span", null, b.named ? "Hidden until the verdict" : "Name stays hidden"));
       cell.appendChild(who);
       grid.appendChild(cell);
     });
@@ -443,7 +471,7 @@
     tracks.textContent = "";
     lanes.textContent = "";
     lanes.dataset.lanes = String(b.labels.length);
-    $("tvRaceKicker").textContent = (b.replay ? "Replay · " : "") + "Battle " + b.id + " · " + categoryName(b.task.category) + " · side by side";
+    $("tvRaceKicker").textContent = (b.replay ? "Replay · " : "") + "Battle " + b.id + " · " + categoryName(b.task.category) + " · " + b.kind;
     $("tvRaceTitle").textContent = b.task.title;
     $("tvRaceClock").textContent = bc ? bc.clockText(0) : "0.00s";
     setStatus("Grid", "is-grid");
@@ -677,6 +705,7 @@
   }
 
   function revealNames() {
+    if (!current.named) return;
     revealed = true;
     current.labels.forEach(function (label, i) {
       var p = current.lanes[label];
@@ -718,7 +747,7 @@
     renderSlate(b);
     buildRace(b);
     if (paused) settle();    /* paused during the wipe: the cards are drawn after it */
-    say((b.replay ? "Replay of battle " : "Battle ") + b.id + ": " + b.task.title + ". " + b.labels.length + " agents, side by side.");
+    say((b.replay ? "Replay of battle " : "Battle ") + b.id + ": " + b.task.title + ". " + b.labels.length + " agents, " + b.kind + ".");
     var q = openEvents(b.id);
     try {
       await sleep(hold(HOLD.slate), tok);
@@ -846,7 +875,7 @@
   function loadStandings() {
     return Promise.all([
       get("/api/leaderboard"),
-      eh ? within(eh.load("all")).catch(function () { return null; }) : null,
+      eh ? within(function (options) { return eh.load("all", options); }).catch(function () { return null; }) : null,
       get("/api/stats").catch(function () { return {}; })
     ]).then(function (d) { standings = { rows: d[0].rows || [], history: d[1], stats: d[2].stats || {} }; return standings; });
   }
@@ -868,7 +897,7 @@
       li.appendChild(el("span", "tv-st-chip"));
       var who = el("span", "tv-st-who");
       who.appendChild(el("strong", null, r.display_name));
-      who.appendChild(el("span", null, r.wins + "W " + r.losses + "L " + r.ties + "T · " + r.win_rate.toFixed(0) + "% wins"));
+      who.appendChild(el("span", null, r.wins + "W " + r.losses + "L " + r.ties + "T · " + (r.win_rate == null ? "–" : r.win_rate.toFixed(0)) + "% wins"));
       li.appendChild(who);
       var hist = byslug[r.slug];
       if (eh && hist) {
@@ -956,7 +985,7 @@
 
     var n = Math.min(5, matrix.agents.length);
     var table = el("table", "tv-mx");
-    table.appendChild(el("caption", "tv-kicker", "Row agent's win rate against the column agent · top " + n));
+    table.appendChild(el("caption", "tv-kicker", "Row agent's win rate against the column agent, a tie counts half · top " + n));
     var head = el("tr");
     head.appendChild(el("th"));
     for (var c = 0; c < n; c++) {
@@ -1030,26 +1059,32 @@
     }
   }
 
+  /* one scene, start to finish. Anything that goes wrong in it (an answer with a figure missing,
+     a chart that cannot be drawn) costs that scene and never the loop */
+  async function play(scene) {
+    if (!(await prepare(scene))) return;
+    /* paused while the scene was loading: what is on screen stays until the show goes on */
+    while (paused) await sleep(0);
+    token = newToken();
+    var tok = token;
+    setRail(scene, 0);
+    try {
+      await wipe(scene, LABELS[scene], function () { paint(scene); });
+      /* refreshed while it is hidden under the race, so it never jumps on screen */
+      if (scene === "battle") loadTicker().catch(function () {});
+      var timed = { results: HOLD.results, standings: HOLD.standings, h2h: HOLD.h2h }[scene];
+      setRail(scene, timed ? hold(timed) : 0);
+      await SCENES[scene](tok);
+    } catch (err) {
+      await sleep(1500, tok);
+    }
+  }
+
   async function run() {
     var name = "battle";
     for (;;) {
-      var ready = await prepare(name);
-      if (!ready) { name = nextScene(name); continue; }
-      token = newToken();
-      var tok = token;
-      var scene = name;
-      setRail(scene, 0);
-      await wipe(scene, LABELS[scene], function () { paint(scene); });
-      /* refreshed while it is hidden under the race, so it never jumps on screen */
-      if (scene === "battle") loadTicker();
-      var timed = { results: HOLD.results, standings: HOLD.standings, h2h: HOLD.h2h }[scene];
-      setRail(scene, timed ? hold(timed) : 0);
-      try {
-        await SCENES[scene](tok);
-      } catch (err) {
-        await sleep(1500, tok);
-      }
-      name = nextScene(scene);
+      await play(name);
+      name = nextScene(name);
     }
   }
 
