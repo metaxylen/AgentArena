@@ -73,18 +73,19 @@
      top rating and `behind` are the rest; `overlapping` are the rivals whose 95% interval
      reaches the leader's and `clearOf` those it does not */
   function verdict(rows) {
+    var tie = 5; /* a gap under this is not a lead: the ratings are shown as level */
     var ranked = rows.slice().sort(function (a, b) { return b.elo - a.elo; });
     var lead = ranked[0];
     var next = ranked[1];
     var margin = lead.elo - next.elo;
-    var tied = ranked.filter(function (r) { return lead.elo - r.elo < 1; });
+    var tied = ranked.filter(function (r) { return lead.elo - r.elo < tie; });
     var rivals = ranked.slice(1);
     var known = lead.elo_ci_low != null && rivals.every(function (r) { return r.elo_ci_high != null; });
     var clearOf = known ? rivals.filter(function (r) { return lead.elo_ci_low > r.elo_ci_high; }) : [];
     var overlapping = known ? rivals.filter(function (r) { return clearOf.indexOf(r) < 0; }) : [];
-    var settled = !known ? null : margin >= 1 && !overlapping.length;
+    var settled = !known ? null : margin >= tie && !overlapping.length;
     return {
-      lead: lead, next: next, margin: margin, level: margin < 1, settled: settled,
+      lead: lead, next: next, margin: margin, level: margin < tie, settled: settled,
       several: rows.length > 2, tied: tied, behind: ranked.slice(tied.length), clearOf: clearOf, overlapping: overlapping
     };
   }
@@ -296,6 +297,68 @@
     select.hidden = state.ids.length >= MAX;
   }
 
+  /* ---------- the title fight ---------- */
+
+  /* one corner: who, their rating in their own light, and the record behind it */
+  function fighter(row, isLeader, side) {
+    var agent = byId(row.agent_id);
+    var node = el("article", "cmp-fighter " + (side === "right" ? "cmp-from-right" : "cmp-from-left") + (isLeader ? " cmp-leader" : ""));
+    node.style.setProperty("--chip", agent.color);
+    var link = el("a", "cmp-fighter-name", agent.name);
+    link.href = "/agents/" + agent.id;
+    add(node, el("span", "cmp-corner", isLeader ? "Leader" : agent.provider), link,
+      el("strong", "cmp-fighter-elo", int.format(row.elo)), el("span", "cmp-fighter-unit", "Elo"));
+    if (row.wins != null) add(node, el("span", "cmp-fighter-record", row.wins + " won · " + row.losses + " lost · " + row.ties + " tied"));
+    return node;
+  }
+
+  /* every rating and its 95% interval on one axis, so the lead and the overlap can be seen */
+  function intervals(rows, leaders) {
+    var lows = rows.map(function (r) { return r.elo_ci_low == null ? r.elo : r.elo_ci_low; });
+    var highs = rows.map(function (r) { return r.elo_ci_high == null ? r.elo : r.elo_ci_high; });
+    var floor = Math.min.apply(null, lows) - 15;
+    var span = Math.max.apply(null, highs) + 15 - floor;
+    var box = el("div", "cmp-axis");
+    box.setAttribute("aria-hidden", "true");
+    rows.forEach(function (r, i) {
+      var line = el("div", "cmp-axis-row" + (leaders.indexOf(r) >= 0 ? " cmp-leader" : ""));
+      line.style.setProperty("--chip", byId(r.agent_id).color);
+      var track = el("span", "cmp-axis-track");
+      var band = el("span", "cmp-axis-band");
+      band.style.left = ((lows[i] - floor) / span) * 100 + "%";
+      band.style.width = ((highs[i] - lows[i]) / span) * 100 + "%";
+      var point = el("span", "cmp-axis-point");
+      point.style.left = ((r.elo - floor) / span) * 100 + "%";
+      add(line, el("span", "cmp-axis-name", byId(r.agent_id).name), add(track, band, point));
+      add(box, line);
+    });
+    add(box, el("span", "cmp-axis-note", "Elo and 95% interval, one shared scale"));
+    return box;
+  }
+
+  function renderVersus(rows, v) {
+    var box = $("cmpVersus");
+    box.textContent = "";
+    var duel = rows.length === 2;
+    box.className = "cmp-versus " + (duel ? "cmp-versus-duel" : "cmp-versus-field");
+    box.style.setProperty("--n", rows.length);
+    var leaders = v.level ? [] : [v.lead];
+    rows.forEach(function (r, i) {
+      add(box, fighter(r, leaders.indexOf(r) >= 0, duel && i ? "right" : "left"));
+      if (duel && !i) {
+        var mid = el("div", "cmp-vs");
+        mid.setAttribute("aria-hidden", "true");
+        /* the arrow points at the corner that leads */
+        var way = v.level ? "level" : v.lead === rows[0] ? "left" : "right";
+        add(mid, el("span", "cmp-vs-word", "VS"),
+          el("span", "cmp-vs-gap " + (way === "left" ? "cmp-vs-left" : way === "right" ? "cmp-vs-right" : "cmp-vs-level"), v.level ? "Level" : "+" + int.format(v.margin)),
+          el("span", "cmp-vs-unit", !v.level ? "Elo" : v.margin && !v.behind.length ? "on Elo, " + int.format(v.margin) + " apart" : "on Elo"));
+        add(box, mid);
+      }
+    });
+    add(box, intervals(rows, leaders));
+  }
+
   /* ---------- the five-second answer ---------- */
 
   function renderAnswer(rows) {
@@ -306,6 +369,8 @@
       head.textContent = v.behind.length
         ? listed(v.tied.map(function (r) { return byId(r.agent_id).name; })) + " are level on Elo"
         : "Level on Elo";
+      var apart = Math.round(v.lead.elo - v.tied[v.tied.length - 1].elo);
+      if (apart) head.textContent += " (" + plural(apart, "point") + " apart)";
     } else {
       var lead = el("span", "cmp-lead", byId(v.lead.agent_id).name);
       lead.style.setProperty("--chip", byId(v.lead.agent_id).color);
@@ -315,6 +380,7 @@
     $("cmpConfidence").textContent = confidenceText(v, function (id) { return byId(id).name; });
     var scope = state.category === "all" ? "All categories" : AA.categoryLabels[state.category] + " tasks only";
     $("cmpScope").textContent = scope;
+    renderVersus(rows, v);
     renderAtWhat(rows);
   }
 
@@ -341,6 +407,8 @@
           el("span", "cmp-unit", "Only one with data"));
       } else if (leaders.length === 1 && result.margin !== null) {
         var agent = byId(rows[leaders[0]].agent_id);
+        li.style.setProperty("--chip", agent.color);
+        li.className += " cmp-item-won";
         add(li, named("cmp-who", agent), el("span", "cmp-figure", item.figure(result.margin)), el("span", "cmp-unit", item.unit));
       } else {
         var who = el("span", "cmp-who");
@@ -399,16 +467,21 @@
   function figure(td, text, isBest) {
     var span = el("span", "cmp-value" + (isBest ? " aa-best" : ""), text);
     add(td, span);
-    if (isBest) add(span, el("span", "visually-hidden", " best"));
+    if (isBest) {
+      add(span, el("span", "visually-hidden", " best"));
+      td.className += " cmp-win";
+    }
   }
 
   function renderScorecard(rows) {
     var table = $("cmpScorecard");
     table.textContent = "";
+    table.classList.toggle("cmp-tape", state.ids.length === 2);
     tableHead(table);
     var body = add(el("tbody"));
 
     var elos = compare(rows.map(function (r) { return r.elo; }), 0, false);
+    if (verdict(rows).level) elos.best = [];
     var lows = rows.map(function (r) { return r.elo_ci_low == null ? r.elo : r.elo_ci_low; });
     var highs = rows.map(function (r) { return r.elo_ci_high == null ? r.elo : r.elo_ci_high; });
     var floor = Math.min.apply(null, lows) - 10;
@@ -455,6 +528,7 @@
   function renderMore(rows) {
     var table = $("cmpMore");
     table.textContent = "";
+    table.classList.toggle("cmp-tape", state.ids.length === 2);
     tableHead(table);
     var body = el("tbody");
     var lines = [
@@ -647,6 +721,7 @@
       var prompt = add(el("details", "cmp-prompt"), el("summary", "", "Task prompt"), el("p", "wrap-anywhere", task.prompt));
       add(view, prompt, cols);
       cols.querySelectorAll(".cmp-answer-text").forEach(clampToggle);
+      punchline(cols);
     }).catch(function (err) {
       if (run === state.run && view.dataset.battle === String(item.id)) {
         AA.showError(view, "The answers could not be loaded. " + err.message, function () { renderBattle(view, item, run); });
@@ -680,7 +755,7 @@
     if (score.reason) add(body, el("p", "cmp-reason", score.reason));
     var facts = el("dl", "cmp-facts");
     [
-      ["Score", score.final_score == null ? "-" : int.format(score.final_score)],
+      ["Score", score.final_score == null ? "-" : one.format(score.final_score)],
       ["Time", one.format(p.duration_ms / 1000) + "s"],
       ["Cost", usd.format(p.cost_usd)],
       ["Steps", p.steps]
@@ -689,6 +764,19 @@
     });
     add(col, body, facts);
     return col;
+  }
+
+  /* the verdict words are stamped in once they are on screen; without the observer they are simply there */
+  function punchline(cols) {
+    if (!window.IntersectionObserver || !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    cols.classList.add("cmp-wait");
+    var seen = new window.IntersectionObserver(function (entries) {
+      if (!entries.some(function (e) { return e.isIntersecting; })) return;
+      cols.classList.remove("cmp-wait");
+      cols.classList.add("cmp-stamp");
+      seen.disconnect();
+    }, { threshold: 0.1 });
+    seen.observe(cols);
   }
 
   /* "Show all" only where eight lines do not hold the answer */
