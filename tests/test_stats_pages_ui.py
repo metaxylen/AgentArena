@@ -109,7 +109,7 @@ def test_battle_page_handles_side_mode():
 # ---------- T-413 / T-415: leaderboard ----------
 
 
-def test_leaderboard_has_ranking_toggle_whiskers_and_matrix(client):
+def test_leaderboard_has_ranking_toggle_and_matrix(client):
     html = client.get("/leaderboard").get_data(as_text=True)
     assert 'id="rankByTabs"' in html
     for rank in ("elo", "bt", "quality_per_dollar", "steps_per_solve"):
@@ -132,16 +132,8 @@ def test_matrix_and_ranking_apis_answer_the_shapes_the_page_reads(client):
 
 
 @needs_node
-def test_whisker_scale_and_rank_spread():
-    js = _read("js/leaderboard.js")
-    src = "".join(_function_source(js, n) for n in ("scaleX", "whiskerDomain", "spreadText"))
-    rows = [
-        {"elo": 1500, "eloLow": 1450, "eloHigh": 1550},
-        {"elo": 1400, "eloLow": None, "eloHigh": None},
-    ]
-    domain = _node(src, f"whiskerDomain({json.dumps(rows)})")
-    assert domain[0] < 1400 and domain[1] > 1550
-    assert _node(src, "[scaleX(10, 0, 10, 92, 3), scaleX(5, 5, 5, 92, 3)]") == [89, 46]
+def test_rank_spread_text():
+    src = _function_source(_read("js/leaderboard.js"), "spreadText")
     spreads = _node(
         src,
         "[spreadText({rankLow: 1, rankHigh: 3}), spreadText({rankLow: 2, rankHigh: 2}),"

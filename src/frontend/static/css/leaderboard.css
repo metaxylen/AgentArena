@@ -182,10 +182,6 @@
   display: none;
 }
 
-#leaderboardTable.is-more .lb-whisker {
-  display: none;
-}
-
 /* every column at once: the figures step down so the table stays close to one screen wide */
 #leaderboardTable.is-more td.lb-num.font-mono {
   font-size: var(--fs-body);
@@ -629,10 +625,6 @@
 
 /* tablets: the interval stays in the tooltip, so the seven columns fit */
 @media (max-width: 991.98px) {
-  #leaderboardTable .lb-whisker {
-    display: none;
-  }
-
   #leaderboardTable th,
   #leaderboardTable td {
     padding-inline: var(--sp-1);
@@ -904,28 +896,6 @@
   }
 }
 
-/* the intervals are pointed at from the front of a room: long, thick and in the agent's colour */
-#leaderboardTable .lb-whisker .ci-track {
-  stroke-width: 2;
-}
-
-#leaderboardTable .lb-whisker .ci-range {
-  stroke: var(--ink-2);
-  stroke-width: 3;
-}
-
-@media (min-width: 992px) and (max-width: 1199.98px) {
-  #leaderboardTable .lb-whisker {
-    width: 130px;
-  }
-}
-
-@media (max-width: 991.98px) {
-  #leaderboardTable .lb-whisker {
-    width: 72px;
-  }
-}
-
 /* position, agent, Elo with its interval, win rate: the rest waits behind "More columns" */
 #leaderboardTable:not(.is-more) .lb-col-main {
   display: none;
@@ -936,4 +906,60 @@
   padding: var(--sp-3) 0;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* quiet rows: one strong figure, the uncertainty as small text beside what it qualifies */
+.lb-pagehead .lb-story {
+  justify-content: flex-start;
+  margin: 0;
+  font-size: var(--fs-body);
+}
+
+.lb-spread,
+.lb-range {
+  font-size: var(--fs-label);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+#leaderboardTable .lb-col-rank {
+  width: 128px;
+}
+
+#leaderboardTable .lb-range {
+  margin-right: var(--sp-3);
+}
+
+/* every column at once: the interval goes back to the tooltip */
+#leaderboardTable.is-more .lb-range {
+  display: none;
+}
+
+@media (max-width: 991.98px) {
+  #leaderboardTable .lb-range {
+    display: none;
+  }
+
+  #leaderboardTable .lb-col-rank {
+    width: 76px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  #leaderboardTable .lb-col-rank {
+    width: 28px;
+  }
+}
+
+/* with every column open the spread moves under the place, so no width is added */
+@media (min-width: 768px) {
+  #leaderboardTable.is-more .lb-pos-wrap {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  #leaderboardTable.is-more .lb-col-rank {
+    width: 64px;
+  }
 }
