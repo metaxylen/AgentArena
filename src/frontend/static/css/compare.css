@@ -399,7 +399,7 @@
 
 .cmp-results {
   display: grid;
-  grid-template-columns: var(--cmp-rail) repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: var(--cmp-rail) repeat(var(--cmp-cols), minmax(0, 1fr));
   gap: var(--gap-panel);
   align-items: stretch;
 }
@@ -456,6 +456,24 @@
   color: var(--bad);
 }
 
+/* "Judged 10/10" is twice as long as "Passed", and four cards are narrow */
+.cmp-judged .cmp-word,
+.cmp-crowded .cmp-word {
+  font-size: var(--fs-title);
+}
+
+.cmp-results.cmp-crowded {
+  grid-template-columns: repeat(var(--cmp-cols), minmax(0, 1fr));
+}
+
+.cmp-crowded .cmp-rail {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-top: 0;
+}
+
 .cmp-absent .cmp-word {
   color: var(--muted);
   font-size: var(--fs-section);
@@ -493,7 +511,8 @@
 
 .cmp-facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
   gap: var(--sp-3);
   margin: 0;
   padding: var(--sp-3) var(--sp-6);
@@ -503,6 +522,14 @@
 .cmp-facts dd {
   margin: 0;
   font-family: var(--font-mono);
+}
+
+.cmp-crowded .cmp-facts {
+  grid-template-columns: repeat(2, auto);
+}
+
+.cmp-showall {
+  padding-inline: 0;
 }
 
 .cmp-none-title {
@@ -554,7 +581,7 @@
   }
 
   .cmp-results {
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(var(--cmp-cols), minmax(0, 1fr));
   }
 
   .cmp-rail {
@@ -566,12 +593,20 @@
   }
 }
 
+/* four cards need 2 by 2 before they get too narrow for the result word */
+@media (max-width: 991.98px) {
+  .cmp-results.cmp-crowded {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 767.98px) {
   .cmp-atwhat {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .cmp-results {
+  .cmp-results,
+  .cmp-results.cmp-crowded {
     grid-template-columns: minmax(0, 1fr);
   }
 
