@@ -79,3 +79,8 @@ def register(app):
         if is_api():
             return error_response(500, "server_error", MESSAGES[500])
         return InternalServerError()
+
+
+def is_text(value: str) -> bool:
+    """False for a string with an unpaired surrogate: JSON allows it, UTF-8 cannot hold it."""
+    return value.encode("utf-8", "ignore").decode("utf-8") == value

@@ -13,7 +13,7 @@ import re
 from flask import Blueprint, current_app, jsonify, request, session
 from flask_wtf.csrf import generate_csrf
 
-from ..errors import error_response
+from ..errors import error_response, is_text
 
 auth = Blueprint("auth", __name__, url_prefix="/api/auth")
 
@@ -45,7 +45,7 @@ def credentials():
     if not isinstance(body, dict):
         return None
     username, password = body.get("username"), body.get("password")
-    if not isinstance(username, str) or not isinstance(password, str):
+    if not all(isinstance(v, str) and is_text(v) for v in (username, password)):
         return None
     return username.strip().lower(), password
 

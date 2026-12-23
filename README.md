@@ -115,6 +115,7 @@ Windows (PowerShell):
 git clone https://github.com/metaxylen/AgentArena.git
 cd AgentArena
 py -m venv .venv
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass   # lets this window run the activate script
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 copy .env.example .env            # optional: the defaults work
@@ -137,7 +138,7 @@ Settings are read from `.env` and the environment (`.env.example` lists the comm
 | `JUDGE_AGENT_SLUG` | empty | For `ENGINE=real` with `AGENTARENA_MODE=live`: the agent in `data/agents.json` that judges (the one with `"judge": true`). Empty means the offline judge. |
 | `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OLLAMA_BASE_URL` | empty, `http://localhost:11434` | Optional and free tier only; an empty key keeps that provider off. Never put a paid key in `.env`. See [docs/models.md](docs/models.md). |
 
-The real engine with offline mock models needs no key: `ENGINE=real python run.py`. Do not expose the app on a public network with `ENGINE=real`; the Python tool is hardened but is not an OS sandbox ([docs/security.md](docs/security.md)).
+The real engine with offline mock models needs no key: `ENGINE=real python run.py` (PowerShell: `$env:ENGINE="real"; python run.py`). Do not expose the app on a public network with `ENGINE=real`; the Python tool is hardened but is not an OS sandbox ([docs/security.md](docs/security.md)).
 
 To start over with a clean arena:
 
