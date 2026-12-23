@@ -27,6 +27,9 @@
       <span id="tvOnAir" class="tv-bug-live"><i></i><span id="tvOnAirText">Live</span></span>
       <span id="tvClock" class="tv-bug-clock font-mono tabular-nums">00:00:00</span>
       <span id="tvBattleNo" class="tv-bug-no">Battle&nbsp;&ndash;</span>
+      {%- if scripted_demo %}
+      <span class="tv-bug-demo">Scripted demo</span>
+      {%- endif %}
     </div>
 
     <!-- the running order of the show; the current segment fills while it is on screen -->
@@ -70,7 +73,7 @@
     <!-- 3. standings: the timing tower and the Elo history -->
     <section id="tvSceneStandings" class="tv-scene tv-standings" data-scene="standings" aria-label="Standings">
       <header class="tv-scene-head">
-        <span class="tv-kicker">Leaderboard{% if scripted_demo %} &middot; scripted demo{% endif %}</span>
+        <span class="tv-kicker">Leaderboard</span>
         <h2 class="tv-scene-title">Standings</h2>
         <span id="tvStandingsSub" class="tv-scene-sub"></span>
       </header>
@@ -84,7 +87,7 @@
     <!-- 4. head to head: the closest rivalry and the win matrix -->
     <section id="tvSceneH2H" class="tv-scene tv-h2h" data-scene="h2h" aria-label="Head to head">
       <header class="tv-scene-head">
-        <span class="tv-kicker">Win matrix{% if scripted_demo %} &middot; scripted demo{% endif %}</span>
+        <span class="tv-kicker">Win matrix</span>
         <h2 class="tv-scene-title">Head to head</h2>
         <span id="tvH2HSub" class="tv-scene-sub"></span>
       </header>
@@ -121,7 +124,7 @@
   <button type="button" data-key="n">Next</button>
   <a href="{{ url_for('pages.home') }}">Exit</a>
 </nav>
-<p class="visually-hidden">Arena TV plays by itself. Keys: Space pauses, N skips to the next scene, F toggles full screen, Escape leaves. The TV replays finished battles: it takes no vote and never changes the Elo.</p>
+<p class="visually-hidden">Arena TV plays by itself. Keys: Space pauses, N skips to the next scene, F toggles full screen, Escape leaves. The TV replays finished battles: it takes no vote and never changes the Elo.{% if scripted_demo %} Scripted demo: no AI model is called, and answers, timings, costs and scores are simulated.{% endif %}</p>
 <div id="liveAnnouncer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
 <noscript><p class="tv-noscript">Arena TV needs JavaScript. The <a href="{{ url_for('pages.leaderboard') }}">leaderboard</a> works without it.</p></noscript>
 

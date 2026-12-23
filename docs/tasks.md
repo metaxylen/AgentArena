@@ -88,7 +88,7 @@ Task 1, as it is in `data/tasks.json`:
     "wrap": "The loop gives {out} after 24 monthly compounding cycles. Ready to submit the final answer.",
     "answer": "$14,074.56",
     "wrong": "$14,688.00",
-    "guess": "Monthly rate is 6.6% / 12 = 0.55%. Roughly $132 interest per month on $24,000, dropping over time. Average interest is about $86/mo, so 24 payments reduce principal by ~$9,312. Estimating balance at $14,688.00."
+    "guess": "Monthly rate is 6.6% / 12 = 0.55%, about $132 of interest in the first month on $24,000, so a $520 payment clears about $388. Taking $388 for all 24 payments removes ~$9,312 of principal. Estimating balance at $14,688.00."
   }
 }
 ```

@@ -205,7 +205,7 @@ class DemoStore(LiveBattles):
 
         Catalog numbers come from the seed files; `tools` is the number of distinct tools over
         all agents. `battles` and `votes` count what visitors created, restored and warm-started
-        battles included.
+        battles included; a battle that ran nothing (a visitor's task in the demo) is left out.
         """
         with self._lock:
             catalog = [t for t in self._tasks if not t.get("submitted")]
@@ -215,7 +215,8 @@ class DemoStore(LiveBattles):
                 "agents": len(self._agents),
                 "enabled_agents": sum(1 for a in self._agents if a["enabled"]),
                 "tools": len({tool for a in self._agents for tool in a["tools"]}),
-                "battles": len(self._battles),
+                # a visitor's own task has no script: its battle ran nothing and is not counted
+                "battles": sum(1 for b in self._battles.values() if not b.get("unscripted")),
                 "votes": sum(len(b["votes"]) for b in self._battles.values()),
             }
 
@@ -336,11 +337,12 @@ class DemoStore(LiveBattles):
         """(agent ms already run, speed) for a new stream of a scripted battle.
 
         `resume` joins the race that is under way, at its own speed, so a reload continues it;
-        otherwise the race starts again from zero. A finished battle has no race."""
+        otherwise the race starts again from zero. A finished battle has no race, so a resume
+        that arrives after the verdict is at the end of it."""
         with self._lock:
             battle = self._battles[battle_id]
             if battle["finished"]:
-                return 0, speed
+                return (battle["events"][-1]["duration_ms"] if resume else 0), speed
             if resume and battle.get("race"):
                 return self._race_ms(battle), battle["race"][1]
             battle["race"] = (self._clock(), speed)

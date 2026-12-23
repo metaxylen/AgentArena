@@ -406,7 +406,9 @@ curl -s $J $B/api/battles
   `Last-Event-ID: 13` resumes from event 14. An id past the end returns an empty stream and an
   odd negative id replays from the start, so a reconnecting browser never gets an error.
   `?resume=1` joins a race under way at its own speed: events that already happened are sent at
-  once, the rest on time. Without it the race starts again from zero.
+  once, the rest on time, and `battle_started` carries `elapsed_ms`, where the race is now.
+  A resume that arrives after the verdict sends every event at once. Without it the race starts
+  again from zero.
 - The vote body is `{"participant_id": <id>}` or `{"participant_id": null}` for a tie. Voting
   before the `judge_result` event was sent is `409`.
 - `GET /api/battles` lists each battle once, newest vote first. Until this visitor voted on a
@@ -558,7 +560,9 @@ the same. A fresh checkout without the file warm-starts from `data/demo_battles.
 saving off (`BATTLES_FILE=` empty) the same history is seeded in memory (`DEMO_HISTORY`, on by
 default, `DEMO_HISTORY=0` starts empty; tests start empty). The home "Latest battles" list holds
 only real battles, so every link opens.
-`flask --app run demo-reset` deletes the saved file.
+Because a saved battle is rebuilt, not stored, an old save may replay differently after a change
+to the engine or to a task (other answers, figures or winner, with the same votes).
+`flask --app run demo-reset` deletes the saved file and clears them; run it before a presentation.
 
 **Scoring.** `src/api/services/scoring.py` holds the pure functions: correctness from the
 check or the judge score, speed and cost points, the final score, the winner, and the Elo

@@ -89,6 +89,27 @@ def test_screens_that_rank_real_model_names_say_that_the_demo_is_scripted(engine
         assert ("scripted demo" in html.lower()) is shown, url
 
 
+@pytest.mark.parametrize(("engine", "shown"), [("demo", True), ("real", False)])
+def test_arena_tv_keeps_the_notice_outside_every_scene(engine, shown):
+    """A scene is on screen a quarter of the time, so the notice sits in the corner bug."""
+    config = type("Engine", (TestConfig,), {"ENGINE": engine, "BATTLE_RUNNER": lambda *a: None})
+    html = create_app(config).test_client().get("/tv").get_data(as_text=True)
+    bug = html[html.index('<div class="tv-bug"') : html.index('<ol id="tvRail"')]
+    assert ("Scripted demo" in bug) is shown
+
+
+def test_a_battle_on_a_visitor_task_is_not_counted_as_run():
+    store = _store()
+    before = store.stats()["battles"]
+    task = store.submit_task(
+        {"title": "Mine", "prompt": "Say hello.", "category": "math", "difficulty": "easy"}
+    )
+    store.create_battle(task["id"], [1, 2])
+    assert store.stats()["battles"] == before
+    store.create_battle(1, [1, 2])
+    assert store.stats()["battles"] == before + 1
+
+
 def test_compare_has_a_notice_to_include(app):
     with app.test_request_context():
         from flask import render_template
@@ -153,6 +174,25 @@ def test_a_resumed_stream_still_sends_every_event(client):
     first = client.get(f"/api/battles/{battle_id}/stream?resume=1").get_data(as_text=True)
     assert first.count("event: battle_finished") == 1
     assert first == client.get(f"/api/battles/{battle_id}/stream").get_data(as_text=True)
+
+
+def test_a_resume_that_arrives_after_the_verdict_does_not_run_the_race_again(monkeypatch):
+    """A reload just before the verdict: the page asks to resume a race that is over by then."""
+    config = type("Paced", (TestConfig,), {"STREAM_TIME_SCALE": 1.0})
+    app = create_app(config)
+    client, store = app.test_client(), app.config["STORE"]
+    battle_id = make_battle(client)
+    events = store.events(battle_id)
+    store.start_race(battle_id, 1.0)
+    store.mark_finished(battle_id)
+    waits = []
+    monkeypatch.setattr("time.sleep", waits.append)
+    sent = read_stream(client, battle_id, query="?resume=1")
+    assert not waits
+    assert len(sent) == len(events)
+    assert sent[0]["data"]["elapsed_ms"] == events[-1]["duration_ms"]
+    assert "elapsed_ms" not in read_stream(client, battle_id)[0]["data"]  # "Watch again"
+    assert waits
 
 
 # ---------- saved battles ----------

@@ -677,7 +677,8 @@
       if (instant) return;
       /* the lane clocks start now, on the server's time scale */
       timeScale = ev.time_scale || timeScale;
-      t0 = performance.now() - (meta.resumeMs || 0) * timeScale;
+      /* a resumed stream says where the race is now; the page's own snapshot is older */
+      t0 = performance.now() - (ev.elapsed_ms != null ? ev.elapsed_ms : meta.resumeMs || 0) * timeScale;
       tickTimer = setInterval(tick, TICK_MS);
       setBattleStatus("Running", "status-running");
       return;
