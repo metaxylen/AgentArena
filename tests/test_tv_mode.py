@@ -233,7 +233,7 @@ def test_event_times_follow_the_agent_clock_then_fixed_judge_beats(client):
     assert len(times) == len(events)
     assert times == sorted(times)
     by_type = {e["type"]: t for e, t in zip(events, times, strict=True)}
-    finishes = [t for e, t in zip(events, times, strict=True) if e["type"] == "agent_finished"]
+    finishes = [t for e, t in zip(events, times, strict=True) if e["type"].startswith("agent_")]
     assert by_type["judging_started"] == max(finishes) + 700
     assert by_type["judge_result"] == by_type["judging_started"] + 1100
     assert by_type["battle_finished"] == by_type["judge_result"] + 150

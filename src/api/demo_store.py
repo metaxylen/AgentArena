@@ -8,6 +8,7 @@ threads (the SSE stream runs in its own thread per connection) never see a half-
 import json
 import logging
 import math
+import secrets
 import statistics
 import threading
 import time
@@ -246,7 +247,7 @@ class DemoStore(LiveBattles):
             if self.engine == "real":
                 battle = self._build_live(battle_id, task, agents)
             else:
-                battle = self._build(battle_id, task, agents)
+                battle = self._build(battle_id, task, agents, seed=secrets.token_hex(16))
             battle["mode"] = mode
             battle["created_by"] = created_by
             battle.setdefault("created_at", time.time())
@@ -301,9 +302,9 @@ class DemoStore(LiveBattles):
         self._next_task_id = max(self._next_task_id, task["id"] + 1)
         return task
 
-    def _build(self, battle_id, task, agents):
+    def _build(self, battle_id, task, agents, seed=None):
         """Run the scripted battle and keep it; the same inputs always give the same battle."""
-        participants, events, winner = build_battle(battle_id, task, agents, self.time_scale)
+        participants, events, winner = build_battle(battle_id, task, agents, self.time_scale, seed)
         for number, participant in enumerate(participants, 1):
             participant["id"] = battle_id * 10 + number
         battle = {
@@ -311,6 +312,7 @@ class DemoStore(LiveBattles):
             "task": task,
             # in the visitor's pick order: build_battle shuffles from it, so a rebuild needs it
             "agent_ids": [a["id"] for a in agents],
+            "seed": seed,  # secret: never sent to a client
             "participants": participants,
             "events": events,
             "winner_label": winner,
@@ -348,6 +350,8 @@ class DemoStore(LiveBattles):
                     "created_by": battle["created_by"],
                     "winner_label": battle["winner_label"] if battle["finished"] else None,
                     "max_steps": 8,
+                    "live": bool(battle.get("live")),  # the real engine: no speed to change
+                    "my_vote": self._my_vote(battle, visitor),
                 },
                 "participants": [
                     self._public_participant(p, reveal, battle["finished"])
@@ -355,6 +359,16 @@ class DemoStore(LiveBattles):
                 ],
                 "last_event_id": len(battle["events"]) - 1,
             }
+
+    @staticmethod
+    def _my_vote(battle, visitor):
+        """This visitor's vote as {"participant_id", "label"} (both None = tie), else None."""
+        vote = battle["votes"].get(visitor) if visitor is not None else None
+        if vote is None:
+            return None
+        labels = {p["id"]: p["label"] for p in battle["participants"]}
+        pick = vote["participant_id"]
+        return {"participant_id": pick, "label": labels.get(pick)}
 
     def _names_public(self, battle):
         """True when anyone may see the names without voting: side mode, or a showcase battle
@@ -510,7 +524,6 @@ class DemoStore(LiveBattles):
     def _history_item(battle, visitor, names_public):
         vote = battle["votes"].get(visitor) if visitor is not None else None
         reveal = vote is not None or names_public
-        labels = {p["id"]: p["label"] for p in battle["participants"]}
         task = battle["task"]
         created = time.gmtime(battle["created_at"])
         return {
@@ -521,12 +534,7 @@ class DemoStore(LiveBattles):
             "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", created),
             "winner_label": battle["winner_label"] if battle["finished"] else None,
             "voted": vote is not None,
-            "my_vote": None
-            if vote is None
-            else {
-                "participant_id": vote["participant_id"],
-                "label": labels.get(vote["participant_id"]),
-            },
+            "my_vote": DemoStore._my_vote(battle, visitor),
             "participants": [
                 {
                     "id": p["id"],
@@ -739,6 +747,7 @@ class DemoStore(LiveBattles):
                 "id": b["id"],
                 "task_id": b["task"]["id"],
                 "agent_ids": b["agent_ids"],
+                "seed": b["seed"],
                 "finished": b["finished"],
                 "mode": b["mode"],
                 "created_at": b["created_at"],
@@ -797,7 +806,10 @@ class DemoStore(LiveBattles):
                 agents = [self._find(self._agents, i) for i in entry["agent_ids"]]
                 if not is_id(entry["id"]) or task is None or None in agents:
                     raise ValueError("unknown battle, task or agent id")
-                battle = self._build(entry["id"], task, agents)
+                seed = entry.get("seed")  # none in older files and warm-start battles
+                if seed is not None and not isinstance(seed, str):
+                    raise ValueError("seed must be a string")
+                battle = self._build(entry["id"], task, agents, seed=seed)
                 battle["finished"] = entry["finished"] is True
                 battle["mode"] = "side" if entry.get("mode") == "side" else "blind"
                 created = entry.get("created_at")
@@ -908,11 +920,17 @@ class DemoStore(LiveBattles):
         return self._bt[board]
 
     def _board_battles(self, board):
-        """The judged battles a board counts: all of them, or the board's category."""
+        """The judged battles a board counts: all of them, or the board's category.
+
+        A blind battle nobody voted on is left out: its agents' figures would move as soon as
+        it ran, and the change would say who was in which lane.
+        """
         return [
             b
             for b in self._battles.values()
-            if b["finished"] and board in ("all", b["task"]["category"])
+            if b["finished"]
+            and board in ("all", b["task"]["category"])
+            and (b["votes"] or self._names_public(b))
         ]
 
     def _efficiency(self, board):

@@ -18,7 +18,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
-from src.agents.base import SYSTEM_PROMPT, run_agent
+from src.agents.base import STREAM_ERROR, SYSTEM_PROMPT, run_agent
 from src.agents.judge import judge_battle
 from src.agents.models import ModelUnavailable, build_model, estimate_cost
 from src.agents.tools import get_tools
@@ -114,11 +114,12 @@ def run_participant(battle: _Battle, task: dict, label: str, agent: dict) -> Age
             system_prompt=agent.get("system_prompt") or SYSTEM_PROMPT,
         )
     except ModelUnavailable as err:
-        _fail(battle, label, f"Model not available: {err}")
+        log.warning("Participant %s of battle %s: %s", label, battle.id, err)
+        _fail(battle, label, f"Model not available: {err}", shown=STREAM_ERROR)
         return None
     except Exception as err:
         log.exception("Participant %s of battle %s failed", label, battle.id)
-        _fail(battle, label, f"{type(err).__name__}: {err}")
+        _fail(battle, label, f"{type(err).__name__}: {err}", shown=STREAM_ERROR)
         return None
     cost = estimate_cost(agent.get("model", ""), result.input_tokens, result.output_tokens)
     battle.update(
@@ -136,7 +137,7 @@ def run_participant(battle: _Battle, task: dict, label: str, agent: dict) -> Age
     )
     if result.status == "error":
         if label not in battle.errored:
-            emit("agent_error", {"error": result.error})
+            emit("agent_error", {"error": STREAM_ERROR})
     else:
         emit(
             "agent_finished",
@@ -151,9 +152,10 @@ def run_participant(battle: _Battle, task: dict, label: str, agent: dict) -> Age
     return result
 
 
-def _fail(battle, label, message):
+def _fail(battle, label, message, shown=None):
+    """Keep `message` with the participant; stream `shown`, which names no provider."""
     battle.update(label, {"status": "error", "error": message})
-    battle.emit("agent_error", {"participant_label": label, "error": message})
+    battle.emit("agent_error", {"participant_label": label, "error": shown or message})
 
 
 def coordinate(battle: _Battle, labels: list[str], futures) -> None:

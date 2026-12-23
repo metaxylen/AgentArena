@@ -39,7 +39,8 @@ class LiveBattles:
 
     def _build_live(self, battle_id, task, agents):
         order = list(agents)
-        random.Random(battle_id).shuffle(order)  # blind: the label says nothing about the pick
+        # blind: the battle id is public, so the order must not come from it
+        random.SystemRandom().shuffle(order)
         battle = {
             "id": battle_id,
             "task": task,
