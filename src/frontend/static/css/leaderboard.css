@@ -787,3 +787,154 @@
     white-space: normal;
   }
 }
+
+/* ---------- the live board (T-519): every row is lit by its agent, the leader most ---------- */
+#leaderboardTable {
+  --bs-table-bg: transparent;
+}
+
+#leaderboardTable tbody tr.lb-row {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--chip) 16%, var(--surface)), var(--surface) 55%);
+}
+
+#leaderboardTable tbody tr.lb-row > td {
+  vertical-align: middle;
+}
+
+#leaderboardTable .lb-agent-cell::before {
+  width: 5px;
+  border-radius: 3px;
+  box-shadow: 0 0 14px 1px var(--chip);
+}
+
+#leaderboardTable .lb-agent-name {
+  font-family: var(--font-display);
+  font-size: var(--fs-card-title);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+#leaderboardTable .lb-elo {
+  font-size: 1.75rem;
+}
+
+#leaderboardTable tbody tr.lb-row .lb-rank-badge {
+  font-size: 2.25rem;
+}
+
+#leaderboardTable tbody tr.lb-leader {
+  height: 112px;
+  background:
+    radial-gradient(60% 180% at 8% 100%, color-mix(in srgb, var(--chip) 55%, transparent), transparent 75%),
+    linear-gradient(90deg, color-mix(in srgb, var(--chip) 30%, var(--surface)), color-mix(in srgb, var(--chip) 8%, var(--surface)));
+}
+
+#leaderboardTable tbody tr.lb-leader > td {
+  border-bottom: 2px solid var(--chip);
+}
+
+#leaderboardTable tbody tr.lb-leader .lb-rank-badge {
+  font-size: 4rem;
+  text-shadow: 0 0 28px var(--chip);
+}
+
+#leaderboardTable tbody tr.lb-leader .lb-agent-name {
+  font-size: clamp(1.5rem, 2.8vw, 2.5rem);
+  line-height: 1.05;
+}
+
+#leaderboardTable tbody tr.lb-leader .lb-elo {
+  font-size: 2.75rem;
+  text-shadow: 0 0 26px var(--chip);
+}
+
+.lb-leader-tag {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+/* the moved rows keep their own light; the violet edge and the change say which they are */
+#leaderboardTable tbody tr.eh-voted > td {
+  background-color: transparent;
+}
+
+#leaderboardTable .lb-elo-wrap .eh-delta {
+  font-size: var(--fs-body);
+}
+
+.lb-scroll {
+  position: relative;
+}
+
+.lb-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 8;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lb-sweep span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--chip) 55%, transparent), color-mix(in srgb, var(--ink) 30%, transparent), transparent);
+}
+
+@media (max-width: 767.98px) {
+  #leaderboardTable .lb-agent-name {
+    font-size: var(--fs-body);
+  }
+
+  #leaderboardTable tbody tr.lb-leader {
+    height: 96px;
+  }
+
+  #leaderboardTable tbody tr.lb-leader .lb-rank-badge {
+    font-size: 2.5rem;
+  }
+
+  #leaderboardTable tbody tr.lb-leader .lb-agent-name {
+    font-size: var(--fs-card-title);
+  }
+
+  #leaderboardTable .lb-elo,
+  #leaderboardTable tbody tr.lb-row .lb-rank-badge {
+    font-size: 1.375rem;
+  }
+
+  #leaderboardTable tbody tr.lb-leader .lb-elo {
+    font-size: 1.625rem;
+  }
+}
+
+/* the intervals are pointed at from the front of a room: long, thick and in the agent's colour */
+#leaderboardTable .lb-whisker .ci-track {
+  stroke-width: 2;
+}
+
+#leaderboardTable .lb-whisker .ci-range {
+  stroke: var(--chip);
+  stroke-width: 4;
+}
+
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  #leaderboardTable .lb-whisker {
+    width: 130px;
+  }
+}
+
+@media (max-width: 991.98px) {
+  #leaderboardTable .lb-whisker {
+    width: 72px;
+  }
+}
+
+/* on the light board the leader's glow stays pale enough to read through */
+html:not([data-bs-theme="dark"]) #leaderboardTable tbody tr.lb-leader {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--chip) 24%, var(--surface)), color-mix(in srgb, var(--chip) 6%, var(--surface)));
+}
