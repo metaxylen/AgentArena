@@ -218,7 +218,7 @@ response echoes it: `{"rank_by": "elo", "rows": [...]}`. Every row also carries:
 | Field | Type | Meaning |
 |---|---|---|
 | `quality_per_dollar` | float or null | `avg_score / avg_cost_usd`; `null` for a free agent |
-| `steps_per_solve` | float or null | Average steps of this agent's correct runs in the board's battles; `null` without one |
+| `steps_per_solve` | float or null | Average steps of this agent's correct runs in the board's battles that have a vote or public names; `null` without one |
 | `judge_agreement` | float or null | Percent of human votes on this agent's battles that picked the judge's winner (a tie vote agrees with a tied verdict); `null` without votes |
 | `judge_agreement_votes` | int | How many votes that percentage rests on; the pages show it only from `judge_agreement_min_votes` votes (5, `MIN_AGREEMENT_VOTES`) |
 | `judge_agreement_min_votes` | int | The vote minimum the pages apply to `judge_agreement` |
@@ -394,6 +394,8 @@ curl -s $J $B/api/battles
   `null` until this visitor voted. `final_answer` and `score` stay `null` until the judge's
   verdict was streamed (#121, T-307). `last_event_id` is the index of the newest event.
   `created_by` is the username that started the battle while signed in, else `null`.
+  `battle.my_vote` is this visitor's `{"participant_id", "label"}` (both `null` for a tie), or
+  `null` without a vote; `battle.live` is true for a real-engine battle, which cannot be paced.
 - The stream replays the battle's event list. `?speed=` divides the wait between events
   (`0.25` at the slowest); the server's `STREAM_TIME_SCALE` sets the base pace.
   `Last-Event-ID: 13` resumes from event 14. An id past the end returns an empty stream and an
@@ -521,9 +523,11 @@ takes one `threading.RLock`. A request never sees a battle half-built or a vote 
 
 **Deterministic battles.** `build_battle` (`src/api/demo_battles.py`) writes the whole battle
 up front: every agent's steps, tool calls, answers, errors or step-limit endings, the judge's
-verdicts and the winner. Its random numbers come from `random.Random` seeded with the battle
-id, the task id and each agent id. The same battle id therefore always replays the same
-battle, which is what makes a restart, a reconnect or a test reproducible.
+verdicts and the winner. Its random numbers come from `random.Random` seeded with the battle's
+secret `seed` (for warm-start battles and older files, with the battle, task and agent ids). The
+same inputs therefore always give the same battle, which is what makes a restart, a reconnect or
+a test reproducible. A seeded run's price per token also varies by up to 25%, so the cost figures
+of a lane do not name its agent exactly.
 
 **Events and resume.** The battle is stored as a list of events with the types from PLAN.md
 section 9.3. The stream route sends them as Server-Sent Events whose `id:` is the index in that
@@ -538,9 +542,11 @@ session cookie. Votes, the revealed names and the battle rate limit are kept per
 
 **Saving and reset.** After each battle and vote the store writes the inputs (task, agents,
 finished flag, votes with their visitor and time) to `instance/battles.json` (path from
-`BATTLES_FILE`; empty turns saving off). A temp file and a rename keep the old file whole if
-a write fails. At startup `load()` rebuilds each saved battle from its id, which works because
-battles are deterministic, and replays the votes in the order they were cast so Elo comes out
+`BATTLES_FILE`; empty turns saving off). Each new battle also has a secret `seed`, saved with it and
+never sent to a client: it shuffles the lanes and drives the scripted runs, so the lanes of a blind
+battle cannot be worked out from the public ids. A temp file and a rename keep the old file whole if
+a write fails. At startup `load()` rebuilds each saved battle from its id and seed, which works because
+battles are deterministic (warm-start battles and older files have no seed), and replays the votes in the order they were cast so Elo comes out
 the same. A fresh checkout without the file warm-starts from `data/demo_battles.json`; with
 saving off (`BATTLES_FILE=` empty) the same history is seeded in memory (`DEMO_HISTORY`, on by
 default, `DEMO_HISTORY=0` starts empty; tests start empty). The home "Latest battles" list holds

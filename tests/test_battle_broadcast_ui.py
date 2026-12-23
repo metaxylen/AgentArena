@@ -90,7 +90,7 @@ def test_names_flip_in_turn_only_after_a_fresh_vote():
 
 def test_elo_change_counts_up_on_the_result_cards():
     js = _read("js/battle.js")
-    deltas = js[js.index("  function showEloDeltas") : js.index("  function readMyVote")]
+    deltas = js[js.index("  function showEloDeltas") : js.index("  /* Shows the result of a vote")]
     assert "bc.count(cell, d, fmt, { from: 0, ms: 900, delay: 550 });" in deltas
     assert 'elo.id = "eloDelta-" + label;' in js
     css = _read("css/battle.css")

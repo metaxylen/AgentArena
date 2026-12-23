@@ -483,16 +483,6 @@
     });
   }
 
-  /* the vote made earlier (reload, or another tab), from the battle history */
-  function readMyVote() {
-    if (meta.myChoice) return Promise.resolve(meta.myChoice);
-    return window.AgentArena.fetchJson("/api/battles/history?status=all&limit=100").then(function (body) {
-      var item = (body.battles || []).filter(function (b) { return String(b.id) === String(battleId); })[0];
-      if (!item || !item.my_vote) return null;
-      return item.my_vote.label || "tie";
-    }).catch(function () { return null; });
-  }
-
   /* Shows the result of a vote: names revealed, your pick marked, the two verdicts in words.
      `already` is true when the visitor voted earlier (page reload or "Watch again"). */
   function showVoted(choice, already) {
@@ -502,24 +492,15 @@
     if (dock) dock.classList.add("is-done");
     $("voteAsk").classList.add("d-none");
     $("voteResult").classList.remove("d-none");
+    if (already) choice = meta.myChoice;  /* voted earlier: the battle body said how */
     if (choice) {
       var btn = $("voteButtons").querySelector('button[data-value="' + choice + '"]');
       if (btn) btn.classList.add("is-picked");  /* share.js reads the vote from here */
     }
     revealAgentIdentities(!already);
     showEloDeltas(!already);
-    if (already) {
-      var run = runId;
-      readMyVote().then(function (mine) {
-        if (run !== runId) return;
-        meta.myChoice = mine;
-        markYourPick(mine);
-        showAgreement(mine);
-      });
-    } else {
-      markYourPick(choice);
-      showAgreement(choice);
-    }
+    markYourPick(choice);
+    showAgreement(choice);
     publishResult();
   }
 
@@ -642,7 +623,9 @@
     var race = $("raceDetails");
     race.classList.remove("is-done");
     race.open = true;
-    $("speedToggleBtn").hidden = false;
+    /* a real run arrives in real time and cannot be paced: its replay page does that */
+    $("speedToggleBtn").hidden = meta.live;
+    $("replayBtn").hidden = meta.live;
     raceWrap.textContent = "";
     tabs.textContent = "";
     grid.textContent = "";
@@ -699,14 +682,13 @@
     }
 
     var label = ev.participant_label;
+    /* joining a real run late: its events say how long it has been going */
+    if (meta.live && !instant && virtualNow() < ev.duration_ms) t0 = performance.now() - ev.duration_ms * timeScale;
     if (!label || !laneState[label]) return;
     var st = laneState[label];
 
     if (ev.step != null) st.steps = Math.max(st.steps, ev.step);
-    if (ev.type === "model_call") st.tokens += (ev.input_tokens || 0) + (ev.output_tokens || 0);
-    /* an agent that finishes without any model_call still reports its tokens on the finish event,
-       otherwise the lane would show a cost with 0 tokens */
-    if (ev.type === "agent_finished" && st.tokens === 0) st.tokens = (ev.input_tokens || 0) + (ev.output_tokens || 0);
+    st.tokens = lanes.tokenTotal(st.tokens, ev);
     if (ev.cost_usd != null) st.cost = Math.max(st.cost, ev.cost_usd);
 
     if (ev.type === "agent_started") {
@@ -811,7 +793,6 @@
     var difficulty = task.difficulty.charAt(0).toUpperCase() + task.difficulty.slice(1);
     var titleEl = $("battleTaskTitle");
     var promptEl = $("battleTaskPrompt");
-    var promptToggle = $("promptToggle");
     var replayBtn = $("replayBtn");
     var speedBtn = $("speedToggleBtn");
     var maxLabel = $("raceMax");
@@ -830,24 +811,7 @@
         : "Names hidden until you vote";
     }
 
-    if (promptToggle && promptEl) {
-      syncPromptToggle();
-      promptToggle.addEventListener("click", function () {
-        var open = promptEl.classList.toggle("is-open");
-        promptToggle.textContent = open ? "Hide prompt" : "Show prompt";
-        promptToggle.setAttribute("aria-expanded", open ? "true" : "false");
-        /* the open prompt scrolls (max-height), so keyboard users need to be able to focus it */
-        if (open) {
-          promptEl.tabIndex = 0;
-          promptEl.setAttribute("role", "region");
-          promptEl.setAttribute("aria-label", "Full task prompt");
-        } else {
-          promptEl.removeAttribute("tabindex");
-          promptEl.removeAttribute("role");
-          promptEl.removeAttribute("aria-label");
-        }
-      });
-    }
+    syncPrompt();
 
     if (replayBtn) {
       replayBtn.addEventListener("click", function () {
@@ -867,18 +831,9 @@
     }
   }
 
-  /* "Show prompt" only when the one-line prompt is clipped. The server renders the prompt,
-     so this runs before the first data arrives and the link never pops in or out (R-05). */
-  function syncPromptToggle() {
-    var promptEl = $("battleTaskPrompt");
-    var promptToggle = $("promptToggle");
-    if (!promptEl || !promptToggle) return;
-    var open = promptEl.classList.contains("is-open");
-    var clipped = promptEl.scrollWidth > promptEl.clientWidth + 1;
-    promptToggle.classList.toggle("d-none", !open && !clipped);
-  }
-  syncPromptToggle();
-  window.addEventListener("resize", syncPromptToggle);
+  /* The server renders the prompt, so the control is set before the first data arrives and the
+     link never pops in or out (R-05). */
+  var syncPrompt = lanes.promptToggle($("battleTaskPrompt"), $("promptToggle"));
 
   function loadBattle() {
     window.AgentArena.showLoading(stateBox(), "Loading the battle…");
@@ -892,7 +847,9 @@
     meta = {
       task: state.battle.task, maxSteps: state.battle.max_steps, voted: state.battle.voted, participants: {},
       /* T-411: "side" battles show the names from the start and take no vote */
-      mode: state.battle.mode === "side" ? "side" : "blind"
+      mode: state.battle.mode === "side" ? "side" : "blind",
+      live: state.battle.live,  /* run by the real engine: events arrive in real time */
+      myChoice: state.battle.my_vote ? state.battle.my_vote.label || "tie" : null
     };
     state.participants.forEach(function (p) {
       labels.push(p.label);

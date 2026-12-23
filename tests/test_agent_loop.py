@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.agents.base import SYSTEM_PROMPT, final_answer, run_agent
+from src.agents.base import STREAM_ERROR, SYSTEM_PROMPT, final_answer, run_agent
 from src.agents.models import MockModel, ScriptedModel
 from src.agents.tools import get_tools
 from src.agents.types import Limits, ModelResponse, ToolCall, ToolContext, ToolResult
@@ -157,7 +157,7 @@ def test_model_exception_is_an_error_result_and_event():
     result, events = run(model)
     assert result.status == "error" and result.steps == 0
     assert "Model call failed: RuntimeError" in result.error
-    assert events == [("agent_error", {"error": result.error})]
+    assert events == [("agent_error", {"error": STREAM_ERROR})]  # no provider detail
 
 
 def test_missing_marker_uses_the_whole_text():
