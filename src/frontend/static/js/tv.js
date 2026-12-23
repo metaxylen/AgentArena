@@ -2,13 +2,14 @@
 
    A self-running presentation for the projector and for a screen left on in a corridor. One
    1920x1080 stage, scaled to the window, plays four segments on a loop:
-     1. battle     a new side-by-side battle on a random curated task with four agents: a slate,
-                   the S-10 start lights, the race (running order, finish stamps, lower thirds)
+     1. battle     a finished battle replayed with its two to four agents: a slate, the S-10
+                   start lights, the race (running order, finish flags, lower thirds)
                    at a readable pace, the staged judge verdict, then the names turn over
-     2. results    the winner, the score and the classification on one big card
+     2. results    the judge's pick with its answer and score, and every agent's result beside it
      3. standings  the leaderboard as a timing tower with sparklines, and the Elo history chart
      4. h2h        the closest rivalry among the leaders and the win matrix
    Scene changes are a lane-colour stripe wipe; under prefers-reduced-motion they are cuts.
+   The ticker runs under the standings and the head to head only.
 
    What is reused: battle-broadcast.js stages the race (startLights, race, verdict, flip, count),
    elo-history.js draws the chart and the sparklines, main.js does the requests.
@@ -16,7 +17,8 @@
    battle count): it replays finished battles from GET /api/battles/history, and the corner bug
    says Replay. Nothing it does moves the Elo.
 
-   Keys: Space pauses (every timer here runs on a clock that stops), N skips to the next scene,
+   Keys: Space pauses (every timer here runs on a clock that stops; the wipe, the start lights and
+   the verdict finish first and then hold), N skips to the next scene,
    F toggles full screen, Esc leaves. ?pace=0.5 halves every hold (for rehearsals). */
 (function () {
   "use strict";
@@ -218,6 +220,15 @@
 
   function hold(ms) { return ms * PACE; }
 
+  /* the show runs unattended: a request that never answers must not stop the loop */
+  function within(promise, ms) {
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () { reject(new Error("timeout")); }, ms || 8000);
+      promise.then(function (v) { clearTimeout(timer); resolve(v); }, function (e) { clearTimeout(timer); reject(e); });
+    });
+  }
+  function get(url) { return within(AA.fetchJson(url)); }
+
   /* ---------- corner bug, rail, ticker, hint ---------- */
 
   function tickClock() { $("tvClock").textContent = wallClock(new Date()); }
@@ -231,7 +242,7 @@
   }
   function renderOnAir() {
     var box = $("tvOnAir");
-    var state = paused ? "paused" : onAir;
+    var state = paused || pausePending ? "paused" : onAir;
     box.className = "tv-bug-live is-" + state;
     $("tvOnAirText").textContent = state === "paused" ? "Paused" : state === "replay" ? "Replay" : "Live";
   }
@@ -280,8 +291,8 @@
 
   function loadTicker() {
     return Promise.all([
-      AA.fetchJson("/api/stats").catch(function () { return {}; }),
-      AA.fetchJson("/api/leaderboard").catch(function () { return { rows: [] }; })
+      get("/api/stats").catch(function () { return {}; }),
+      get("/api/leaderboard").catch(function () { return { rows: [] }; })
     ]).then(function (d) { renderTicker(tickerItems(d[0].stats, d[1].rows)); });
   }
 
@@ -309,6 +320,7 @@
   };
   var shown = null;
   var wiping = false;       /* a wipe is on screen: a pause waits until it has cleared */
+  var setPiece = false;     /* the start lights or the verdict, which run on their own timers */
   var pausePending = false;
 
   function show(name) {
@@ -319,6 +331,7 @@
       else scenes[k].setAttribute("aria-hidden", "true");
     });
     shown = name;
+    stage.setAttribute("data-scene", name);
   }
 
   /* the lane stripes lead, the graphite panel covers the stage, the new scene is put in place
@@ -348,7 +361,7 @@
         wipeEl.classList.remove("is-on");
         wiping = false;
         resolve();
-        if (pausePending) { pausePending = false; setPaused(true); }
+        applyPendingPause();
       };
     });
   }
@@ -370,12 +383,12 @@
   /* an existing finished battle, replayed from the read APIs only (GET): the TV must not create
      battles, they would burn the visitor's hourly limit and inflate "Battles run" */
   function prepareBattle() {
-    return AA.fetchJson("/api/battles/history?status=finished&limit=40").then(function (h) {
+    return get("/api/battles/history?status=finished&limit=40").then(function (h) {
       var pick = pickReplay(h.battles, lastBattleId, Math.random);
       if (!pick) throw new Error("nothing to show");
       return { id: pick.id, replay: true };
     }).then(function (b) {
-      return AA.fetchJson("/api/battles/" + b.id).then(function (meta) {
+      return get("/api/battles/" + b.id).then(function (meta) {
         var lanes = {};
         meta.participants.forEach(function (p) { lanes[p.label] = p; });
         return { id: b.id, replay: b.replay, meta: meta, task: meta.battle.task, maxSteps: meta.battle.max_steps || 8,
@@ -408,13 +421,14 @@
     $("tvSlatePrompt").textContent = t.prompt || "";
     var grid = $("tvSlateGrid");
     grid.textContent = "";
+    grid.dataset.lanes = String(b.labels.length);
     b.labels.forEach(function (label, i) {
       var cell = el("div", "tv-slate-lane lane-" + label.toLowerCase());
       cell.style.setProperty("--i", String(i));
       cell.appendChild(el("span", "tv-tag", label));
       var who = el("span", "tv-slate-who");
       who.appendChild(el("strong", null, "Agent " + label));
-      who.appendChild(el("span", null, "Identity revealed after the verdict"));
+      who.appendChild(el("span", null, "Hidden until the verdict"));
       cell.appendChild(who);
       grid.appendChild(cell);
     });
@@ -448,7 +462,7 @@
       var name = el("strong", "tv-name", "Agent " + label);
       name.id = "raceName-" + label;
       names.appendChild(name);
-      var model = el("span", "tv-model", "Hidden until the verdict");
+      var model = el("span", "tv-model");
       model.id = "raceModel-" + label;
       names.appendChild(model);
       who.appendChild(names);
@@ -495,7 +509,7 @@
     s.className = "tv-race-status " + (cls || "");
   }
 
-  /* the lane's feed: the newest step in full, the two before it as one muted line each */
+  /* the lane's feed: the newest step in full, earlier ones as one muted line each */
   function setLaneText(label, kicker, text, cls) {
     var feed = $("laneFeed-" + label);
     if (!feed) return;
@@ -503,7 +517,9 @@
     item.appendChild(el("span", "tv-lane-kicker", kicker));
     item.appendChild(el("p", "tv-lane-text", String(text || "").replace(/\s+/g, " ").trim()));
     feed.appendChild(item);
-    while (feed.children.length > 2) feed.removeChild(feed.firstChild);
+    /* fewer lanes leave a shorter tower and taller cards, with room for one more step */
+    var keep = current && current.labels.length <= 2 ? 3 : 2;
+    while (feed.children.length > keep) feed.removeChild(feed.firstChild);
   }
 
   function updateLane(label) {
@@ -520,9 +536,15 @@
     if (row) row.dataset.status = st.status;
     var pill = $("laneStatus-" + label);
     if (pill) {
-      pill.textContent = st.status;
+      pill.textContent = st.place ? "Finished P" + st.place : st.status;
       pill.className = "tv-lane-status is-" + st.status.toLowerCase().replace(/\s+/g, "-");
     }
+  }
+
+  function placeOf(label) {
+    var n = 0;
+    Object.keys(laneState).forEach(function (l) { if (laneState[l].place) n += 1; });
+    return laneState[label].place || n + 1;
   }
 
   function applyEvent(ev) {
@@ -539,8 +561,9 @@
     var st = label && laneState[label];
     if (!st) return;
     if (ev.step != null) st.steps = Math.max(st.steps, ev.step);
-    if (ev.type === "model_call") st.tokens += (ev.input_tokens || 0) + (ev.output_tokens || 0);
-    if (ev.type === "agent_finished" && st.tokens === 0) st.tokens = (ev.input_tokens || 0) + (ev.output_tokens || 0);
+    /* both engines send the agent's running total, so the latest figure is shown, never a sum */
+    var total = (ev.input_tokens || 0) + (ev.output_tokens || 0);
+    if ((ev.type === "model_call" || ev.type === "agent_finished") && total) st.tokens = total;
     if (ev.cost_usd != null) st.cost = Math.max(st.cost, ev.cost_usd);
     if (ev.type === "agent_started") {
       st.status = "Running";
@@ -560,6 +583,7 @@
         setLaneText(label, "Step limit", "No final answer after " + current.maxSteps + " steps", "is-bad");
       } else {
         st.status = "Done";
+        st.place = placeOf(label);
         setLaneText(label, "Final answer · " + secs(st.durationMs), ev.final_answer || "(empty answer)", "is-final");
       }
     } else if (ev.type === "agent_error") {
@@ -581,6 +605,7 @@
     var i = 0;
     var times = [];
     var raceEnd = null;
+    var progress = now();    /* a stream that stays open but says nothing ends the race */
     var clock = setInterval(function () {
       if (paused) return;
       var agentMs = raceEnd != null ? raceEnd : (now() - t0) / pace;
@@ -604,6 +629,7 @@
           var due = times[i] - (now() - t0);
           if (due <= 0) {
             var ev = q.list[i++];
+            progress = now();
             if (ev.type === "judging_started") {
               raceEnd = Math.max.apply(null, Object.keys(laneState).map(function (l) { return laneState[l].durationMs; }));
             }
@@ -614,7 +640,7 @@
           await sleep(Math.min(due, 120), tok);
           continue;
         }
-        if (q.finished || q.failed) break;
+        if (q.finished || q.failed || now() - progress > 20000) break;
         await sleep(100, tok);
       }
     } finally {
@@ -633,10 +659,21 @@
   /* the S-10 verdict is appended to <body>; it is moved onto the stage so it scales with it */
   async function stageVerdict(tok) {
     if (!bc || !current.verdicts) return;
+    setPiece = true;
     var p = bc.verdict(verdictRows(), current.winner, nameOf);
     var board = document.querySelector("body > .bc-verdict");
     if (board) stage.appendChild(board);
     await Promise.race([p, tok.done]);
+    setPiece = false;
+    if (!pausePending || tok.cancelled || !board) { applyPendingPause(); return; }
+    /* a pause during the read-out: the module takes its board away, so a copy of the finished
+       classification stays up until the show goes on */
+    var held = board.cloneNode(true);
+    held.classList.remove("is-leaving");
+    stage.appendChild(held);
+    applyPendingPause();
+    await sleep(0, tok);
+    held.remove();
   }
 
   function revealNames() {
@@ -680,6 +717,7 @@
     if (bc) bc.reset();
     renderSlate(b);
     buildRace(b);
+    if (paused) settle();    /* paused during the wipe: the cards are drawn after it */
     say((b.replay ? "Replay of battle " : "Battle ") + b.id + ": " + b.task.title + ". " + b.labels.length + " agents, side by side.");
     var q = openEvents(b.id);
     try {
@@ -687,7 +725,10 @@
       $("tvSceneBattle").classList.remove("is-slate");
       if (!tok.cancelled && bc) {
         await sleep(450, tok);
+        setPiece = true;
         await Promise.race([bc.startLights($("tvSceneBattle")), tok.done]);
+        setPiece = false;
+        applyPendingPause();
         var gantry = document.querySelector("#tvSceneBattle .bc-gantry");
         if (tok.cancelled && gantry) gantry.remove();
       }
@@ -703,6 +744,17 @@
 
   /* ---------- 2. results ---------- */
 
+  /* the same result words as the battle page's cards */
+  function resultWord(v) {
+    if (v.check_passed === null) return { cls: "is-judged", text: "Judged " + (v.judge_score || 0) + "/10" };
+    return v.check_passed ? { cls: "is-pass", text: "Passed" } : { cls: "is-fail", text: "Failed" };
+  }
+
+  function answerOf(label) {
+    var p = current.lanes[label] || {};
+    return String(p.final_answer || "No final answer").replace(/\s+/g, " ").trim();
+  }
+
   function renderResults() {
     var box = scenes.results;
     box.textContent = "";
@@ -717,10 +769,13 @@
     if (top) {
       var p = current.lanes[top.label];
       var st = laneState[top.label] || {};
-      hero.appendChild(el("span", "tv-res-word", "Winner"));
-      var name = el("h2", "tv-res-name", p.display_name || "Agent " + top.label);
-      hero.appendChild(name);
+      var word = resultWord(top);
+      var shownName = p.display_name || "Agent " + top.label;
+      hero.appendChild(el("span", "tv-res-pick", "Judge’s pick"));
+      hero.appendChild(el("h2", "tv-res-name" + (shownName.length > 14 ? " is-long" : ""), shownName));
       hero.appendChild(el("span", "tv-res-model font-mono", (p.provider || "") + " · " + (p.model || "")));
+      hero.appendChild(el("strong", "tv-res-word " + word.cls, word.text));
+      hero.appendChild(el("p", "tv-res-answer font-mono", answerOf(top.label)));
       var score = el("div", "tv-res-score");
       var num = el("strong", "font-mono tabular-nums", "0.0");
       score.appendChild(num);
@@ -729,8 +784,7 @@
       if (bc) bc.count(num, top.final_score, pts, { from: 0, ms: 900, delay: reduced ? 0 : 500 });
       else num.textContent = pts(top.final_score);
       var facts = el("dl", "tv-res-facts");
-      [["Check", top.check_passed === null ? "Judge scored" : top.check_passed ? "Passed" : "Failed"],
-        ["Time", secs(st.durationMs || p.duration_ms || 0)],
+      [["Time", secs(st.durationMs || p.duration_ms || 0)],
         ["Steps", String(st.steps || p.steps || 0)],
         ["Cost", usd(st.cost || p.cost_usd || 0)]].forEach(function (f) {
         var d = el("div");
@@ -741,14 +795,14 @@
       hero.appendChild(facts);
       if (top.reason) hero.appendChild(el("p", "tv-res-reason", "Judge: " + top.reason));
     } else {
-      hero.appendChild(el("span", "tv-res-word", "Verdict"));
+      hero.appendChild(el("span", "tv-res-pick", "Verdict"));
       hero.appendChild(el("h2", "tv-res-name", "No clear winner"));
     }
     box.appendChild(hero);
 
     var list = el("ol", "tv-res-list");
     list.setAttribute("aria-label", "Classification");
-    list.appendChild(el("li", "tv-res-listhead aa-label", "Classification · final score out of 100"));
+    list.appendChild(el("li", "tv-res-listhead aa-label", "Final score · 70 correct, 15 speed, 15 cost"));
     rows.forEach(function (r, i) {
       var p = current.lanes[r.label] || {};
       var li = el("li", "tv-res-row lane-" + r.label.toLowerCase() + (r.label === win ? " is-winner" : ""));
@@ -757,28 +811,33 @@
       li.appendChild(el("span", "tv-tag", r.label));
       var who = el("span", "tv-res-who");
       who.appendChild(el("strong", null, p.display_name || "Agent " + r.label));
-      who.appendChild(el("span", "tv-res-check" + (r.check_passed === false ? " is-fail" : ""),
-        r.check_passed === null ? "Judge scored" : r.check_passed ? "Check passed" : "Check failed"));
-      li.appendChild(who);
+      var line = el("span", "tv-res-line");
+      var res = resultWord(r);
+      line.appendChild(el("b", "tv-res-check " + res.cls, res.text));
+      line.appendChild(el("span", "font-mono", answerOf(r.label)));
+      who.appendChild(line);
       var bar = el("span", "tv-res-bar");
       var fill = el("i");
       fill.style.setProperty("--p", String(Math.max(0, Math.min(1, r.final_score / 100))));
       bar.appendChild(fill);
-      li.appendChild(bar);
+      who.appendChild(bar);
+      li.appendChild(who);
       li.appendChild(el("span", "tv-res-val font-mono tabular-nums", pts(r.final_score)));
       list.appendChild(li);
     });
     box.appendChild(list);
-    box.appendChild(el("p", "tv-res-note", "Exhibition battle: run side by side, so it takes no vote and the Elo does not move."));
+    box.appendChild(el("p", "tv-res-note", "A replay: the TV takes no vote and the Elo does not move."));
     return top ? (current.lanes[top.label].display_name || "Agent " + top.label) : "";
   }
 
   async function sceneResults(tok) {
-    var who = renderResults();
-    if (who === false) return;
-    say(who ? who + " wins battle " + current.id + "." : "Battle " + current.id + ": no clear winner.");
+    if (resultsFor === false) return;
+    var who = resultsFor;
+    say(who ? who + " is the judge's pick in battle " + current.id + "." : "Battle " + current.id + ": no clear winner.");
     await sleep(hold(HOLD.results), tok);
   }
+
+  var resultsFor = false;   /* drawn under the wipe; the winner's name for the announcement */
 
   /* ---------- 3. standings ---------- */
 
@@ -786,9 +845,9 @@
 
   function loadStandings() {
     return Promise.all([
-      AA.fetchJson("/api/leaderboard"),
-      eh ? eh.load("all").catch(function () { return null; }) : null,
-      AA.fetchJson("/api/stats").catch(function () { return {}; })
+      get("/api/leaderboard"),
+      eh ? within(eh.load("all")).catch(function () { return null; }) : null,
+      get("/api/stats").catch(function () { return {}; })
     ]).then(function (d) { standings = { rows: d[0].rows || [], history: d[1], stats: d[2].stats || {} }; return standings; });
   }
 
@@ -799,7 +858,9 @@
     $("tvStandingsSub").textContent = votes != null ? "Elo from " + nf.format(votes) + " blind votes and the seeded season" : "";
     var byslug = {};
     ((data.history && data.history.agents) || []).forEach(function (a) { byslug[a.slug] = a; });
-    data.rows.slice(0, 6).forEach(function (r, i) {
+    /* every agent: the rows share the height, and a long board drops the record line */
+    list.classList.toggle("is-long", data.rows.length > 8);
+    data.rows.forEach(function (r, i) {
       var li = el("li", "tv-st-row" + (i === 0 ? " is-leader" : ""));
       li.style.setProperty("--i", String(i));
       li.style.setProperty("--agent", ink(r.color));
@@ -826,7 +887,11 @@
     var box = $("tvEloChart");
     box.textContent = "";
     if (eh && data.history) {
-      var api = eh.chart(box, data.history, { height: 370, drawFrom: reduced ? null : data.history.seed_rounds, delay: 900 });
+      /* the chart is zoomed for the room (tv.css), so its height is asked for in chart units */
+      var zoom = parseFloat(window.getComputedStyle(box).zoom) || 1;
+      var room = box.parentNode.clientHeight - box.offsetTop * zoom - 28;
+      var height = Math.max(180, Math.floor(room / zoom));
+      var api = eh.chart(box, data.history, { height: height, drawFrom: reduced ? null : data.history.seed_rounds, delay: 900 });
       box.querySelectorAll("[tabindex]").forEach(function (n) { n.removeAttribute("tabindex"); });
       return api;
     }
@@ -859,7 +924,7 @@
       s.style.setProperty("--agent", ink(agent.color));
       s.appendChild(el("span", "tv-rv-chip"));
       s.appendChild(el("strong", "tv-rv-name", agent.display_name));
-      s.appendChild(el("span", "tv-rv-rate font-mono tabular-nums", Math.round(wins / games * 100) + "% of meetings"));
+      s.appendChild(el("span", "tv-rv-rate font-mono tabular-nums", "won " + Math.round(wins / games * 100) + "%"));
       return s;
     }
     var face = el("div", "tv-rv-face");
@@ -947,13 +1012,14 @@
     if (name === "results") return Promise.resolve(current && current.verdicts ? "ok" : null);
     if (name === "standings") return loadStandings().then(function () { return "ok"; }).catch(function () { return null; });
     if (name === "h2h") {
-      return AA.fetchJson("/api/leaderboard/matrix").then(function (m) { matrixData = m; return "ok"; }).catch(function () { return null; });
+      return get("/api/leaderboard/matrix").then(function (m) { matrixData = m; return "ok"; }).catch(function () { return null; });
     }
     return Promise.resolve("ok");
   }
 
   function paint(name) {
-    if (name === "standings") renderStandings(standings);
+    if (name === "results") resultsFor = renderResults();
+    else if (name === "standings") renderStandings(standings);
     else if (name === "h2h") renderH2H(matrixData);
     else if (name === "battle") {
       $("tvSceneBattle").classList.add("is-slate");
@@ -966,7 +1032,6 @@
 
   async function run() {
     var name = "battle";
-    loadTicker();
     for (;;) {
       var ready = await prepare(name);
       if (!ready) { name = nextScene(name); continue; }
@@ -975,6 +1040,8 @@
       var scene = name;
       setRail(scene, 0);
       await wipe(scene, LABELS[scene], function () { paint(scene); });
+      /* refreshed while it is hidden under the race, so it never jumps on screen */
+      if (scene === "battle") loadTicker();
       var timed = { results: HOLD.results, standings: HOLD.standings, h2h: HOLD.h2h }[scene];
       setRail(scene, timed ? hold(timed) : 0);
       try {
@@ -982,25 +1049,45 @@
       } catch (err) {
         await sleep(1500, tok);
       }
-      if (scene === "h2h") loadTicker();
       name = nextScene(scene);
     }
   }
 
   /* ---------- keys ---------- */
 
-  function setPaused(value) {
-    /* a pause during a wipe would freeze the stripes over the whole stage: it starts once the
-       wipe has cleared (a second press, or Next, cancels it) */
-    if (value && wiping) { pausePending = !pausePending; return; }
+  /* rows and cards still on their way in are put where they belong, so a pause never holds a
+     half-drawn screen; the segment rail keeps its place */
+  function settle() {
+    if (!stage.getAnimations) return;
+    stage.getAnimations({ subtree: true }).forEach(function (a) {
+      var timing = a.effect && a.effect.getComputedTiming();
+      if (timing && isFinite(timing.endTime) && a.animationName !== "tvHold") a.finish();
+    });
+  }
+
+  function renderPause() {
+    var pb = $("tvTouchPause");
+    if (pb) pb.textContent = paused || pausePending ? "Play" : "Pause";
+    renderOnAir();
+  }
+
+  function applyPendingPause() {
+    if (!pausePending) return;
     pausePending = false;
-    if (value === paused) return;
-    if (value) { pausedAt = performance.now(); paused = true; }
+    setPaused(true);
+  }
+
+  function setPaused(value) {
+    /* a pause during the wipe would freeze the stripes over the whole stage, and the start lights
+       and the verdict cannot be stopped halfway: it starts once they are done (a second press,
+       or Next, cancels it) */
+    if (value && (wiping || setPiece)) { pausePending = !pausePending; renderPause(); return; }
+    pausePending = false;
+    if (value === paused) { renderPause(); return; }
+    if (value) { pausedAt = performance.now(); paused = true; settle(); }
     else { pausedTotal += performance.now() - pausedAt; paused = false; }
     root.classList.toggle("is-paused", paused);
-    var pb = $("tvTouchPause");
-    if (pb) pb.textContent = paused ? "Play" : "Pause";
-    renderOnAir();
+    renderPause();
     say(paused ? "Paused." : "Playing.");
   }
 
@@ -1016,7 +1103,12 @@
     var k = e.key;
     var handled = true;
     if (k === " " || k === "Spacebar" || k === "k" || k === "K") setPaused(!(paused || pausePending));
-    else if (k === "n" || k === "N" || k === "ArrowRight") { pausePending = false; if (paused) setPaused(false); if (token) token.cancel(); pump(); }
+    else if (k === "n" || k === "N" || k === "ArrowRight") {
+      /* during a wipe the next scene is already on its way: skipping it unseen would be a jump */
+      pausePending = false;
+      if (paused) setPaused(false); else renderPause();
+      if (!wiping) { if (token) token.cancel(); pump(); }
+    }
     else if (k === "f" || k === "F") toggleFullscreen();
     else if (k === "Escape") { window.location.href = "/"; }
     else handled = false;
