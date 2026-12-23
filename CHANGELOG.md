@@ -9,7 +9,7 @@ Changes since v0.4.0: calmer screens for the presentation, a Compare screen and 
 ### Added
 - Compare at `/compare?agents=1,2` (two to four agents): who leads, by how much and whether it is settled, who wins on quality, speed, cost and win rate, a scorecard, Elo by category, head to head and the same task side by side (#205, #208, T-513).
 - DeepSeek R1 as the eighth agent, with list pricing, seeded ratings and warm-start battles (#191, S-14).
-- Screens that show ratings beside model names say that the demo is scripted; nothing is added with `ENGINE=real` (#215 and the T-519 docs PR).
+- Screens that show ratings beside model names say that the demo is scripted; nothing is added with `ENGINE=real` (#215, #216).
 
 ### Changed
 - One visual system on every page: 13 px minimum type, two surface levels, one label style, and each screen answering one question (#203, #204, #210, T-512, T-517, T-519).
@@ -18,7 +18,7 @@ Changes since v0.4.0: calmer screens for the presentation, a Compare screen and 
 - Leaderboard and agent card: the table first, extra columns behind **More columns**, ticked rows open Compare (#207, T-516).
 - Arena TV is calmer and readable from the back of a room (#212, T-518).
 - Quick battle draws no mock agent and only tasks with an automatic check (#215).
-- The demo script, rehearsal pack, checklist and README follow the new screens, in four speaking parts (T-519).
+- The demo script, rehearsal pack, checklist and README follow the new screens, in four speaking parts (#216, T-519).
 
 ### Fixed
 - The scripted answer, check result, score, reason and judge's pick agree; a reload joins the race where it is; the lanes of a blind battle stay secret (#211, #214, #215).

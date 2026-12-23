@@ -1166,7 +1166,7 @@ A visual overhaul for the presentation: each screen answers one question, and th
 - [x] **T-518** Calm Arena TV · owner: ALP · deps: T-512, T-514 · stretch · issue: #201 · done by @metaxylen (#212)
   - Files: `templates/tv.html`, `css/tv.css`, `js/tv.js`, `tests/test_tv_mode.py`
   - Done when: no ticker during race and verdict, no empty column with three agents, nothing under 18 px at 1440; the gates pass, with screenshots at 1440 and 390 px in both themes.
-- [x] **T-519** Demo script and screenshots for the calm UI · owner: ALP · deps: T-513, T-514, T-515, T-516, T-517, T-518 · stretch · issue: #202 · done by @metaxylen (#210, #213, #214)
+- [x] **T-519** Demo script and screenshots for the calm UI · owner: ALP · deps: T-513, T-514, T-515, T-516, T-517, T-518 · stretch · issue: #202 · done by @metaxylen (#210, #213, #214, #216)
   - Files: `docs/demo-script.md`, the demo checklist, rehearsal pack and backend notes, README screenshots, small fixes across `src/frontend/`
   - Done when: the ten-minute path includes Compare and matches the screens; the gates pass, with screenshots at 1440 and 390 px in both themes.
 
