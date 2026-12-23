@@ -793,10 +793,6 @@
   --bs-table-bg: transparent;
 }
 
-#leaderboardTable tbody tr.lb-row {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--chip) 16%, var(--surface)), var(--surface) 55%);
-}
-
 #leaderboardTable tbody tr.lb-row > td {
   vertical-align: middle;
 }
@@ -804,7 +800,6 @@
 #leaderboardTable .lb-agent-cell::before {
   width: 5px;
   border-radius: 3px;
-  box-shadow: 0 0 14px 1px var(--chip);
 }
 
 #leaderboardTable .lb-agent-name {
@@ -823,19 +818,17 @@
 }
 
 #leaderboardTable tbody tr.lb-leader {
-  height: 112px;
-  background:
-    radial-gradient(60% 180% at 8% 100%, color-mix(in srgb, var(--chip) 55%, transparent), transparent 75%),
-    linear-gradient(90deg, color-mix(in srgb, var(--chip) 30%, var(--surface)), color-mix(in srgb, var(--chip) 8%, var(--surface)));
+  height: 104px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--good) 16%, var(--surface)), var(--surface) 70%);
 }
 
 #leaderboardTable tbody tr.lb-leader > td {
-  border-bottom: 2px solid var(--chip);
+  border-bottom: 2px solid var(--good);
 }
 
 #leaderboardTable tbody tr.lb-leader .lb-rank-badge {
   font-size: 4rem;
-  text-shadow: 0 0 28px var(--chip);
+  color: var(--good);
 }
 
 #leaderboardTable tbody tr.lb-leader .lb-agent-name {
@@ -845,7 +838,6 @@
 
 #leaderboardTable tbody tr.lb-leader .lb-elo {
   font-size: 2.75rem;
-  text-shadow: 0 0 26px var(--chip);
 }
 
 .lb-leader-tag {
@@ -918,8 +910,8 @@
 }
 
 #leaderboardTable .lb-whisker .ci-range {
-  stroke: var(--chip);
-  stroke-width: 4;
+  stroke: var(--ink-2);
+  stroke-width: 3;
 }
 
 @media (min-width: 992px) and (max-width: 1199.98px) {
@@ -934,7 +926,14 @@
   }
 }
 
-/* on the light board the leader's glow stays pale enough to read through */
-html:not([data-bs-theme="dark"]) #leaderboardTable tbody tr.lb-leader {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--chip) 24%, var(--surface)), color-mix(in srgb, var(--chip) 6%, var(--surface)));
+/* position, agent, Elo with its interval, win rate: the rest waits behind "More columns" */
+#leaderboardTable:not(.is-more) .lb-col-main {
+  display: none;
+}
+
+.lb-fold > summary {
+  min-height: 48px;
+  padding: var(--sp-3) 0;
+  font-weight: 600;
+  cursor: pointer;
 }

@@ -306,34 +306,8 @@
     node.style.setProperty("--chip", agent.color);
     var link = el("a", "cmp-fighter-name", agent.name);
     link.href = "/agents/" + agent.id;
-    add(node, el("span", "cmp-corner", isLeader ? "Leader" : agent.provider), link,
-      el("strong", "cmp-fighter-elo", int.format(row.elo)), el("span", "cmp-fighter-unit", "Elo"));
-    if (row.wins != null) add(node, el("span", "cmp-fighter-record", row.wins + " won · " + row.losses + " lost · " + row.ties + " tied"));
+    add(node, link, el("strong", "cmp-fighter-elo", int.format(row.elo)), el("span", "cmp-fighter-unit", isLeader ? "Elo, leader" : "Elo"));
     return node;
-  }
-
-  /* every rating and its 95% interval on one axis, so the lead and the overlap can be seen */
-  function intervals(rows, leaders) {
-    var lows = rows.map(function (r) { return r.elo_ci_low == null ? r.elo : r.elo_ci_low; });
-    var highs = rows.map(function (r) { return r.elo_ci_high == null ? r.elo : r.elo_ci_high; });
-    var floor = Math.min.apply(null, lows) - 15;
-    var span = Math.max.apply(null, highs) + 15 - floor;
-    var box = el("div", "cmp-axis");
-    box.setAttribute("aria-hidden", "true");
-    rows.forEach(function (r, i) {
-      var line = el("div", "cmp-axis-row" + (leaders.indexOf(r) >= 0 ? " cmp-leader" : ""));
-      line.style.setProperty("--chip", byId(r.agent_id).color);
-      var track = el("span", "cmp-axis-track");
-      var band = el("span", "cmp-axis-band");
-      band.style.left = ((lows[i] - floor) / span) * 100 + "%";
-      band.style.width = ((highs[i] - lows[i]) / span) * 100 + "%";
-      var point = el("span", "cmp-axis-point");
-      point.style.left = ((r.elo - floor) / span) * 100 + "%";
-      add(line, el("span", "cmp-axis-name", byId(r.agent_id).name), add(track, band, point));
-      add(box, line);
-    });
-    add(box, el("span", "cmp-axis-note", "Elo and 95% interval, one shared scale"));
-    return box;
   }
 
   function renderVersus(rows, v) {
@@ -348,15 +322,10 @@
       if (duel && !i) {
         var mid = el("div", "cmp-vs");
         mid.setAttribute("aria-hidden", "true");
-        /* the arrow points at the corner that leads */
-        var way = v.level ? "level" : v.lead === rows[0] ? "left" : "right";
-        add(mid, el("span", "cmp-vs-word", "VS"),
-          el("span", "cmp-vs-gap " + (way === "left" ? "cmp-vs-left" : way === "right" ? "cmp-vs-right" : "cmp-vs-level"), v.level ? "Level" : "+" + int.format(v.margin)),
-          el("span", "cmp-vs-unit", !v.level ? "Elo" : v.margin && !v.behind.length ? "on Elo, " + int.format(v.margin) + " apart" : "on Elo"));
+        add(mid, el("span", "cmp-vs-word", "VS"));
         add(box, mid);
       }
     });
-    add(box, intervals(rows, leaders));
   }
 
   /* ---------- the five-second answer ---------- */
@@ -752,17 +721,18 @@
     var body = el("div", "cmp-result-body");
     add(body, el("span", "aa-label", "Answer"), el("pre", "cmp-answer-text wrap-anywhere" + (answer.length <= 48 ? " cmp-short" : ""), answer));
     var score = p.score || {};
-    if (score.reason) add(body, el("p", "cmp-reason", score.reason));
+    add(body, el("p", "cmp-score-line", "Score " + (score.final_score == null ? "-" : one.format(score.final_score))));
+    var more = add(el("details", "cmp-details"), el("summary", "", "Details"));
+    if (score.reason) add(more, el("p", "cmp-reason", score.reason));
     var facts = el("dl", "cmp-facts");
     [
-      ["Score", score.final_score == null ? "-" : one.format(score.final_score)],
       ["Time", one.format(p.duration_ms / 1000) + "s"],
       ["Cost", usd.format(p.cost_usd)],
       ["Steps", p.steps]
     ].forEach(function (f) {
       add(facts, add(el("div"), el("dt", "aa-label", f[0]), el("dd", "", f[1])));
     });
-    add(col, body, facts);
+    add(col, body, add(more, facts));
     return col;
   }
 
