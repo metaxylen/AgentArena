@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Compare — AgentArena{% endblock %}
+{% block description %}Compare two to four AI agents: who is better, at what and by how much.{% endblock %}
+{% block content %}
+    <div class="container py-4">
+      <header class="aa-pagehead">
+        <div>
+          <span class="aa-eyebrow">Head to head</span>
+          <h1 class="aa-title">Compare</h1>
+          <p>Who is better, at what, and by how much.</p>
+        </div>
+      </header>
+
+      <section class="aa-panel" aria-labelledby="compareSoon">
+        <div class="aa-panel-body">
+          <h2 id="compareSoon" class="aa-hero">Side by side is on the way</h2>
+          <p class="text-muted-custom mt-3 mb-4">Until then, the leaderboard shows Elo and head to head.</p>
+          <a class="btn btn-primary" href="{{ url_for('pages.leaderboard') }}">See the leaderboard</a>
+        </div>
+      </section>
+    </div>
+{% endblock %}

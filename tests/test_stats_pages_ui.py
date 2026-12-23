@@ -191,7 +191,7 @@ def test_history_rows_link_back_to_their_battles():
 
 
 def test_navbar_order_and_active_item_per_page(client):
-    order = ["/", "/arena", "/leaderboard", "/history", "/tasks", "/about"]
+    order = ["/", "/arena", "/compare", "/leaderboard", "/history", "/tasks", "/about"]
     html = client.get("/").get_data(as_text=True)
     nav = html[html.index('id="mainNav"') :]
     positions = [nav.index(f'href="{path}"') for path in order]

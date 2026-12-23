@@ -35,6 +35,12 @@ def replay(battle_id):
     return render_template("replay.html", battle_id=battle_id)
 
 
+@pages.get("/compare")
+def compare():
+    """Who is better, at what and by how much; ?agents= and ?category= are read in the page."""
+    return render_template("compare.html")
+
+
 @pages.get("/leaderboard")
 def leaderboard():
     return render_template("leaderboard.html")

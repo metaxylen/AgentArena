@@ -36,23 +36,24 @@
   <a class="skip-link" href="#mainContent">Skip to content</a>
 
   {% set ep = request.endpoint %}
-  <nav class="navbar navbar-expand-md aa-navbar" aria-label="Main navigation">
+  <nav class="navbar navbar-expand-lg aa-navbar" aria-label="Main navigation">
     <div class="container">
       <a class="aa-brand" href="{{ url_for('pages.home') }}" aria-label="AgentArena home">
         <span class="aa-brand-mark" aria-hidden="true"></span>
         <span translate="no">Agent<span class="aa-brand-arena">Arena</span></span>
       </a>
-      <button type="button" class="btn aa-theme-toggle ms-auto ms-md-3 order-md-last" id="themeToggle" aria-pressed="false" aria-label="Dark mode" title="Switch to dark mode">
+      <button type="button" class="btn aa-theme-toggle ms-auto ms-lg-3 order-lg-last" id="themeToggle" aria-pressed="false" aria-label="Dark mode" title="Switch to dark mode">
         <i class="bi bi-moon-stars" aria-hidden="true"></i>
       </button>
       <button class="navbar-toggler ms-2" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="mainNav">
-        <ul class="navbar-nav ms-auto mt-2 mt-md-0">
-          {# one order on every page (R-05): watch, rank, look back, then the catalog and about #}
+        <ul class="navbar-nav ms-auto mt-2 mt-lg-0">
+          {# one order on every page (R-05): watch, compare, rank, look back, then the catalog and about #}
           <li class="nav-item"><a class="nav-link{% if ep == 'pages.home' %} active{% endif %}"{% if ep == 'pages.home' %} aria-current="page"{% endif %} href="{{ url_for('pages.home') }}">Home</a></li>
           <li class="nav-item"><a class="nav-link{% if ep == 'pages.arena' or (ep == 'pages.battle' and battle_id is defined) %} active{% endif %}"{% if ep == 'pages.arena' or (ep == 'pages.battle' and battle_id is defined) %} aria-current="page"{% endif %} href="{{ url_for('pages.arena') }}">Arena</a></li>
+          <li class="nav-item"><a class="nav-link{% if ep == 'pages.compare' %} active{% endif %}"{% if ep == 'pages.compare' %} aria-current="page"{% endif %} href="{{ url_for('pages.compare') }}">Compare</a></li>
           <li class="nav-item"><a class="nav-link{% if ep == 'pages.leaderboard' or (ep == 'pages.agent' and agent_id is defined) %} active{% endif %}"{% if ep == 'pages.leaderboard' or (ep == 'pages.agent' and agent_id is defined) %} aria-current="page"{% endif %} href="{{ url_for('pages.leaderboard') }}">Leaderboard</a></li>
           <li class="nav-item"><a class="nav-link{% if ep == 'pages.history' or (ep == 'pages.replay' and battle_id is defined) %} active{% endif %}"{% if ep == 'pages.history' or (ep == 'pages.replay' and battle_id is defined) %} aria-current="page"{% endif %} href="{{ url_for('pages.history') }}">History</a></li>
           <li class="nav-item"><a class="nav-link{% if ep in ('pages.tasks', 'pages.new_task') %} active{% endif %}"{% if ep in ('pages.tasks', 'pages.new_task') %} aria-current="page"{% endif %} href="{{ url_for('pages.tasks') }}">Tasks</a></li>
@@ -78,11 +79,11 @@
     <div class="container aa-footer-line">
       <span>AgentArena &middot; SENG 461 &middot; Alparslan Kılınç, Doruk Bayram Kılıç, Yiğit Burak Çetin</span>
       <span class="aa-footer-sep" aria-hidden="true">/</span>
-      <span>Reference data: <a href="https://lmarena.ai" target="_blank" rel="noopener noreferrer">LMArena</a>, CC BY 4.0; prompts from Arena-Hard-Auto, Apache-2.0</span>
-      <span class="aa-footer-sep" aria-hidden="true">/</span>
-      <a href="{{ url_for('pages.tv') }}">Arena TV</a>
+      <a href="{{ url_for('pages.about') }}#credits">About and data credits</a>
       <span class="aa-footer-sep" aria-hidden="true">/</span>
       <a href="https://github.com/metaxylen/AgentArena" target="_blank" rel="noopener noreferrer"><i class="bi bi-github me-1" aria-hidden="true"></i>GitHub</a>
+      <span class="aa-footer-sep" aria-hidden="true">/</span>
+      <a href="{{ url_for('pages.tv') }}">Arena TV</a>
     </div>
   </footer>
 
