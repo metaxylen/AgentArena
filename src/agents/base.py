@@ -110,6 +110,12 @@ def run_agent(
 
 
 def _loop(model, tools, task_prompt, ctx, limits, emit, system_prompt, clock, start, state, result):
+    def out_of_time():
+        return clock() - start >= limits.max_seconds
+
+    def time_limit():
+        return result("limit", error=f"Stopped at the {limits.max_seconds:g} s time limit")
+
     by_name = {t.name: t for t in tools}
     tool_schemas = schemas(tools)
     messages = [
@@ -119,8 +125,8 @@ def _loop(model, tools, task_prompt, ctx, limits, emit, system_prompt, clock, st
     while True:
         if state["steps"] >= limits.max_steps:
             return result("limit", error=f"Stopped at the {limits.max_steps}-step limit")
-        if clock() - start >= limits.max_seconds:
-            return result("limit", error=f"Stopped at the {limits.max_seconds:g} s time limit")
+        if out_of_time():
+            return time_limit()
         try:
             response = model.complete(messages, tool_schemas)
         except Exception as err:
@@ -141,12 +147,17 @@ def _loop(model, tools, task_prompt, ctx, limits, emit, system_prompt, clock, st
                 "text": response.text,
             },
         )
-        if not response.tool_calls:
-            return result("done", answer=final_answer(response.text))
+        # checked before the answer is accepted: a reply past a cap does not count
+        if out_of_time():
+            return time_limit()
         if state["in"] + state["out"] > limits.max_tokens:
             return result("limit", error=f"Stopped at the {limits.max_tokens}-token limit")
+        if not response.tool_calls:
+            return result("done", answer=final_answer(response.text))
         messages.append(_assistant_message(response.text, response.tool_calls))
         for call in response.tool_calls:
+            if out_of_time():
+                return time_limit()
             emit("tool_call", {"step": step, "tool": call.name, "arguments": call.arguments})
             outcome = run_tool(by_name, call, ctx)
             emit(
