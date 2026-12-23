@@ -22,16 +22,16 @@
   /* the race control tokens of main.css, fixed here so a poster looks the same wherever it lands */
   var THEMES = {
     graphite: {
-      bg: "#0A0C12", surface: "#131620", surface2: "#1A1E2A", ink: "#ECEDEF", ink2: "#C9CBD0",
+      bg: "#0C0D10", surface: "#141519", surface2: "#1B1C21", ink: "#ECEDEF", ink2: "#C9CBD0",
       muted: "#9B9EA7", faint: "#62656D", border: "#25272B", borderStrong: "#34363C",
-      good: "#B7A4FF", bad: "#FF6B6B", live: "#F5A524",
-      lanes: { A: "#5E8EFF", B: "#FF8B3D", C: "#EBC03A", D: "#F26AAE" }
+      good: "#A79BE0", bad: "#FF6B6B", live: "#F5A524",
+      lanes: { A: "#6C8FD6", B: "#D08A52", C: "#CDB25E", D: "#C77BA3" }
     },
     paper: {
       bg: "#F2F0EA", surface: "#FBFAF7", surface2: "#ECE9E1", ink: "#16171A", ink2: "#2D2F34",
       muted: "#5C5E64", faint: "#8D8F95", border: "#DCD8CE", borderStrong: "#C4BFB2",
-      good: "#5B3CC4", bad: "#B82626", live: "#8A5200",
-      lanes: { A: "#2353CC", B: "#A6450A", C: "#735A00", D: "#B02F6B" }
+      good: "#584799", bad: "#B82626", live: "#8A5200",
+      lanes: { A: "#3F5C99", B: "#8F532C", C: "#6F5C22", D: "#8E486B" }
     }
   };
 
@@ -81,6 +81,7 @@
   function fmtGap(ms, leaderMs) {
     if (ms == null || leaderMs == null) return "";
     var d = (ms - leaderMs) / 1000;
+    if (Math.abs(d) < 0.005) return "";  /* never "+0.00s" */
     return (d >= 0 ? "+" : "−") + Math.abs(d).toFixed(2) + "s";
   }
 
@@ -466,7 +467,7 @@
       var a = seg(t, start + 0.18, start + 0.4);
       ctx.globalAlpha = a;
       var top = floor - h;
-      text(ctx, fmtTime(row.durationMs) + (rank === 0 ? "  WINNER" : "  " + fmtGap(row.durationMs, P.rows[0].durationMs)), x, top - 16, "600 16px " + MONO, rank === 0 ? lane : c.muted);
+      text(ctx, fmtTime(row.durationMs) + (row.label === P.winnerLabel ? "  WINNER" : "  " + fmtGap(row.durationMs, P.rows[0].durationMs)), x, top - 16, "600 16px " + MONO, rank === 0 ? lane : c.muted);
       ctx.font = "700 30px " + SANS;
       var lines = wrap(ctx, row.name, bw, 2);
       lines.forEach(function (line, i) {

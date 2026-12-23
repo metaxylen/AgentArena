@@ -48,9 +48,17 @@
           <p class="aa-label cmp-scope" id="cmpScope">All categories</p>
           <h2 class="aa-hero" id="cmpHeadline" aria-live="polite"></h2>
           <p class="cmp-confidence" id="cmpConfidence"></p>
+          <div class="cmp-versus" id="cmpVersus"></div>
           <ul class="cmp-atwhat" id="cmpAtWhat"></ul>
         </section>
 
+        <section class="cmp-section" aria-labelledby="cmpSameHead">
+          <h2 class="aa-section-title cmp-same-title" id="cmpSameHead">Same task, side by side</h2>
+          <div id="cmpSame"></div>
+        </section>
+
+        <details class="cmp-all">
+          <summary>Full scorecard, categories and head to head</summary>
         <section class="aa-panel cmp-section" aria-labelledby="cmpScoreHead">
           <h2 class="visually-hidden" id="cmpScoreHead">Scorecard</h2>
           <table class="cmp-table" id="cmpScorecard" role="table"></table>
@@ -58,7 +66,7 @@
             <summary>More figures</summary>
             <table class="cmp-table cmp-table-more" id="cmpMore" role="table"></table>
           </details>
-          <p class="cmp-foot">These figures count rated games: the seeded season record plus every recorded vote.</p>
+          <p class="cmp-foot">Elo and win rate include the seeded season and every recorded vote. Judge score, time and cost are the seeded season's figures.</p>
         </section>
 
         <div class="cmp-duo cmp-section">
@@ -71,11 +79,7 @@
             <div class="aa-panel-body" id="cmpH2h"></div>
           </section>
         </div>
-
-        <section class="cmp-section" aria-labelledby="cmpSameHead">
-          <h2 class="aa-section-title cmp-same-title" id="cmpSameHead">Same task, side by side</h2>
-          <div id="cmpSame"></div>
-        </section>
+        </details>
       </div>
 
       <noscript><p class="aa-state aa-state-empty">Comparing agents needs JavaScript. The <a href="{{ url_for('pages.leaderboard') }}">leaderboard</a> has the same figures.</p></noscript>

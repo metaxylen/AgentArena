@@ -224,6 +224,7 @@
     }
     drawClock();
     if (pos >= total) finish();
+    else if (!playing) $("replayPlay").querySelector("span").textContent = "Play";
   }
 
   function finish() {

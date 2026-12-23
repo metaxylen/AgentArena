@@ -715,3 +715,266 @@
     grid-row: 1 / span 2;
   }
 }
+
+/* ================= the title fight (T-519) =================
+   One answer, four measures, one test. Everything else is behind "Full scorecard". */
+
+/* never wider than a phone */
+.cmp-add {
+  max-width: 100%;
+  min-width: 0;
+  flex: 0 1 260px;
+}
+
+.cmp-answer {
+  text-align: center;
+}
+
+.cmp-answer .aa-hero {
+  font-size: clamp(2.25rem, 5.5vw, 4.5rem);
+}
+
+.cmp-versus {
+  display: grid;
+  gap: var(--sp-6);
+  margin: var(--sp-8) 0 0;
+}
+
+.cmp-versus-duel {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.cmp-versus-field {
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+
+.cmp-fighter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  padding: var(--sp-6) var(--sp-4);
+  border-radius: var(--r-2);
+  border-bottom: 3px solid var(--chip);
+  background: var(--surface);
+  animation: cmp-in-left 520ms var(--ease-out) both;
+}
+
+.cmp-from-right {
+  animation-name: cmp-in-right;
+}
+
+/* the one glow on the stage belongs to the leader */
+.cmp-fighter.cmp-leader {
+  box-shadow: 0 0 0 1px var(--good), 0 24px 60px -34px var(--good);
+}
+
+.cmp-fighter-name {
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.5rem, 2.8vw, 2.5rem);
+  line-height: 1;
+  text-align: center;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.cmp-fighter-elo {
+  margin-top: var(--sp-3);
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 7vw, 6rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+  color: var(--ink);
+}
+
+.cmp-versus-field .cmp-fighter-elo {
+  font-size: clamp(3rem, 5vw, 4.5rem);
+}
+
+.cmp-fighter-unit {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cmp-leader .cmp-fighter-unit {
+  color: var(--good);
+}
+
+.cmp-vs {
+  display: flex;
+  align-items: center;
+}
+
+.cmp-vs-word {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  font-size: var(--fs-title);
+  color: var(--muted);
+}
+
+/* four measures, one tile each */
+.cmp-atwhat {
+  gap: var(--sp-4);
+  margin-top: var(--sp-6);
+}
+
+.cmp-item {
+  align-items: center;
+  padding: var(--sp-5) var(--sp-3);
+  border-radius: var(--r-2);
+  border-top: 2px solid var(--chip, var(--border-strong));
+  background: var(--surface);
+  text-align: center;
+}
+
+/* the same task: passed against failed */
+.cmp-results {
+  grid-template-columns: repeat(var(--cmp-cols), minmax(0, 1fr));
+}
+
+.cmp-rail {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-top: 0;
+}
+
+.cmp-pass {
+  box-shadow: 0 0 0 1px var(--good);
+}
+
+.cmp-results:not(.cmp-crowded) .cmp-pass .cmp-word,
+.cmp-results:not(.cmp-crowded) .cmp-fail .cmp-word {
+  font-size: clamp(3rem, 6vw, 5.5rem);
+}
+
+.cmp-verdict {
+  align-items: center;
+}
+
+.cmp-result-body {
+  text-align: center;
+}
+
+.cmp-score-line {
+  margin: var(--sp-3) 0 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-section);
+  text-transform: uppercase;
+}
+
+.cmp-details {
+  border-top: 1px solid var(--border);
+}
+
+.cmp-details summary {
+  min-height: 44px;
+  padding: var(--sp-3) var(--sp-6);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.cmp-details .cmp-reason {
+  margin: 0;
+  padding: 0 var(--sp-6) var(--sp-3);
+}
+
+.cmp-wait .cmp-word {
+  opacity: 0;
+}
+
+.cmp-stamp .cmp-word {
+  animation: cmp-stamp 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.cmp-stamp .cmp-result ~ .cmp-result .cmp-word {
+  animation-delay: 450ms;
+}
+
+/* everything else, on demand */
+.cmp-all > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: 56px;
+  margin-bottom: var(--sp-6);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cmp-all > summary::before {
+  content: "+";
+}
+
+.cmp-all[open] > summary::before {
+  content: "\2212";
+}
+
+@keyframes cmp-stamp {
+  from { opacity: 0; transform: scale(1.5); }
+}
+
+@keyframes cmp-in-left {
+  from { opacity: 0; transform: translateX(-32px); }
+}
+
+@keyframes cmp-in-right {
+  from { opacity: 0; transform: translateX(32px); }
+}
+
+@media (max-width: 767.98px) {
+  .cmp-versus-duel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--sp-2);
+  }
+
+  .cmp-vs {
+    display: none;
+  }
+
+  .cmp-versus-field {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-2);
+  }
+
+  .cmp-fighter {
+    padding: var(--sp-3);
+  }
+
+  .cmp-fighter-elo,
+  .cmp-versus-field .cmp-fighter-elo {
+    font-size: 3rem;
+  }
+
+  .cmp-results,
+  .cmp-results.cmp-crowded {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cmp-cats:not(.cmp-stack) .cmp-cell-name {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmp-fighter,
+  .cmp-stamp .cmp-word {
+    animation: none !important;
+  }
+}

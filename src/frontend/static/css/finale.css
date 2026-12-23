@@ -1,0 +1,231 @@
+/* AgentArena: the finale on the battle page (T-519). Result cards, the vote and the reveal,
+   layered on battle.css. A card says four things: who, passed or failed, the answer, the score.
+   One accent (the winner and your choice), red only for failed, lane colour only as identity. */
+
+.results-head { align-items: center; margin-bottom: var(--sp-4); }
+.results-title { font-size: 2rem; }
+.results-more { margin-left: auto; }
+.results-legend { display: none; flex-basis: 100%; }
+.results-panel.show-details .results-legend { display: block; }
+
+.result-card {
+  grid-row: span 4;
+  row-gap: var(--sp-4);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--lane-color);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 18px 36px -28px rgba(10, 14, 30, 0.6);
+  transition: opacity 0.2s ease-out, transform 0.25s var(--ease-out);
+}
+
+/* time, cost, steps and the judge's reason: on demand */
+.results-panel:not(.show-details) .result-reason,
+.results-panel:not(.show-details) .result-stats,
+.results-panel:not(.show-details) .result-model,
+.results-panel:not(.show-details) .score-bar-track { display: none; }
+.results-panel.show-details .result-card { grid-row: span 6; }
+
+.result-name { font-size: 1.75rem; }
+.result-points { margin: 0; }
+.results-panel.show-details .result-points { margin-bottom: var(--sp-2); }
+.verdict-score { font-size: 3rem; }
+.score-bar-fill.is-correct,
+.score-bar-fill.is-speed,
+.score-bar-fill.is-cost { box-shadow: none; }
+
+.result-check { font-size: 1.5rem; letter-spacing: 0.08em; }
+.result-check.is-pass,
+.result-check.is-judged { color: var(--muted); }
+.result-check.is-fail { color: var(--bad); }
+
+/* the judge's pick owns the stage */
+.result-card.is-winner {
+  border: 2px solid var(--good);
+  border-top-width: 6px;
+  box-shadow: 0 22px 54px -24px var(--good);
+}
+
+.result-card.is-winner::before { display: none; }
+.result-card.is-winner .result-check.is-pass,
+.result-card.is-winner .result-check.is-judged,
+.result-card.is-winner .verdict-score { color: var(--good); }
+.result-card.is-winner .verdict-score { font-size: 3.6rem; }
+
+.result-card.is-winner .result-pick:not(.result-yours) {
+  padding: 3px 10px;
+  color: var(--surface);
+  background: var(--good);
+  border-radius: 4px;
+}
+
+@media (min-width: 1200px) {
+  .result-cards[data-lanes="4"]:has(> :nth-child(1).is-winner) { grid-template-columns: 1.25fr 1fr 1fr 1fr; }
+  .result-cards[data-lanes="4"]:has(> :nth-child(2).is-winner) { grid-template-columns: 1fr 1.25fr 1fr 1fr; }
+  .result-cards[data-lanes="4"]:has(> :nth-child(3).is-winner) { grid-template-columns: 1fr 1fr 1.25fr 1fr; }
+  .result-cards[data-lanes="4"]:has(> :nth-child(4).is-winner) { grid-template-columns: 1fr 1fr 1fr 1.25fr; }
+}
+
+.result-card.is-yours { border-color: var(--ink); border-top-color: var(--lane-color); box-shadow: inset 0 0 0 1px var(--ink); }
+.result-card.is-yours.is-winner { border-color: var(--good); box-shadow: inset 0 0 0 1px var(--ink), 0 22px 54px -24px var(--good); }
+
+.result-model {
+  flex-basis: 100%;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.result-model:empty { display: none; }
+
+/* the cards arrive one after another, then each check lands */
+.results-in { animation: none; }
+.results-in .result-card { animation: fnRise 0.42s var(--ease-out) both; }
+.results-in .result-card:nth-child(2) { animation-delay: 0.07s; }
+.results-in .result-card:nth-child(3) { animation-delay: 0.14s; }
+.results-in .result-card:nth-child(4) { animation-delay: 0.21s; }
+.results-in .result-check { animation: fnStamp 0.3s var(--ease-out) 0.45s both; }
+
+/* ---------- the vote: one question, five choices ---------- */
+.vote-dock {
+  border: 1px solid var(--border-strong);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 -18px 48px -22px rgba(10, 14, 30, 0.45);
+}
+
+.vote-title { font-size: 1.75rem; }
+
+.vote-btn {
+  min-height: 62px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-width: 2px;
+  border-radius: 10px;
+  transition: transform 0.16s var(--ease-out), opacity 0.2s ease-out, border-color 0.15s ease;
+}
+
+.vote-btn:hover,
+.vote-btn:focus-visible {
+  border-color: var(--good);
+  transform: translateY(-3px);
+}
+
+/* the chosen button locks in while the vote is counted */
+.vote-grid.is-casting .vote-btn { opacity: 0.3; pointer-events: none; }
+
+.vote-grid.is-casting .vote-btn.is-locking {
+  opacity: 1;
+  border-color: var(--good);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 35%, transparent);
+  animation: fnLock 0.34s var(--ease-out) both;
+}
+
+/* aiming at a button puts the spotlight on its card */
+@media (hover: hover) and (min-width: 768px) {
+  .results-panel[data-aim="A"] .result-card:not(.lane-a),
+  .results-panel[data-aim="B"] .result-card:not(.lane-b),
+  .results-panel[data-aim="C"] .result-card:not(.lane-c),
+  .results-panel[data-aim="D"] .result-card:not(.lane-d) { opacity: 0.45; }
+
+  .results-panel[data-aim="A"] .result-card.lane-a,
+  .results-panel[data-aim="B"] .result-card.lane-b,
+  .results-panel[data-aim="C"] .result-card.lane-c,
+  .results-panel[data-aim="D"] .result-card.lane-d { transform: translateY(-6px); }
+}
+
+/* ---------- the reveal: names come out of the dark, one after another ---------- */
+.results-panel.is-revealing .result-card { animation: fnUnveil 0.55s var(--ease-out) var(--reveal-delay, 0ms) both; }
+.results-panel.is-revealing .result-who { animation: fnName 0.5s var(--ease-out) var(--reveal-delay, 0ms) both; }
+.results-panel.is-revealing .result-elo { animation: fnStamp 0.34s var(--ease-out) calc(var(--reveal-delay, 0ms) + 260ms) both; }
+.results-panel.is-revealing .result-check { animation: none; }
+
+.result-elo:not([hidden]) {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  letter-spacing: 0.02em;
+}
+
+/* a gain is the accent, a loss is quiet: red is kept for failed */
+.result-elo.is-down { color: var(--muted); }
+
+.vote-agreement { font-size: clamp(1.5rem, 3.2vw, 2.5rem); }
+.vote-dock.is-agree .vote-agreement { color: var(--good); }
+.vote-dock.is-revealing .vote-story { animation: fnSlam 0.4s var(--ease-out) var(--verdict-delay, 0ms) both; }
+
+@keyframes fnRise {
+  from { opacity: 0; transform: translateY(26px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fnStamp {
+  from { opacity: 0; transform: scale(1.8); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fnLock {
+  0% { transform: scale(1); }
+  40% { transform: scale(0.94); }
+  100% { transform: scale(1.05); }
+}
+
+@keyframes fnUnveil {
+  0% { filter: brightness(0.3); transform: none; }
+  45% { filter: brightness(1.2); transform: translateY(-10px); }
+  100% { filter: none; transform: none; }
+}
+
+@keyframes fnName {
+  from { opacity: 0; transform: translateY(14px) scale(1.25); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fnSlam {
+  from { opacity: 0; transform: scale(1.25); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 1280x720 projectors */
+@media (min-width: 992px) and (max-height: 760px) {
+  .results-head { margin-bottom: var(--sp-2); }
+  .results-title { font-size: 1.5rem; }
+  .result-card { row-gap: var(--sp-2); }
+  .result-name { font-size: 1.5rem; }
+  .verdict-score,
+  .result-card.is-winner .verdict-score { font-size: 2.4rem; }
+  .result-check { font-size: 1.25rem; }
+  .vote-btn { min-height: 48px; }
+  .vote-agreement { font-size: 1.6rem; }
+}
+
+@media (max-width: 767.98px) {
+  .vote-dock { border-radius: 12px 12px 0 0; }
+  .vote-btn { min-height: 52px; font-size: 1.2rem; }
+  .vote-title { font-size: 1.15rem; }
+  .verdict-score,
+  .result-card.is-winner .verdict-score { font-size: 2.6rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results-in .result-card,
+  .results-in .result-check,
+  .vote-grid.is-casting .vote-btn.is-locking,
+  .results-panel.is-revealing .result-card,
+  .results-panel.is-revealing .result-who,
+  .results-panel.is-revealing .result-elo,
+  .vote-dock.is-revealing .vote-story {
+    animation: none;
+  }
+
+  .result-card,
+  .vote-btn { transition: none; }
+
+  .vote-btn:hover,
+  .vote-btn:focus-visible { transform: none; }
+}
