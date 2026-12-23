@@ -76,7 +76,7 @@ def test_agents_shape_and_one_disabled(client):
 
 def test_leaderboard_shape_and_order(client):
     rows = client.get("/api/leaderboard").get_json()["rows"]
-    assert len(rows) == 7
+    assert len(rows) == 8
     keys = {
         "agent_id",
         "display_name",
