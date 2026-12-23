@@ -41,6 +41,7 @@ These URLs and base URLs were written from the providers' documentation as known
 - **Gemini**: sign in at Google AI Studio (https://aistudio.google.com), "Get API key", create a key in a new project. No billing account needed for the free tier.
 - **Groq**: create an account at https://console.groq.com, then "API Keys" and "Create API Key".
 - **OpenRouter**: create an account at https://openrouter.ai, then "Keys". Use only models whose id ends in `:free` so no credit is spent.
+  The two OpenRouter model ids in `data/agents.json` do not end in `:free`. Do not run them live with a funded account as they are; change the id to a `:free` variant first, if OpenRouter offers one.
 - **Ollama**: install from https://ollama.com, run `ollama pull llama3.1:8b`, keep `ollama serve` running; no key.
 
 ## Estimated cost

@@ -4,7 +4,7 @@ The backend part of the demo script and the numbers for the slides (T-605). T-60
 
 ## Numbers
 
-Measured on 2026-12-23 on the calm UI release branch. Re-run the commands on `main` before the demo and update the table.
+Measured on 2026-12-23. The counts change as work lands; each command gives the current value.
 
 | Number | Value | Command |
 |---|---|---|
@@ -65,11 +65,11 @@ Printed from `app.url_map`:
 
 ## Two-minute talk
 
-1. **One store, one lock.** All battles, votes and leaderboard rows live in `DemoStore` (`src/api/demo_store.py`). Flask serves requests on several threads, so every read and write goes through one `threading.RLock`; two votes at the same moment cannot both change the same Elo row.
-2. **A battle comes from its id.** `build_battle(battle_id, task, agents)` seeds its random choices with the battle id, so the same id, task and agents always give the same steps, answers and winner. That is why a restart can rebuild a battle from three numbers.
+1. **One store, one lock.** All battles, votes and leaderboard rows live in `DemoStore` (`src/api/demo_store.py`). Flask serves requests on several threads, so every read and write goes through one `threading.RLock`; two votes at the same moment are applied one after the other, so no update is lost.
+2. **A battle comes from its inputs.** `build_battle` seeds its random choices with a private random seed made for each new scripted battle (the warm-start battles use their id). The same inputs and seed always give the same steps, answers and winner, so a restart can rebuild a scripted battle.
 3. **Streaming.** `GET /api/battles/<id>/stream` replays the steps as Server-Sent Events. Each event has an id; a reload asks for `?resume=1`, so the race is joined where it is, and a client that sends `Last-Event-ID` continues from the next step. `?speed=` replays faster for the demo.
-4. **Saved to a file.** After every change the store writes each battle's inputs and votes to `instance/battles.json` (a temp file, then `os.replace`, so a crash never leaves half a file). On start it rebuilds the battles and replays the votes. `flask --app run demo-reset` empties it. After a change to the engine or a task, old saves may replay differently; reset clears them.
-5. **Scoring.** `src/api/services/scoring.py`: final score = 70 x correctness + 15 x speed + 15 x cost, where speed and cost are relative to the best correct answer, so a wrong answer gets nothing for being fast or cheap. Each vote moves Elo (K = 16) for every pair that includes the picked agent; a pair of two losers tells nothing and is skipped, and a tie moves every pair by half a win.
+4. **Saved to a file.** After every change the store writes each battle's inputs and votes to `instance/battles.json` (a temp file, then `os.replace`, so a crash never leaves half a file). On start it rebuilds the battles and replays the votes. `flask --app run demo-reset` empties it. After a change to the engine or a task, old saves may replay differently; reset clears them. Real-engine battles and the votes on them stay in memory only.
+5. **Scoring.** `src/api/services/scoring.py`: final score = 70 x correctness + 15 x speed + 15 x cost, where speed and cost are relative to the best correct answer, so a wrong answer gets nothing for being fast or cheap. Each vote moves Elo (K = 16) for every pair that includes the picked agent; a pair of two losers tells nothing and is skipped, and a tie moves every pair by half a win. A vote updates Elo, wins, losses, ties and win rate; the average score, time and cost on the leaderboard (and score per dollar) stay at their seeded values.
 6. **Errors.** Every `/api/` error is JSON with a `code` and a message, so the frontend can show what went wrong; pages keep their HTML error pages.
 
 ## Questions the professor may ask

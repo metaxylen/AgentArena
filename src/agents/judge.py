@@ -29,7 +29,12 @@ Reply with JSON only, exactly: {"verdicts": [{"label": "A", "score": 7, "reason"
 
 
 def expected_answer(task: dict) -> str | None:
-    """The reference: `expected_answer`, else the verified answer in the task's solution."""
+    """The reference: `expected_answer`, else the verified answer in the task's solution.
+
+    A visitor's task has none: its `solution` is the demo's placeholder text (S-03).
+    """
+    if task.get("submitted"):
+        return None
     expected = task.get("expected_answer")
     if expected is None:
         expected = (task.get("solution") or {}).get("answer")
@@ -47,9 +52,10 @@ def _numeric(answer: str, expected: str) -> bool:
         return False
     if abs(got - want) <= REL_TOLERANCE * max(abs(want), 1e-12):
         return True
-    # also equal when the answer, rounded to the reference's decimals, gives the reference
-    decimals = len(expected.split(".")[-1]) if "." in NUMBER.search(expected).group() else 0
-    return round(got, decimals) == round(want, decimals)
+    # also equal when the answer, rounded to the reference's decimals, gives the reference;
+    # a whole-number reference has none, so 3.4 is not 3
+    _, _, decimals = NUMBER.search(expected).group().partition(".")
+    return bool(decimals) and round(got, len(decimals)) == round(want, len(decimals))
 
 
 def check(check_type: str, answer: str | None, expected: str | None) -> bool | None:

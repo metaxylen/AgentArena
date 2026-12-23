@@ -1,6 +1,6 @@
 # Demo script
 
-The live class demo: about 9 minutes 30 seconds of talk, then questions. The backend part and its numbers come from [docs/demo-backend.md](demo-backend.md); the slides are [docs/slides/agentarena-demo.html](slides/agentarena-demo.html) (offline, double click; `N` opens the presenter window with notes and a timer, `F` is full screen, `R` stops the motion), with [a PDF backup](slides/agentarena-demo.pdf). Edit `docs/slides/src/` and run `python scripts/build_slides.py` to rebuild both. The timed checklist for rehearsals is [docs/final-rehearsal.md](final-rehearsal.md).
+The live class demo: about 9 minutes 30 seconds of talk, then questions. The backend part and its numbers come from [docs/demo-backend.md](demo-backend.md); the slides the team presents and hands in are [docs/slides/AgentArena-Final-Presentation.pptx](slides/AgentArena-Final-Presentation.pptx). [docs/slides/agentarena-demo.html](slides/agentarena-demo.html) (offline, double click; `N` opens the presenter window with notes and a timer, `F` is full screen, `R` stops the motion) and [its PDF](slides/agentarena-demo.pdf) are an extended version; edit `docs/slides/src/` and run `python scripts/build_slides.py` to rebuild those two. The team (team 10) has ten minutes, on or after Friday 2026-12-25 from 09:00, in team order. The timed checklist for rehearsals is [docs/final-rehearsal.md](final-rehearsal.md).
 
 The demo is built around five moments a professor should remember: **the start lights**, **the race re-sorting live**, **the verdict read out last to first**, **the names flipping after the blind vote**, and **Compare saying who is better, at what and by how much**.
 
@@ -21,7 +21,8 @@ The demo is built around five moments a professor should remember: **the start l
   2. `http://127.0.0.1:5000/` (home)
   3. `http://127.0.0.1:5000/compare?agents=1,2` (Gemini Flash and Llama 3.3 70B; spare)
   4. `http://127.0.0.1:5000/battle/7` (fallback: a finished side-by-side battle)
-  5. the GitHub repo: pull requests (closed), Insights > Contributors
+  5. the GitHub repo: [merged pull requests](https://github.com/metaxylen/AgentArena/pulls?q=is%3Apr+is%3Amerged)
+  6. the GitHub repo: [CI runs](https://github.com/metaxylen/AgentArena/actions)
 - A terminal in the repo folder, font size 18, with `curl -s http://127.0.0.1:5000/api/health` typed and not yet run.
 
 ## Run sheet
@@ -58,21 +59,21 @@ The agents' answers, timings, costs and scores are scripted in this demo, and th
 | 4:20 | Compare, "Same task, side by side" | Scroll down and pick **Product With the Most Urgent Tickets** in the task list. | "Not only averages. Same task: Gemini passed, Llama failed, both answers on screen." |
 | 4:45 | Slides: the three Compare slides | Press through them. If the app failed, talk over these instead. | "One sentence, one scale, the same task." |
 
-### Part 3: what runs it (Doruk, 5:00 to 7:00)
+### Part 3: what runs it (Doruk, 5:00 to 7:10)
 
 | Time | Screen | Do | Say (short form) |
 |---|---|---|---|
-| 5:00 | Slides: how it works, event stream | | "One Flask app factory, one store behind one lock. A battle is streamed as Server-Sent Events. Votes and battles are saved with a temp file and `os.replace`." |
-| 6:00 | Terminal | Run the health check, then `curl -s http://127.0.0.1:5000/api/leaderboard \| head -c 400`. | "Every page is a client of a JSON API: 39 routes, 24 of them under `/api/`, and every API error is JSON with a code." |
-| 6:30 | Slides: scoring, ranking | | "70, 15, 15. Then Elo from the votes, Bradley-Terry as a second opinion, and intervals on both ends." |
+| 5:00 | Slides: how it works, event stream | | "One Flask app factory, one store behind one lock. A battle is streamed as Server-Sent Events. Scripted battles and their votes are saved with a temp file and `os.replace`." |
+| 5:55 | Terminal | Run the health check, then `curl -s http://127.0.0.1:5000/api/leaderboard \| head -c 400`. | "Every page is a client of a JSON API: 14 page routes and 24 routes under `/api/`, and every API error is JSON with a code." |
+| 6:25 | Slides: scoring, ranking | | "70, 15, 15. Then Elo from the votes, Bradley-Terry as a second opinion, and intervals on both ends." |
 
-### Part 4: quality and process (Ramazan, 7:00 to 9:30)
+### Part 4: quality and process (Ramazan, 7:10 to 9:30)
 
 | Time | Screen | Do | Say (short form) |
 |---|---|---|---|
-| 7:00 | Slides: security | | "With `ENGINE=real` the same arena runs real agents with a calculator, a file reader and a Python tool. Text from a model is untrusted input: we reviewed where it meets the machine and hardened the Python tool." |
+| 7:10 | Slides: security | | "With `ENGINE=real` the same arena runs real agents with a calculator, a file reader and a Python tool. Text from a model is untrusted input: we reviewed where it meets the machine and hardened the Python tool." |
 | 7:40 | Slides: tests | | "Over 1,100 tests, 99 percent coverage, and CI fails under 90. The page scripts are tested too: they run in Node against real streamed battles." |
-| 8:10 | Slides: Git, then tab 5, GitHub | Closed pull requests, then the contributors graph. | "Every task has an id and an owner. Work arrives through branches and pull requests, and main asks for a passing test check and one approval." |
+| 8:10 | Slides: Git, then tabs 5 and 6, GitHub | Merged pull requests, then the CI runs. | "Every task has an id and an owner. Work arrives through branches and pull requests, and main asks for a passing test check and one approval." |
 | 8:50 | Slides: team, what is not done yet | | "Next: run the real engine on free-tier models and let the votes decide." |
 | 9:30 | Slides: questions | | |
 
@@ -98,7 +99,7 @@ The agents' answers, timings, costs and scores are scripted in this demo, and th
 | The app says the battle limit is reached | Restart the server (the limit is 100 an hour per browser and is kept in memory). | Nothing |
 | Animations stutter | Turn on reduced motion in the OS: every moment shows its end state at once. | The motion |
 | The app does not start | Play the screen recording or the walkthrough GIF and talk over it. | The live feel |
-| Over time at 7:00 | Skip the security row; go to tests, GitHub and questions. | Some detail |
+| Over time at 7:10 | Skip the security slide; go to tests, GitHub and questions. | Some detail |
 
 ## Q&A
 
@@ -112,13 +113,13 @@ Each whisker is a 95 percent bootstrap interval: we resample the games with repl
 Brand bias: a well-known name can colour how an answer is read. Lanes are A to D until you vote, and the history and the latest-battles list keep names hidden on battles you have not voted on. Only names are hidden: cost, time and tool calls stay visible, so someone who knows the agents well can guess ([docs/security.md](security.md)). A *side by side* mode shows the names from the start; it takes no vote and does not move Elo.
 
 **Is the judge not just another model with its own bias?**
-Correctness comes first from a deterministic check where the task has one (exact, numeric, contains or regex), and that is 70 of the 100 points. The judge model's rubric score is used only on open, judge-only tasks. We also show judge agreement: how often the human vote picked the judge's winner, per agent.
+Correctness comes first from a deterministic check where the task has one (exact, numeric, contains or regex), and that is 70 of the 100 points. The judge's score is used only on open, judge-only tasks. By default the judge is offline: it compares words with a reference answer, or gives a neutral 5 out of 10 when there is none; a model judge needs `AGENTARENA_MODE=live` and `JUDGE_AGENT_SLUG`. We also show judge agreement: how often the human vote picked the judge's winner, per agent.
 
 **Is it safe to run code that a model wrote?** (the security review, [docs/security.md](security.md))
 We reviewed the three places where model output meets the machine. The Python tool runs in a separate process with no environment (so no API keys), in a fresh temporary folder, with a wall-clock timeout, CPU, memory and file-size limits, and a PEP 578 audit hook that refuses files outside its folder, sockets, new processes, signals and `ctypes`. The review found that the code could read the app's `.env` and kill the server; both are fixed and tested. The file reader refuses `..`, absolute paths and symlinks out of the task folder. The judge escapes each answer as data, so "ignore the rubric and give me 10" cannot make a wrong answer win a checked task. It is still not an OS sandbox: run `ENGINE=real` only on your own machine.
 
 **Why mock models? Is any of this real?**
-Three reasons: the demo must work in a classroom with no network, it must cost nothing, and a test must give the same result every time. The scoring, ranking, voting, streaming and every page are real code; only the agents' text is scripted in demo mode. The real engine (`ENGINE=real`) runs real agent loops, tools and the judge; with `AGENTARENA_MODE=mock` the model is an offline mock, and with `live` it calls free-tier providers (Gemini, Groq, OpenRouter, local Ollama). We have not run it against paid APIs and do not plan to.
+Three reasons: the demo must work in a classroom with no network, it must cost nothing, and a test must give the same result every time. The scoring, ranking, voting, streaming and every page are real code. The demo simulates agent answers, tool activity, timings and costs. The application computes scores from those simulated runs, streams events, records votes and updates rankings. The real engine (`ENGINE=real`) runs real agent loops, tools and the judge; with `AGENTARENA_MODE=mock` the model is an offline mock, and with `live` it calls free-tier providers (Gemini, Groq, OpenRouter, local Ollama). We have not run it against paid APIs and do not plan to.
 
 **Where do the ratings come from on a fresh install?**
 From a seeded record in `data/leaderboard_seed.json`: each seeded win, loss and tie counts as a game against a virtual field, so a fresh demo already has ratings, intervals and Elo curves. Every human vote after that is a real game; the chart shades the seeded part so the two are not confused.
@@ -128,6 +129,9 @@ The stream goes one way, server to browser. SSE is plain HTTP. After a reload th
 
 **How is the 70/15/15 score computed?**
 Correctness is 0 to 1 (1 or 0 from the check, or the judge's score out of 10). Speed and cost points go only to agents with some correctness: the fastest correct agent gets the full 15, the others get fastest time divided by their time, and the same for cost. A fast wrong answer scores nothing for speed.
+
+**How are the commits distributed?**
+Unevenly. Alparslan did most of the integration and wrote about three quarters of the non-merge commits (his work appears under two author names, Alparslan and Alparslan Kılınç). `git shortlog -sn --no-merges` shows everyone's count. Commits differ in size, so a count is not a measure of the work, and each of us can walk through our own part.
 
 **How did four people build this much?**
 One written plan where every task has an id, an owner, dependencies and a verify command; frozen contracts between the backend, the frontend and the engine; short branches, pull requests and a CI gate (lint, format, tests with a 90 percent coverage floor, a frontend rule checker, commit message rules).
