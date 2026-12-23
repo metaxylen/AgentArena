@@ -260,14 +260,15 @@
 
   var historySlug = null;
   var historyCategory = "all";
+  var historyRun = 0; /* the newest history request: older answers and errors are dropped */
 
   function renderHistory() {
     var box = $("agentEloChart");
     if (!box || !historySlug) return;
     api.showLoading(box, "Loading the Elo history\u2026");
-    var category = historyCategory;
-    api.eloHistory.load(category).then(function (data) {
-      if (category !== historyCategory) return;
+    var run = ++historyRun;
+    api.eloHistory.load(historyCategory).then(function (data) {
+      if (run !== historyRun) return;
       api.eloHistory.chart(box, data, { focus: historySlug, height: 260 });
       var me = data.agents.filter(function (a) { return a.slug === historySlug; })[0];
       var note = $("agentEloNote");
@@ -277,6 +278,7 @@
         note.textContent = "Peak " + int.format(peak) + " \u00b7 " + votes + (votes === 1 ? " vote" : " votes") + " on this board";
       }
     }).catch(function () {
+      if (run !== historyRun) return;
       api.showError(box, "The Elo history could not be loaded.", renderHistory);
     });
   }

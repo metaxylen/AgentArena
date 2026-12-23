@@ -69,14 +69,48 @@
     };
   }
 
-  /* the headline ranks by Elo; rows are the selected agents' leaderboard rows */
+  /* the headline ranks by Elo; rows are the selected agents' leaderboard rows. `tied` share the
+     top rating and `behind` are the rest; `overlapping` are the rivals whose 95% interval
+     reaches the leader's and `clearOf` those it does not */
   function verdict(rows) {
     var ranked = rows.slice().sort(function (a, b) { return b.elo - a.elo; });
     var lead = ranked[0];
     var next = ranked[1];
     var margin = lead.elo - next.elo;
-    var settled = lead.elo_ci_low == null || next.elo_ci_high == null ? null : lead.elo_ci_low > next.elo_ci_high;
-    return { lead: lead, next: next, margin: margin, level: margin < 1, settled: margin < 1 ? false : settled, several: rows.length > 2 };
+    var tied = ranked.filter(function (r) { return lead.elo - r.elo < 1; });
+    var rivals = ranked.slice(1);
+    var known = lead.elo_ci_low != null && rivals.every(function (r) { return r.elo_ci_high != null; });
+    var clearOf = known ? rivals.filter(function (r) { return lead.elo_ci_low > r.elo_ci_high; }) : [];
+    var overlapping = known ? rivals.filter(function (r) { return clearOf.indexOf(r) < 0; }) : [];
+    var settled = !known ? null : margin >= 1 && !overlapping.length;
+    return {
+      lead: lead, next: next, margin: margin, level: margin < 1, settled: settled,
+      several: rows.length > 2, tied: tied, behind: ranked.slice(tied.length), clearOf: clearOf, overlapping: overlapping
+    };
+  }
+
+  function listed(names) {
+    return names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+  }
+
+  /* the line under the headline; with three or four agents it says which of them it is about */
+  function confidenceText(v, nameOf) {
+    function names(rows) { return listed(rows.map(function (r) { return nameOf(r.agent_id); })); }
+    if (v.level) {
+      if (!v.several) return v.settled === null ? "" : "Their 95% intervals overlap, so neither is ahead yet.";
+      if (!v.behind.length) return "None of them is ahead of the others.";
+      return listed(v.behind.map(function (r) {
+        return nameOf(r.agent_id) + " is " + Math.round(v.lead.elo - r.elo) + " Elo behind";
+      })) + ".";
+    }
+    if (v.settled === null) return "";
+    if (!v.several) {
+      return v.settled ? "Clear lead: the 95% intervals do not overlap."
+        : "Intervals overlap, so this lead is not settled yet.";
+    }
+    if (v.settled) return "Clear lead: its 95% interval is above all the others.";
+    if (!v.clearOf.length) return "Its 95% interval overlaps " + names(v.overlapping) + ", so this lead is not settled yet.";
+    return "Clear of " + names(v.clearOf) + ", but its interval overlaps " + names(v.overlapping) + ": first place is not settled yet.";
   }
 
   /* the battles to show under "Same task": one per task, newest first, with every selected agent;
@@ -257,18 +291,16 @@
     var head = $("cmpHeadline");
     head.textContent = "";
     if (v.level) {
-      head.textContent = "Level on Elo";
+      head.textContent = v.behind.length
+        ? listed(v.tied.map(function (r) { return byId(r.agent_id).name; })) + " are level on Elo"
+        : "Level on Elo";
     } else {
       var lead = el("span", "cmp-lead", byId(v.lead.agent_id).name);
       lead.style.setProperty("--chip", byId(v.lead.agent_id).color);
       add(head, lead, document.createTextNode(" leads " + (v.several ? byId(v.next.agent_id).name + " " : "") + "by "),
         el("span", "cmp-margin", int.format(v.margin) + " Elo"));
     }
-    var confidence = $("cmpConfidence");
-    if (v.settled === null) confidence.textContent = "";
-    else if (v.level) confidence.textContent = "Their 95% intervals overlap, so neither is ahead yet.";
-    else confidence.textContent = v.settled ? "Clear lead: the 95% intervals do not overlap."
-      : "Intervals overlap, so this lead is not settled yet.";
+    $("cmpConfidence").textContent = confidenceText(v, function (id) { return byId(id).name; });
     var scope = state.category === "all" ? "All categories" : AA.categoryLabels[state.category] + " tasks only";
     $("cmpScope").textContent = scope;
     renderAtWhat(rows);
@@ -287,7 +319,15 @@
       var result = compare(rows.map(function (r) { return r[item.key]; }), spec.digits, spec.low);
       var li = add(el("li", "cmp-item"), el("span", "aa-label", item.label));
       var leaders = result.leaders || [];
-      if (leaders.length === 1 && result.margin !== null) {
+      var measured = rows.filter(function (r) { return r[item.key] != null; }).length;
+      if (!measured) {
+        add(li, el("span", "cmp-figure cmp-figure-level", "No data"));
+      } else if (measured === 1) {
+        /* nothing to be level with or ahead of: the one figure, and whose it is */
+        var only = rows[leaders[0]];
+        add(li, named("cmp-who", byId(only.agent_id)), el("span", "cmp-figure", value(item.key, only[item.key])),
+          el("span", "cmp-unit", "Only one with data"));
+      } else if (leaders.length === 1 && result.margin !== null) {
         var agent = byId(rows[leaders[0]].agent_id);
         add(li, named("cmp-who", agent), el("span", "cmp-figure", item.figure(result.margin)), el("span", "cmp-unit", item.unit));
       } else {
@@ -489,7 +529,7 @@
       });
       add(box, duel, el("p", "cmp-h2h-note", met
         ? plural(c.games, "blind vote") + " between them" + (c.ties ? ", " + plural(c.ties, "tie") : "")
-        : "Never met. No blind vote has had both of them yet."));
+        : "No head-to-head votes yet. A vote counts for two agents when it picks one of them, or is a tie."));
       return;
     }
     var table = el("table", "cmp-grid");
@@ -509,7 +549,7 @@
         var td = el("td");
         var c = a === b ? null : cell(a, b);
         if (a === b) add(td, el("span", "cmp-hint", "—"));
-        else if (!c || !c.games) add(td, el("span", "cmp-hint", "Never met"));
+        else if (!c || !c.games) add(td, el("span", "cmp-hint", "No votes yet"));
         else add(td, el("span", "cmp-value" + (c.wins > c.losses ? " aa-best" : ""), c.wins + " : " + c.losses),
           el("span", "cmp-hint", plural(c.games, "vote")));
         add(tr, td);
@@ -701,7 +741,12 @@
     var top = el("button", "btn btn-primary btn-go", "Compare the top two");
     top.type = "button";
     top.addEventListener("click", function () {
-      board(state.category).then(function (rows) { setIds(topTwo(rows), "cmpAdd"); });
+      var run = state.run;
+      board(state.category).then(function (rows) {
+        if (run === state.run) setIds(topTwo(rows), "cmpAdd"); /* unless the visitor has moved on */
+      }).catch(function (err) {
+        if (run === state.run) AA.showError($("cmpStatus"), "The comparison could not be loaded. " + err.message, load);
+      });
     });
     add(status, add(box, top));
   }
@@ -774,14 +819,24 @@
     });
   }
 
+  /* the opening pair of the category on screen: one picked while it loads starts over */
+  function openingPair() {
+    var category = state.category;
+    return defaultPair(category).then(function (ids) {
+      return category === state.category ? ids : openingPair();
+    });
+  }
+
   function start() {
     Promise.all([AA.loadAgents(), board("all")]).then(function (got) {
       state.agents = got[0];
       var query = parseQuery(window.location.search, state.agents.map(function (a) { return a.id; }));
       state.category = query.category;
       AA.chips.press($("cmpCategories"), "data-category", state.category);
-      var pick = query.ids ? Promise.resolve(query.ids) : defaultPair(state.category);
+      state.choosing = !query.ids;
+      var pick = query.ids ? Promise.resolve(query.ids) : openingPair();
       return pick.then(function (ids) {
+        state.choosing = false;
         state.ids = ids;
         if (query.dropped) {
           $("cmpNote").textContent = "Some agents in the address were left out: unknown, repeated or more than four.";
@@ -798,7 +853,7 @@
 
   AA.chips.bind($("cmpCategories"), "data-category", function (category) {
     state.category = category;
-    if (!state.agents.length) return;
+    if (!state.agents.length || state.choosing) return;
     writeAddress();
     load();
   });

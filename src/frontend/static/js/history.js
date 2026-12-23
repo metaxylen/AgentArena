@@ -9,7 +9,7 @@
   var LIMIT = 20;
   var dec1 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-  var state = { status: "finished", category: "", page: 1, total: 0 };
+  var state = { status: "finished", category: "", page: 1, total: 0, run: 0 };
 
   function $(id) { return document.getElementById(id); }
 
@@ -137,7 +137,9 @@
     var q = "status=" + state.status + "&limit=" + LIMIT + "&offset=" + (state.page - 1) * LIMIT;
     if (state.category) q += "&category=" + encodeURIComponent(state.category);
     syncUrl();
+    var run = ++state.run; /* an answer that arrives after a newer request is dropped */
     return api.fetchJson("/api/battles/history?" + q).then(function (body) {
+      if (run !== state.run) return;
       state.total = body.total;
       /* a page past the end (an old link, or the last battle left this filter): go to the last page */
       if (!body.battles.length && body.total && state.page > 1) {
@@ -153,6 +155,7 @@
       }
       renderPager();
     }).catch(function (err) {
+      if (run !== state.run) return;
       api.showError(list, "The history could not be loaded. " + err.message, load);
     });
   }

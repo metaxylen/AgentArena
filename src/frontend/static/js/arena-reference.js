@@ -118,14 +118,14 @@
     tr.appendChild(th("Model", "lb-col-agent"));
     tr.appendChild(th("Score (95% CI)"));
     if (isAgent) {
-      var hCost = th("Cost per task", "lb-num");
+      var hCost = th("Median cost per task", "lb-num");
       hCost.classList.add("lb-arena-cost");
       tr.appendChild(hCost);
     }
     var hObs = th(board.obsLabel, "lb-num");
     hObs.classList.add("lb-extra");
     tr.appendChild(hObs);
-    if (isAgent) tr.appendChild(th("Output tokens", "lb-num lb-extra"));
+    if (isAgent) tr.appendChild(th("Median output tokens per task", "lb-num lb-extra"));
     head.appendChild(tr);
 
     /* body */
