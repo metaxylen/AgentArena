@@ -461,3 +461,81 @@
     font-size: var(--fs-body);
   }
 }
+
+/* ---------- the driver's profile (T-519): the agent's own light, its position and its name ---------- */
+.ag-head {
+  align-items: center;
+  min-height: 250px;
+  padding: var(--sp-8) var(--sp-8) var(--sp-8) var(--sp-8);
+  overflow: visible;
+  border-radius: var(--r-2);
+  border-bottom: 4px solid var(--chip);
+  background: var(--surface);
+}
+
+.ag-head::before {
+  top: 0;
+  bottom: 0;
+  width: 10px;
+}
+
+.ag-head .aa-title {
+  font-size: clamp(2.75rem, 7vw, 6rem);
+  line-height: 0.95;
+  animation: ag-in 560ms var(--ease-out) both;
+}
+
+.ag-title {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* the position stands in front of the name, the size of a car number */
+.ag-pos {
+  order: -1;
+}
+
+.ag-pos-num {
+  font-size: clamp(3.5rem, 8vw, 7rem);
+  font-style: italic;
+  color: var(--ink);
+}
+
+.ag-figures li {
+  position: relative;
+}
+
+.ag-figures {
+  animation: ag-in 560ms 120ms var(--ease-out) both;
+}
+
+.ag-fig-value,
+.ag-figures li:not(.ag-fig-elo) .ag-fig-value {
+  font-size: clamp(3rem, 6vw, 5rem);
+  min-height: clamp(3rem, 6vw, 5rem);
+}
+
+.ag-fig-elo .ag-fig-value {
+  font-size: clamp(3.5rem, 7vw, 6rem);
+}
+
+@keyframes ag-in {
+  from { opacity: 0; transform: translateX(-32px); }
+}
+
+@media (max-width: 767.98px) {
+  .ag-head {
+    padding: var(--sp-5) var(--sp-4) var(--sp-5) var(--sp-5);
+  }
+
+  .ag-head::before {
+    width: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-head .aa-title,
+  .ag-figures {
+    animation: none;
+  }
+}
