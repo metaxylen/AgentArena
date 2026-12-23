@@ -736,6 +736,11 @@
     width: 30px;
   }
 
+  /* a narrower chequered edge, clear of the checkbox */
+  #leaderboardTable tbody tr.lb-leader > td:first-child {
+    background-size: 4px 4px;
+  }
+
   #leaderboardTable .lb-pick-label {
     min-width: 24px;
   }

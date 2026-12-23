@@ -42,7 +42,7 @@ The agents' answers, timings, costs and scores are scripted in this demo, and th
 | 1:20 | Battle page | **Moment 1: the start lights.** | Say nothing until the lights go out. |
 | 1:24 | Battle page | **Moment 2: the race**, about 11 seconds. Point at the running order. | "Each lane is one agent. The order changes as they overtake, and cost and time tick up live." |
 | 1:35 | Battle page | **Moment 3: the verdict.** It opens by itself and reads last place first. | "The judge: 70 points for being right, 15 for speed, 15 for cost. Last place first, like a race result." |
-| 1:45 | Result cards | Open **How they got there**, then click a closed `python_exec` step in one lane. | "Every step is kept: what it thought, which tool it called, what came back." |
+| 1:45 | Result cards | Open **How they got there**, then click any closed step in one lane. | "Every step is kept: what it thought, which tool it called, what came back." |
 | 2:05 | Result cards | Click **How they got there** again to close it. | "Yiğit takes the vote." |
 
 ### Part 2: the vote and the comparison (Yiğit, 2:20 to 5:00)
