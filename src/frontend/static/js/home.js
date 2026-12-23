@@ -501,7 +501,7 @@
     if (was === i) return;
     row.style.setProperty("--pos", String(i));
     if (!reduced && row.animate) {
-      row.animate([{ opacity: 0, translate: "0 " + (was > i ? 14 : -14) + "px" }, { opacity: 1, translate: "0 0" }],
+      row.animate([{ opacity: 0.35, translate: "0 " + (was > i ? 14 : -14) + "px" }, { opacity: 1, translate: "0 0" }],
         { duration: 320, easing: "ease-out" });
     }
   }
