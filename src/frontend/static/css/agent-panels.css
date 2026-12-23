@@ -4,6 +4,7 @@
    opacity only, and only for events that just happened (.is-live). */
 
 .battle-lanes-grid .battle-lane {
+  position: relative; /* the replay page does not load battle-broadcast.css */
   --lane-glow: color-mix(in srgb, var(--lane-color) 13%, transparent);
   height: clamp(460px, 66vh, 580px);
   border: 1px solid color-mix(in srgb, var(--lane-color) 24%, var(--border));
@@ -43,10 +44,10 @@
   background: var(--bg);
 }
 
-.battle-lanes-grid.has-hot .battle-lane::after { opacity: 0.16; }
-[data-bs-theme="dark"] .battle-lanes-grid.has-hot .battle-lane::after { opacity: 0.3; }
-.battle-lanes-grid.has-hot .battle-lane.is-hot::after,
-[data-bs-theme="dark"] .battle-lanes-grid.has-hot .battle-lane.is-hot::after { opacity: 0; }
+.battle-lanes-grid.has-hot:has(.is-hot) .battle-lane::after { opacity: 0.16; }
+[data-bs-theme="dark"] .battle-lanes-grid.has-hot:has(.is-hot) .battle-lane::after { opacity: 0.3; }
+.battle-lanes-grid.has-hot:has(.is-hot) .battle-lane.is-hot::after,
+[data-bs-theme="dark"] .battle-lanes-grid.has-hot:has(.is-hot) .battle-lane.is-hot::after { opacity: 0; }
 .battle-lanes-grid .battle-lane.is-hot::before,
 .battle-lanes-grid .battle-lane.is-winner::before { opacity: 1; }
 
@@ -407,8 +408,8 @@
 
 @media (max-width: 991.98px) {
   .battle-lanes-grid .battle-lane { height: 500px; }
-  .battle-lanes-grid.has-hot .battle-lane::after,
-  [data-bs-theme="dark"] .battle-lanes-grid.has-hot .battle-lane::after { opacity: 0; }
+  .battle-lanes-grid.has-hot:has(.is-hot) .battle-lane::after,
+  [data-bs-theme="dark"] .battle-lanes-grid.has-hot:has(.is-hot) .battle-lane::after { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -433,3 +434,9 @@
 .battle-lane .step-card:not([open]) .step-card-head::after { margin-left: auto; }
 .battle-lane .step-card:not([open]) .step-card-title { flex-shrink: 0; }
 .battle-lane .tool-screen .step-code { max-height: 23em; }
+
+/* narrow columns: the header already counts the tokens */
+@media (min-width: 992px) {
+  .battle-lanes-grid[data-lanes="4"] .step-card-thinking .step-card-aside { display: none; }
+  .battle-lanes-grid[data-lanes="4"] .step-card-thinking .step-card-head::after { margin-left: auto; }
+}
