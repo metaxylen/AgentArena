@@ -117,7 +117,7 @@
     list.textContent = "";
     var lo = o.elo_ci_low, hi = o.elo_ci_high;
     var span = Math.max(40, hi - lo);
-    var eloFig = figure("Elo", int.format(o.elo), "95% interval " + int.format(lo) + " to " + int.format(hi),
+    var eloFig = o.unranked ? figure("Elo", "\u2013", "not rated yet: under 10 votes") : figure("Elo", int.format(o.elo), "95% interval " + int.format(lo) + " to " + int.format(hi),
       whisker(o.elo, lo, hi, [lo - span * 0.6, hi + span * 0.6], card.agent.color, 220));
     eloFig.classList.add("ag-fig-elo");
     list.appendChild(eloFig);
@@ -135,7 +135,7 @@
     /* T-604-B: 0.0% from two votes reads as a bug, so a small sample says what it needs */
     var enough = o.judge_agreement_votes == null || o.judge_agreement_votes >= o.judge_agreement_min_votes;
     [
-      ["Rank range", o.rank_low === o.rank_high ? String(o.rank_low) : o.rank_low + "\u2013" + o.rank_high, "places the interval allows"],
+      ["Rank range", o.unranked ? "\u2013" : o.rank_low === o.rank_high ? String(o.rank_low) : o.rank_low + "\u2013" + o.rank_high, o.unranked ? "not ranked under 10 votes" : "places the interval allows"],
       ["Bradley-Terry", o.bt_rating == null ? "\u2013" : int.format(o.bt_rating), "fitted to every game"],
       ["Time per task", none ? "\u2013" : dec1.format(o.avg_duration_ms / 1000) + "s", "agent clock"],
       ["Cost per task", none ? "\u2013" : usd4.format(o.avg_cost_usd), "model tokens"],

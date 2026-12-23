@@ -9,6 +9,7 @@ decides right or wrong.
 import json
 import random
 import re
+import statistics
 from pathlib import Path
 
 from src.agents.judge import check
@@ -48,6 +49,21 @@ def _outcome(task, run):
         return "error"
     expected = task.get("expected_answer", task["solution"]["answer"])
     return "right" if check(task["check_type"], run["answer"], str(expected)) else "wrong"
+
+
+def recording_summary(runs, tasks, slug):
+    """What the recordings alone say about one agent: tasks solved, median time and cost."""
+    by_id = {t["id"]: t for t in tasks}
+    mine = [r for (agent, _), r in runs.items() if agent == slug]
+    if not mine:
+        return {}
+    costs = [r["cost_usd"] for r in mine if r["cost_usd"] is not None]
+    return {
+        "solved": sum(_outcome(by_id[r["task_id"]], r) == "right" for r in mine),
+        "recorded_runs": len(mine),
+        "median_duration_ms": round(statistics.median(r["wall_seconds"] for r in mine) * 1000),
+        "median_cost_usd": round(statistics.median(costs), 6) if costs else None,
+    }
 
 
 def _events(run, label, outcome):

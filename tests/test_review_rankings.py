@@ -485,7 +485,8 @@ def test_the_board_never_counts_up_from_a_rating_that_did_not_exist(app):
     later = _finish(other, task_id=2)
     _vote_for(other, later, lanes[1])
     rows = _get(mine, "/api/leaderboard?category=all")["rows"]
-    assert _elo_cells(mine, battle_id) == {r["slug"]: f"{r['elo']:,}" for r in rows}
+    ranked = [r for r in rows if not r.get("unranked")]
+    assert _elo_cells(mine, battle_id) == {r["slug"]: f"{r['elo']:,}" for r in ranked}
 
 
 @needs_node

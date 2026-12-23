@@ -127,7 +127,8 @@
   function loadLeaderboard(category, rankBy) {
     var url = "/api/leaderboard?category=" + encodeURIComponent(category || "all");
     if (rankBy && rankBy !== "elo") url += "&rank_by=" + encodeURIComponent(rankBy);
-    return fetchJson(url).then(function (b) { return b.rows.map(toRow); });
+    /* unranked: a recorded agent with too few votes; it has its own group, never a place */
+    return fetchJson(url).then(function (b) { return b.rows.filter(function (r) { return !r.unranked; }).map(toRow); });
   }
 
   /* "2026-12-13T10:15:02Z" -> "5 min ago", "yesterday", "3 Dec" */

@@ -19,7 +19,7 @@ from pathlib import Path
 from . import persistence
 from .demo_battles import VISITOR_SOLUTION, build_battle
 from .live_battles import LiveBattles
-from .recorded import build_recorded_battle, load_runs
+from .recorded import build_recorded_battle, load_runs, recording_summary
 from .services import scoring
 
 log = logging.getLogger(__name__)
@@ -35,6 +35,7 @@ WARM_VOTE_SPACING_S = 900
 # The visitor recorded with warm-start votes and with saved votes from before T-208; a real
 # visitor id is 16 hex digits (`secrets.token_hex(8)`), so it can never be "demo".
 DEMO_VISITOR = "demo"
+MIN_RANKED_VOTES = 10  # a recorded agent with fewer is shown but not ranked
 REPLAY_CAP_MS = 13_000  # the slowest lane of a replayed recording
 RATE_WINDOW_S = 3600  # battles per visitor are counted over the last hour (T-208)
 
@@ -222,7 +223,7 @@ class DemoStore(LiveBattles):
     def _rated(self, rows):
         """Leaderboard rows without the recorded agents nobody has rated: they have no curve
         and no head-to-head record to draw."""
-        return [r for r in rows if r["battles"] or not r.get("recorded")]
+        return [r for r in rows if not r.get("unranked")]
 
     def pace(self, battle_id):
         """Stretch of the agent clock on screen. A recording plays in real time at most, and a
@@ -1206,7 +1207,8 @@ class DemoStore(LiveBattles):
                         scoring.quality_per_dollar(rows[-1]["avg_score"], qpd) if qpd else None
                     )
                     if not battles:
-                        rows[-1].update(
-                            rank_low=None, rank_high=None, win_rate=None, vote_win_rate=None
-                        )
+                        rows[-1].update(win_rate=None, vote_win_rate=None)
+                    if battles < MIN_RANKED_VOTES:
+                        rows[-1].update(unranked=True, rank_low=None, rank_high=None)
+                        rows[-1].update(recording_summary(self._runs, self._tasks, slug))
             return scoring.sort_rows(rows, rank_by)

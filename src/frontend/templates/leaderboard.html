@@ -22,7 +22,18 @@
       <div id="viewOurs" role="tabpanel" aria-labelledby="tabOurs" tabindex="0">
         {%- with demo_note = "Ratings and win rates come from a seeded season, simulated battles and visitor votes. They do not rank the models named." %}
         {% include "_demo_note_results.html" %}
-        <p class="demo-note small text-body-secondary">Claude, GPT and Gemini agents replay recorded real runs (23 December 2026). They start at 1000 with no games and are rated only against each other.</p>
+        {%- if unranked %}
+        <section class="aa-panel p-3 mb-3" aria-labelledby="unrankedHeading">
+          <h2 id="unrankedHeading" class="h6 mb-1">Recorded real runs, not rated yet</h2>
+          <p class="small text-body-secondary mb-2">Replays of 23 December 2026, not live API calls. Ranked from 10 votes each. All categories.</p>
+          <ul class="list-unstyled row row-cols-2 row-cols-lg-4 g-2 mb-0">
+            {%- for r in unranked %}
+            <li class="col small"><a class="fw-semibold" href="/agents/{{ r.agent_id }}">{{ r.display_name }}</a><br>
+              Elo &ndash; &middot; solved {{ r.solved }} of {{ r.recorded_runs }}<br>median {{ "%.1f"|format(r.median_duration_ms / 1000) }}s</li>
+            {%- endfor %}
+          </ul>
+        </section>
+        {%- endif %}
         {%- endwith %}
         <div id="ehArrival" class="eh-arrival" role="status" aria-live="polite" hidden></div>
         <div class="lb-toolbar">
@@ -90,7 +101,7 @@
               <tbody id="leaderboardBody"></tbody>
             </table>
           </div>
-          <p class="lb-foot">Elo and win rate include the seeded season and every recorded vote. Judge score, time and cost are the seeded season's figures. The small range beside a place is where the 95% intervals allow that agent to finish.</p>
+          <p class="lb-foot">In this table, Elo and win rate include the seeded season and every recorded vote. Judge score, time and cost are the seeded season's figures. The small range beside a place is where the 95% intervals allow that agent to finish.</p>
         </section>
 
         <section class="aa-panel aa-stack-gap eh-panel" aria-labelledby="historyHeading">

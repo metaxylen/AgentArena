@@ -115,3 +115,13 @@ def test_the_published_recordings_hold_nothing_from_the_machine_they_were_made_o
     text = (DATA / "recorded_runs.json").read_text(encoding="utf-8").lower()
     for private in ("skill.md", "orchestration", "subagent", "/users/", "~/.", "@gmail"):
         assert private not in text
+
+
+def test_under_ten_votes_a_recorded_agent_is_shown_but_not_ranked(client):
+    rows = [r for r in client.get("/api/leaderboard").get_json()["rows"] if r.get("unranked")]
+    assert {r["slug"] for r in rows} == SLUGS
+    assert all(r["rank_low"] is None and r["recorded_runs"] == 11 for r in rows)
+    history = client.get("/api/leaderboard/history").get_json()["agents"]
+    assert not SLUGS & {a["slug"] for a in history}
+    page = client.get("/leaderboard").get_data(as_text=True)
+    assert "not rated yet" in page and "solved 11 of 11" in page

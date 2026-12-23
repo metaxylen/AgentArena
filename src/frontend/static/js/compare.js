@@ -238,6 +238,12 @@
 
   function board(category) {
     return get("/api/leaderboard?category=" + category).then(function (b) {
+      /* too few votes to rate: compare what the recordings measured instead */
+      b.rows.forEach(function (r) {
+        if (!r.unranked) return;
+        Object.assign(r, { bt_rating: null, win_rate: null, avg_score: null,
+          avg_duration_ms: r.median_duration_ms, avg_cost_usd: r.median_cost_usd });
+      });
       var byId = {};
       b.rows.forEach(function (r) { byId[r.agent_id] = r; });
       return byId;
@@ -306,7 +312,7 @@
     node.style.setProperty("--chip", agent.color);
     var link = el("a", "cmp-fighter-name", agent.name);
     link.href = "/agents/" + agent.id;
-    add(node, link, el("strong", "cmp-fighter-elo", int.format(row.elo)), el("span", "cmp-fighter-unit", isLeader ? "Elo, leader" : "Elo"));
+    add(node, link, el("strong", "cmp-fighter-elo", row.unranked ? "\u2013" : int.format(row.elo)), el("span", "cmp-fighter-unit", isLeader ? "Elo, leader" : "Elo"));
     return node;
   }
 
@@ -332,9 +338,16 @@
 
   function renderAnswer(rows) {
     var v = verdict(rows);
+    var unrated = rows.some(function (r) { return r.unranked; });
+    if (unrated) v.level = true;
     var head = $("cmpHeadline");
     head.textContent = "";
-    if (v.level) {
+    var scripted = $("cmpScripted"), recorded = $("cmpRecorded");
+    if (scripted) scripted.hidden = state.ids.every(function (id) { return byId(id).recorded; });
+    if (recorded) recorded.hidden = !state.ids.some(function (id) { return byId(id).recorded; });
+    if (unrated) {
+      head.textContent = "Too few votes to compare ratings";
+    } else if (v.level) {
       head.textContent = v.behind.length
         ? listed(v.tied.map(function (r) { return byId(r.agent_id).name; })) + " are level on Elo"
         : "Level on Elo";
@@ -346,7 +359,10 @@
       add(head, lead, document.createTextNode(" leads " + (v.several ? byId(v.next.agent_id).name + " " : "") + "by "),
         el("span", "cmp-margin", int.format(v.margin) + " Elo"));
     }
-    $("cmpConfidence").textContent = confidenceText(v, function (id) { return byId(id).name; });
+    $("cmpConfidence").textContent = !unrated ? confidenceText(v, function (id) { return byId(id).name; })
+      : rows.filter(function (r) { return r.unranked; }).map(function (r) {
+        return byId(r.agent_id).name + " solved " + r.solved + " of " + r.recorded_runs;
+      }).join(", ") + ". Time and cost are medians of the recorded runs.";
     var scope = state.category === "all" ? "All categories" : AA.categoryLabels[state.category] + " tasks only";
     $("cmpScope").textContent = scope;
     renderVersus(rows, v);
@@ -450,13 +466,15 @@
     var body = add(el("tbody"));
 
     var elos = compare(rows.map(function (r) { return r.elo; }), 0, false);
-    if (verdict(rows).level) elos.best = [];
+    var unrated = rows.some(function (r) { return r.unranked; });
+    if (verdict(rows).level || unrated) elos.best = [];
     var lows = rows.map(function (r) { return r.elo_ci_low == null ? r.elo : r.elo_ci_low; });
     var highs = rows.map(function (r) { return r.elo_ci_high == null ? r.elo : r.elo_ci_high; });
     var floor = Math.min.apply(null, lows) - 10;
     var span = Math.max.apply(null, highs) + 10 - floor;
     function at(v) { return ((v - floor) / span) * 100 + "%"; }
-    tableRow(body, 0, "Elo", "with 95% interval", function (i, td) {
+    tableRow(body, 0, "Elo", unrated ? "not rated under 10 votes" : "with 95% interval", function (i, td) {
+      if (unrated) return figure(td, rows[i].unranked ? "\u2013" : int.format(rows[i].elo), false);
       figure(td, int.format(rows[i].elo), elos.best.indexOf(i) >= 0);
       var track = el("span", "cmp-whisker");
       track.setAttribute("aria-hidden", "true");
@@ -542,7 +560,7 @@
     var body = el("tbody");
     CATEGORIES.forEach(function (category, n) {
       var rows = state.ids.map(function (id) { return boards[n][id]; });
-      var result = compare(rows.map(function (r) { return r.battles ? r.elo : null; }), 0, false);
+      var result = compare(rows.map(function (r) { return r.battles && !r.unranked ? r.elo : null; }), 0, false);
       var tr = roled(el("tr", category === state.category ? "cmp-current" : ""), "row");
       var th = roled(el("th", "", AA.categoryLabels[category]), "rowheader");
       th.scope = "row";
@@ -550,7 +568,7 @@
       rows.forEach(function (r, i) {
         var td = roled(el("td"), "cell");
         add(td, named("cmp-cell-name", byId(state.ids[i])));
-        if (!r.battles) add(td, el("span", "cmp-hint", "No rated games"));
+        if (!r.battles || r.unranked) add(td, el("span", "cmp-hint", r.unranked ? "Not rated yet" : "No rated games"));
         else {
           figure(td, int.format(r.elo), result.best.indexOf(i) >= 0);
           add(td, el("span", "cmp-hint", int.format(r.win_rate) + "% of " + plural(r.battles, "game")));
