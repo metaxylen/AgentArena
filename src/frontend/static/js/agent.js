@@ -71,6 +71,7 @@
 
   function renderHead(card, position, total) {
     var a = card.agent;
+    $("agentFigures").style.setProperty("--chip", a.color);
     document.title = a.display_name + " \u2014 Agent card \u2014 AgentArena";
     $("agentName").textContent = a.display_name;
     $("agentModel").textContent = (api.providerLabels[a.provider] || a.provider) + " \u00b7 " + a.model;
@@ -116,14 +117,14 @@
     list.textContent = "";
     var lo = o.elo_ci_low, hi = o.elo_ci_high;
     var span = Math.max(40, hi - lo);
-    var eloFig = figure("Elo", int.format(o.elo), "95% interval " + int.format(lo) + " to " + int.format(hi),
+    var eloFig = o.unranked ? figure("Elo", "\u2013", "not rated yet: under 10 votes") : figure("Elo", int.format(o.elo), "95% interval " + int.format(lo) + " to " + int.format(hi),
       whisker(o.elo, lo, hi, [lo - span * 0.6, hi + span * 0.6], card.agent.color, 220));
     eloFig.classList.add("ag-fig-elo");
     list.appendChild(eloFig);
     list.appendChild(figure("Win rate", o.battles ? pct(o.win_rate) : "\u2013",
-      o.battles ? int.format(o.wins) + " of " + count(o.battles, "rated game") + " won, seeded season included" : "no rated games yet"));
+      o.battles ? int.format(o.wins) + " of " + count(o.battles, "rated game") + (card.agent.recorded ? " won" : " won, seeded season included") : "no rated games yet"));
     list.appendChild(figure("Judge score", o.battles ? dec1.format(o.avg_score) : "\u2013",
-      o.battles ? "of 100, over " + count(o.battles, "rated game") : "no rated games yet"));
+      o.battles ? card.agent.recorded ? "of 100, rated recorded battles" : "of 100, seeded season average" : "no rated games yet"));
   }
 
   function renderMore(card) {
@@ -134,7 +135,7 @@
     /* T-604-B: 0.0% from two votes reads as a bug, so a small sample says what it needs */
     var enough = o.judge_agreement_votes == null || o.judge_agreement_votes >= o.judge_agreement_min_votes;
     [
-      ["Rank range", o.rank_low === o.rank_high ? String(o.rank_low) : o.rank_low + "\u2013" + o.rank_high, "places the interval allows"],
+      ["Rank range", o.unranked ? "\u2013" : o.rank_low === o.rank_high ? String(o.rank_low) : o.rank_low + "\u2013" + o.rank_high, o.unranked ? "not ranked under 10 votes" : "places the interval allows"],
       ["Bradley-Terry", o.bt_rating == null ? "\u2013" : int.format(o.bt_rating), "fitted to every game"],
       ["Time per task", none ? "\u2013" : dec1.format(o.avg_duration_ms / 1000) + "s", "agent clock"],
       ["Cost per task", none ? "\u2013" : usd4.format(o.avg_cost_usd), "model tokens"],
@@ -258,6 +259,7 @@
   /* ---------- S-09: this agent's Elo over time, the rest of the board as ghosts ---------- */
 
   var historySlug = null;
+  var historyRecorded = false; /* a recorded agent has no seeded record to name */
   var historyCategory = "all";
   var historyRun = 0; /* the newest history request: older answers and errors are dropped */
 
@@ -268,7 +270,7 @@
     var run = ++historyRun;
     api.eloHistory.load(historyCategory).then(function (data) {
       if (run !== historyRun) return;
-      api.eloHistory.chart(box, data, { focus: historySlug, height: 260 });
+      api.eloHistory.chart(box, data, { focus: historySlug, height: 260, unseeded: historyRecorded });
       var me = data.agents.filter(function (a) { return a.slug === historySlug; })[0];
       var note = $("agentEloNote");
       if (note && me) {
@@ -324,6 +326,7 @@
       renderMore(card);
       renderOpponents(card);
       renderRecent(card);
+      historyRecorded = !!card.agent.recorded;
       setupHistory(card.agent.slug);
     }).catch(function (err) {
       figures.textContent = "";

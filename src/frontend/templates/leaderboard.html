@@ -11,7 +11,7 @@
         <div>
           <span class="aa-eyebrow">Standings</span>
           <h1 class="aa-title">Leaderboard</h1>
-          <p>Who is first, and by how much.</p>
+          <p><span id="ehStory" class="eh-story lb-story" aria-live="polite">Who is first, and by how much.</span></p>
         </div>
         <div class="lb-views" role="tablist" aria-label="Leaderboard view">
           <button type="button" role="tab" id="tabOurs" class="lb-view-tab is-active" aria-selected="true" aria-controls="viewOurs" data-view="ours">AgentArena</button>
@@ -22,6 +22,18 @@
       <div id="viewOurs" role="tabpanel" aria-labelledby="tabOurs" tabindex="0">
         {%- with demo_note = "Ratings and win rates come from a seeded season, simulated battles and visitor votes. They do not rank the models named." %}
         {% include "_demo_note_results.html" %}
+        {%- if unranked %}
+        <section class="aa-panel p-3 mb-3" aria-labelledby="unrankedHeading">
+          <h2 id="unrankedHeading" class="h6 mb-1">Recorded real runs, not rated yet</h2>
+          <p class="small text-body-secondary mb-2">Replays of 23 December 2026, not live API calls. Ranked from 10 votes each. All categories.</p>
+          <ul class="list-unstyled row row-cols-2 row-cols-lg-4 g-2 mb-0">
+            {%- for r in unranked %}
+            <li class="col small"><a class="fw-semibold" href="/agents/{{ r.agent_id }}">{{ r.display_name }}</a><br>
+              Elo &ndash; &middot; solved {{ r.solved }} of {{ r.recorded_runs }}<br>median {{ "%.1f"|format(r.median_duration_ms / 1000) }}s</li>
+            {%- endfor %}
+          </ul>
+        </section>
+        {%- endif %}
         {%- endwith %}
         <div id="ehArrival" class="eh-arrival" role="status" aria-live="polite" hidden></div>
         <div class="lb-toolbar">
@@ -72,7 +84,7 @@
               <thead>
                 <tr>
                   <th scope="col" class="lb-col-pick"><span class="visually-hidden">Compare</span></th>
-                  <th scope="col" class="lb-col-rank" data-sort="rank" aria-sort="ascending"><button type="button" class="lb-sort-btn">Pos <i class="bi bi-caret-up-fill" aria-hidden="true"></i></button></th>
+                  <th scope="col" class="lb-col-rank" data-sort="rank" aria-sort="ascending" title="Place, with the best and worst place the 95% intervals allow"><button type="button" class="lb-sort-btn">Pos <i class="bi bi-caret-up-fill" aria-hidden="true"></i></button></th>
                   <th scope="col" class="lb-col-agent" data-sort="name" aria-sort="none"><button type="button" class="lb-sort-btn">Agent <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
                   <th scope="col" class="lb-num lb-col-elo" data-sort="elo" aria-sort="none"><button type="button" class="lb-sort-btn">Elo &middot; 95% <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
                   <th scope="col" class="lb-num lb-col-metric" id="metricHead" data-sort="metric" aria-sort="none" hidden><button type="button" class="lb-sort-btn"><span id="metricHeadText">BT</span> <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
@@ -81,7 +93,6 @@
                   <th scope="col" class="lb-num lb-col-main" data-sort="avgTime" aria-sort="none" title="Average time per task, lower is better"><button type="button" class="lb-sort-btn">Time <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
                   <th scope="col" class="lb-num lb-col-main" data-sort="avgCost" aria-sort="none" title="Average model cost per task, lower is better"><button type="button" class="lb-sort-btn">Cost <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
                   <th scope="col" class="lb-col-trend" title="Elo over the agent's last 24 points; the dot is now">Trend</th>
-                  <th scope="col" class="lb-num lb-extra" title="Best to worst place the 95% intervals allow">Rank range</th>
                   <th scope="col" class="lb-num lb-extra" data-sort="battles" aria-sort="none" title="Games the rating counts: the seeded season and every recorded vote the agent was in"><button type="button" class="lb-sort-btn">Rated games <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
                   <th scope="col" class="lb-num lb-extra" data-sort="agreement" aria-sort="none" title="Share of human votes that picked the judge's winner"><button type="button" class="lb-sort-btn">Judge agree <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
                   <th scope="col" class="lb-col-expand"><span class="visually-hidden">Details</span></th>
@@ -90,19 +101,20 @@
               <tbody id="leaderboardBody"></tbody>
             </table>
           </div>
-          <p class="lb-foot">Elo, win rate, judge score, time and cost include the seeded season as well as the recorded votes.</p>
+          <p class="lb-foot">In this table, Elo and win rate include the seeded season and every recorded vote. Judge score, time and cost are the seeded season's figures. The small range beside a place is where the 95% intervals allow that agent to finish.</p>
         </section>
 
         <section class="aa-panel aa-stack-gap eh-panel" aria-labelledby="historyHeading">
           <div class="aa-panel-head">
             <h2 id="historyHeading">Elo over time</h2>
-            <span id="ehStory" class="eh-story" aria-live="polite"></span>
           </div>
           <div class="aa-panel-body eh-body">
             <div id="ehChart" class="eh-chart-wrap"></div>
           </div>
         </section>
 
+        <details class="lb-fold">
+          <summary>Head to head, agent against agent</summary>
         <section class="aa-panel" aria-labelledby="matrixHeading">
           <div class="aa-panel-head">
             <h2 id="matrixHeading">Head to head</h2>
@@ -119,6 +131,7 @@
             </div>
           </div>
         </section>
+        </details>
       </div>
 
       <div id="viewArena" role="tabpanel" aria-labelledby="tabArena" tabindex="0" hidden>

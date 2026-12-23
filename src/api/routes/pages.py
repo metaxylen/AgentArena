@@ -44,7 +44,8 @@ def compare():
 
 @pages.get("/leaderboard")
 def leaderboard():
-    return render_template("leaderboard.html")
+    rows = current_app.config["STORE"].leaderboard("all")
+    return render_template("leaderboard.html", unranked=[r for r in rows if r.get("unranked")])
 
 
 @pages.get("/agents/<int:agent_id>")

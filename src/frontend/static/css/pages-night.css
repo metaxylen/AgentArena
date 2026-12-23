@@ -1,0 +1,76 @@
+/* The quieter pages: arena setup, about, the page titles (T-519). One accent (violet, --good)
+   marks what is selected; lane colours only identify a lane. Less on screen, more air. */
+
+main .aa-pagehead .aa-title { font-size: clamp(2.25rem, 4.4vw, 3.25rem); line-height: 1; }
+
+/* ---------- Arena: task list, four lanes, Start ---------- */
+main:has(.arena-grid) .aa-pagehead { margin-bottom: var(--sp-4); }
+
+.arena-tasks .task-row { min-height: 60px; }
+.arena-tasks .task-row.is-selected { border-left-color: var(--good); }
+.arena-tasks .task-row.is-selected .task-select-title {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+.arena-tasks .task-prompt-preview { -webkit-line-clamp: 2; line-clamp: 2; }
+.arena-tasks .task-check,
+.arena-tasks .task-source { display: none; } /* both are on the Tasks page */
+
+.arena-board .slot { position: relative; }
+.arena-board .slot-provider { display: none; } /* the agent card has it */
+.arena-board .slot-name { font-size: 1.6rem; line-height: 1.1; }
+.arena-board .slot.is-new { animation: night-in 0.45s var(--ease-out) both; }
+
+.arena-board .btn-go {
+  min-height: 52px;
+  font-size: 1.4rem;
+  letter-spacing: 0.06em;
+}
+
+/* the start was pressed: each car's line runs out, one after another */
+.arena-board.is-starting .slot.is-filled::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--lane-color);
+  transform-origin: left;
+  animation: night-trail 0.55s var(--ease-out) both;
+}
+.arena-board.is-starting .slot.lane-b::after { animation-delay: 0.1s; }
+.arena-board.is-starting .slot.lane-c::after { animation-delay: 0.2s; }
+.arena-board.is-starting .slot.lane-d::after { animation-delay: 0.3s; }
+
+@keyframes night-in { from { opacity: 0; transform: translateX(-28px); } }
+@keyframes night-trail { from { transform: scaleX(0); } }
+
+/* ---------- About: the extras fold away ---------- */
+.about-more { margin-top: var(--sp-4); }
+.about-more > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--good);
+}
+.about-more > summary::before { content: "+"; font-family: var(--font-mono); }
+.about-more[open] > summary::before { content: "\2212"; }
+
+@media (min-width: 992px) and (max-height: 760px) {
+  main .aa-pagehead .aa-title { font-size: 2.5rem; }
+  .arena-board .btn-go { min-height: 48px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arena-board .slot,
+  .arena-board .slot::after { animation: none !important; }
+}
+
+.arena-toolbar .arena-select { width: auto; min-height: 36px; }
+@media (max-width: 991.98px) { .arena-toolbar .arena-select { width: 100%; } }

@@ -1,6 +1,6 @@
 /* AgentArena — leaderboard (leaderboard.html)
    A timing tower sorted by the chosen ranking (Elo, Bradley-Terry, score per dollar or steps per
-   solve, T-415), with the 95% Elo interval as a whisker, the rank spread behind "More columns"
+   solve, T-415), with the 95% Elo interval as a quiet range, the rank spread beside each place
    (T-413), two to four ticked agents that open /compare (T-516), Elo over time and the
    head-to-head win matrix as a heat map table (T-415). */
 (function () {
@@ -14,9 +14,8 @@
   const int = new Intl.NumberFormat("en-US");
   const dec1 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const usd4 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  const when = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
-
-  const ns = "http://www.w3.org/2000/svg";
 
   /* T-415: what each ranking shows. `value` reads the row, `fmt` writes it, `lowFirst` when fewer is better */
   const RANKINGS = {
@@ -38,6 +37,7 @@
 
   /* T-516: ticked agents (agent ids) and phone rows opened, both kept across re-renders */
   const MAX_PICKS = 4;
+  const LEVEL_GAP = 5;
   const picked = new Set();
   const opened = new Set();
 
@@ -123,55 +123,7 @@
     return cell;
   }
 
-  /* ---------- T-413: interval whisker and rank spread ---------- */
-
-  /* x position of value v on a track `width` px wide whose ends (inside `pad`) are lo and hi */
-  function scaleX(v, lo, hi, width, pad) {
-    if (hi <= lo) return width / 2;
-    return pad + ((v - lo) / (hi - lo)) * (width - pad * 2);
-  }
-
-  /* one shared scale for every whisker in the table, so the lines compare across rows */
-  function whiskerDomain(rows) {
-    const lows = rows.map(function (r) { return r.eloLow != null ? r.eloLow : r.elo; });
-    const highs = rows.map(function (r) { return r.eloHigh != null ? r.eloHigh : r.elo; });
-    const lo = Math.min.apply(null, lows);
-    const hi = Math.max.apply(null, highs);
-    const pad = Math.max(10, (hi - lo) * 0.04);
-    return [lo - pad, hi + pad];
-  }
-
-  function whisker(row, domain) {
-    const W = 92, H = 18, pad = 3;
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-    svg.setAttribute("width", String(W));
-    svg.setAttribute("height", String(H));
-    svg.setAttribute("class", "ci-whisker lb-whisker");
-    svg.setAttribute("aria-hidden", "true");
-    const x = function (v) { return scaleX(v, domain[0], domain[1], W, pad); };
-    function line(x1, y1, x2, y2, cls) {
-      const l = document.createElementNS(ns, "line");
-      l.setAttribute("x1", String(x1)); l.setAttribute("y1", String(y1));
-      l.setAttribute("x2", String(x2)); l.setAttribute("y2", String(y2));
-      l.setAttribute("class", cls);
-      svg.appendChild(l);
-    }
-    line(pad, H / 2, W - pad, H / 2, "ci-track");
-    const lo = row.eloLow != null ? row.eloLow : row.elo;
-    const hi = row.eloHigh != null ? row.eloHigh : row.elo;
-    line(x(lo), H / 2, x(hi), H / 2, "ci-range");
-    line(x(lo), H / 2 - 4, x(lo), H / 2 + 4, "ci-range");
-    line(x(hi), H / 2 - 4, x(hi), H / 2 + 4, "ci-range");
-    const dot = document.createElementNS(ns, "circle");
-    dot.setAttribute("cx", String(x(row.elo)));
-    dot.setAttribute("cy", String(H / 2));
-    dot.setAttribute("r", "3.5");
-    dot.setAttribute("class", "ci-dot");
-    dot.style.fill = row.color;
-    svg.appendChild(dot);
-    return svg;
-  }
+  /* ---------- T-413: rank spread, the places the 95% intervals allow ---------- */
 
   function spreadText(row) {
     if (row.rankLow == null || row.rankHigh == null) return "\u2013";
@@ -209,9 +161,16 @@
     return a;
   }
 
+  /* an agent with no rated game has no figure to show */
+  function orDash(value, format, unit) {
+    return value == null ? "\u2013" : format.format(value) + (unit || "");
+  }
+
   /* the best figure of each column: highest, or lowest for time and cost */
   function bestValues(rows) {
-    function of(key, pick) { return pick.apply(null, rows.map(function (r) { return r[key]; })); }
+    function of(key, pick) {
+      return pick.apply(null, rows.map(function (r) { return r[key]; }).filter(function (v) { return v != null; }));
+    }
     return { winRate: of("winRate", Math.max), avgScore: of("avgScore", Math.max), avgTime: of("avgTime", Math.min), avgCost: of("avgCost", Math.min) };
   }
 
@@ -255,9 +214,9 @@
     dl.className = "lb-facts";
     const facts = [
       ["95% interval", row.eloLow == null ? "\u2013" : int.format(row.eloLow) + " to " + int.format(row.eloHigh)],
-      ["Judge score", dec1.format(row.avgScore)],
-      ["Time", dec1.format(row.avgTime) + "s"],
-      ["Cost", usd4.format(row.avgCost)],
+      ["Judge score", orDash(row.avgScore, dec1)],
+      ["Time", orDash(row.avgTime, dec1, "s")],
+      ["Cost", orDash(row.avgCost, usd4)],
       ["Rank range", spreadText(row)],
       ["Rated games", int.format(row.battles) + " (" + row.wins + "-" + row.losses + "-" + row.ties + ")"],
       ["Judge agree", row.agreement == null ? "too few votes" : dec1.format(row.agreement) + "%"]
@@ -320,7 +279,6 @@
 
     /* Pos is the server's order for this ranking, not the row position: sorting by name must not renumber */
     const byPos = currentRows.slice().sort(function (a, b) { return a.pos - b.pos; });
-    const domain = whiskerDomain(currentRows);
     const best = bestValues(currentRows);
     const showMetric = state.rankBy !== "elo";
     /* compare with the places saved on the previous page view, read once per board, so
@@ -333,6 +291,7 @@
       tr.dataset.slug = row.id;
       const rankNum = row.pos;
       tr.className = "lb-row" + (rankNum === 1 ? " lb-leader" : "") + (picked.has(row.agentId) ? " is-picked" : "");
+      tr.style.setProperty("--chip", row.color);
 
       tr.appendChild(pickCell(row));
 
@@ -343,6 +302,17 @@
       rankBadge.className = "lb-rank-badge tabular-nums" + (rankNum <= 3 ? " lb-rank-" + rankNum : "");
       rankBadge.textContent = String(rankNum);
       posWrap.appendChild(rankBadge);
+      /* the spread sits beside the place it qualifies */
+      if (row.rankLow != null) {
+        const spread = document.createElement("span");
+        spread.className = "lb-spread font-mono tabular-nums";
+        spread.textContent = spreadText(row);
+        spread.title = row.rankLow === row.rankHigh ? "Place " + row.rankLow + " whatever the intervals"
+          : "Could place anywhere from " + row.rankLow + " to " + row.rankHigh + " given the intervals";
+        spread.setAttribute("aria-label", spread.title);
+        spread.setAttribute("role", "note");
+        posWrap.appendChild(spread);
+      }
       posWrap.appendChild(moveCell(before[row.id], rankNum));
       tdRank.appendChild(posWrap);
       tr.appendChild(tdRank);
@@ -351,6 +321,13 @@
       tdAgent.style.setProperty("--chip", row.color);
       const text = document.createElement("div");
       text.className = "lb-agent-text";
+      if (rankNum === 1) {
+        const flag = document.createElement("span");
+        flag.className = "lb-leader-tag";
+        const level = state.rankBy === "elo" && byPos.length > 1 && byPos[0].elo - byPos[1].elo < LEVEL_GAP;
+        flag.textContent = level ? "Level on Elo" : "Leader";
+        text.appendChild(flag);
+      }
       text.appendChild(agentLink(row));
       const sub = document.createElement("span");
       sub.className = "lb-agent-sub";
@@ -364,7 +341,13 @@
       const tdElo = td("lb-num lb-elo-cell");
       const eloWrap = document.createElement("div");
       eloWrap.className = "lb-elo-wrap";
-      eloWrap.appendChild(whisker(row, domain));
+      if (row.eloLow != null) {
+        const range = document.createElement("span");
+        range.className = "lb-range font-mono tabular-nums";
+        range.setAttribute("aria-hidden", "true");
+        range.textContent = int.format(row.eloLow) + "\u2013" + int.format(row.eloHigh);
+        eloWrap.appendChild(range);
+      }
       const eloNum = document.createElement("span");
       eloNum.className = "lb-elo font-mono tabular-nums";
       eloNum.textContent = int.format(row.elo);
@@ -378,22 +361,15 @@
 
       if (showMetric) tr.appendChild(metricCell(row));
 
-      tr.appendChild(figureCell("lb-col-win", dec1.format(row.winRate) + "%", row.winRate === best.winRate));
-      tr.appendChild(figureCell("lb-col-main", dec1.format(row.avgScore), row.avgScore === best.avgScore));
-      tr.appendChild(figureCell("lb-col-main", dec1.format(row.avgTime) + "s", row.avgTime === best.avgTime));
-      tr.appendChild(figureCell("lb-col-main", usd4.format(row.avgCost), row.avgCost === best.avgCost));
+      tr.appendChild(figureCell("lb-col-win", orDash(row.winRate, dec1, "%"), row.winRate === best.winRate));
+      tr.appendChild(figureCell("lb-col-main", orDash(row.avgScore, dec1), row.avgScore === best.avgScore));
+      tr.appendChild(figureCell("lb-col-main", orDash(row.avgTime, dec1, "s"), row.avgTime === best.avgTime));
+      tr.appendChild(figureCell("lb-col-main", orDash(row.avgCost, usd4), row.avgCost === best.avgCost));
 
       /* S-09: the Elo trend, last 24 points in the agent's colour */
       const tdTrend = td("lb-trend lb-col-trend");
       if (curves[row.id]) tdTrend.appendChild(EH.sparkline(curves[row.id]));
       tr.appendChild(tdTrend);
-
-      const tdSpread = td("lb-num lb-extra font-mono tabular-nums", spreadText(row));
-      if (row.rankLow != null) {
-        tdSpread.title = row.rankLow === row.rankHigh ? "Place " + row.rankLow + " whatever the intervals"
-          : "Could place anywhere from " + row.rankLow + " to " + row.rankHigh + " given the intervals";
-      }
-      tr.appendChild(tdSpread);
 
       const tdBattles = td("lb-num lb-extra font-mono tabular-nums", int.format(row.battles));
       const wlt = document.createElement("span");
@@ -674,8 +650,24 @@
       span.appendChild(b);
       strap.appendChild(span);
     }
-    part("Leader", story.leader.display_name + (story.margin ? " by " + int.format(story.margin) : ""), story.leader.color);
+    /* the same rule as Compare: a gap under 5 points is not a lead */
+    const tied = eloData.agents.filter(function (a) { return story.leader.elo - a.elo < LEVEL_GAP; })
+      .sort(function (a, b) { return b.elo - a.elo; })
+      .map(function (a) { return a.display_name; });
+    if (tied.length > 1) part("Level on Elo", tied.slice(0, -1).join(", ") + " and " + tied[tied.length - 1]);
+    else part("Leader", story.leader.display_name + (story.margin ? " by " + int.format(story.margin) : ""), story.leader.color);
     part("Votes", int.format(story.votes));
+    const at = lastVoteAt(eloData.agents, eloData.seed_rounds);
+    if (at) part("Last vote", when.format(new Date(at * 1000)));
+  }
+
+  /* seconds since the epoch of the newest recorded vote on this board; 0 before the first one */
+  function lastVoteAt(agents, seedRounds) {
+    let at = 0;
+    agents.forEach(function (a) {
+      a.points.forEach(function (p) { if (p.seq > seedRounds && p.at > at) at = p.at; });
+    });
+    return at;
   }
 
   function renderHistory(drawFrom, delay) {
@@ -705,7 +697,8 @@
     const names = {};
     const colors = {};
     currentRows.forEach(function (r) { names[r.id] = r.name; colors[r.id] = r.color; });
-    const board = currentRows.slice().sort(function (a, b) { return a.pos - b.pos; }).map(function (r) { return r.id; });
+    const board = currentRows.slice().sort(function (a, b) { return a.pos - b.pos; }).map(function (r) { return r.id; })
+      .filter(function (id) { return id in arr.after; });
     /* the places just before and just after this vote, whatever has been voted on since */
     const was = EH.rankOrder(arr.before, board);
     const now = EH.rankOrder(arr.after, board);
@@ -818,6 +811,23 @@
     requestAnimationFrame(tick);
   }
 
+  /* one bar of light across a row the vote moved up, once it has settled; it removes itself */
+  function sweep(tr, d, delay) {
+    if (d <= 0) return;
+    const scroller = tr.closest && tr.closest(".lb-scroll");
+    if (!scroller) return;
+    const clip = document.createElement("div");
+    clip.className = "lb-sweep";
+    clip.setAttribute("aria-hidden", "true");
+    clip.style.top = (tr.offsetTop + tr.closest("table").offsetTop) + "px";
+    clip.style.height = tr.offsetHeight + "px";
+    const beam = document.createElement("span");
+    clip.appendChild(beam);
+    scroller.appendChild(clip);
+    beam.animate([{ transform: "translateX(-100%)" }, { transform: "translateX(260%)" }],
+      { duration: 900, delay: delay, easing: "ease-in-out", fill: "both" }).onfinish = function () { clip.remove(); };
+  }
+
   /* Arriving from a vote: the voted rows glide from their old places to their new ones (FLIP),
      their Elo counts up, the new chart points draw in. Under reduced motion only the end state
      shows, with the same deltas and the banner. So it does once later votes have moved the board:
@@ -828,10 +838,11 @@
     const tbody = document.getElementById("leaderboardBody");
     if (!tbody) return;
     const trs = Array.prototype.slice.call(tbody.querySelectorAll("tr.lb-row"));
-    const now = trs.map(function (tr) { return tr.dataset.slug; });
+    /* an agent nobody has rated is not in the history: it is listed last and stays where it is */
+    const now = trs.map(function (tr) { return tr.dataset.slug; }).filter(function (slug) { return slug in arr.after; });
     const elo = {};
     currentRows.forEach(function (r) { elo[r.id] = r.elo; });
-    const moved = currentRows.some(function (r) { return arr.after[r.id] !== r.elo; });
+    const moved = currentRows.some(function (r) { return r.id in arr.after && arr.after[r.id] !== r.elo; });
     const was = moved ? now : EH.rankOrder(arr.before, now);
     const tops = trs.map(function (tr) { return tr.offsetTop; });
     trs.forEach(function (tr, i) {
@@ -851,27 +862,28 @@
         chip.title = "Elo change from your vote";
         wrap.insertBefore(chip, wrap.firstChild);
         if (!EH.reduceMotion) chip.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
-          { duration: 300, delay: 1500, easing: "ease-out", fill: "backwards" });
+          { duration: 450, delay: 2300, easing: "ease-out", fill: "backwards" });
       }
       if (EH.reduceMotion || moved) return;
       const oldIndex = was.indexOf(slug);
       const dy = tops[oldIndex] - tops[i];
       /* first the number counts, then the row overtakes; a climber passes over the rows it beats */
       tr.style.zIndex = d > 0 ? "5" : "3";
-      const lift = d > 0 ? " scale(1.012)" : "";
+      const lift = d > 0 ? " scale(1.025)" : "";
       tr.animate([
         { transform: "translateY(" + dy + "px)" },
         { transform: "translateY(" + (dy / 2) + "px)" + lift, offset: 0.5 },
         { transform: "none" }
-      ], { duration: 750, delay: 850, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "backwards" });
-      countTo(tr.querySelector(".lb-elo"), arr.before[slug], elo[slug], 250, 650);
+      ], { duration: 1100, delay: 1500, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "backwards" });
+      countTo(tr.querySelector(".lb-elo"), arr.before[slug], elo[slug], 500, 1000);
+      sweep(tr, d, 2350);
       const badge = tr.querySelector(".lb-rank-badge");
       if (badge && oldIndex !== i) {
         badge.textContent = String(oldIndex + 1);
         setTimeout(function () {
           badge.textContent = String(i + 1);
           badge.animate([{ transform: "scale(1.35)" }, { transform: "none" }], { duration: 300, easing: "ease-out" });
-        }, 1200);
+        }, 2050);
       }
       const spark = tr.querySelector(".eh-spark-line");
       if (spark && spark.getTotalLength) {

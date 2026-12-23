@@ -105,7 +105,6 @@
   height: var(--rs-h);
   border-top: 1px solid var(--border);
   transform: translateY(calc(var(--pos, 0) * var(--rs-h)));
-  transition: transform 0.4s var(--ease-out);
 }
 
 .rs-row .lane-tag {
@@ -248,7 +247,7 @@ body.qb-locked {
   overflow: hidden;
 }
 
-/* opaque from the first frame: only the card moves, the page never shows through */
+/* opaque from the first frame: only the stage moves, the page never shows through */
 .qb-overlay {
   position: fixed;
   inset: 0;
@@ -264,14 +263,10 @@ body.qb-locked {
 }
 
 .qb-card {
-  position: relative;
-  width: min(620px, 100%);
+  width: min(880px, 100%);
+  min-width: 0;
   margin: auto;
-  padding: var(--sp-8);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-2);
-  overflow: hidden;
+  text-align: center;
   animation: qbCard 0.4s var(--ease-out);
 }
 
@@ -280,39 +275,33 @@ body.qb-locked {
   to { transform: none; }
 }
 
-/* chequered strip along the top edge */
-.qb-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 8px;
-  background: repeating-conic-gradient(var(--ink) 0 25%, transparent 0 50%) 0 0 / 8px 8px;
-}
-
 .qb-eyebrow {
   margin: 0;
 }
 
 .qb-title {
-  margin: var(--sp-3) 0 var(--sp-1);
+  margin: var(--sp-2) 0 var(--sp-1);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: var(--fs-title);
+  font-size: clamp(2rem, 5vw, 3.5rem);
   line-height: 1;
   text-transform: uppercase;
+  text-wrap: balance;
 }
 
 .qb-meta {
   min-height: 1.5em;
-  margin: 0 0 var(--sp-6);
+  margin: 0 0 var(--sp-4);
   color: var(--muted);
 }
 
-/* four lanes of room, so the card does not grow while the grid is drawn */
+/* the grid: four boxes, staggered as on a real start line; the room is kept while drawing */
 .qb-grid {
-  min-height: 224px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: clamp(4px, 3vw, 40px);
+  min-height: 310px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -320,26 +309,100 @@ body.qb-locked {
 
 .qb-slot {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--sp-4);
-  height: 56px;
-  border-top: 1px solid var(--border);
+  width: min(160px, 24%);
+  min-width: 0;
+  margin-top: calc(var(--i) * 18px);
+}
+
+/* the painted box, and the lane's light on the tarmac */
+.qb-bay {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: var(--sp-4) 0 var(--sp-3);
+  border-top: 3px solid var(--lane-color);
+  background:
+    linear-gradient(var(--border-strong), var(--border-strong)) left top / 2px 40px no-repeat,
+    linear-gradient(var(--border-strong), var(--border-strong)) right top / 2px 40px no-repeat;
+}
+
+.qb-car {
+  width: min(80px, 70%);
+  height: auto;
+  overflow: visible;
+  animation: qbDrive 0.8s var(--ease-out) both;
+  animation-delay: calc(var(--i) * 0.24s);
+}
+
+@keyframes qbDrive {
+  from { opacity: 0; transform: translateY(240px); }
+  35% { opacity: 1; }
+  to { transform: none; }
+}
+
+.qb-car-body,
+.qb-car-wing {
+  fill: var(--lane-color);
+}
+
+.qb-car-tyre {
+  fill: #07080b;
+  stroke: var(--lane-color);
+  stroke-width: 1.5;
+}
+
+.qb-bay .lane-tag {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -12px 0 0 -17px;
+  font-size: var(--fs-data);
+  color: var(--ink);
+  background: var(--bg);
+  border: 2px solid var(--lane-color);
+  animation: qbIn 0.3s ease both;
+  animation-delay: calc(var(--i) * 0.24s + 0.6s);
+}
+
+.qb-slot-name,
+.qb-seal {
+  animation: qbIn 0.4s ease both;
+  animation-delay: calc(var(--i) * 0.24s + 0.6s);
+}
+
+@keyframes qbIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.qb-slot-name {
+  margin-top: var(--sp-2);
   font-family: var(--font-display);
   font-weight: 700;
   font-size: var(--fs-card-title);
   text-transform: uppercase;
-  animation: qbSlot 0.4s var(--ease-out) both;
-  animation-delay: calc(var(--i) * 0.2s);
+  white-space: nowrap;
 }
 
-@keyframes qbSlot {
-  from { opacity: 0; transform: translateX(-16px); }
-  to { opacity: 1; transform: none; }
+.qb-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-label);
+  color: var(--muted);
+}
+
+.qb-overlay.is-go .qb-bay {
+  filter: brightness(1.12);
 }
 
 .qb-status {
-  margin: var(--sp-6) 0 var(--sp-4);
-  text-align: center;
+  margin: var(--sp-4) 0 var(--sp-3);
   color: var(--muted);
 }
 
@@ -427,14 +490,18 @@ body.qb-locked {
     padding: var(--sp-2) var(--sp-4);
   }
 
-  .qb-card {
-    padding: var(--sp-6) var(--sp-4);
+  .qb-slot-name {
+    font-size: var(--fs-body);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .qb-card,
-  .qb-slot {
+  .qb-slot,
+  .qb-car,
+  .qb-slot-name,
+  .qb-seal,
+  .qb-bay .lane-tag {
     animation: none;
   }
 
@@ -443,4 +510,15 @@ body.qb-locked {
   .rs-car {
     transition: none;
   }
+}
+
+/* ---------- The opening shot: the replay is a screen over the night circuit ---------- */
+[data-bs-theme="dark"] .pv.aa-panel {
+  background-color: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 56px rgba(0, 0, 0, 0.55);
+}
+
+/* one glow: the car in front */
+[data-bs-theme="dark"] .rs-row.is-p1 .rs-car {
+  box-shadow: 0 0 14px 2px color-mix(in srgb, var(--lane-color) 55%, transparent);
 }

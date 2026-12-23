@@ -20,7 +20,8 @@ def _stats(client):
 
 
 def test_stats_match_the_seed_files(client):
-    tasks, agents = _seed("tasks.json"), _seed("agents.json")
+    tasks = _seed("tasks.json")
+    agents = _seed("agents.json") + _seed("recorded_agents.json")
     stats = _stats(client)
     assert set(stats) == set(KEYS)
     assert stats["tasks"] == len(tasks)

@@ -32,7 +32,7 @@ def _store(path=None, **kwargs):
 
 def test_answer_check_score_reason_and_winner_agree_in_many_battles():
     store = _store()
-    agents = [a["id"] for a in store._agents if a["enabled"]]
+    agents = [a["id"] for a in store._agents if a["enabled"] and not a.get("recorded")]
     for number in range(len(store._tasks) * 12):
         task = store._tasks[number % len(store._tasks)]
         picked = [agents[(number + k) % len(agents)] for k in range(4)]

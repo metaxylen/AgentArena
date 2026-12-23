@@ -182,10 +182,6 @@
   display: none;
 }
 
-#leaderboardTable.is-more .lb-whisker {
-  display: none;
-}
-
 /* every column at once: the figures step down so the table stays close to one screen wide */
 #leaderboardTable.is-more td.lb-num.font-mono {
   font-size: var(--fs-body);
@@ -629,10 +625,6 @@
 
 /* tablets: the interval stays in the tooltip, so the seven columns fit */
 @media (max-width: 991.98px) {
-  #leaderboardTable .lb-whisker {
-    display: none;
-  }
-
   #leaderboardTable th,
   #leaderboardTable td {
     padding-inline: var(--sp-1);
@@ -785,5 +777,189 @@
 
   #arenaTable tbody td {
     white-space: normal;
+  }
+}
+
+/* ---------- the live board (T-519): every row is lit by its agent, the leader most ---------- */
+#leaderboardTable {
+  --bs-table-bg: transparent;
+}
+
+#leaderboardTable tbody tr.lb-row > td {
+  vertical-align: middle;
+}
+
+#leaderboardTable .lb-agent-cell::before {
+  width: 5px;
+  border-radius: 3px;
+}
+
+#leaderboardTable .lb-agent-name {
+  font-family: var(--font-display);
+  font-size: var(--fs-card-title);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+#leaderboardTable .lb-elo {
+  font-size: 1.75rem;
+}
+
+#leaderboardTable tbody tr.lb-row .lb-rank-badge {
+  font-size: 2.25rem;
+}
+
+#leaderboardTable tbody tr.lb-leader {
+  height: 104px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--good) 16%, var(--surface)), var(--surface) 70%);
+}
+
+#leaderboardTable tbody tr.lb-leader > td {
+  border-bottom: 2px solid var(--good);
+}
+
+#leaderboardTable tbody tr.lb-leader .lb-rank-badge {
+  font-size: 4rem;
+  color: var(--good);
+}
+
+#leaderboardTable tbody tr.lb-leader .lb-agent-name {
+  font-size: clamp(1.5rem, 2.8vw, 2.5rem);
+  line-height: 1.05;
+}
+
+#leaderboardTable tbody tr.lb-leader .lb-elo {
+  font-size: 2.75rem;
+}
+
+.lb-leader-tag {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+/* the moved rows keep their own light; the violet edge and the change say which they are */
+#leaderboardTable tbody tr.eh-voted > td {
+  background-color: transparent;
+}
+
+#leaderboardTable .lb-elo-wrap .eh-delta {
+  font-size: var(--fs-body);
+}
+
+.lb-scroll {
+  position: relative;
+}
+
+.lb-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 8;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lb-sweep span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--good) 36%, transparent), transparent);
+}
+
+@media (max-width: 767.98px) {
+  #leaderboardTable .lb-agent-name {
+    font-size: var(--fs-body);
+  }
+
+  #leaderboardTable tbody tr.lb-leader {
+    height: 96px;
+  }
+
+  #leaderboardTable tbody tr.lb-leader .lb-rank-badge {
+    font-size: 2.5rem;
+  }
+
+  #leaderboardTable tbody tr.lb-leader .lb-agent-name {
+    font-size: var(--fs-card-title);
+  }
+
+  #leaderboardTable .lb-elo,
+  #leaderboardTable tbody tr.lb-row .lb-rank-badge {
+    font-size: 1.375rem;
+  }
+
+  #leaderboardTable tbody tr.lb-leader .lb-elo {
+    font-size: 1.625rem;
+  }
+}
+
+/* position, agent, Elo with its interval, win rate: the rest waits behind "More columns" */
+#leaderboardTable:not(.is-more) .lb-col-main {
+  display: none;
+}
+
+.lb-fold > summary {
+  min-height: 48px;
+  padding: var(--sp-3) 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* quiet rows: one strong figure, the uncertainty as small text beside what it qualifies */
+.lb-pagehead .lb-story {
+  justify-content: flex-start;
+  margin: 0;
+  font-size: var(--fs-body);
+}
+
+.lb-spread,
+.lb-range {
+  font-size: var(--fs-label);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+#leaderboardTable .lb-col-rank {
+  width: 128px;
+}
+
+#leaderboardTable .lb-range {
+  margin-right: var(--sp-3);
+}
+
+/* every column at once: the interval goes back to the tooltip */
+#leaderboardTable.is-more .lb-range {
+  display: none;
+}
+
+@media (max-width: 991.98px) {
+  #leaderboardTable .lb-range {
+    display: none;
+  }
+
+  #leaderboardTable .lb-col-rank {
+    width: 76px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  #leaderboardTable .lb-col-rank {
+    width: 28px;
+  }
+}
+
+/* with every column open the spread moves under the place, so no width is added */
+@media (min-width: 768px) {
+  #leaderboardTable.is-more .lb-pos-wrap {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  #leaderboardTable.is-more .lb-col-rank {
+    width: 64px;
   }
 }

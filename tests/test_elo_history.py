@@ -62,7 +62,7 @@ def test_fresh_store_has_a_seeded_curve_for_every_agent_on_every_board(app):
     store = app.config["STORE"]
     for board in ("all", "math", "code", "file_qa", "reasoning"):
         body = store.elo_history(board)
-        rows = {r["slug"]: r for r in store.leaderboard(board)}
+        rows = {r["slug"]: r for r in store.leaderboard(board) if not r.get("recorded")}
         assert {a["slug"] for a in body["agents"]} == set(rows)
         for agent in body["agents"]:
             assert len(agent["points"]) >= 2

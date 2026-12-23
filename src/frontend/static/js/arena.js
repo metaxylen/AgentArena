@@ -89,6 +89,7 @@
           if (window.AgentArena.chips.press(els.filterGroup, "data-category", "all")) pickCategory("all");
         }
       });
+      syncTaskLine(); /* the picked task is out of the list now: name it, Start still runs it */
       return;
     }
 
@@ -138,12 +139,28 @@
     renderSummary();
   }
 
+  /* recorded and scripted agents never share a grid: picking one group clears the other */
+  function sameGroup(agent) {
+    return state.selectedAgentIds.filter(function (id) {
+      var other = agents.find(function (a) { return a.id === id; });
+      return other && !other.recorded === !agent.recorded;
+    });
+  }
+
+  /* false when a picked recorded agent has no run of the picked task */
+  function hasRuns() {
+    return state.selectedAgentIds.every(function (id) {
+      var a = agents.find(function (x) { return x.id === id; });
+      return !a || !a.recorded || a.recordedTasks.indexOf(state.selectedTaskId) !== -1;
+    });
+  }
+
   /* only the agents not yet in a lane are offered; the unavailable ones fold into one line */
   function renderAgents() {
     if (!els.agentList) return;
     els.agentList.textContent = "";
 
-    var maxReached = state.selectedAgentIds.length >= MAX_AGENTS;
+    var full = state.selectedAgentIds.length >= MAX_AGENTS;
     var free = agents.filter(function (a) {
       return a.enabled && state.selectedAgentIds.indexOf(a.id) === -1;
     });
@@ -151,7 +168,7 @@
     free.forEach(function (agent) {
       var add = el("button", "agent-add");
       add.type = "button";
-      add.disabled = maxReached;
+      add.disabled = full && sameGroup(agent).length >= MAX_AGENTS;
       add.dataset.agentId = String(agent.id);
       add.title = agent.provider + " \u00b7 " + agent.model;
       add.setAttribute("aria-label", "Add " + agent.name + " to the grid");
@@ -161,14 +178,17 @@
       add.appendChild(plus);
       add.appendChild(document.createTextNode(agent.name));
       add.addEventListener("click", function () {
-        setLanes(state.selectedAgentIds.concat(agent.id));
+        setLanes(sameGroup(agent).concat(agent.id));
         var next = els.agentList.querySelector(".agent-add:not(:disabled)") || els.startBtn;
         if (next && !next.disabled) next.focus();
       });
       els.agentList.appendChild(add);
     });
 
-    if (maxReached) els.agentList.appendChild(el("p", "agent-full", "Grid full: free a lane first"));
+    if (agents.some(function (a) { return a.recorded; })) {
+      els.agentList.appendChild(el("p", "agent-full", "Claude, GPT-6.3 and Gemini Neon replay recorded runs and race only each other."));
+    }
+    if (full) els.agentList.appendChild(el("p", "agent-full", "Grid full: free a lane first"));
 
     var off = agents.filter(function (a) { return !a.enabled; });
     if (off.length) {
@@ -180,6 +200,8 @@
       els.agentList.appendChild(box);
     }
   }
+
+  var laneShown = [];
 
   function renderSummary() {
     var task = tasks.find(function (t) { return t.id === state.selectedTaskId; });
@@ -196,7 +218,13 @@
         : count + " agents \u00b7 " + (state.mode === "side" ? "side by side" : "blind");
     }
     if (els.agentCounter) els.agentCounter.textContent = count + " of " + MAX_AGENTS + " lanes";
-    if (els.modeNote) els.modeNote.textContent = MODE_NOTES[state.mode];
+    var runs = hasRuns();
+    if (els.modeNote) els.modeNote.textContent = runs ? MODE_NOTES[state.mode] : "No recorded run of this task: pick another task or scripted agents.";
+    if (!runs && els.barAgents) els.barAgents.textContent = "No recorded run of this task";
+
+    /* the grid lights up while a start is on its way (pages-night.css) */
+    var board = document.querySelector(".arena-board");
+    if (board) board.classList.toggle("is-starting", Boolean(starting));
 
     if (els.summaryAgents) {
       els.summaryAgents.textContent = "";
@@ -207,6 +235,8 @@
         li.appendChild(el("span", "lane-tag", letter));
         var info = el("span", "slot-info");
         if (agent) {
+          /* only a lane taken just now slides in, not every redraw */
+          if (laneShown.indexOf(id) === -1) li.className += " is-new";
           li.title = agent.model;
           info.appendChild(el("span", "slot-name wrap-anywhere", agent.name));
           info.appendChild(el("span", "slot-provider", agent.provider));
@@ -230,9 +260,10 @@
         }
         els.summaryAgents.appendChild(li);
       });
+      laneShown = state.selectedAgentIds.slice();
     }
 
-    var ready = Boolean(task) && count >= MIN_AGENTS && count <= MAX_AGENTS;
+    var ready = Boolean(task) && runs && count >= MIN_AGENTS && count <= MAX_AGENTS;
     [els.startBtn, els.startBtnBar].forEach(function (b) { if (b) b.disabled = !ready; });
   }
 
@@ -243,6 +274,8 @@
     if (btn.disabled || starting) return;
     starting = true;
     [els.startBtn, els.startBtnBar].forEach(function (b) { if (b) b.disabled = true; });
+    var board = document.querySelector(".arena-board");
+    if (board) board.classList.add("is-starting");
     window.AgentArena.fetchJson("/api/battles", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

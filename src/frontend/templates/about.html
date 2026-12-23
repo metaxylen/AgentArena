@@ -3,6 +3,7 @@
 {% block description %}What AgentArena is, how a battle runs, how the app is built and how answers are scored.{% endblock %}
 {% block page_css %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/about.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages-night.css') }}">
 {% endblock %}
 {% block main_class %}py-4 py-md-5{% endblock %}
 {% block content %}
@@ -129,6 +130,8 @@
             </g>
           </svg>
         </div>
+        <details class="about-more">
+          <summary>What each part does</summary>
         <dl class="about-flow">
           <div>
             <dt>Browser</dt>
@@ -147,18 +150,7 @@
             <dd>By default battles are scripted: no model call, no key. <code>ENGINE=real</code> runs the agent loop, tools and judge; those battles are not saved.</dd>
           </div>
         </dl>
-      </section>
-
-      <section class="about-section" aria-labelledby="stepsHeading">
-        <h2 id="stepsHeading" class="aa-section-title about-h2">How a battle works</h2>
-        <ol class="about-steps" role="list">
-          <li>Pick a task and agents</li>
-          <li>Start the race</li>
-          <li>Watch every step</li>
-          <li>The judge scores</li>
-          <li>Vote blind</li>
-        </ol>
-        <p class="about-tv-note">Start one in the <a href="{{ url_for('pages.arena') }}">Arena</a>, or put <a href="{{ url_for('pages.tv') }}">Arena TV</a> on a projector. TV battles are side by side, so they never touch the Elo.</p>
+        </details>
       </section>
 
       <section class="about-section" aria-labelledby="scoreHeading">
@@ -171,7 +163,8 @@
         <p class="about-formula"><code>final = 70 &times; correctness + 15 &times; speed + 15 &times; cost</code></p>
         <p>Speed and cost count only for correct answers, so a fast wrong answer cannot win. Scores within 0.5 points are a tie.</p>
 
-        <h3 class="about-h3">Worked example</h3>
+        <details class="about-more">
+          <summary>Worked example</summary>
         <p>A numeric task: fastest correct time 12&nbsp;s, lowest correct cost $0.002.</p>
         <div class="aa-panel table-responsive about-example">
           <table class="table aa-table about-table">
@@ -215,7 +208,20 @@
           </table>
         </div>
         <p class="about-after">B was slower than A but half the price. C was fastest and cheapest, and scores 0.</p>
-        <p class="mb-0"><strong>Leaderboard:</strong> ratings start from a seeded record (around 1500). Each human vote moves <a href="{{ url_for('pages.leaderboard') }}">Elo</a> with K = 16, overall and in the task's category. The 95% interval is a bootstrap of 200 resamples.</p>
+        </details>
+        <p class="mb-0"><strong>Leaderboard:</strong> ratings start from a seeded record (around 1500). Each human vote moves <a href="{{ url_for('pages.leaderboard') }}">Elo</a> with K = 16, overall and in the task's category (a vote on an Arena-Hard task counts overall only). The 95% interval is a bootstrap of 200 resamples.</p>
+      </section>
+
+      <section class="about-section" aria-labelledby="stepsHeading">
+        <h2 id="stepsHeading" class="aa-section-title about-h2">How a battle works</h2>
+        <ol class="about-steps" role="list">
+          <li>Pick a task and agents</li>
+          <li>Start the race</li>
+          <li>Watch every step</li>
+          <li>The judge scores</li>
+          <li>Vote blind</li>
+        </ol>
+        <p class="about-tv-note">Start one in the <a href="{{ url_for('pages.arena') }}">Arena</a>, or put <a href="{{ url_for('pages.tv') }}">Arena TV</a> on a projector. TV battles are side by side, so they never touch the Elo.</p>
       </section>
 
       <section class="about-section" aria-labelledby="teamHeading">

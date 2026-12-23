@@ -72,7 +72,7 @@
   /* ---------- server data: the API speaks snake_case keys and lowercase ids, the pages use display labels ---------- */
 
   var CATEGORY_LABELS = { math: "Math", code: "Code", file_qa: "File QA", reasoning: "Reasoning", arena_hard: "Arena Hard" };
-  var PROVIDER_LABELS = { gemini: "Gemini", groq: "Groq", openrouter: "OpenRouter", ollama: "Ollama", mock: "Mock" };
+  var PROVIDER_LABELS = { gemini: "Gemini", groq: "Groq", openrouter: "OpenRouter", ollama: "Ollama", mock: "Mock", anthropic: "Anthropic", openai: "OpenAI", google: "Google" };
 
   function fetchJson(url, options) {
     return fetch(url, options).then(function (res) {
@@ -101,7 +101,8 @@
   function toAgent(a) {
     return {
       id: a.id, slug: a.slug, name: a.display_name, provider: PROVIDER_LABELS[a.provider] || a.provider, model: a.model,
-      enabled: a.enabled, disabledReason: a.disabled_reason, color: a.color, tools: a.tools || []
+      enabled: a.enabled, disabledReason: a.disabled_reason, color: a.color, tools: a.tools || [],
+      recorded: !!a.recorded, recordedTasks: a.recorded_tasks || []
     };
   }
 
@@ -109,7 +110,7 @@
     return {
       id: r.slug, name: r.display_name, provider: PROVIDER_LABELS[r.provider] || r.provider, color: r.color,
       elo: r.elo, battles: r.battles, wins: r.wins, losses: r.losses, ties: r.ties, winRate: r.win_rate,
-      avgScore: r.avg_score, avgTime: r.avg_duration_ms / 1000, avgCost: r.avg_cost_usd, voteWinRate: r.vote_win_rate,
+      avgScore: r.avg_score, avgTime: r.avg_duration_ms == null ? null : r.avg_duration_ms / 1000, avgCost: r.avg_cost_usd, voteWinRate: r.vote_win_rate,
       /* stretch fields (T-412, T-414, S-02); null where the server leaves them out */
       agentId: r.agent_id, eloLow: nz(r.elo_ci_low), eloHigh: nz(r.elo_ci_high), rankLow: nz(r.rank_low),
       rankHigh: nz(r.rank_high), bt: nz(r.bt_rating), qpd: nz(r.quality_per_dollar), steps: nz(r.steps_per_solve),
@@ -126,7 +127,8 @@
   function loadLeaderboard(category, rankBy) {
     var url = "/api/leaderboard?category=" + encodeURIComponent(category || "all");
     if (rankBy && rankBy !== "elo") url += "&rank_by=" + encodeURIComponent(rankBy);
-    return fetchJson(url).then(function (b) { return b.rows.map(toRow); });
+    /* unranked: a recorded agent with too few votes; it has its own group, never a place */
+    return fetchJson(url).then(function (b) { return b.rows.filter(function (r) { return !r.unranked; }).map(toRow); });
   }
 
   /* "2026-12-13T10:15:02Z" -> "5 min ago", "yesterday", "3 Dec" */

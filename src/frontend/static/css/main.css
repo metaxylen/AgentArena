@@ -74,18 +74,18 @@
   --accent-ink: #FBFAF7;
   --focus: #2353CC;
 
-  --lane-a: #2353CC;
-  --lane-b: #A6450A;
-  --lane-c: #735A00;
-  --lane-d: #B02F6B;
+  --lane-a: #3F5C99;
+  --lane-b: #8F532C;
+  --lane-c: #6F5C22;
+  --lane-d: #8E486B;
 
-  --lane-a-soft: #E3E8F6;
-  --lane-b-soft: #F4E4D8;
-  --lane-c-soft: #EFE7CF;
-  --lane-d-soft: #F3E0E8;
+  --lane-a-soft: #E5E8F1;
+  --lane-b-soft: #F0E5DC;
+  --lane-c-soft: #ECE6D3;
+  --lane-d-soft: #EFE3E9;
 
-  --good: #5B3CC4;
-  --good-soft: #E7E1F6;
+  --good: #584799;
+  --good-soft: #E8E5F3;
   --live: #8A5200;
   --live-soft: #F3E6CC;
   --bad: #B82626;
@@ -147,8 +147,8 @@
   --bs-border-radius-lg: var(--r-2);
   --bs-link-color-rgb: 22, 23, 26;
   --bs-link-hover-color-rgb: 0, 0, 0;
-  --bs-success: #5B3CC4;
-  --bs-success-rgb: 91, 60, 196;
+  --bs-success: #584799;
+  --bs-success-rgb: 88, 71, 153;
   --bs-danger: #B82626;
   --bs-danger-rgb: 184, 38, 38;
   --bs-form-valid-color: var(--good);
@@ -160,45 +160,45 @@
 
 /* ---------- Tokens: dark ("graphite") ---------- */
 [data-bs-theme="dark"] {
-  --bg: #0F1012;
-  --surface: #16171A;
-  --surface-2: #1C1D21;
+  --bg: #0C0D10;
+  --surface: #141519;
+  --surface-2: #1B1C21;
   --ink: #ECEDEF;
   --ink-2: #C9CBD0;
   --muted: #9B9EA7;
   --faint: #62656D;
-  --border: #25272B;
-  --border-strong: #34363C;
-  --row-hover: #1A1B1F;
+  --border: #25272D;
+  --border-strong: #373A42;
+  --row-hover: #1A1B20;
 
   --accent: #ECEDEF;
   --accent-hover: #FFFFFF;
   --accent-ink: #0F1012;
   --focus: #8DB0FF;
 
-  --lane-a: #5E8EFF;
-  --lane-b: #FF8B3D;
-  --lane-c: #EBC03A;
-  --lane-d: #F26AAE;
+  --lane-a: #6C8FD6;
+  --lane-b: #D08A52;
+  --lane-c: #CDB25E;
+  --lane-d: #C77BA3;
 
-  --lane-a-soft: #18203A;
-  --lane-b-soft: #2C1C11;
-  --lane-c-soft: #29230F;
-  --lane-d-soft: #2C1622;
+  --lane-a-soft: #1A2030;
+  --lane-b-soft: #261D16;
+  --lane-c-soft: #242012;
+  --lane-d-soft: #261A21;
 
-  --good: #B7A4FF;
-  --good-soft: #1E1938;
+  --good: #A79BE0;
+  --good-soft: #1F1C31;
   --live: #F5A524;
   --live-soft: #2A1F0C;
   --bad: #FF6B6B;
   --bad-soft: #2E1515;
 
-  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
 
   --bs-link-color-rgb: 236, 237, 239;
   --bs-link-hover-color-rgb: 255, 255, 255;
-  --bs-success: #B7A4FF;
-  --bs-success-rgb: 183, 164, 255;
+  --bs-success: #A79BE0;
+  --bs-success-rgb: 167, 155, 224;
   --bs-danger: #FF6B6B;
   --bs-danger-rgb: 255, 107, 107;
   color-scheme: dark;

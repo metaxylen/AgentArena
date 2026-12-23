@@ -23,6 +23,7 @@ from ..demo_store import (
     VISITOR_CATEGORIES,
     is_id,
 )
+from ..errors import is_text
 from ..services import export
 from ..services.scoring import RANK_KEYS
 from .auth import current_user
@@ -62,7 +63,7 @@ PROMPT_CHARS = (20, 1500)
 def _text(body, key, limits):
     """The trimmed string `body[key]` when its length is within `limits`, else None."""
     value = body.get(key)
-    if not isinstance(value, str):
+    if not isinstance(value, str) or not is_text(value):
         return None
     value = value.strip()
     return value if limits[0] <= len(value) <= limits[1] else None
@@ -299,7 +300,7 @@ def stream(battle_id):
     if store().is_live(battle_id):
         return _event_stream(live_events(battle_id, start))
     elapsed, speed = store().start_race(battle_id, speed, request.args.get("resume") == "1")
-    scale = store().time_scale / speed
+    scale = store().pace(battle_id) / speed
 
     @stream_with_context
     def generate():

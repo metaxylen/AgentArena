@@ -39,6 +39,16 @@
     var pool = agents.filter(function (a) { return a.enabled !== false; }).slice();
     var named = pool.filter(function (a) { return String(a.provider).toLowerCase() !== "mock"; });
     if (named.length >= 2) pool = named;
+    /* recorded agents replay real runs and race only each other, on tasks all of them ran */
+    var recorded = pool.filter(function (a) { return a.recorded; });
+    if (recorded.length >= 4) {
+      pool = recorded;
+      tasks = tasks.filter(function (t) {
+        return recorded.every(function (a) { return (a.recordedTasks || a.recorded_tasks || []).indexOf(t.id) !== -1; });
+      });
+    } else {
+      pool = pool.filter(function (a) { return !a.recorded; });
+    }
     if (pool.length < 2) return null;
     for (var i = pool.length - 1; i > 0; i--) {
       var j = Math.floor(r() * (i + 1));
@@ -94,6 +104,7 @@
      the newest, among results this visitor may already see (public, or their own vote), so the
      replay gives away no blind battle's verdict. With none of those, any finished battle. */
   function pickReplay(battles) {
+    battles = battles.filter(function (b) { return !b.recorded; }); /* shown as "Scripted demo" here */
     var open = battles.filter(function (b) { return b.mode === "side" || b.voted; });
     return (open.length ? open : battles).reduce(function (best, b) {
       return !best || b.participants.length > best.participants.length ? b : best;
@@ -164,8 +175,8 @@
       : first.name + " leads " + second.name + " by " + int.format(gap) + " Elo.";
     box.appendChild(el("p", "standings-lead", lead));
     if (first.rankLow != null && first.rankHigh != null && first.rankHigh > first.rankLow) {
-      box.appendChild(el("p", "standings-sub", "P1 is not settled: at 95% it could rank " +
-        first.rankLow + " to " + first.rankHigh + "."));
+      box.appendChild(el("p", "standings-sub", "First place is not settled: with 95% confidence, " +
+        first.name + " could rank anywhere from " + first.rankLow + " to " + first.rankHigh + "."));
     }
     if (first.agentId && second.agentId) {
       var link = el("a", "btn btn-outline-secondary standings-compare", "Compare the top two");
@@ -229,7 +240,6 @@
       var n = battleNumber(b.id);
       a.href = n ? "/battle/" + n : "/arena?task=" + encodeURIComponent(b.task_id);
       a.appendChild(el("span", "latest-title", b.task_title));
-      a.appendChild(el("span", "latest-category", api.categoryLabels[b.category] || b.category));
       /* the vote is blind: a battle this visitor has not voted on comes without names */
       a.appendChild(el("span", "latest-result" + (b.hidden ? " is-hidden" : ""),
         b.hidden ? "Vote to reveal" : b.winner === "Tie" ? "No clear winner" : "Judge\u2019s pick: " + b.winner));
@@ -291,6 +301,32 @@
     if (back && back.focus) back.focus();
   }
 
+  /* a car seen from above, nose up; its colour is the lane's (home-wow.css) */
+  var CAR_PARTS = [
+    ["qb-car-tyre", 2, 24, 13, 26], ["qb-car-tyre", 49, 24, 13, 26],
+    ["qb-car-tyre", 0, 92, 16, 32], ["qb-car-tyre", 48, 92, 16, 32],
+    ["qb-car-wing", 6, 8, 52, 8], ["qb-car-wing", 8, 128, 48, 10]
+  ];
+
+  function carShape() {
+    var NS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 64 142");
+    svg.setAttribute("class", "qb-car");
+    CAR_PARTS.forEach(function (p) {
+      var rect = document.createElementNS(NS, "rect");
+      rect.setAttribute("class", p[0]);
+      ["x", "y", "width", "height"].forEach(function (name, k) { rect.setAttribute(name, p[k + 1]); });
+      rect.setAttribute("rx", "3");
+      svg.appendChild(rect);
+    });
+    var body = document.createElementNS(NS, "path");
+    body.setAttribute("class", "qb-car-body");
+    body.setAttribute("d", "M28 6h8l4 34 9 18 3 26-5 12-3 32H20l-3-32-5-12 3-26 9-18z");
+    svg.appendChild(body);
+    return svg;
+  }
+
   function showGrid(pick) {
     var grid = $("qbGrid");
     grid.textContent = "";
@@ -298,8 +334,14 @@
       var label = "ABCD".charAt(i);
       var li = el("li", "qb-slot lane-" + label.toLowerCase());
       li.style.setProperty("--i", String(i));
-      li.appendChild(el("span", "lane-tag", label));
+      var car = el("span", "qb-bay");
+      car.appendChild(carShape());
+      car.appendChild(el("span", "lane-tag", label));
+      li.appendChild(car);
       li.appendChild(el("span", "qb-slot-name", "Agent " + label));
+      var seal = el("span", "qb-seal", "Sealed");
+      seal.insertBefore(el("i", "bi bi-lock-fill"), seal.firstChild);
+      li.appendChild(seal);
       grid.appendChild(li);
     });
     var cat = api.categoryLabels[pick.task.categoryKey] || pick.task.category;
@@ -315,7 +357,7 @@
       qbSet("qbStatus", "Grid set. To the start line.");
       qb.ready = true;
       qbGo();
-    }, 1400));
+    }, 2000));
   }
 
   function quickBattle() {
@@ -430,6 +472,7 @@
     head.appendChild(el("span", "aa-label rs-head-score", "Score"));
     raceEl.appendChild(head);
     pv.lanes = {};
+    scene({ reset: true, labels: labels });
     labels.forEach(function (label, i) {
       var row = el("li", "rs-row lane-" + label.toLowerCase());
       row.style.setProperty("--pos", String(i));
@@ -446,13 +489,32 @@
       var score = el("span", "rs-score tabular-nums", "\u2013");
       row.appendChild(score);
       raceEl.appendChild(row);
-      pv.lanes[label] = { row: row, pos: pos, track: track, time: time, score: score,
+      pv.lanes[label] = { label: label, row: row, pos: pos, track: track, time: time, score: score,
         n: 0, running: false, ms: 0, done: false, out: false };
     });
   }
 
+  /* the circuit behind the hero (home-scene.js) follows the same replay */
+  function scene(detail) {
+    document.dispatchEvent(new CustomEvent("aa:replay", { detail: detail }));
+  }
+
   function setProgress(lane, p) {
-    lane.track.style.setProperty("--p", String(Math.max(0, Math.min(1, p))));
+    var q = Math.max(0, Math.min(1, p));
+    lane.track.style.setProperty("--p", String(q));
+    scene({ label: lane.label, p: q });
+  }
+
+  /* A row that changes place takes it at once and fades in from the side it came from, so two
+     rows are never drawn over each other. */
+  function moveRow(row, i) {
+    var was = Number(row.style.getPropertyValue("--pos"));
+    if (was === i) return;
+    row.style.setProperty("--pos", String(i));
+    if (!reduced && row.animate) {
+      row.animate([{ opacity: 0.35, translate: "0 " + (was > i ? 14 : -14) + "px" }, { opacity: 1, translate: "0 0" }],
+        { duration: 320, easing: "ease-out" });
+    }
   }
 
   function reorder() {
@@ -463,7 +525,7 @@
     }));
     order.forEach(function (label, i) {
       var l = pv.lanes[label];
-      l.row.style.setProperty("--pos", String(i));
+      moveRow(l.row, i);
       l.pos.textContent = l.out ? "OUT" : "P" + (i + 1);
       l.row.classList.toggle("is-p1", i === 0 && !l.out);
     });
@@ -518,7 +580,7 @@
     labels.forEach(function (label, i) {
       var lane = pv.lanes[label];
       var dsq = byLabel[label].check_passed === false;
-      lane.row.style.setProperty("--pos", String(i));
+      moveRow(lane.row, i);
       lane.row.classList.toggle("is-dsq", dsq);
       lane.row.classList.toggle("is-p1", i === 0 && !dsq);
       lane.row.classList.toggle("is-winner", label === winner);

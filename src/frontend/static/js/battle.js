@@ -41,6 +41,7 @@
   var lanes = window.AgentArena.lanes;
   var el = lanes.el;
   var seconds = lanes.seconds;
+  var track = null;  /* the circuit (race-track.js) */
   var runId = 0;  /* a replay during the start lights must not open the older run's stream */
 
   var t0 = 0;
@@ -123,8 +124,7 @@
       var st = laneState[label];
       if (st.running) {
         st.durationMs = v;
-        var raceTime = $("raceTime-" + label);
-        if (raceTime) raceTime.textContent = seconds(v);
+        if (track) track.time(label, v);
       }
     });
   }
@@ -133,11 +133,6 @@
 
   function updateLane(label) {
     var st = laneState[label];
-    var fill = $("raceFill-" + label);
-    if (fill) fill.style.setProperty("--p", String(Math.min(100, Math.round((st.steps / meta.maxSteps) * 100))));
-    var time = $("raceTime-" + label);
-    if (time) time.textContent = seconds(st.durationMs);
-    setNum($("raceCost-" + label), st.cost, costText);
     setNum($("laneTokens-" + label), st.tokens, tokensText);
     lanes.setStatus(label, st.status);
   }
@@ -239,6 +234,7 @@
       marks.appendChild(pick);
     }
     head.appendChild(marks);
+    head.appendChild(el("p", "result-model", known ? known.provider + " \u00b7 " + known.model : ""));
     card.appendChild(head);
 
     var check = checkWord(verdict);
@@ -313,7 +309,8 @@
     if (!instant) panel.classList.add("results-in");
     var race = $("raceDetails");
     race.classList.add("is-done");
-    race.open = false;
+    race.open = true;
+    lanes.showWork($("battleLanesGrid"));
     $("speedToggleBtn").hidden = true;
     var dock = $("voteDock");
     dock.classList.remove("d-none");
@@ -335,6 +332,7 @@
     cards.textContent = "";
     cards.dataset.lanes = String(labels.length);
     winnerLabel = ev.winner_label;
+    if (track) track.winner(winnerLabel);
     judgedShown = true;
     var verdicts = {};
     ev.verdicts.forEach(function (v) {
@@ -378,8 +376,17 @@
     meta.participants[label] = { label: label, realName: who.display_name, model: who.model, provider: who.provider };
   }
 
-  /* S-10: with `animate` (a fresh vote) each lane turns over in turn, and the real name lands
-     at the edge of the turn */
+  /* the names are turned out from the lowest score to the highest, so the best comes last */
+  var REVEAL_STEP = 260;
+  function revealDelay(label) {
+    var own = finalScores[label] || 0;
+    return labels.filter(function (l) {
+      var other = finalScores[l] || 0;
+      return other < own || (other === own && labels.indexOf(l) < labels.indexOf(label));
+    }).length * REVEAL_STEP;
+  }
+
+  /* with `animate` (a fresh vote) each card comes out of the dark in turn */
   function revealAgentIdentities(animate) {
     revealed = true;
     labels.forEach(function (label, idx) {
@@ -391,21 +398,21 @@
         if (nameEl) { nameEl.textContent = info.realName; nameEl.title = info.realName + ", " + full; }
       };
       var race = function () {
-        var raceNameEl = $("raceName-" + label);
-        if (raceNameEl) raceNameEl.textContent = info.realName;
-        var raceNameCol = $("raceNameCol-" + label);
-        if (raceNameCol) raceNameCol.title = info.realName;
+        if (track) track.name(label, info.realName);
       };
       var verdict = function () {
         var verdictName = $("verdictName-" + label);
         if (!verdictName) return;
         verdictName.textContent = info.realName;
         verdictName.title = full;
+        var model = verdictName.closest(".result-head").querySelector(".result-model");
+        if (model) model.textContent = info.provider + " \u00b7 " + info.model;
       };
       if (animate && bc) {
-        var delay = idx * 180;
+        var delay = revealDelay(label);
         var card = $("card-" + label);
-        bc.flip(card && card.querySelector(".result-who"), verdict, delay);
+        if (card) card.style.setProperty("--reveal-delay", delay + "ms");
+        verdict();  /* the name is in place; the card's own light turns it out of the dark */
         race();
         lane();
         return;
@@ -463,7 +470,9 @@
     var yours = choice === "tie" ? "You called it a tie." : "You picked " + displayName(choice) + ".";
     var judges = judgeLabel ? "The judge picked " + displayName(judgeLabel) + "." : "The judge found no clear winner: the top two scores are within half a point.";
     /* T-604-B: say that Elo follows votes when the two differ */
-    return yours + " " + judges + (choice !== "tie" && judgeLabel && choice !== judgeLabel ? " Elo follows your vote." : "");
+    /* why a tie can cost one agent more than another */
+    var tie = choice === "tie" ? " A tie moves points from higher-rated agents to lower-rated ones." : "";
+    return yours + " " + judges + tie + (choice !== "tie" && judgeLabel && choice !== judgeLabel ? " Elo follows your vote." : "");
   }
 
   function showAgreement(choice) {
@@ -495,7 +504,7 @@
       cell.title = "Elo " + move.before + " \u2192 " + move.after;
       cell.hidden = false;
       /* S-10: the change counts up, next to the revealed name */
-      if (bc && animate) bc.count(cell, d, fmt, { from: 0, ms: 900, delay: 550 });
+      if (bc && animate) bc.count(cell, d, fmt, { from: 0, ms: 600, delay: revealDelay(label) + 260 });
       else cell.textContent = fmt(d);
     });
   }
@@ -514,6 +523,17 @@
       var btn = $("voteButtons").querySelector('button[data-value="' + choice + '"]');
       if (btn) btn.classList.add("is-picked");  /* share.js reads the vote from here */
     }
+    if (!already && !reduced) {
+      /* the line about you and the judge lands after the last name */
+      dock.style.setProperty("--verdict-delay", labels.length * REVEAL_STEP + 250 + "ms");
+      dock.classList.add("is-revealing");
+      $("resultsPanel").classList.remove("results-in");
+      $("resultsPanel").classList.add("is-revealing");
+    }
+    dock.classList.remove("is-agree", "is-split");
+    if (choice && choice === (winnerLabel || "tie")) dock.classList.add("is-agree");
+    else if (choice && choice !== "tie" && winnerLabel) dock.classList.add("is-split");
+    delete $("resultsPanel").dataset.aim;
     revealAgentIdentities(!already);
     showEloDeltas(!already);
     markYourPick(choice);
@@ -531,7 +551,8 @@
         winnerLabel: winnerLabel,
         /* what the poster needs when it cannot read the battle again */
         mode: meta.mode,
-        scripted: !meta.live,
+        scripted: !meta.live && !meta.recorded,
+        recorded: meta.recorded,
         vote: meta.myChoice,
         rows: labels.map(function (label) {
           var info = meta.participants[label] || {};
@@ -545,6 +566,7 @@
     if (hasVoted || voting) return;
     voting = true;
     var participantId = choice === "tie" ? null : participantIds[choice];
+    lockIn(choice);
     window.AgentArena.fetchJson("/api/battles/" + battleId + "/vote", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -564,8 +586,32 @@
       if (next) next.focus({ preventScroll: true });
     }).catch(function (err) {
       window.AgentArena.showToast(err.message, "danger");
-    }).then(function () { voting = false; syncVote(); });
+    }).then(function () { voting = false; lockIn(null); syncVote(); });
   }
+
+  /* the chosen button lights up while the vote is counted; null lets go */
+  function lockIn(choice) {
+    var grid = $("voteButtons");
+    grid.classList.toggle("is-casting", !!choice);
+    grid.querySelectorAll(".vote-btn").forEach(function (b) {
+      b.classList.toggle("is-locking", b.dataset.value === choice);
+    });
+  }
+
+  /* aiming at a lane's button puts the spotlight on its card */
+  function aimAt(value) {
+    var panel = $("resultsPanel");
+    if (value && value !== "tie" && !hasVoted) panel.dataset.aim = value;
+    else delete panel.dataset.aim;
+  }
+
+  /* time, cost, steps and the judge's reason, for every card at once */
+  var moreBtn = $("resultsMore");
+  if (moreBtn) moreBtn.addEventListener("click", function () {
+    var open = $("resultsPanel").classList.toggle("show-details");
+    moreBtn.setAttribute("aria-pressed", open ? "true" : "false");
+    syncAnswers();
+  });
 
   function setupVoteBox() {
     var voteButtons = $("voteButtons");
@@ -593,6 +639,12 @@
       kbd.setAttribute("aria-hidden", "true");
       btn.appendChild(kbd);
       btn.addEventListener("click", function () { castVote(choice.value); });
+      ["mouseenter", "focus"].forEach(function (type) {
+        btn.addEventListener(type, function () { aimAt(choice.value); });
+      });
+      ["mouseleave", "blur"].forEach(function (type) {
+        btn.addEventListener(type, function () { aimAt(null); });
+      });
       voteButtons.appendChild(btn);
     });
   }
@@ -638,10 +690,11 @@
 
     var panel = $("resultsPanel");
     panel.classList.add("d-none");
-    panel.classList.remove("results-in");
+    panel.classList.remove("results-in", "is-revealing");
+    delete panel.dataset.aim;
     var dock = $("voteDock");
     dock.classList.add("d-none");
-    dock.classList.remove("is-done", "is-side", "bc-dock-in");
+    dock.classList.remove("is-done", "is-side", "bc-dock-in", "is-revealing", "is-agree", "is-split");
     var race = $("raceDetails");
     race.classList.remove("is-done");
     race.open = true;
@@ -654,11 +707,12 @@
     grid.dataset.lanes = String(labels.length);
 
     labels.forEach(function (label, idx) {
-      raceWrap.appendChild(lanes.towerRow(label, "Agent " + label, meta.maxSteps, idx + 1));
       tabs.appendChild(lanes.tab(label, idx === 0, selectMobileLane));
       grid.appendChild(lanes.lane(label, "Agent " + label, idx === 0));
     });
     activeMobileLane = labels[0];
+    if (track) track.destroy();
+    track = window.AgentArena.raceTrack.mount(raceWrap, { labels: labels, maxSteps: meta.maxSteps });
     setupVoteBox();
     setClock(0);
   }
@@ -699,6 +753,7 @@
     if (ev.type === "battle_finished") {
       closeStream();  /* before the server ends the response, so EventSource does not reconnect and replay */
       battleDone = true;
+      setReplayLabel("Watch again");
       if (instant && !judgedShown) showStage();  /* a battle that ended without a verdict */
       setClock(ev.duration_ms || 0);
       setBattleStatus("Finished", "status-finished");
@@ -741,6 +796,7 @@
     }
 
     updateLane(label);
+    if (track) track.update(ev, st, !instant);
     if (bc && !instant) bc.race(ev, laneState, displayName);
     lanes.addStep(label, ev, meta.maxSteps, !instant);
   }
@@ -769,6 +825,7 @@
       openStream();
       return;
     }
+    setReplayLabel("Restart");  /* there is nothing to watch "again" until the flag */
     clearStateBox();
     /* R-05: the lanes are laid out, the stage no longer needs to hold their room */
     if (stage) stage.classList.remove("is-pending");
@@ -781,6 +838,11 @@
     (bc ? bc.startLights($("raceStage")) : Promise.resolve()).then(function () {
       if (run === runId) openStream();
     });
+  }
+
+  function setReplayLabel(text) {
+    var label = $("replayLabel");
+    if (label) label.textContent = text;
   }
 
   function openStream(resume) {
@@ -883,6 +945,7 @@
       task: state.battle.task, maxSteps: state.battle.max_steps, voted: state.battle.voted, participants: {},
       /* T-411: "side" battles show the names from the start and take no vote */
       mode: state.battle.mode === "side" ? "side" : "blind",
+      recorded: state.battle.recorded,
       live: state.battle.live,  /* run by the real engine: events arrive in real time */
       race: state.battle.race,
       myChoice: state.battle.my_vote ? state.battle.my_vote.label || "tie" : null

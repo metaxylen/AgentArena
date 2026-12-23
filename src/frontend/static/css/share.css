@@ -188,8 +188,15 @@
 }
 
 @media (max-width: 575.98px) {
+  /* title and close share the first row, the toggles take the second */
   .poster-toggles {
+    order: 1;
+    flex-basis: 100%;
     margin-left: 0;
+  }
+
+  .poster-close {
+    margin-left: auto;
   }
 
   .poster-status {

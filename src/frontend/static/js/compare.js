@@ -73,18 +73,19 @@
      top rating and `behind` are the rest; `overlapping` are the rivals whose 95% interval
      reaches the leader's and `clearOf` those it does not */
   function verdict(rows) {
+    var tie = 5; /* a gap under this is not a lead: the ratings are shown as level */
     var ranked = rows.slice().sort(function (a, b) { return b.elo - a.elo; });
     var lead = ranked[0];
     var next = ranked[1];
     var margin = lead.elo - next.elo;
-    var tied = ranked.filter(function (r) { return lead.elo - r.elo < 1; });
+    var tied = ranked.filter(function (r) { return lead.elo - r.elo < tie; });
     var rivals = ranked.slice(1);
     var known = lead.elo_ci_low != null && rivals.every(function (r) { return r.elo_ci_high != null; });
     var clearOf = known ? rivals.filter(function (r) { return lead.elo_ci_low > r.elo_ci_high; }) : [];
     var overlapping = known ? rivals.filter(function (r) { return clearOf.indexOf(r) < 0; }) : [];
-    var settled = !known ? null : margin >= 1 && !overlapping.length;
+    var settled = !known ? null : margin >= tie && !overlapping.length;
     return {
-      lead: lead, next: next, margin: margin, level: margin < 1, settled: settled,
+      lead: lead, next: next, margin: margin, level: margin < tie, settled: settled,
       several: rows.length > 2, tied: tied, behind: ranked.slice(tied.length), clearOf: clearOf, overlapping: overlapping
     };
   }
@@ -237,6 +238,12 @@
 
   function board(category) {
     return get("/api/leaderboard?category=" + category).then(function (b) {
+      /* too few votes to rate: compare what the recordings measured instead */
+      b.rows.forEach(function (r) {
+        if (!r.unranked) return;
+        Object.assign(r, { bt_rating: null, win_rate: null, avg_score: null,
+          avg_duration_ms: r.median_duration_ms, avg_cost_usd: r.median_cost_usd });
+      });
       var byId = {};
       b.rows.forEach(function (r) { byId[r.agent_id] = r; });
       return byId;
@@ -296,25 +303,69 @@
     select.hidden = state.ids.length >= MAX;
   }
 
+  /* ---------- the title fight ---------- */
+
+  /* one corner: who, their rating in their own light, and the record behind it */
+  function fighter(row, isLeader, side) {
+    var agent = byId(row.agent_id);
+    var node = el("article", "cmp-fighter " + (side === "right" ? "cmp-from-right" : "cmp-from-left") + (isLeader ? " cmp-leader" : ""));
+    node.style.setProperty("--chip", agent.color);
+    var link = el("a", "cmp-fighter-name", agent.name);
+    link.href = "/agents/" + agent.id;
+    add(node, link, el("strong", "cmp-fighter-elo", row.unranked ? "\u2013" : int.format(row.elo)), el("span", "cmp-fighter-unit", isLeader ? "Elo, leader" : "Elo"));
+    return node;
+  }
+
+  function renderVersus(rows, v) {
+    var box = $("cmpVersus");
+    box.textContent = "";
+    var duel = rows.length === 2;
+    box.className = "cmp-versus " + (duel ? "cmp-versus-duel" : "cmp-versus-field");
+    box.style.setProperty("--n", rows.length);
+    var leaders = v.level ? [] : [v.lead];
+    rows.forEach(function (r, i) {
+      add(box, fighter(r, leaders.indexOf(r) >= 0, duel && i ? "right" : "left"));
+      if (duel && !i) {
+        var mid = el("div", "cmp-vs");
+        mid.setAttribute("aria-hidden", "true");
+        add(mid, el("span", "cmp-vs-word", "VS"));
+        add(box, mid);
+      }
+    });
+  }
+
   /* ---------- the five-second answer ---------- */
 
   function renderAnswer(rows) {
     var v = verdict(rows);
+    var unrated = rows.some(function (r) { return r.unranked; });
+    if (unrated) v.level = true;
     var head = $("cmpHeadline");
     head.textContent = "";
-    if (v.level) {
+    var scripted = $("cmpScripted"), recorded = $("cmpRecorded");
+    if (scripted) scripted.hidden = state.ids.every(function (id) { return byId(id).recorded; });
+    if (recorded) recorded.hidden = !state.ids.some(function (id) { return byId(id).recorded; });
+    if (unrated) {
+      head.textContent = "Too few votes to compare ratings";
+    } else if (v.level) {
       head.textContent = v.behind.length
         ? listed(v.tied.map(function (r) { return byId(r.agent_id).name; })) + " are level on Elo"
         : "Level on Elo";
+      var apart = Math.round(v.lead.elo - v.tied[v.tied.length - 1].elo);
+      if (apart) head.textContent += " (" + plural(apart, "point") + " apart)";
     } else {
       var lead = el("span", "cmp-lead", byId(v.lead.agent_id).name);
       lead.style.setProperty("--chip", byId(v.lead.agent_id).color);
       add(head, lead, document.createTextNode(" leads " + (v.several ? byId(v.next.agent_id).name + " " : "") + "by "),
         el("span", "cmp-margin", int.format(v.margin) + " Elo"));
     }
-    $("cmpConfidence").textContent = confidenceText(v, function (id) { return byId(id).name; });
+    $("cmpConfidence").textContent = !unrated ? confidenceText(v, function (id) { return byId(id).name; })
+      : rows.filter(function (r) { return r.unranked; }).map(function (r) {
+        return byId(r.agent_id).name + " solved " + r.solved + " of " + r.recorded_runs;
+      }).join(", ") + ". Time and cost are medians of the recorded runs.";
     var scope = state.category === "all" ? "All categories" : AA.categoryLabels[state.category] + " tasks only";
     $("cmpScope").textContent = scope;
+    renderVersus(rows, v);
     renderAtWhat(rows);
   }
 
@@ -341,6 +392,8 @@
           el("span", "cmp-unit", "Only one with data"));
       } else if (leaders.length === 1 && result.margin !== null) {
         var agent = byId(rows[leaders[0]].agent_id);
+        li.style.setProperty("--chip", agent.color);
+        li.className += " cmp-item-won";
         add(li, named("cmp-who", agent), el("span", "cmp-figure", item.figure(result.margin)), el("span", "cmp-unit", item.unit));
       } else {
         var who = el("span", "cmp-who");
@@ -399,22 +452,29 @@
   function figure(td, text, isBest) {
     var span = el("span", "cmp-value" + (isBest ? " aa-best" : ""), text);
     add(td, span);
-    if (isBest) add(span, el("span", "visually-hidden", " best"));
+    if (isBest) {
+      add(span, el("span", "visually-hidden", " best"));
+      td.className += " cmp-win";
+    }
   }
 
   function renderScorecard(rows) {
     var table = $("cmpScorecard");
     table.textContent = "";
+    table.classList.toggle("cmp-tape", state.ids.length === 2);
     tableHead(table);
     var body = add(el("tbody"));
 
     var elos = compare(rows.map(function (r) { return r.elo; }), 0, false);
+    var unrated = rows.some(function (r) { return r.unranked; });
+    if (verdict(rows).level || unrated) elos.best = [];
     var lows = rows.map(function (r) { return r.elo_ci_low == null ? r.elo : r.elo_ci_low; });
     var highs = rows.map(function (r) { return r.elo_ci_high == null ? r.elo : r.elo_ci_high; });
     var floor = Math.min.apply(null, lows) - 10;
     var span = Math.max.apply(null, highs) + 10 - floor;
     function at(v) { return ((v - floor) / span) * 100 + "%"; }
-    tableRow(body, 0, "Elo", "with 95% interval", function (i, td) {
+    tableRow(body, 0, "Elo", unrated ? "not rated under 10 votes" : "with 95% interval", function (i, td) {
+      if (unrated) return figure(td, rows[i].unranked ? "\u2013" : int.format(rows[i].elo), false);
       figure(td, int.format(rows[i].elo), elos.best.indexOf(i) >= 0);
       var track = el("span", "cmp-whisker");
       track.setAttribute("aria-hidden", "true");
@@ -455,6 +515,7 @@
   function renderMore(rows) {
     var table = $("cmpMore");
     table.textContent = "";
+    table.classList.toggle("cmp-tape", state.ids.length === 2);
     tableHead(table);
     var body = el("tbody");
     var lines = [
@@ -476,7 +537,7 @@
       var result = line.best && !skip ? compare(values, 1, line.best === "low") : { best: [] };
       tableRow(body, n, line.label, line.hint, function (i, td) {
         var r = rows[i];
-        var text = line.text ? line.text(r) : r[line.key] == null ? line.none || "No data" : line.fmt(r[line.key]);
+        var text = line.text ? line.text(r) : r[line.key] == null ? (!r.recorded && line.none) || "No data" : line.fmt(r[line.key]);
         figure(td, text, result.best.indexOf(i) >= 0);
       });
     });
@@ -499,7 +560,7 @@
     var body = el("tbody");
     CATEGORIES.forEach(function (category, n) {
       var rows = state.ids.map(function (id) { return boards[n][id]; });
-      var result = compare(rows.map(function (r) { return r.battles ? r.elo : null; }), 0, false);
+      var result = compare(rows.map(function (r) { return r.battles && !r.unranked ? r.elo : null; }), 0, false);
       var tr = roled(el("tr", category === state.category ? "cmp-current" : ""), "row");
       var th = roled(el("th", "", AA.categoryLabels[category]), "rowheader");
       th.scope = "row";
@@ -507,7 +568,7 @@
       rows.forEach(function (r, i) {
         var td = roled(el("td"), "cell");
         add(td, named("cmp-cell-name", byId(state.ids[i])));
-        if (!r.battles) add(td, el("span", "cmp-hint", "No rated games"));
+        if (!r.battles || r.unranked) add(td, el("span", "cmp-hint", r.unranked ? "Not rated yet" : "No rated games"));
         else {
           figure(td, int.format(r.elo), result.best.indexOf(i) >= 0);
           add(td, el("span", "cmp-hint", int.format(r.win_rate) + "% of " + plural(r.battles, "game")));
@@ -528,7 +589,7 @@
     matrix.agents.forEach(function (a, i) { index[a.agent_id] = i; });
     /* the grid of three or four needs the whole width; a duel sits beside the categories */
     box.closest(".cmp-duo").classList.toggle("cmp-many", state.ids.length > 2);
-    function cell(a, b) { return matrix.cells[index[a]][index[b]]; }
+    function cell(a, b) { return index[a] >= 0 && index[b] >= 0 ? matrix.cells[index[a]][index[b]] : null; } /* unrated: no record */
 
     if (state.ids.length === 2) {
       var c = cell(state.ids[0], state.ids[1]);
@@ -647,6 +708,7 @@
       var prompt = add(el("details", "cmp-prompt"), el("summary", "", "Task prompt"), el("p", "wrap-anywhere", task.prompt));
       add(view, prompt, cols);
       cols.querySelectorAll(".cmp-answer-text").forEach(clampToggle);
+      punchline(cols);
     }).catch(function (err) {
       if (run === state.run && view.dataset.battle === String(item.id)) {
         AA.showError(view, "The answers could not be loaded. " + err.message, function () { renderBattle(view, item, run); });
@@ -677,18 +739,32 @@
     var body = el("div", "cmp-result-body");
     add(body, el("span", "aa-label", "Answer"), el("pre", "cmp-answer-text wrap-anywhere" + (answer.length <= 48 ? " cmp-short" : ""), answer));
     var score = p.score || {};
-    if (score.reason) add(body, el("p", "cmp-reason", score.reason));
+    add(body, el("p", "cmp-score-line", "Score " + (score.final_score == null ? "-" : one.format(score.final_score))));
+    var more = add(el("details", "cmp-details"), el("summary", "", "Details"));
+    if (score.reason) add(more, el("p", "cmp-reason", score.reason));
     var facts = el("dl", "cmp-facts");
     [
-      ["Score", score.final_score == null ? "-" : int.format(score.final_score)],
       ["Time", one.format(p.duration_ms / 1000) + "s"],
       ["Cost", usd.format(p.cost_usd)],
       ["Steps", p.steps]
     ].forEach(function (f) {
       add(facts, add(el("div"), el("dt", "aa-label", f[0]), el("dd", "", f[1])));
     });
-    add(col, body, facts);
+    add(col, body, add(more, facts));
     return col;
+  }
+
+  /* the verdict words are stamped in once they are on screen; without the observer they are simply there */
+  function punchline(cols) {
+    if (!window.IntersectionObserver || !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    cols.classList.add("cmp-wait");
+    var seen = new window.IntersectionObserver(function (entries) {
+      if (!entries.some(function (e) { return e.isIntersecting; })) return;
+      cols.classList.remove("cmp-wait");
+      cols.classList.add("cmp-stamp");
+      seen.disconnect();
+    }, { threshold: 0.1 });
+    seen.observe(cols);
   }
 
   /* "Show all" only where eight lines do not hold the answer */

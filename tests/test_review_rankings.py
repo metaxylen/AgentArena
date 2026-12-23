@@ -31,9 +31,12 @@ def _node(script):
     return json.loads(out.stdout.splitlines()[-1])
 
 
-def _page(scripts, data, body, search="", dataset=None, motion=False):
-    """Load main.js, chips.js and `scripts`, run `body` (async JS using `p` and `data`)."""
+def _page(scripts, data, body, search="", dataset=None, motion=False, setup=""):
+    """Load main.js, chips.js and `scripts`, run `body` (async JS using `p` and `data`).
+    `setup` is JS run before the scripts, to shape the stand-in DOM."""
     sources = [_js(name) for name in ("main.js", "chips.js", *scripts)]
+    if setup:
+        sources.insert(0, setup)
     return _node(
         f"const {{ page, El }} = require({json.dumps(str(TESTS / 'page_harness.js'))});\n"
         f"const data = {json.dumps(data)};\n"
@@ -482,7 +485,8 @@ def test_the_board_never_counts_up_from_a_rating_that_did_not_exist(app):
     later = _finish(other, task_id=2)
     _vote_for(other, later, lanes[1])
     rows = _get(mine, "/api/leaderboard?category=all")["rows"]
-    assert _elo_cells(mine, battle_id) == {r["slug"]: f"{r['elo']:,}" for r in rows}
+    ranked = [r for r in rows if not r.get("unranked")]
+    assert _elo_cells(mine, battle_id) == {r["slug"]: f"{r['elo']:,}" for r in ranked}
 
 
 @needs_node

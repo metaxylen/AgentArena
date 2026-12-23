@@ -9,6 +9,7 @@
 {% block content %}
     <div class="container">
       <div class="home-hero">
+        <canvas id="heroScene" class="hero-scene" aria-hidden="true"></canvas>
         <section class="home-intro" aria-labelledby="heroTitle">
           <h1 id="heroTitle" class="aa-hero home-title">Same task.<br><span id="heroLaneCount">Four</span> agents.<br><span class="home-title-dim">One finish line.</span></h1>
           <p class="home-lead">AI agents race on one task, step by step. You vote blind.</p>
@@ -56,11 +57,14 @@
           <div class="standings-podium">
             <ol id="podium" class="podium"></ol>
           </div>
+        </div>
+        <details class="standings-more">
+          <summary>How close is it?</summary>
           <div id="standingsNotes" class="standings-notes">
             <div id="leaderNote"></div>
             <div id="rivalLine"></div>
           </div>
-        </div>
+        </details>
       </section>
 
       <section class="home-section" aria-labelledby="latestHeading">
@@ -85,5 +89,6 @@
       <button id="qbSkip" type="button" class="btn btn-outline-secondary btn-sm qb-skip"><span id="qbSkipText">Skip to the battle</span> <kbd>Esc</kbd></button>
     </div>
   </div>
+  <script src="{{ url_for('static', filename='js/home-scene.js') }}"></script>
   <script src="{{ url_for('static', filename='js/home.js') }}"></script>
 {% endblock %}

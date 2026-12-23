@@ -40,3 +40,13 @@
   color: var(--muted);
   text-align: center;
 }
+
+/* 1280x720: the button that sends the form stays on the first screen */
+@media (min-width: 992px) and (max-height: 760px) {
+  main:has(#taskForm) { padding-top: var(--sp-3) !important; }
+  .auth-card:has(#taskForm) { padding-top: var(--sp-4); }
+  #taskForm .mb-3 { margin-bottom: var(--sp-2) !important; }
+  #taskForm .mb-4 { margin-bottom: var(--sp-3) !important; }
+  #taskForm .task-prompt { height: 5.5rem; }
+  #taskForm .task-hint { display: none; } /* the counter and the error say the same */
+}

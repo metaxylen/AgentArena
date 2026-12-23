@@ -1,8 +1,8 @@
 # AGENTS.md
 
-Rules for every AI agent (Claude Code, Codex, Cursor, Copilot, ChatGPT, Gemini) and every human working in this repo. The course rules come from the SENG 461 slides (Git_3.pdf, "Git and GitHub Best Practices for a Multi-Developer Web Project"). The project grade looks at the GitHub history itself: commit dates, commit messages, branches and PRs. Keep that history clean.
+Rules for every AI agent (Claude Code, Codex, Cursor, Copilot, ChatGPT, Gemini) and every human working in this repo. The course rules come from the SENG 461 slides (Git_3.pdf, "Git and GitHub Best Practices for a Multi-Developer Web Project"). The history (commit messages, branches and pull requests) is part of the project, so keep it clear.
 
-The teammate you are helping may not know git. You run the git commands for them, explain each one in one plain sentence (in their language, usually Turkish) before you run it, and follow the workflow below exactly.
+A teammate may be new to git. When you run git commands for them, explain each one in one plain sentence (in their language) first, and follow the workflow below exactly.
 
 ## The two rules that come first
 
@@ -23,7 +23,7 @@ The sync is done when `git status -sb` on `main` shows `## main...origin/main` w
 
 ### Rule 2: every commit says who and what
 
-The grade reads each person's contribution from the history, so every commit must show who made it and what it changed.
+The history should show each person's contribution, so every commit must show who made it and what it changed.
 
 **Who: the author.** Before the first commit of a session, check the identity:
 
@@ -52,7 +52,7 @@ Why it changed, and anything the reviewer should know
 
 - `type`: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `style`.
 - `scope`: the area, e.g. `ui`, `api`, `store`, `agents`, `judge`, `tools`, `plan`.
-- Subject: lowercase after the colon, imperative ("add", "fix", "move"), under 72 characters, ending with the task ID from `docs/plan/PLAN.md` in parentheses. Every commit belongs to a task; work that has none gets a task line and issue first (`PLAN.md` section 2).
+- Subject: lowercase after the colon, imperative ("add", "fix", "move"), preferably under 72 characters (the hook rejects more than 90), ending with the task ID from `docs/plan/PLAN.md` in parentheses. Every commit belongs to a task; work that has none gets a task line and issue first (`PLAN.md` section 2).
 - Body: required for anything beyond a one-line change; says why, not a list of file names.
 - One logical change per commit, and the code works at that commit (tests pass).
 

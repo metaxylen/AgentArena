@@ -3,6 +3,9 @@
 {% block page_css %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/battle.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/battle-broadcast.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/agent-panels.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/finale.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/race-track.css') }}">
 {% endblock %}
 {% block main_class %}battle-main{% endblock %}
 {% block content %}
@@ -19,13 +22,13 @@
             <span id="battleTaskCategory" class="battle-tag">{{ cat }}</span>
             <span id="battleTaskDifficulty" class="battle-tag">{{ task.difficulty|capitalize }}</span>
             {% if not battle.unscripted %}<span id="battleMode" class="battle-tag mode-badge{% if battle.mode == 'side' %} is-side{% endif %}" title="{{ 'Names shown from the start, no vote, not counted on the leaderboard' if battle.mode == 'side' else 'Names hidden until you vote' }}">{{ "Side by side" if battle.mode == "side" else "Blind" }}</span>{% endif %}
+            {% include "_demo_note.html" %}
           </div>
           <h1 id="battleTaskTitle" class="battle-title">{{ task.title }}</h1>
           <div class="battle-prompt-row">
             <p id="battleTaskPrompt" class="battle-prompt">{{ task.prompt }}</p>
             <button id="promptToggle" type="button" class="step-more" aria-expanded="false">Show prompt</button>
           </div>
-          {% include "_demo_note.html" %}
         </div>
         <div class="battle-control">
           <div class="battle-clockbox">
@@ -35,7 +38,7 @@
           <div class="battle-buttons">
             <button id="speedToggleBtn" type="button" class="btn btn-link-quiet btn-sm" aria-pressed="false">2x speed</button>
             <button id="replayBtn" type="button" class="btn btn-link-quiet btn-sm">
-              <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Watch again
+              <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i><span id="replayLabel">Watch again</span>
             </button>
           </div>
         </div>
@@ -52,29 +55,25 @@
       <section id="resultsPanel" class="results-panel d-none" aria-labelledby="verdictHeading">
         <div class="results-head">
           <h2 id="verdictHeading" class="results-title">Results</h2>
+          <button id="resultsMore" type="button" class="btn btn-link-quiet btn-sm results-more" aria-pressed="false">Details</button>
           <span class="results-legend">Final score: 70 correct, 15 speed, 15 cost</span>
         </div>
         <div id="judgeScoresWrap" class="result-cards"></div>
       </section>
 
-      <!-- The race. Open while it runs; after the verdict it folds into "How they got there" -->
+      <!-- The race. Open while it runs; after the verdict it shows "How they worked" below the cards -->
       <details id="raceDetails" class="race-details" open>
-        <summary>How they got there</summary>
+        <summary>How they worked</summary>
         <!-- S-10: the race stage holds the start lights over the running order and the lanes.
              R-05: it keeps the room of the lanes while it loads (is-pending), and the loading and
              error box sits inside it, so nothing below jumps when the race is laid out -->
         <div id="raceStage" class="race-stage is-pending">
           <!-- Loading and error states (T-503) -->
           <div id="battleStateBox" class="mb-3" hidden></div>
-          <!-- Running order: one row per lane, the step meter fills as the agent works -->
-          <section class="race-bar-card" aria-labelledby="raceHeading">
-            <div class="race-head">
-              <h2 id="raceHeading">Running order</h2>
-              <span id="raceMax" class="race-max">Steps used, max 8</span>
-            </div>
-            <div class="race-cols aa-label" aria-hidden="true">
-              <span>Pos</span><span>Agent</span><span>Progress</span><span>Cost</span><span>Time</span>
-            </div>
+          <!-- The race: the circuit and the running order over it (race-track.js) -->
+          <section class="race-bar-card race-track-card" data-bs-theme="dark" aria-labelledby="raceHeading">
+            <h2 id="raceHeading" class="visually-hidden">The race</h2>
+            <span id="raceMax" class="visually-hidden">Steps used, max 8</span>
             <div id="raceBarTracks"></div>
           </section>
 
@@ -113,6 +112,7 @@
 {% block page_js %}
   <script src="{{ url_for('static', filename='js/battle-broadcast.js') }}"></script>
   <script src="{{ url_for('static', filename='js/race-lanes.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/race-track.js') }}"></script>
   <script src="{{ url_for('static', filename='js/battle.js') }}"></script>
   <script src="{{ url_for('static', filename='js/share.js') }}"></script>
 {% endblock %}

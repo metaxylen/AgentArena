@@ -1,6 +1,6 @@
 # AgentArena Project Plan
 
-The single plan for the 3-person SENG 461 team. Every task has an ID (`T-xxx`), one owner, its dependencies, the files it touches, the steps, a **done when** criterion and a **verify** command. Agents and humans pick work from this file and record progress with the protocol in [How to track work](#2-how-to-track-work). The git workflow itself (branches, commits, PRs, conflicts) lives in [`AGENTS.md`](../../AGENTS.md); this file does not repeat it.
+The single plan for the 4-person SENG 461 team (team 10). Every task has an ID (`T-xxx`), one owner, its dependencies, the files it touches, the steps, a **done when** criterion and a **verify** command. Agents and humans pick work from this file and record progress with the protocol in [How to track work](#2-how-to-track-work). The git workflow itself (branches, commits, PRs, conflicts) lives in [`AGENTS.md`](../../AGENTS.md); this file does not repeat it.
 
 Plan version: 1.3 (2026-12-06, demo first). Version 1.1 (2026-11-25) cut the scope to a demo with an in-memory store and no real accounts; version 1.3 re-splits the open work on top of the running demo app (T-109, PR #84): the backend stays minimal, the site must run and look impressive, and real model calls, the sandboxed Python tool and the LLM judge became stretch tasks. Changing scope, owners or a contract goes through a PR that edits this file, reviewed by Alparslan.
 
@@ -34,10 +34,11 @@ Plan version: 1.3 (2026-12-06, demo first). Version 1.1 (2026-11-25) cut the sco
 | `ALP` | Alparslan Kılınç | `@metaxylen` | Lead. Repo setup, CI, contracts, agent engine (`src/agents/`), tools, model clients, judge, battle runner, security review, releases, final review of every PR |
 | `DORUK` | Doruk Bayram Kılıç | `@DorukSanchezz` | Backend (`src/api/`): app factory, config, in-memory store, store access functions, every JSON route, live stream endpoint, scoring and Elo, votes, API docs |
 | `YIGIT` | Yiğit Burak Çetin | `@yigitbc` | Frontend (`src/frontend/`) and content: page routes (including the demo-only login and register pages), templates, CSS, plain JS, task catalog (`data/`), README, demo script, slides |
+| `RAMAZAN` | Ramazan Cici | `@ramazancici` | Quality and agents: input validation and hardening, edge-case regression tests (T-511), the DeepSeek R1 agent (S-14) |
 
-Why this split: each area is a separate folder, so the three people rarely edit the same file. The areas talk only through the contracts in section 9, so each person can build and test their part alone (the backend with a fake runner, the frontend with fixture JSON, the engine with a mock model) and the parts meet in week 3.
+Why this split: each area is a separate folder, so people rarely edit the same file. The areas talk only through the contracts in section 9, so each person can build and test their part alone (the backend with a fake runner, the frontend with fixture JSON, the engine with a mock model) and the parts meet in week 3.
 
-Each person also has release and documentation tasks, so every name shows steady commits across all weeks. The grade reads the GitHub history per person.
+Each person also has release and documentation tasks, so that work is spread over the weeks.
 
 ---
 
@@ -76,7 +77,7 @@ A task owned by someone else stays theirs. To help, agree in the team chat first
 
 ## 3. Product: what we build
 
-**Scope.** This is a course project we present to the instructor, not a store-ready product. Functions only have to work reliably for the demo, so the plan avoids infrastructure (no database, no real accounts) that the grade does not look at.
+**Scope.** This is a course project we present to the instructor, not a store-ready product. Functions only have to work reliably for the demo, so the plan avoids infrastructure (no database, no real accounts) that the course does not require.
 
 **Problem.** Picking an AI model or agent for a job is guesswork: benchmarks are static and leaderboards hide how a model reached its answer. AgentArena puts 2 to 4 AI agents on the same real task at the same time, streams every step they take (each model call, tool call and result) to the browser live, scores the answers automatically, lets people vote, and keeps a leaderboard per task category.
 
@@ -102,7 +103,7 @@ A task owned by someone else stays theirs. To help, agree in the team chat first
 
 **Stretch (v1.3).** Real model calls, the calculator, file reader and sandboxed Python tools, the LLM judge and a real battle runner. They are listed at the end of section 13 and replace `demo_battles.py` when they are built.
 
-**Out of scope (v1).** Web search (stretch task S-01), users writing their own tasks (S-03), a database, real accounts and login (stretch S-06, S-07), Docker sandboxes, WebSockets, queues, payments, deployment to a public server. Reason: each adds risk or setup the course does not grade, and the core flow already shows AI, live web and team git work.
+**Out of scope (v1).** Web search (stretch task S-01), users writing their own tasks (S-03), a database, real accounts and login (stretch S-06, S-07), Docker sandboxes, WebSockets, queues, payments, deployment to a public server. Reason: each adds risk or setup the course does not require, and the core flow already shows AI, live web and team git work.
 
 ---
 
@@ -474,9 +475,9 @@ These stop mistakes before they reach `main`, so nobody fixes broken code after 
 
 ## 12. Calendar and milestones
 
-The final deadline was not announced when this plan was written (see section 16). This calendar assumes a demo around **Friday 2027-01-08** and starts on **Wednesday 2026-11-25**. If the real date differs, shift the weeks, keep the order.
+The final deadline was not announced when this plan was written; this is the original draft calendar, starting on **Wednesday 2026-11-25**. The course has since set the hand-in for **2026-12-23 23:59**, with presentations from **Friday 2026-12-25, 09:00**, in team order (ten minutes each).
 
-Commit rhythm: every person commits on at least **3 different days per week**, every week. Graders read commit dates, so steady work beats a last-week rush.
+Commit rhythm: each person aims to commit on several days every week, so work is integrated steadily instead of at the end.
 
 | Week | Dates | Milestone (GitHub milestone name) | Goal at the end of the week | Release |
 |---|---|---|---|---|
@@ -486,7 +487,7 @@ Commit rhythm: every person commits on at least **3 different days per week**, e
 | W3 | Dec 14 - Dec 20 | `M3 Live battle` | One vote per visitor, rate limit, stats endpoint, About page, accessibility pass, integration day | `v0.3.0` |
 | W4 | Dec 21 - Dec 27 | `M4 Judge and ranking` | Scoring module, more varied battles with the step-limit ending, vote shortcuts, result card | `v0.4.0` |
 | W5 | Dec 28 - Jan 3 | `M5 Hardening` | JSON error handlers, coverage gate, API reference, loading/empty/error states, README | `v0.9.0` |
-| W6 | Jan 4 - Jan 8 | `M6 Release and demo` | `v1.0.0` released, demo script, slides, rehearsal | `v1.0.0` |
+| W6 | not dated | `M6 Release and demo` | `v1.0.0` released, demo script, slides, rehearsal | `v1.0.0` |
 
 Work per person per week (task IDs):
 
@@ -542,7 +543,7 @@ Shared rules for every code task (not repeated below): write the test first and 
 - [x] **T-002** Real CODEOWNERS and code owner reviews · owner: ALP · deps: T-001 · M0 · issue: #4 done by @metaxylen (#66)
   - Files: `.github/CODEOWNERS`
   - Steps:
-    1. Set owners: `*` → `@metaxylen`; `/src/api/` → Doruk + `@metaxylen`; `/src/frontend/`, `/data/` → Yiğit + `@metaxylen`; `/src/agents/`, `/.github/`, `/AGENTS.md`, `/docs/plan/` → `@metaxylen`; `/tests/` → all three.
+    1. Set owners: `*` → `@metaxylen`; `/src/api/` → Doruk + `@metaxylen`; `/src/frontend/`, `/data/` → Yiğit + `@metaxylen`; `/src/agents/`, `/.github/`, `/AGENTS.md`, `/docs/plan/` → `@metaxylen`; `/tests/` → the team.
     2. After merge, enable "Require review from Code Owners" in the `main` protection rule (`gh api -X PATCH repos/metaxylen/AgentArena/branches/main/protection/required_pull_request_reviews -F require_code_owner_reviews=true`).
   - Done when: a test PR touching `src/api/` auto-requests Doruk and Alparslan.
   - Verify: `gh api repos/metaxylen/AgentArena/branches/main/protection/required_pull_request_reviews --jq .require_code_owner_reviews` prints `true`.
@@ -577,7 +578,7 @@ Shared rules for every code task (not repeated below): write the test first and 
 - [x] **T-006-ALP** Onboarding and first commit · owner: ALP · deps: T-003 · M0 · issue: #8 done by @metaxylen (#117)
 - [x] **T-006-DORUK** Onboarding and first commit · owner: DORUK · deps: T-001, T-003 · M0 · issue: #9 done by @DorukSanchezz (#86)
 - [x] **T-006-YIGIT** Onboarding and first commit · owner: YIGIT · deps: T-001, T-003 · M0 · issue: #10 done by @yigitbc (#85)
-  - Same steps for all three (each person does their own):
+  - Same steps for everyone (each person does their own):
     1. Install Python 3.12, git and the GitHub CLI; run `gh auth login`.
     2. Clone, create `.venv`, `pip install -r requirements-dev.txt`, `cp .env.example .env`.
     3. Run `AGENTS.md` Step 0: `user.name` and `user.email` from the Rule 2 table and your verified GitHub email, and `git config core.hooksPath .githooks` so the commit message check runs.
@@ -769,7 +770,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Verify: `python scripts/check_frontend.py` and the Lighthouse numbers in the PR
 
 - [x] **T-306** Integration day and demo checklist · owner: ALP · deps: T-208, T-311, T-312-a, T-312-b, T-305-a, T-305-b · M3 · issue: #35 done by @metaxylen (#120)
-  - Steps: all three run the full demo flow on their own machines from a fresh clone, following a written checklist (home, arena with 2 and 4 agents, watch a battle, refresh mid-battle, open it in two tabs, vote, vote from a second browser, leaderboard changes, restart the server and check the leaderboard kept the votes, `flask --app run demo-reset`, dark mode, About page, 390 px phone view); every problem becomes an issue labelled `bug` with steps to reproduce and an owner; fixes are new `T-3xx` lines.
+  - Steps: each teammate runs the full demo flow on their own machines from a fresh clone, following a written checklist (home, arena with 2 and 4 agents, watch a battle, refresh mid-battle, open it in two tabs, vote, vote from a second browser, leaderboard changes, restart the server and check the leaderboard kept the votes, `flask --app run demo-reset`, dark mode, About page, 390 px phone view); every problem becomes an issue labelled `bug` with steps to reproduce and an owner; fixes are new `T-3xx` lines.
   - Done when: no open `bug` issue blocks the M3 goal.
   - Verify: `gh issue list --label bug --milestone "M3 Live battle"`
   - Checklist and run log: `docs/demo-checklist.md`; `scripts/smoke_demo.py` runs its API part against `python run.py`.
@@ -910,7 +911,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Verify: `python scripts/check_frontend.py` and `python -m pytest -q`
 
 - [x] **T-510** Test suite passes on Windows · owner: DORUK · deps: T-504 · M5 · issue: #183 · done by @DorukSanchezz (#187)
-  - Why: two of the three of us develop on Windows, where `main` fails 7 tests; the rehearsal pack (T-603) asks to rerun the tests on the demo laptop. Every cause is in the tests, not the app.
+  - Why: two of us develop on Windows, where `main` fails 7 tests; the rehearsal pack (T-603) asks to rerun the tests on the demo laptop. Every cause is in the tests, not the app.
   - Files: the Node-based UI tests (`tests/test_*_ui.py`, `test_result_poster.py`, `test_home_wow.py`, `test_replay_page.py`, `test_tv_mode.py`), `tests/test_tool_file_reader.py`, `tests/test_tool_python_exec.py`, `tests/conftest.py`
   - Steps: read `node -e` output as UTF-8; write byte-exact fixtures; skip symlink tests where the OS refuses to create a link (probe it, `hasattr` is not enough); skip the `fork` sandbox case where `os.fork` does not exist.
   - Done when: `python -m pytest` passes on Windows 11, and the skip count on macOS and Linux is unchanged.
@@ -943,7 +944,7 @@ Shared rules for every code task (not repeated below): write the test first and 
   - Verify: `python -c "from src.api import create_app; print(sorted(r.rule for r in create_app().url_map.iter_rules()))"` matches the route table in the file
 
 - [ ] **T-603** Rehearsal · owner: ALP · deps: T-602 · M6 · issue: #57
-  - Steps: full run with all three, timed; each person presents their own area; fix what goes wrong; a second run in mock mode with Wi-Fi off.
+  - Steps: full run with the whole team, timed; each person presents their own area; fix what goes wrong; a second run in mock mode with Wi-Fi off.
   - Done when: two clean runs under 10 minutes.
 
 - [x] **T-604** Demo data · owner: DORUK · deps: T-505 · M6 · issue: #58 · not needed: merged into T-211 (loader and warm start) and T-212 (the data file)
@@ -1189,14 +1190,14 @@ A task is done only when all of these hold:
 
 | Risk | Effect | What we do |
 |---|---|---|
-| Deadline earlier than 2027-01-08 | Late features cut | The demo app already runs every page, so any week's merge state is presentable. Cut the stretch lists first, then T-419, T-312-a and T-503. |
+| Deadline earlier than this draft assumed | Late features cut | The demo app already runs every page, so any week's merge state is presentable. Cut the stretch lists first, then T-419, T-312-a and T-503. |
 | A teammate falls behind | Their area blocks others | Contracts + fakes mean nobody waits on another's code. A task with no commit for 3 days gets `status:blocked` and the team decides in chat whether to reassign it. |
 | Free-tier limits or model changes | Real battles fail | Real models are stretch. The demo needs no key and no network; its warm start data (T-212) works offline. |
 | An agent runs harmful code in `python_exec` | Damage on the laptop | Localhost only, temp dir, empty env, timeout, resource limits, clear warning; tasks are ours, not user-written (S-03 is judge-only). |
 | Prompt injection through agent answers into the judge | Wrong scores | Answers wrapped as data, rubric says ignore instructions, deterministic checks decide correctness where an answer is known. |
 | A server restart empties the in-memory store | Empty leaderboard in the demo | T-211 saves battles and votes to `instance/battles.json` and loads them at startup; the warm start file `data/demo_battles.json` fills a clean start; `flask --app run demo-reset` returns to it. |
 | Merge conflicts in shared files | Lost time | Area folders, one file per page and route, shared-file edits announced (`AGENTS.md`), daily sync with `main`. |
-| History looks like a last-minute rush | Lower grade | Weekly per-person tasks, commits on 3+ days per week, a release every milestone. |
+| Work piles up at the end | Late integration | Weekly per-person tasks, short-lived branches, a release at each milestone. |
 
 ---
 
@@ -1204,6 +1205,6 @@ A task is done only when all of these hold:
 
 | Item | Owner | Needed by |
 |---|---|---|
-| Final project deadline and demo format from the instructor | ALP asks on Teams | before W1 ends |
+| Final project deadline and demo format: announced (hand-in 2026-12-23, talks from 2026-12-25) | ALP | closed |
 | Doruk's and Yiğit's GitHub usernames and invitations (T-001) | ALP | W0 |
 | Which free provider each teammate uses (recorded in `docs/team.md`, T-006) | each person | W0 |

@@ -49,6 +49,11 @@ Tick each line on your own machine. Do it once in light mode and once in dark mo
 | 15 | Every page at 390 px (DevTools device toolbar) | No horizontal page scroll, every button reachable |
 | 16 | Restart with `BATTLES_PER_SESSION_PER_HOUR=10` and start 11 battles in one browser | The 11th shows a "try again" message (`429`); the default limit is 100 |
 
+## Before the talk
+
+- Open [AgentArena-Final-Presentation.pptx](slides/AgentArena-Final-Presentation.pptx), the deck the team presents and hands in, on the demo laptop and check every slide. The HTML deck and its PDF are an extended version.
+- The talk is ten minutes (team 10), on or after Friday 2026-12-25 at 09:00, in team order.
+
 ## 4. Run log
 
 ### 2026-12-13, ALP (Linux, Python 3.13, fresh clone of `main` at `395b486`)

@@ -25,7 +25,8 @@ Choosing which model or agent fits a task is usually guesswork: a benchmark is a
 **Around it**
 - **Arena TV** (`/tv`): a self-running full-screen loop for a projector.
 - **Accounts** (optional): register and sign in with salted password hashes and CSRF tokens. Battles and votes stay open to everyone.
-- **Visitor tasks:** submit your own question at `/tasks/new`. With `ENGINE=real` it is judged by the rubric only. The scripted demo has no answers for it, so it says so and gives no score, vote or Elo change.
+- **Recorded real runs:** Claude Fable 5.2, Claude Opus 5.6, GPT-6.3 Astra and Gemini Neon each ran the 11 auto-checked tasks that need no file, once, on 23 December 2026, through the vendors' command-line tools ([data/recorded_runs.json](data/recorded_runs.json)). Their battles replay those recordings; no API is called. They race only each other, Quick battle picks them, and they start at 1000 Elo with no games.
+- **Visitor tasks:** submit your own question at `/tasks/new`. With `ENGINE=real` it has no reference answer, so only the judge can score it: the default offline judge gives any non-empty answer a neutral 5 out of 10, and a rubric score needs `AGENTARENA_MODE=live` and `JUDGE_AGENT_SLUG`. The scripted demo has no answers for it, so it says so and gives no score, vote or Elo change.
 - **Real agent engine** behind `ENGINE=real`: an agent loop with step, time and token limits; a calculator, a file reader confined to the task folder and a Python tool hardened after a [security review](docs/security.md); a judge that runs deterministic checks first; one thread per agent. With `AGENTARENA_MODE=mock` (the default) it uses offline mock models.
 - **Design:** a graphite dark theme and a warm paper light theme, vendored Barlow Condensed, Inter and JetBrains Mono, static equivalents under `prefers-reduced-motion`, keyboard and screen reader support. Pages, CSS, JS and JSON are gzipped; no CDN, no build step, no chart or animation library.
 
@@ -57,7 +58,7 @@ flowchart LR
 
     subgraph Flask["Flask app (src/api)"]
         Pages["Page routes<br/>routes/pages.py"]
-        API["JSON routes<br/>api.py, arena.py, leaderboard.py, stats.py"]
+        API["JSON routes<br/>routes/api.py, routes/stats.py"]
         Auth["Accounts<br/>routes/auth.py, CSRF"]
         SSE["SSE battle stream<br/>Last-Event-ID"]
         Store["DemoStore + LiveBattles<br/>one lock"]
@@ -65,7 +66,7 @@ flowchart LR
     end
 
     subgraph Engine["Engine: ENGINE=demo or real"]
-        Demo["Scripted battles<br/>demo_battles.py, seeded by id"]
+        Demo["Scripted battles<br/>demo_battles.py, private random seed"]
         Real["Real engine, src/agents<br/>runner, agent loop, tools, judge"]
         Models["Mock models by default<br/>or free-tier providers"]
     end
@@ -89,7 +90,7 @@ flowchart LR
     Data --> Store
 ```
 
-With the demo engine a battle is built in full from its id when it is created and replayed as Server-Sent Events; with `ENGINE=real` the runner starts one thread per agent and the stream sends events as they happen. A vote updates Elo on the overall and the category board and adds a point to each agent's Elo history; intervals, Bradley-Terry and the win matrix are computed from the saved votes. Battles, votes and visitor tasks survive a restart. [docs/api.md](docs/api.md) describes every route, [docs/demo-backend.md](docs/demo-backend.md) the backend in two minutes.
+With the demo engine a battle is built in full when it is created, from its task, agents and a private random seed (the warm-start battles use their id), and replayed as Server-Sent Events; with `ENGINE=real` the runner starts one thread per agent and the stream sends events as they happen. A vote updates Elo on the overall and the category board and adds a point to each agent's Elo history; intervals, Bradley-Terry and the win matrix are computed from the saved votes. Scripted battles, their votes and visitor tasks survive a restart; real-engine battles and the votes on them are kept in memory only. [docs/api.md](docs/api.md) describes every route, [docs/demo-backend.md](docs/demo-backend.md) the backend in two minutes.
 
 ## Setup
 
@@ -115,13 +116,14 @@ Windows (PowerShell):
 git clone https://github.com/metaxylen/AgentArena.git
 cd AgentArena
 py -m venv .venv
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass   # lets this window run the activate script
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 copy .env.example .env            # optional: the defaults work
 python run.py                     # open http://127.0.0.1:5000
 ```
 
-Settings are read from `.env` and the environment (`.env.example` lists them all):
+Settings are read from `.env` and the environment (`.env.example` lists the common ones):
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -134,9 +136,10 @@ Settings are read from `.env` and the environment (`.env.example` lists them all
 | `TASKS_PER_SESSION_PER_HOUR` | `5` | Tasks one visitor may submit per hour on `/tasks/new`; `0` or less means no limit. |
 | `ENGINE` | `demo` | `demo` plays scripted battles; `real` runs every new battle through the agent engine in `src/agents`. |
 | `AGENTARENA_MODE` | `mock` | For `ENGINE=real`: `mock` never calls a provider; `live` uses the keys below. |
+| `JUDGE_AGENT_SLUG` | empty | For `ENGINE=real` with `AGENTARENA_MODE=live`: the agent in `data/agents.json` that judges (the one with `"judge": true`). Empty means the offline judge. |
 | `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OLLAMA_BASE_URL` | empty, `http://localhost:11434` | Optional and free tier only; an empty key keeps that provider off. Never put a paid key in `.env`. See [docs/models.md](docs/models.md). |
 
-The real engine with offline mock models needs no key: `ENGINE=real python run.py`. Do not expose the app on a public network with `ENGINE=real`; the Python tool is hardened but is not an OS sandbox ([docs/security.md](docs/security.md)).
+The real engine with offline mock models needs no key: `ENGINE=real python run.py` (PowerShell: `$env:ENGINE="real"; python run.py`). Do not expose the app on a public network with `ENGINE=real`; the Python tool is hardened but is not an OS sandbox ([docs/security.md](docs/security.md)).
 
 To start over with a clean arena:
 
@@ -174,10 +177,10 @@ src/api/                  Flask app: 39 URL rules: 14 pages, 24 under /api/, sta
   demo_battles.py         scripted, deterministic battles (ENGINE=demo)
   live_battles.py         battles filled in by the real engine (ENGINE=real)
   persistence.py          saving to instance/battles.json
-  models/                 battle, task, vote and user (accounts) records
-  routes/                 pages, JSON API, arena, leaderboard, stats, auth
+  models/user.py          account records
+  routes/                 pages, JSON API and battle stream (api.py), stats, accounts
   services/scoring.py     70/15/15 scores, Elo, bootstrap intervals, Bradley-Terry, win matrix
-  services/streaming.py   Server-Sent Events
+  services/export.py      CSV downloads
 src/agents/               real engine: runner, agent loop, judge
   models/                 mock models, the OpenAI-compatible client, pricing
   tools/                  calculator, file reader, python_exec and its audit-hook guard
@@ -192,15 +195,19 @@ docs/                     plan, API reference, demo script, slides, security rev
 
 - [docs/api.md](docs/api.md): API reference and backend notes
 - [docs/demo-backend.md](docs/demo-backend.md): the backend in two minutes, the route table, the numbers
-- [docs/demo-script.md](docs/demo-script.md): the 10-minute live demo run sheet in four parts, fallbacks and Q&A; the deck is [docs/slides/agentarena-demo.html](docs/slides/agentarena-demo.html) (download it and double click; `?` shows the keys), with a [PDF backup](docs/slides/agentarena-demo.pdf)
+- [docs/slides/AgentArena-Final-Presentation.pptx](docs/slides/AgentArena-Final-Presentation.pptx): the presentation the team hands in and presents
+- [docs/demo-script.md](docs/demo-script.md): the 10-minute live demo run sheet in four parts, fallbacks and Q&A
+- [docs/slides/agentarena-demo.html](docs/slides/agentarena-demo.html): an extended version of the deck (download it and double click; `?` shows the keys), with a [PDF copy](docs/slides/agentarena-demo.pdf)
 - [docs/security.md](docs/security.md): security review of the Python tool, the file reader and the judge
 - [docs/models.md](docs/models.md): the real engine, providers and free keys
 - [docs/tasks.md](docs/tasks.md): how tasks are written and checked
 - [docs/plan/PLAN.md](docs/plan/PLAN.md): the team plan, tasks and milestones
 
+`docs/prototype/` is the early static prototype, and several folders under `docs/screenshots/` record earlier design stages.
+
 ## Contributing
 
-The team follows GitHub Flow: every change on a short-lived branch, merged through a reviewed pull request with a green CI run. The full rules, including step-by-step git commands, are in [AGENTS.md](AGENTS.md).
+The team follows GitHub Flow with short-lived branches, pull requests and automated CI checks. `main` asks for one approving review from a code owner and a passing test check; the repository owner, as admin, can merge past that rule, and not every pull request has a recorded review. The full rules, including step-by-step git commands, are in [AGENTS.md](AGENTS.md).
 
 ## Team
 
@@ -209,4 +216,4 @@ The team follows GitHub Flow: every change on a short-lived branch, merged throu
 | Alparslan Kılınç | Lead: repo setup, CI, contracts, agent engine, releases |
 | Doruk Bayram Kılıç | Backend (`src/api/`): store, routes, stream, scoring and ranking, API docs |
 | Yiğit Burak Çetin | Frontend (`src/frontend/`) and content: pages, task catalog, README, demo script |
-| Ramazan Cici | Quality: input validation and hardening, edge-case regression tests |
+| Ramazan Cici | Quality and agents: input validation and hardening, edge-case regression tests, DeepSeek R1 |

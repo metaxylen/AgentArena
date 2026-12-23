@@ -1,0 +1,413 @@
+/* AgentArena — the agent panels under the race (race-lanes.js; battle and replay pages)
+   One thing to look at per lane: the letter, what the agent is doing in large words, and its
+   newest line of work. Earlier steps fold into a count. Neutral panels; the lane colour is a
+   thin edge and the letter. Motion is transform and opacity, only for events that just
+   happened (.is-live). */
+
+.battle-lanes-grid .battle-lane {
+  position: relative; /* the replay page does not load battle-broadcast.css */
+  height: 270px;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--lane-color);
+  border-radius: 10px;
+  background: var(--surface);
+  transition: border-color 0.25s ease;
+}
+
+.battle-lanes-grid .battle-lane.is-hot { border-color: var(--lane-color); }
+.battle-lanes-grid .battle-lane.is-winner { border: 2px solid var(--good); }
+.battle-lanes-grid .battle-lane[data-state="error"] { border: 2px solid var(--bad); }
+
+/* ---------- header: the letter and what it is doing ---------- */
+.battle-lane .lane-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-3) var(--sp-4) var(--sp-2);
+}
+
+.battle-lane .lane-header .lane-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+
+.battle-lane .lane-name { font-size: 1.1rem; }
+
+/* "Agent A" repeats the letter: kept for screen readers until a real name lands */
+.battle-lane .lane-name:not([title]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.battle-lanes-grid .status-pill,
+.battle-lanes-grid .lane-tokens,
+.battle-lanes-grid .bc-stamp-lg { display: none; }
+
+/* the replay has no result cards, so the pill carries the judge's score */
+#replayPage ~ .container .battle-lanes-grid .status-pill.is-scored { display: inline-flex; margin-left: var(--sp-2); }
+
+.lane-subline { min-width: 0; }
+
+.lane-activity {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1.1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.lane-activity i { font-size: 1.1rem; color: var(--muted); }
+.battle-lane[data-state="error"] .lane-activity,
+.battle-lane[data-state="error"] .lane-activity i { color: var(--bad); }
+.battle-lane[data-state="wait"] .lane-activity { color: var(--muted); }
+
+/* ---------- the newest line of work ---------- */
+.battle-lane .lane-timeline {
+  padding: 0 var(--sp-4) var(--sp-3);
+  gap: 4px;
+}
+
+.battle-lane .step-card {
+  border: 0;
+  background: none;
+  animation: none;
+}
+
+.battle-lane .lane-timeline:not(.show-trail) .step-card:not(.is-now, .is-prev1, .is-prev2) { display: none; }
+
+/* racing: the newest work on top, the two steps before it as one line each below */
+.battle-lane .lane-timeline:not(.show-trail) { overflow: hidden; }
+.battle-lane .lane-timeline:not(.show-trail) .step-card.is-prev1 { order: 1; flex-shrink: 0; }
+.battle-lane .lane-timeline:not(.show-trail) .step-card.is-prev2 { order: 2; flex-shrink: 0; }
+.battle-lane .lane-timeline:not(.show-trail) .step-card:not(.is-now) > :not(summary) { display: none; }
+.battle-lane .lane-timeline:not(.show-trail) .step-card:not(.is-now) .step-card-peek { visibility: visible; }
+.battle-lane .lane-timeline:not(.show-trail) .step-card:not(.is-now) .step-card-head {
+  min-height: 28px;
+  border-top: 1px solid var(--border);
+  pointer-events: none;
+}
+.battle-lane .lane-timeline:not(.show-trail) .step-card:not(.is-now) { border-bottom: 0; }
+.battle-lane .lane-timeline:not(.show-trail) .step-card:not(.is-now) .step-card-head::after { display: none; }
+
+.battle-lane .step-card.is-now {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+.battle-lane .step-card.is-now > .step-card-head { display: none; }
+.battle-lane .step-card.is-live { animation: panelRise 0.22s var(--ease-out) both; }
+.battle-lane .step-card > p,
+.battle-lane .step-card > div { margin: 0 0 var(--sp-2); }
+
+.battle-lane .step-card-head {
+  min-height: 30px;
+  white-space: nowrap;
+}
+
+.battle-lane .step-card:not(.is-now) { border-bottom: 1px solid var(--border); }
+.battle-lane .step-card-head::after { margin-left: auto; }
+.battle-lane .step-card:not([open]) .step-card-aside { display: none; }
+.step-icon { flex-shrink: 0; color: var(--muted); }
+.step-card-title { flex-shrink: 0; }
+
+.step-card-peek {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.8125rem;
+}
+
+.step-card[open] .step-card-peek { visibility: hidden; }
+
+.lane-earlier {
+  min-height: 34px;
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: none;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  text-align: left;
+}
+
+.lane-earlier:hover { color: var(--ink); }
+
+.battle-lane .step-thought {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.battle-lane .is-now .step-thought { font-size: 1.0625rem; }
+
+.type-caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--lane-color);
+}
+
+/* ---------- tools ---------- */
+.tool-screen { overflow: hidden; border-radius: 6px; }
+
+.tool-python,
+.tool-file,
+.tool-tool {
+  background: #0c0e13;
+  color: #e6e8ee;
+}
+
+.battle-lane .tool-screen .tool-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3) 0;
+  color: #9aa0b0;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+/* the screen already says what it is */
+.battle-lane .tool-python .tool-bar:not(.tool-out),
+.battle-lane .is-now .tool-out:not(:last-child) { display: none; }
+
+.battle-lane .tool-screen .step-pre {
+  max-height: 7.8em;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  background: transparent;
+  border-radius: 0;
+  color: #e6e8ee;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+/* once the output is in, the code gives it room */
+.battle-lane .is-now:not(.is-pending) .tool-screen .step-code { max-height: 4.6em; }
+
+.step-code { counter-reset: code; }
+.battle-lane .is-now .step-code { scrollbar-width: none; }
+
+.code-line {
+  display: block;
+  position: relative;
+  min-height: 1.55em;
+  padding-left: 2.2em;
+}
+
+.code-line::before {
+  counter-increment: code;
+  content: counter(code);
+  position: absolute;
+  left: 0;
+  width: 1.6em;
+  text-align: right;
+  color: #5d6373;
+}
+
+.tk-kw,
+.tk-bi { color: #b9afe6; }
+.tk-str,
+.tk-num { color: #d8c59a; }
+.tk-com { color: #858b9b; font-style: italic; }
+.tk-fn { color: #e6e8ee; font-weight: 700; }
+
+.out-line { display: block; }
+.out-line::before { content: "\203a "; color: #5d6373; }
+.battle-lane .tool-screen pre.step-output { border-top: 1px solid #262a35; font-size: 0.9375rem; font-weight: 700; }
+.battle-lane .step-card.is-error .step-output { color: #ff8a8a; }
+
+.tool-calc { text-align: right; }
+
+.battle-lane .calc-expression {
+  margin: 0;
+  font-size: 1.125rem;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.battle-lane .calc-result {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 0;
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--border-strong);
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.calc-equals { color: var(--muted); }
+
+.battle-lane .tool-screen .file-rows { overflow: auto; }
+.file-row { display: flex; gap: var(--sp-2); }
+.file-row.is-head { color: #9aa0b0; font-weight: 700; }
+.file-no { flex: 0 0 1.8em; text-align: right; color: #5d6373; }
+.file-cell { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+
+/* waiting for the tool: a light running under the screen */
+.tool-wait { display: none; }
+
+.step-card.is-pending .tool-wait {
+  display: block;
+  position: relative;
+  height: 2px;
+  overflow: hidden;
+}
+
+.step-card.is-pending .tool-wait::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--lane-color), transparent);
+  animation: panelScan 0.9s linear infinite;
+}
+
+.is-live .file-row { animation: rowIn 0.22s var(--ease-out) both; animation-delay: calc(var(--i) * 45ms); }
+.is-live .out-line { animation: rowIn 0.2s var(--ease-out) both; animation-delay: calc(var(--i) * 60ms); }
+
+/* ---------- the answer lands ---------- */
+.battle-lane .step-card.is-now .step-final-answer {
+  padding: var(--sp-4) 0;
+  text-align: center;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.battle-lane .step-card.is-now .step-final-answer.is-huge { font-size: 2.4rem; }
+
+.battle-lane .step-card.is-now .step-final-answer.is-long {
+  padding: 0;
+  text-align: left;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.battle-lane .step-card.step-card-final.is-live { animation: none; }
+.step-card-final.is-live .step-final-answer { animation: answerSlam 0.42s cubic-bezier(0.2, 1.4, 0.35, 1) both; }
+.battle-lane.just-ended .lane-header .lane-tag { animation: answerSlam 0.42s var(--ease-out) both; }
+
+.battle-lane .step-card-error.is-now .step-text { font-size: 1.0625rem; font-weight: 600; color: var(--bad); }
+.battle-lane .step-card.step-card-error.is-live { animation: panelShake 0.4s ease both; }
+
+/* ---------- results: how they worked, every step in order ---------- */
+.race-details.is-done .battle-lanes-grid .battle-lane { height: auto; }
+.race-details.is-done .battle-lane .lane-timeline { overflow: visible; }
+.race-details.is-done .battle-lane .lane-timeline .step-card {
+  display: block;
+  order: 0;
+  flex: none;
+  overflow: visible;
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--border);
+}
+.race-details.is-done .battle-lane .lane-timeline .step-card:last-child { border-bottom: 0; }
+.race-details.is-done .battle-lane .step-card[open] > .step-card-head {
+  display: flex;
+  min-height: 32px;
+  font-weight: 600;
+}
+.race-details.is-done .battle-lane .step-card > :not(summary) { margin: 0 0 var(--sp-1); }
+.race-details.is-done .battle-lane .step-thought,
+.race-details.is-done .battle-lane .step-text { font-size: 0.9375rem; }
+.race-details.is-done .battle-lane .tool-screen .step-pre { max-height: none; }
+.race-details.is-done .battle-lane .tool-screen .step-pre.is-short:not(.is-all) { max-height: 11em; overflow: hidden; }
+.race-details.is-done .battle-lane .tool-screen .tool-out { display: block; }
+.race-details.is-done .battle-lane .step-card.is-now .step-final-answer { padding: var(--sp-2) 0; text-align: left; }
+.race-details.is-done .battle-lane .step-card.is-now .step-final-answer.is-long { padding: 0; }
+.race-details.is-done .lane-earlier { display: none; }
+.race-details.is-done .battle-lane .step-card-peek,
+.race-details.is-done .battle-lane .step-card-aside,
+.race-details.is-done .battle-lane .step-card-head::after { display: none; }
+
+.lane-more {
+  min-height: 32px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+@keyframes panelRise {
+  from { transform: translateY(10px); }
+  to { transform: none; }
+}
+
+@keyframes panelScan {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@keyframes rowIn {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes answerSlam {
+  from { opacity: 0; transform: scale(1.7); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes panelShake {
+  20% { transform: translateX(-7px); }
+  45% { transform: translateX(5px); }
+  70% { transform: translateX(-3px); }
+}
+
+@media (min-width: 1200px) {
+  .battle-lanes-grid[data-lanes="4"] .lane-activity { font-size: 1.25rem; }
+}
+
+@media (max-width: 991.98px) {
+  .battle-lanes-grid .battle-lane { height: 340px; }
+  .battle-lane .lane-earlier { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .battle-lane .step-card.is-live,
+  .battle-lane .step-card.step-card-error.is-live,
+  .step-card-final.is-live .step-final-answer,
+  .battle-lane.just-ended .lane-header .lane-tag,
+  .is-live .file-row,
+  .is-live .out-line,
+  .step-card.is-pending .tool-wait::before {
+    animation: none;
+  }
+
+  .battle-lanes-grid .battle-lane {
+    transition: none;
+  }
+}

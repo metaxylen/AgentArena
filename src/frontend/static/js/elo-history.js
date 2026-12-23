@@ -290,7 +290,7 @@
     if (minSeq <= seedRounds) {
       svgEl("rect", { x: x0, y: y0, width: Math.max(0, split - x0), height: y1 - y0, class: "eh-seed-zone" }, svg);
       var seedLabel = svgEl("text", { x: x0 + 8, y: y0 + 14, class: "eh-zone-label" }, svg);
-      seedLabel.textContent = narrow ? "Seeded" : "Seeded record";
+      seedLabel.textContent = opts.unseeded ? "No votes" : narrow ? "Seeded" : "Seeded record";
       /* on a phone the shaded zone is narrow: its name would run into the votes label */
       if (narrow && split - x0 < 96) seedLabel.setAttribute("display", "none");
     }
@@ -311,10 +311,10 @@
     });
     svgEl("line", { x1: x0, y1: y1, x2: x1, y2: y1, class: "eh-axis" }, svg);
     var xStart = svgEl("text", { x: x0, y: y1 + 20, class: "eh-tick" }, svg);
-    xStart.textContent = narrow && firstVote != null ? "" : "Season start";
+    xStart.textContent = narrow && firstVote != null ? "" : opts.unseeded ? "Start" : "Season start";
     if (firstVote != null) {
       var xVote = svgEl("text", { x: split + 4, y: y1 + 20, class: "eh-tick" }, svg);
-      xVote.textContent = "First vote";
+      xVote.textContent = "Voting starts";
     }
     var xNow = svgEl("text", { x: x1, y: y1 + 20, class: "eh-tick", "text-anchor": "end" }, svg);
     xNow.textContent = "Now";
@@ -442,7 +442,7 @@
       var battle = null;
       agents.forEach(function (a) { a.points.forEach(function (p) { if (p.seq === seq && p.battle_id != null) battle = p.battle_id; }); });
       tip.textContent = "";
-      var head = el("div", "eh-tip-head", stepLabel(seq, seedRounds, firstVote));
+      var head = el("div", "eh-tip-head", (opts.unseeded && seq <= seedRounds ? "No votes yet" : stepLabel(seq, seedRounds, firstVote)));
       if (battle != null) head.appendChild(el("span", "eh-tip-own", "your vote, battle #" + battle));
       tip.appendChild(head);
       var shown = focus ? rows.filter(function (r) { return r.a.slug === focus; }) : rows;
@@ -465,7 +465,7 @@
       tip.style.left = Math.max(0, left) + "px";
       tip.style.top = y0 + "px";
       if (announce) {
-        live.textContent = stepLabel(seq, seedRounds, firstVote) + ": " +
+        live.textContent = (opts.unseeded && seq <= seedRounds ? "No votes yet" : stepLabel(seq, seedRounds, firstVote)) + ": " +
           shown.map(function (r) { return r.a.display_name + " " + int.format(r.v); }).join(", ") + ".";
       }
     }
@@ -535,16 +535,16 @@
     return api;
   }
 
-  /* the text alternative: start, first vote, now, change, peak per agent */
+  /* the text alternative: start, before the votes, now, change, peak per agent */
   function dataTable(agents, seedRounds, focus) {
     var details = el("details", "eh-data");
     details.appendChild(el("summary", null, "Show the chart as a table"));
     var table = el("table", "table aa-table lb-table eh-data-table");
-    var caption = el("caption", "visually-hidden", "Elo of each agent at the season start, at the first vote, now, and its peak");
+    var caption = el("caption", "visually-hidden", "Elo of each agent at the season start, before the votes, now, and its peak");
     table.appendChild(caption);
     var thead = el("thead");
     var hr = el("tr");
-    ["Agent", "Season start", "First vote", "Now", "Since first vote", "Peak"].forEach(function (h, i) {
+    ["Agent", "Season start", "Before votes", "Now", "Change from seed", "Peak"].forEach(function (h, i) {
       var th = el("th", i ? "lb-num" : null, h);
       th.scope = "col";
       hr.appendChild(th);

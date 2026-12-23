@@ -112,6 +112,12 @@
     });
   }
 
+  /* Back after a sign-in can restore the form from the back/forward cache, locked and stale:
+     load the page again, as the server now sees this visitor. */
+  window.addEventListener("pageshow", function (e) {
+    if (e.persisted) window.location.reload();
+  });
+
   var login = document.getElementById("loginForm");
   if (login) {
     var loginFields = {
@@ -120,6 +126,8 @@
     };
     wire(login, "/api/auth/login", loginFields, function (status, message) {
       showAlert(login, message); /* 401: the same message whether the name or the password is wrong */
+      login.classList.remove("was-validated"); /* or the emptied field shows a second error */
+      loginFields.password.removeAttribute("aria-invalid");
       loginFields.password.value = "";
       loginFields.password.focus();
     });

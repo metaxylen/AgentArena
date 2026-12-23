@@ -106,7 +106,7 @@ def test_leaderboard_ranks_by_each_key(rank_by):
     body = board(client, f"?rank_by={rank_by}")
     assert body["rank_by"] == rank_by
     rows = body["rows"]
-    assert len(rows) == 8
+    assert len(rows) == 12  # 8 seeded and 4 recorded agents
     assert [r["slug"] for r in rows] == [r["slug"] for r in sort_rows(rows, rank_by)]
     for row in rows:
         assert {"quality_per_dollar", "steps_per_solve", "judge_agreement"} <= row.keys()

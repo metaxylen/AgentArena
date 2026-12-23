@@ -32,11 +32,17 @@
     return ORDER[(i + 1) % ORDER.length];
   }
 
+  /* a recorded agent with too few votes has no place in the standings */
+  function ranked(body) {
+    return Object.assign({}, body, { rows: (body.rows || []).filter(function (r) { return !r.unranked; }) });
+  }
+
   /* A finished battle to replay, from the history list (newest first). Side-by-side battles show
      the agent names, so they come first, then the others this visitor may see named; the one shown
      last is skipped while there is another.
      The TV never creates a battle: that would use up the visitor's hourly limit. */
   function pickReplay(battles, lastId, rand) {
+    battles = battles.filter(function (b) { return !b.recorded; }); /* shown as "Scripted demo" here */
     var r = rand || Math.random;
     var all = (battles || []).filter(function (b) { return b && b.status !== "pending" && (b.participants || []).length >= 2; });
     var side = all.filter(function (b) { return b.mode === "side"; });
@@ -298,7 +304,7 @@
   function loadTicker() {
     return Promise.all([
       get("/api/stats").catch(function () { return {}; }),
-      get("/api/leaderboard").catch(function () { return { rows: [] }; })
+      get("/api/leaderboard").then(ranked).catch(function () { return { rows: [] }; })
     ]).then(function (d) { renderTicker(tickerItems(d[0].stats, d[1].rows)); });
   }
 
@@ -875,7 +881,7 @@
 
   function loadStandings() {
     return Promise.all([
-      get("/api/leaderboard"),
+      get("/api/leaderboard").then(ranked),
       eh ? within(function (options) { return eh.load("all", options); }).catch(function () { return null; }) : null,
       get("/api/stats").catch(function () { return {}; })
     ]).then(function (d) { standings = { rows: d[0].rows || [], history: d[1], stats: d[2].stats || {} }; return standings; });
