@@ -309,7 +309,8 @@
     if (!instant) panel.classList.add("results-in");
     var race = $("raceDetails");
     race.classList.add("is-done");
-    race.open = false;
+    race.open = true;
+    lanes.showWork($("battleLanesGrid"));
     $("speedToggleBtn").hidden = true;
     var dock = $("voteDock");
     dock.classList.remove("d-none");

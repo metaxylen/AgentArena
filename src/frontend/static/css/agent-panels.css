@@ -90,11 +90,28 @@
   animation: none;
 }
 
-.battle-lane .lane-timeline:not(.show-trail) .step-card:not(.is-now) { display: none; }
+.battle-lane .lane-timeline:not(.show-trail) .step-card:not(.is-now, .is-prev1, .is-prev2) { display: none; }
+
+/* racing: the newest work on top, the two steps before it as one line each below */
+.battle-lane .lane-timeline:not(.show-trail) { overflow: hidden; }
+.battle-lane .lane-timeline:not(.show-trail) .step-card.is-prev1 { order: 1; flex-shrink: 0; }
+.battle-lane .lane-timeline:not(.show-trail) .step-card.is-prev2 { order: 2; flex-shrink: 0; }
+.battle-lane .lane-timeline:not(.show-trail) .step-card:not(.is-now) > :not(summary) { display: none; }
+.battle-lane .lane-timeline:not(.show-trail) .step-card:not(.is-now) .step-card-peek { visibility: visible; }
+.battle-lane .lane-timeline:not(.show-trail) .step-card:not(.is-now) .step-card-head {
+  min-height: 28px;
+  border-top: 1px solid var(--border);
+  pointer-events: none;
+}
+.battle-lane .lane-timeline:not(.show-trail) .step-card:not(.is-now) { border-bottom: 0; }
+.battle-lane .lane-timeline:not(.show-trail) .step-card:not(.is-now) .step-card-head::after { display: none; }
 
 .battle-lane .step-card.is-now {
   display: block;
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
 }
 
 .battle-lane .step-card.is-now > .step-card-head { display: none; }
@@ -302,6 +319,47 @@
 
 .battle-lane .step-card-error.is-now .step-text { font-size: 1.0625rem; font-weight: 600; color: var(--bad); }
 .battle-lane .step-card.step-card-error.is-live { animation: panelShake 0.4s ease both; }
+
+/* ---------- results: how they worked, every step in order ---------- */
+.race-details.is-done .battle-lanes-grid .battle-lane { height: auto; }
+.race-details.is-done .battle-lane .lane-timeline { overflow: visible; }
+.race-details.is-done .battle-lane .lane-timeline .step-card {
+  display: block;
+  order: 0;
+  flex: none;
+  overflow: visible;
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--border);
+}
+.race-details.is-done .battle-lane .lane-timeline .step-card:last-child { border-bottom: 0; }
+.race-details.is-done .battle-lane .step-card[open] > .step-card-head {
+  display: flex;
+  min-height: 32px;
+  font-weight: 600;
+}
+.race-details.is-done .battle-lane .step-card > :not(summary) { margin: 0 0 var(--sp-1); }
+.race-details.is-done .battle-lane .step-thought,
+.race-details.is-done .battle-lane .step-text { font-size: 0.9375rem; }
+.race-details.is-done .battle-lane .tool-screen .step-pre { max-height: none; }
+.race-details.is-done .battle-lane .tool-screen .step-pre.is-short:not(.is-all) { max-height: 11em; overflow: hidden; }
+.race-details.is-done .battle-lane .tool-screen .tool-out { display: block; }
+.race-details.is-done .battle-lane .step-card.is-now .step-final-answer { padding: var(--sp-2) 0; text-align: left; }
+.race-details.is-done .battle-lane .step-card.is-now .step-final-answer.is-long { padding: 0; }
+.race-details.is-done .lane-earlier { display: none; }
+.race-details.is-done .battle-lane .step-card-peek,
+.race-details.is-done .battle-lane .step-card-aside,
+.race-details.is-done .battle-lane .step-card-head::after { display: none; }
+
+.lane-more {
+  min-height: 32px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: underline;
+}
 
 @keyframes panelRise {
   from { transform: translateY(10px); }

@@ -145,7 +145,7 @@
         var pill = $("laneStatus-" + v.label);
         if (pill) {
           /* shown only now: until the verdict the large words already say what the lane does */
-          pill.textContent += ", " + v.final_score.toFixed(1);
+          pill.textContent = v.final_score.toFixed(1);
           pill.classList.add("is-scored");
         }
       });
