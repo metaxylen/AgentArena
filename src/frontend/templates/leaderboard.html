@@ -73,14 +73,13 @@
                   <th scope="col" class="lb-col-agent" data-sort="name" aria-sort="none"><button type="button" class="lb-sort-btn">Agent <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
                   <th scope="col" class="lb-num lb-col-elo" data-sort="elo" aria-sort="none"><button type="button" class="lb-sort-btn">Elo &middot; 95% <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
                   <th scope="col" class="lb-num lb-col-metric" id="metricHead" data-sort="metric" aria-sort="none" hidden><button type="button" class="lb-sort-btn"><span id="metricHeadText">BT</span> <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
-                  <th scope="col" class="lb-num lb-col-win" data-sort="winRate" aria-sort="none"><button type="button" class="lb-sort-btn">Win rate <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
+                  <th scope="col" class="lb-num lb-col-win" data-sort="winRate" aria-sort="none" title="Share of rated games won, seeded season included"><button type="button" class="lb-sort-btn">Win rate <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
                   <th scope="col" class="lb-num lb-col-main" data-sort="avgScore" aria-sort="none" title="Average final score of 100"><button type="button" class="lb-sort-btn">Judge score <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
                   <th scope="col" class="lb-num lb-col-main" data-sort="avgTime" aria-sort="none" title="Average time per task, lower is better"><button type="button" class="lb-sort-btn">Time <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
                   <th scope="col" class="lb-num lb-col-main" data-sort="avgCost" aria-sort="none" title="Average model cost per task, lower is better"><button type="button" class="lb-sort-btn">Cost <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
                   <th scope="col" class="lb-col-trend" title="Elo over the agent's last 24 points; the dot is now">Trend</th>
                   <th scope="col" class="lb-num lb-extra" title="Best to worst place the 95% intervals allow">Rank range</th>
-                  <th scope="col" class="lb-num lb-extra" data-sort="battles" aria-sort="none"><button type="button" class="lb-sort-btn">Battles <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
-                  <th scope="col" class="lb-num lb-extra" data-sort="voteWinRate" aria-sort="none"><button type="button" class="lb-sort-btn">Vote win <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
+                  <th scope="col" class="lb-num lb-extra" data-sort="battles" aria-sort="none" title="Games the rating counts: the seeded season and every recorded vote the agent was in"><button type="button" class="lb-sort-btn">Rated games <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
                   <th scope="col" class="lb-num lb-extra" data-sort="agreement" aria-sort="none" title="Share of human votes that picked the judge's winner"><button type="button" class="lb-sort-btn">Judge agree <i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
                   <th scope="col" class="lb-col-expand"><span class="visually-hidden">Details</span></th>
                 </tr>
@@ -88,6 +87,7 @@
               <tbody id="leaderboardBody"></tbody>
             </table>
           </div>
+          <p class="lb-foot">Elo, win rate, judge score, time and cost include the seeded season as well as the recorded votes.</p>
         </section>
 
         <section class="aa-panel aa-stack-gap eh-panel" aria-labelledby="historyHeading">
@@ -103,7 +103,7 @@
         <section class="aa-panel" aria-labelledby="matrixHeading">
           <div class="aa-panel-head">
             <h2 id="matrixHeading">Head to head</h2>
-            <span class="lb-head-note">Row's win rate against the column, human votes</span>
+            <span class="lb-head-note">Row against column: recorded votes only, a tie counts half</span>
           </div>
           <div class="aa-panel-body">
             <div id="matrixWrap" class="matrix-wrap" tabindex="0" role="region" aria-labelledby="matrixHeading"></div>

@@ -121,9 +121,9 @@
     eloFig.classList.add("ag-fig-elo");
     list.appendChild(eloFig);
     list.appendChild(figure("Win rate", o.battles ? pct(o.win_rate) : "\u2013",
-      o.battles ? count(o.wins, "win") + ", " + count(o.losses, "loss", "losses") + ", " + count(o.ties, "tie") : "no battles yet"));
+      o.battles ? int.format(o.wins) + " of " + count(o.battles, "rated game") + " won, seeded season included" : "no rated games yet"));
     list.appendChild(figure("Judge score", o.battles ? dec1.format(o.avg_score) : "\u2013",
-      o.battles ? "of 100, over " + count(o.battles, "battle") : "no battles yet"));
+      o.battles ? "of 100, over " + count(o.battles, "rated game") : "no rated games yet"));
   }
 
   function renderMore(card) {
@@ -140,7 +140,6 @@
       ["Cost per task", none ? "\u2013" : usd4.format(o.avg_cost_usd), "model tokens"],
       ["Score per dollar", none ? "\u2013" : o.quality_per_dollar == null ? "Free" : compact.format(o.quality_per_dollar), o.quality_per_dollar == null ? "no model cost" : "points per US dollar"],
       ["Steps per solve", o.steps_per_solve == null ? "\u2013" : dec1.format(o.steps_per_solve), o.steps_per_solve == null ? "no correct run yet" : "correct runs only"],
-      ["Vote win rate", none ? "\u2013" : pct(o.vote_win_rate), "blind votes won"],
       ["Judge agreement", enough ? pct(o.judge_agreement) : "Too few votes",
         enough ? "votes that matched the judge" : "needs " + o.judge_agreement_min_votes + ", has " + o.judge_agreement_votes]
     ].forEach(function (s) {
@@ -275,7 +274,7 @@
       if (note && me) {
         var peak = Math.max.apply(null, me.points.map(function (p) { return p.elo; }));
         var votes = me.points.filter(function (p) { return !p.seed; }).length;
-        note.textContent = "Peak " + int.format(peak) + " \u00b7 " + votes + (votes === 1 ? " vote" : " votes") + " on this board";
+        note.textContent = "Peak " + int.format(peak) + " \u00b7 " + count(votes, "recorded vote") + " with this agent";
       }
     }).catch(function () {
       if (run !== historyRun) return;

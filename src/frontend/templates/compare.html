@@ -28,6 +28,9 @@
       </div>
       <p class="cmp-note" id="cmpNote" role="status" hidden></p>
 
+      {# "ignore missing": the note is the battle builder's partial and merges on its own #}
+      {% include "_demo_note_results.html" ignore missing %}
+
       <div id="cmpStatus">
         <div class="cmp-skeleton" role="status">
           <span class="visually-hidden">Loading the comparison…</span>
@@ -55,7 +58,7 @@
             <summary>More figures</summary>
             <table class="cmp-table cmp-table-more" id="cmpMore" role="table"></table>
           </details>
-          <p class="cmp-foot">Includes the seeded season record plus live blind votes.</p>
+          <p class="cmp-foot">These figures count rated games: the seeded season record plus every recorded vote.</p>
         </section>
 
         <div class="cmp-duo cmp-section">

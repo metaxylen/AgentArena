@@ -119,18 +119,20 @@
   /* what the visitor's vote on `battleId` changed: {seq, slugs, before: {slug: elo},
      after: {slug: elo}}, every agent's Elo just before and just after that one vote; later votes
      are not in it. The API names the battle only on the visitor's own point, so other votes on
-     the same battle are never taken for this one. null when the vote is not on this board. */
+     the same battle are never taken for this one. null when the vote is not on this board, or
+     when the kept history no longer reaches behind it: the server drops the oldest points, and
+     then "before" is unknown and a lane can be missing. */
   function arrival(agents, battleId) {
     var seq = null;
     agents.forEach(function (a) {
       a.points.forEach(function (p) { if (p.battle_id === battleId) seq = p.seq; });
     });
-    if (seq == null) return null;
+    if (seq == null || agents.some(function (a) { return !a.points.length || a.points[0].seq >= seq; })) return null;
     var before = {}, after = {}, slugs = [];
     agents.forEach(function (a) {
       var was = valueAt(a.points, seq - 1), is = valueAt(a.points, seq);
-      before[a.slug] = was == null ? a.elo : was;
-      after[a.slug] = is == null ? a.elo : is;
+      before[a.slug] = was;
+      after[a.slug] = is;
       if (a.points.some(function (p) { return p.seq === seq; })) slugs.push(a.slug);
     });
     return { seq: seq, slugs: slugs, before: before, after: after };
@@ -207,8 +209,9 @@
   }
   function onTheme(fn) { themeWatchers.push(fn); }
 
-  function load(category) {
-    return window.AgentArena.fetchJson("/api/leaderboard/history?category=" + encodeURIComponent(category || "all"));
+  /* `options` go to fetch: Arena TV passes a signal, so a request that hangs is aborted */
+  function load(category, options) {
+    return window.AgentArena.fetchJson("/api/leaderboard/history?category=" + encodeURIComponent(category || "all"), options);
   }
 
   /* ---------- the big chart ---------- */
@@ -296,7 +299,7 @@
       svgEl("line", { x1: split, y1: y0 - 8, x2: split, y2: y1, class: "eh-split" }, svg);
       if (!tiny) {
         var votesLabel = svgEl("text", { x: split + 8, y: y0 + 14, class: "eh-zone-label is-votes" }, svg);
-        votesLabel.textContent = voteSeqs.length + (voteSeqs.length === 1 ? " vote" : " votes") + (narrow ? "" : " since the demo started");
+        votesLabel.textContent = voteSeqs.length + (narrow ? "" : " recorded") + (voteSeqs.length === 1 ? " vote" : " votes");
       }
     }
 

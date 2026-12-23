@@ -476,11 +476,6 @@
   box-shadow: inset 4px 0 0 var(--good);
 }
 
-/* the delta takes the interval whisker's place in that row, so the Elo column keeps its width */
-.lb-table tr.eh-voted .lb-elo-wrap > .ci-whisker {
-  display: none;
-}
-
 .lb-table tbody tr.eh-voted .lb-elo {
   color: var(--ink);
 }
