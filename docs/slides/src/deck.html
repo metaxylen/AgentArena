@@ -39,7 +39,7 @@
   <ul class="points row">
     <li data-in="5"><b>Averages hide your job.</b> A board cannot tell you who is best at your file, your code or your question.</li>
     <li data-in="6"><b>An answer is not the whole story.</b> Which tools ran, how long it took and what it cost matter too.</li>
-    <li data-in="7"><b>Names bias judgement.</b> People rate a famous model higher before reading what it wrote.</li>
+    <li data-in="7"><b>Names can bias judgement.</b> A well-known name may colour how an answer is read, so the arena hides it.</li>
   </ul>
   <template class="notes" data-time="25" data-who="Alparslan">A new model every week, each one says it is the best. Three public boards from one snapshot already give different first places. A benchmark is an average; you have one job.</template>
 </section>
@@ -180,11 +180,11 @@
   </div>
   <ul class="points side">
     <li data-in="3"><b>One direction only,</b> server to browser, so plain HTTP is enough. No WebSockets, no extra library.</li>
-    <li data-in="5"><b>Resumes where it was.</b> Every event is numbered; after a reload or a drop the browser sends <code>Last-Event-ID</code>.</li>
+    <li data-in="5"><b>A reload rejoins the race.</b> The page asks for <code>?resume=1</code> and gets everything that already happened at once. Events are numbered, so the API can also continue after <code>Last-Event-ID</code>.</li>
     <li data-in="7"><b>Speed control.</b> <code>?speed=</code> replays a finished battle faster.</li>
     <li data-in="8"><b>Same events, two engines.</b> The page does not care whether the battle is scripted or real.</li>
   </ul>
-  <template class="notes" data-time="60" data-who="Doruk">One event stream drives the race; data only goes one way, and the browser resumes by itself. Then the terminal: health check and the leaderboard JSON.</template>
+  <template class="notes" data-time="60" data-who="Doruk">One event stream drives the race; data only goes one way, and a reload rejoins it with resume=1. Then the terminal: health check and the leaderboard JSON.</template>
 </section>
 
 <section class="slide" style="--accent:#FFC84A;--accent2:#FF8A3D">
@@ -252,12 +252,12 @@
 
 <section class="slide" style="--accent:#A78BFA;--accent2:#FF4D9D">
   <header><h2>Tested before it merges</h2>
-  <p class="msg">Every pull request runs the whole suite, and a red check blocks main.</p></header>
+  <p class="msg">Every pull request runs the whole suite, and main requires it to pass.</p></header>
   <div class="stats">
-    <p data-in="2" style="--c:#A78BFA"><b><span data-count="1168">1,168</span></b> tests passing</p>
+    <p data-in="2" style="--c:#A78BFA"><b><span data-count="1100">1,100</span>+</b> tests, all passing</p>
     <p data-in="3" style="--c:#4F8CFF"><b><span data-count="99">99</span>%</b> of backend lines covered</p>
     <p data-in="4" style="--c:#FF8A3D"><b><span data-count="90">90</span>%</b> coverage floor in CI</p>
-    <p data-in="5" style="--c:#FF4D9D"><b><span data-count="67">67</span></b> test files</p>
+    <p data-in="5" style="--c:#FF4D9D"><b><span data-count="60">60</span>+</b> test files</p>
   </div>
   <ul class="points row">
     <li data-in="6"><b>Four gates:</b> lint, formatting, tests with coverage, and a check that the frontend uses only Bootstrap.</li>
@@ -270,32 +270,31 @@
 
 <section class="slide" style="--accent:#FFC84A;--accent2:#A78BFA">
   <header><h2>Git carried the teamwork</h2>
-  <p class="msg">Short branches and pull requests, with a main branch that only takes green builds.</p></header>
+  <p class="msg">Short branches and pull requests, with main protected by a review and a test check.</p></header>
   <ol class="gitflow">
     <li data-in="2" style="--c:#4F8CFF"><h3>Issue</h3><p>Each task has a number and an owner in the plan.</p></li>
     <li data-in="3" style="--c:#A78BFA"><h3>Branch</h3><p>One small piece of work, cut from the latest main.</p></li>
     <li data-in="4" style="--c:#FF4D9D"><h3>Commits</h3><p>Real author, a type, and the task number.</p></li>
-    <li data-in="5" style="--c:#FF8A3D"><h3>Pull request</h3><p>CI must pass; main is protected.</p></li>
+    <li data-in="5" style="--c:#FF8A3D"><h3>Pull request</h3><p>CI runs the tests; main asks for one approval.</p></li>
     <li data-in="6" style="--c:#FFC84A"><h3>Merge</h3><p>A merge commit keeps who did what.</p></li>
   </ol>
   <div class="stats small">
-    <p data-in="7" style="--c:#4F8CFF"><b><span data-count="106">106</span></b> pull requests merged</p>
-    <p data-in="7" style="--c:#FF4D9D"><b><span data-count="94">94</span></b> of 109 issues closed</p>
-    <p data-in="7" style="--c:#FFC84A"><b><span data-count="3">3</span></b> tagged releases, v0.2.0 to v0.4.0</p>
+    <p data-in="7" style="--c:#4F8CFF"><b><span data-count="100">100</span>+</b> pull requests merged</p>
+    <p data-in="7" style="--c:#FF4D9D"><b><span data-count="90">90</span>+</b> issues closed</p>
+    <p data-in="7" style="--c:#FFC84A"><b><span data-count="3">3</span>+</b> tagged releases, from v0.2.0</p>
   </div>
   <template class="notes" data-time="40" data-who="Ramazan">Open the GitHub tab: closed pull requests, then the contributors graph.</template>
 </section>
 
 <section class="slide" style="--accent:#FF8A3D;--accent2:#4F8CFF">
   <header><h2>Four people, one codebase</h2>
-  <p class="msg">What each of us merged, taken from the pull requests.</p></header>
+  <p class="msg">What each of us built, taken from the pull requests we merged.</p></header>
   <div class="team">
-    <article data-in="2" style="--c:#4F8CFF"><p class="big"><span data-count="80">80</span></p><p class="unit">merged PRs</p><h3>Alparslan Kılınç</h3><ul><li>Repository, CI and contracts</li><li>Agent engine, tools and judge</li><li>Security review</li><li>Screen redesign, Compare, Arena TV</li></ul></article>
-    <article data-in="3" style="--c:#FF8A3D"><p class="big"><span data-count="13">13</span></p><p class="unit">merged PRs</p><h3>Doruk Bayram Kılıç</h3><ul><li>Scoring and Elo functions</li><li>Saving battles and votes</li><li>Blind vote per visitor, rate limit</li><li>Stats, CSV export, caching</li></ul></article>
-    <article data-in="4" style="--c:#FFC84A"><p class="big"><span data-count="12">12</span></p><p class="unit">merged PRs</p><h3>Yiğit Burak Çetin</h3><ul><li>Dark theme on every page</li><li>About page, accessibility</li><li>Task catalog and demo data</li><li>Vote keys, judge agreement</li></ul></article>
-    <article data-in="5" style="--c:#FF4D9D"><p class="big"><span data-count="1">1</span></p><p class="unit">merged PR</p><h3>Ramazan Cici</h3><ul><li>Input hardening in tools, judge, model client and API</li><li>20 regression tests for edge cases</li><li>DeepSeek R1 profile, the eighth agent</li></ul></article>
+    <article data-in="2" style="--c:#4F8CFF"><h3>Alparslan<br>Kılınç</h3><p class="role">Engine and screens</p><ul><li>Repository setup, CI and the shared contracts</li><li>Agent loop, tools and judge</li><li>Security review of the Python tool</li><li>Live race, replay and Arena TV</li><li>Compare screen and the calm redesign</li></ul></article>
+    <article data-in="3" style="--c:#FF8A3D"><h3>Doruk Bayram<br>Kılıç</h3><p class="role">Backend</p><ul><li>Scoring and Elo as tested pure functions</li><li>Battles and votes survive a restart</li><li>One blind vote per visitor, with a rate limit</li><li>Step-limit endings and three kinds of error</li><li>CSV export and response caching</li></ul></article>
+    <article data-in="4" style="--c:#FFC84A"><h3>Yiğit Burak<br>Çetin</h3><p class="role">Frontend and content</p><ul><li>Dark theme on every page</li><li>About page with the architecture diagram</li><li>Four new tasks and the starting battle history</li><li>Vote by keyboard, compared with the judge</li><li>Keyboard and screen-reader pass</li></ul></article>
+    <article data-in="5" style="--c:#FF4D9D"><h3>Ramazan<br>Cici</h3><p class="role">Quality and agents</p><ul><li>Python tool handles non-English text everywhere</li><li>Calculator and judge refuse impossible numbers</li><li>Clear errors for empty replies and bad input</li><li>20 regression tests for these cases</li><li>DeepSeek R1, the eighth agent</li></ul></article>
   </div>
-  <p class="source" data-in="6">Counted on GitHub on <span class="asof">23 December 2026</span>. Pull requests differ a lot in size, so the count is not a measure of effort.</p>
   <template class="notes" data-time="20" data-who="Ramazan">Each of us, one line. Do not read the lists.</template>
 </section>
 

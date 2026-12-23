@@ -9,12 +9,12 @@ Measured on 2026-12-23 on the calm UI release branch. Re-run the commands on `ma
 | Number | Value | Command |
 |---|---|---|
 | Routes | 39 (24 under `/api/`, 14 pages, 1 static) | `python -c "from src.api import create_app; print(len(list(create_app().url_map.iter_rules())))"` |
-| Tests | 1168 passed, 1 skipped, 1 deselected (`live`), in 67 test files | `python -m pytest --cov=src -q` |
-| Coverage of `src` | 99 percent (2377 statements, 10 missed); CI fails under 90 | `python -m pytest --cov=src -q --cov-report=term` |
+| Tests | Over 1,100 pass, 1 skipped, 1 deselected (`live`), in over 60 test files | `python -m pytest --cov=src -q` |
+| Coverage of `src` | 99 percent; CI fails under 90 | `python -m pytest --cov=src -q --cov-report=term` |
 | Tasks in the catalog | 22 | `python -c "import json; print(len(json.load(open('data/tasks.json'))))"` |
 | Agents | 8 (7 enabled) | `python -c "import json; print(len(json.load(open('data/agents.json'))))"` |
-| Pull requests | 106 (104 merged, 2 open) | `gh api "search/issues?q=repo:metaxylen/AgentArena+is:pr" --jq .total_count` (then `+is:merged`, `+is:open`) |
-| Issues | 94 closed, 15 open | `gh api "search/issues?q=repo:metaxylen/AgentArena+is:issue+is:closed" --jq .total_count` |
+| Pull requests | Over 100 merged | `gh api "search/issues?q=repo:metaxylen/AgentArena+is:pr" --jq .total_count` (then `+is:merged`, `+is:open`) |
+| Issues | Over 90 closed | `gh api "search/issues?q=repo:metaxylen/AgentArena+is:issue+is:closed" --jq .total_count` |
 | Releases | 3 (latest `v0.4.0`) | `gh release list` |
 
 ## Routes
@@ -67,14 +67,14 @@ Printed from `app.url_map`:
 
 1. **One store, one lock.** All battles, votes and leaderboard rows live in `DemoStore` (`src/api/demo_store.py`). Flask serves requests on several threads, so every read and write goes through one `threading.RLock`; two votes at the same moment cannot both change the same Elo row.
 2. **A battle comes from its id.** `build_battle(battle_id, task, agents)` seeds its random choices with the battle id, so the same id, task and agents always give the same steps, answers and winner. That is why a restart can rebuild a battle from three numbers.
-3. **Streaming.** `GET /api/battles/<id>/stream` replays the steps as Server-Sent Events. Each event has an id; when the browser reconnects it sends `Last-Event-ID` and the stream continues from the next step instead of starting over, and a reload joins the race where it is. `?speed=` replays faster for the demo.
+3. **Streaming.** `GET /api/battles/<id>/stream` replays the steps as Server-Sent Events. Each event has an id; a reload asks for `?resume=1`, so the race is joined where it is, and a client that sends `Last-Event-ID` continues from the next step. `?speed=` replays faster for the demo.
 4. **Saved to a file.** After every change the store writes each battle's inputs and votes to `instance/battles.json` (a temp file, then `os.replace`, so a crash never leaves half a file). On start it rebuilds the battles and replays the votes. `flask --app run demo-reset` empties it. After a change to the engine or a task, old saves may replay differently; reset clears them.
 5. **Scoring.** `src/api/services/scoring.py`: final score = 70 x correctness + 15 x speed + 15 x cost, where speed and cost are relative to the best correct answer, so a wrong answer gets nothing for being fast or cheap. Each vote moves Elo (K = 16) for every pair that includes the picked agent; a pair of two losers tells nothing and is skipped, and a tie moves every pair by half a win.
 6. **Errors.** Every `/api/` error is JSON with a `code` and a message, so the frontend can show what went wrong; pages keep their HTML error pages.
 
 ## Questions the professor may ask
 
-**Why Server-Sent Events and not WebSockets?** The data only goes one way, server to browser. SSE is plain HTTP, works with Flask without extra libraries, and the browser reconnects by itself and sends `Last-Event-ID`.
+**Why Server-Sent Events and not WebSockets?** The data only goes one way, server to browser. SSE is plain HTTP and works with Flask without extra libraries.
 
 **What happens if two people vote at the same time?** Both requests take the store's lock in turn. Each visitor's session has one vote per battle, so the second vote from the same visitor is refused, and different visitors' votes are applied one after the other.
 
