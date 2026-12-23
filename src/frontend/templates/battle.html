@@ -4,6 +4,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/battle.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/battle-broadcast.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/agent-panels.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/finale.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/race-track.css') }}">
 {% endblock %}
 {% block main_class %}battle-main{% endblock %}
@@ -37,7 +38,7 @@
           <div class="battle-buttons">
             <button id="speedToggleBtn" type="button" class="btn btn-link-quiet btn-sm" aria-pressed="false">2x speed</button>
             <button id="replayBtn" type="button" class="btn btn-link-quiet btn-sm">
-              <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Watch again
+              <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i><span id="replayLabel">Watch again</span>
             </button>
           </div>
         </div>
@@ -69,7 +70,7 @@
           <!-- Loading and error states (T-503) -->
           <div id="battleStateBox" class="mb-3" hidden></div>
           <!-- The race: the circuit and the running order over it (race-track.js) -->
-          <section class="race-bar-card race-track-card" aria-labelledby="raceHeading">
+          <section class="race-bar-card race-track-card" data-bs-theme="dark" aria-labelledby="raceHeading">
             <h2 id="raceHeading" class="visually-hidden">The race</h2>
             <span id="raceMax" class="visually-hidden">Steps used, max 8</span>
             <div id="raceBarTracks"></div>

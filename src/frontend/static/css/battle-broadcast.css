@@ -892,3 +892,215 @@
     display: none;
   }
 }
+
+/* ==========================================================================
+   Finale (T-519): the start lights cast real light, and the verdict is read
+   out on a dark stage in both themes, from last place to the judge's pick.
+   ========================================================================== */
+
+/* the gantry dims the room and the five lamps flood it red, one step per light */
+.bc-gantry-plate {
+  position: relative;
+  border-color: #353946;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #161922, #07080C);
+  box-shadow: 0 0 0 200vmax rgba(2, 4, 10, 0.6), 0 30px 60px -20px #000, inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.bc-gantry-plate::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -15%;
+  right: -15%;
+  top: -90px;
+  height: 420px;
+  background: radial-gradient(closest-side, rgba(255, 38, 20, 0.55), rgba(255, 38, 20, 0.14) 60%, transparent);
+  opacity: 0;
+  transition: opacity 0.16s ease-out;
+  pointer-events: none;
+}
+
+.bc-gantry[data-lit="1"] .bc-gantry-plate::before { opacity: 0.2; }
+.bc-gantry[data-lit="2"] .bc-gantry-plate::before { opacity: 0.38; }
+.bc-gantry[data-lit="3"] .bc-gantry-plate::before { opacity: 0.56; }
+.bc-gantry[data-lit="4"] .bc-gantry-plate::before { opacity: 0.76; }
+.bc-gantry[data-lit="5"] .bc-gantry-plate::before { opacity: 1; }
+
+.bc-pod i { width: 40px; height: 40px; }
+
+.bc-pod.is-on i {
+  background: radial-gradient(circle at 38% 34%, #FFE1DB 0, #FF4A33 22%, #E30F00 62%, #8E0700 100%);
+  box-shadow: 0 0 12px 3px rgba(255, 70, 45, 0.95), 0 0 42px 14px rgba(255, 35, 15, 0.55);
+}
+
+/* lights out: one white flash across the grid */
+.race-stage.bc-launch::after {
+  content: "";
+  position: absolute;
+  z-index: 29;
+  left: 0;
+  right: 0;
+  top: -40px;
+  height: 520px;
+  background: radial-gradient(60% 55% at 50% 22%, rgba(255, 255, 255, 0.85), rgba(150, 190, 255, 0.32) 45%, transparent 75%);
+  opacity: 0;
+  pointer-events: none;
+  animation: bcFlash 0.6s ease-out both;
+}
+
+/* ---------- the verdict stage ---------- */
+.bc-verdict {
+  --surface: #11131B;
+  --surface-2: #232734;
+  --ink: #F4F6FB;
+  --ink-2: #C9CFDD;
+  --muted: #9AA3B8;
+  --border: #262A38;
+  --border-strong: #3A4052;
+  --bad: #FF5A5A;
+  --lane-a: #5E8EFF;
+  --lane-b: #FF8B3D;
+  --lane-c: #EBC03A;
+  --lane-d: #F26AAE;
+  --lane-a-soft: #1B2750;
+  --lane-b-soft: #3A2212;
+  --lane-c-soft: #352C10;
+  --lane-d-soft: #3A1A2C;
+  color: var(--ink);
+  background: radial-gradient(90% 70% at 50% 40%, rgba(24, 30, 52, 0.93), rgba(3, 4, 9, 0.97));
+}
+
+.bc-board {
+  width: min(860px, 100%);
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.bc-board-title { font-size: 3rem; }
+
+/* room for the winner's row to grow without being clipped */
+.bc-vlist { padding: 4px 22px; }
+
+.bc-vrow {
+  opacity: 1;
+  transform: none;
+  margin: 8px 0;
+  min-height: 74px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #151824, #0D0F17);
+  transition: opacity 0.35s ease-out, transform 0.35s var(--ease-out);
+}
+
+/* a place not read out yet is a dark slot with only its number */
+.bc-vrow:not(.is-in) > :not(.bc-vpos) { visibility: hidden; }
+.bc-vrow:not(.is-in) .bc-vpos { opacity: 0.45; }
+
+.bc-vrow.is-in {
+  border-color: color-mix(in srgb, var(--lane-color) 55%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--lane-color) 30%, #0D0F17), #10131D 70%);
+  box-shadow: inset 5px 0 0 var(--lane-color), 0 16px 40px -24px var(--lane-color);
+  animation: bcSlam 0.34s var(--ease-out) both;
+}
+
+.bc-vpos { font-size: 2rem; }
+.bc-vwho strong { font-size: 1.6rem; }
+.bc-vscore { font-size: 2.1rem; }
+.bc-vbar { height: 10px; }
+.bc-vbar i { box-shadow: 0 0 10px var(--lane-color); }
+
+/* PASSED and FAILED land like a stamp of light */
+.bc-vcheck {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 1px 9px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #fff;
+  border: 2px solid #B7A4FF;
+  border-radius: 4px;
+  box-shadow: 0 0 16px rgba(160, 135, 255, 0.75), inset 0 0 10px rgba(160, 135, 255, 0.45);
+}
+
+.bc-vcheck.is-fail {
+  color: #FFD7D7;
+  border-color: #FF4D4D;
+  box-shadow: 0 0 16px rgba(255, 60, 60, 0.8), inset 0 0 10px rgba(255, 60, 60, 0.45);
+}
+
+.bc-vrow.is-in .bc-vcheck { animation: bcSlamIn 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) 0.2s both; }
+
+/* the judge's pick takes the stage, the others step back */
+.bc-board.has-winner .bc-vrow:not(.is-flagged) { opacity: 0.42; transform: scale(0.97); }
+
+.bc-vrow.is-flagged {
+  overflow: hidden;
+  border-color: var(--lane-color);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--lane-color) 52%, #10131D), var(--lane-soft));
+  box-shadow: inset 6px 0 0 var(--lane-color), 0 0 0 2px var(--lane-color), 0 0 60px -4px var(--lane-color);
+  animation: bcCrown 0.45s var(--ease-out) both;
+}
+
+.bc-vrow.is-flagged::before { display: none; }
+
+/* a beam of light crosses the winning row once */
+.bc-vrow.is-flagged::after {
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+  opacity: 1;
+  transform: translateX(-100%);
+  animation: bcStreak 0.7s var(--ease-out) 0.05s both;
+}
+
+.bc-board-foot { text-align: center; }
+.bc-verdict-line { font-size: 1.75rem; }
+.bc-verdict-line.is-waiting { color: var(--muted); letter-spacing: 0.16em; }
+
+@keyframes bcSlam {
+  from { opacity: 0; transform: scale(1.09); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes bcSlamIn {
+  from { opacity: 0; transform: scale(2.4) rotate(-8deg); }
+  to { opacity: 1; transform: rotate(-2deg); }
+}
+
+@keyframes bcCrown {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.07); }
+  100% { transform: scale(1.035); }
+}
+
+@keyframes bcFlash {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (max-width: 575.98px) {
+  .bc-pod i { width: 26px; height: 26px; }
+  .bc-board-title { font-size: 2.1rem; }
+  .bc-vlist { padding: 4px 10px; }
+  .bc-vrow { min-height: 0; margin: 6px 0; }
+  .bc-vpos { font-size: 1.35rem; }
+  .bc-vwho strong { font-size: 1.2rem; }
+  .bc-vscore { font-size: 1.35rem; }
+  .bc-verdict-line { font-size: 1.25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bc-vrow.is-in,
+  .bc-vrow.is-in .bc-vcheck,
+  .bc-vrow.is-flagged,
+  .bc-vrow.is-flagged::after {
+    animation: none;
+  }
+
+  .race-stage.bc-launch::after { display: none; }
+}

@@ -142,7 +142,7 @@
   }
 
   function whisker(row, domain) {
-    const W = 92, H = 18, pad = 3;
+    const W = 240, H = 24, pad = 6;
     const svg = document.createElementNS(ns, "svg");
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     svg.setAttribute("width", String(W));
@@ -161,12 +161,12 @@
     const lo = row.eloLow != null ? row.eloLow : row.elo;
     const hi = row.eloHigh != null ? row.eloHigh : row.elo;
     line(x(lo), H / 2, x(hi), H / 2, "ci-range");
-    line(x(lo), H / 2 - 4, x(lo), H / 2 + 4, "ci-range");
-    line(x(hi), H / 2 - 4, x(hi), H / 2 + 4, "ci-range");
+    line(x(lo), H / 2 - 8, x(lo), H / 2 + 8, "ci-range");
+    line(x(hi), H / 2 - 8, x(hi), H / 2 + 8, "ci-range");
     const dot = document.createElementNS(ns, "circle");
     dot.setAttribute("cx", String(x(row.elo)));
     dot.setAttribute("cy", String(H / 2));
-    dot.setAttribute("r", "3.5");
+    dot.setAttribute("r", "6");
     dot.setAttribute("class", "ci-dot");
     dot.style.fill = row.color;
     svg.appendChild(dot);
@@ -333,6 +333,7 @@
       tr.dataset.slug = row.id;
       const rankNum = row.pos;
       tr.className = "lb-row" + (rankNum === 1 ? " lb-leader" : "") + (picked.has(row.agentId) ? " is-picked" : "");
+      tr.style.setProperty("--chip", row.color);
 
       tr.appendChild(pickCell(row));
 
@@ -351,6 +352,12 @@
       tdAgent.style.setProperty("--chip", row.color);
       const text = document.createElement("div");
       text.className = "lb-agent-text";
+      if (rankNum === 1) {
+        const flag = document.createElement("span");
+        flag.className = "lb-leader-tag";
+        flag.textContent = "Leader";
+        text.appendChild(flag);
+      }
       text.appendChild(agentLink(row));
       const sub = document.createElement("span");
       sub.className = "lb-agent-sub";
@@ -818,6 +825,23 @@
     requestAnimationFrame(tick);
   }
 
+  /* one bar of light across a row the vote moved, once it has settled; it removes itself */
+  function sweep(tr, d, delay, color) {
+    const scroller = tr.closest && tr.closest(".lb-scroll");
+    if (!scroller) return;
+    const clip = document.createElement("div");
+    clip.className = "lb-sweep" + (d > 0 ? " is-up" : "");
+    clip.setAttribute("aria-hidden", "true");
+    clip.style.top = (tr.offsetTop + tr.closest("table").offsetTop) + "px";
+    clip.style.height = tr.offsetHeight + "px";
+    clip.style.setProperty("--chip", color);
+    const beam = document.createElement("span");
+    clip.appendChild(beam);
+    scroller.appendChild(clip);
+    beam.animate([{ transform: "translateX(-100%)" }, { transform: "translateX(260%)" }],
+      { duration: 900, delay: delay, easing: "ease-in-out", fill: "both" }).onfinish = function () { clip.remove(); };
+  }
+
   /* Arriving from a vote: the voted rows glide from their old places to their new ones (FLIP),
      their Elo counts up, the new chart points draw in. Under reduced motion only the end state
      shows, with the same deltas and the banner. So it does once later votes have moved the board:
@@ -851,27 +875,28 @@
         chip.title = "Elo change from your vote";
         wrap.insertBefore(chip, wrap.firstChild);
         if (!EH.reduceMotion) chip.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
-          { duration: 300, delay: 1500, easing: "ease-out", fill: "backwards" });
+          { duration: 450, delay: 2300, easing: "ease-out", fill: "backwards" });
       }
       if (EH.reduceMotion || moved) return;
       const oldIndex = was.indexOf(slug);
       const dy = tops[oldIndex] - tops[i];
       /* first the number counts, then the row overtakes; a climber passes over the rows it beats */
       tr.style.zIndex = d > 0 ? "5" : "3";
-      const lift = d > 0 ? " scale(1.012)" : "";
+      const lift = d > 0 ? " scale(1.025)" : "";
       tr.animate([
         { transform: "translateY(" + dy + "px)" },
         { transform: "translateY(" + (dy / 2) + "px)" + lift, offset: 0.5 },
         { transform: "none" }
-      ], { duration: 750, delay: 850, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "backwards" });
-      countTo(tr.querySelector(".lb-elo"), arr.before[slug], elo[slug], 250, 650);
+      ], { duration: 1100, delay: 1500, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "backwards" });
+      countTo(tr.querySelector(".lb-elo"), arr.before[slug], elo[slug], 500, 1000);
+      sweep(tr, d, 2350, (currentRows.find(function (r) { return r.id === slug; }) || {}).color);
       const badge = tr.querySelector(".lb-rank-badge");
       if (badge && oldIndex !== i) {
         badge.textContent = String(oldIndex + 1);
         setTimeout(function () {
           badge.textContent = String(i + 1);
           badge.animate([{ transform: "scale(1.35)" }, { transform: "none" }], { duration: 300, easing: "ease-out" });
-        }, 1200);
+        }, 2050);
       }
       const spark = tr.querySelector(".eh-spark-line");
       if (spark && spark.getTotalLength) {
