@@ -179,6 +179,15 @@ body.tv-body {
   color: var(--housing-muted);
 }
 
+/* the scripted engine: said in the corner of every scene, since a viewer may look up at any one */
+.tv-bug-demo {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 26px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 /* ---------- the segment rail ---------- */
 .tv-rail {
   position: absolute;
@@ -1710,7 +1719,8 @@ body.tv-body {
 .tv-root.is-portrait .tv-bug-live { font-size: 18px; gap: 6px; }
 .tv-root.is-portrait .tv-bug-live i { width: 10px; height: 10px; }
 .tv-root.is-portrait .tv-bug-clock { display: none; }
-.tv-root.is-portrait .tv-bug-no { font-size: 18px; }
+.tv-root.is-portrait .tv-bug-no { display: none; }  /* the race head says it; the room goes to the demo note */
+.tv-root.is-portrait .tv-bug-demo { font-size: 18px; letter-spacing: 0.04em; }
 .tv-root.is-portrait .tv-rail { top: 66px; left: var(--tv-pad); gap: 0; justify-content: space-between; }
 .tv-root.is-portrait .tv-rail li { font-size: 18px; letter-spacing: 0.04em; padding-bottom: 8px; }
 .tv-root.is-portrait .tv-kicker { font-size: 18px; letter-spacing: 0.04em; }
