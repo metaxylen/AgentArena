@@ -617,6 +617,22 @@
   }
 }
 
+/* tablets: the interval stays in the tooltip, so the seven columns fit */
+@media (max-width: 991.98px) {
+  #leaderboardTable .lb-whisker {
+    display: none;
+  }
+
+  #leaderboardTable th,
+  #leaderboardTable td {
+    padding-inline: var(--sp-1);
+  }
+
+  #leaderboardTable .lb-col-rank {
+    width: 64px;
+  }
+}
+
 @media (max-width: 767.98px) {
   #rankByTabs {
     display: none;
@@ -666,7 +682,6 @@
   #leaderboardTable .lb-col-main,
   #leaderboardTable .lb-col-metric,
   #leaderboardTable .lb-metric,
-  #leaderboardTable .lb-whisker,
   #leaderboardTable .lb-arena {
     display: none;
   }
