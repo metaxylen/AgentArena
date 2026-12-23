@@ -89,6 +89,7 @@
           if (window.AgentArena.chips.press(els.filterGroup, "data-category", "all")) pickCategory("all");
         }
       });
+      syncTaskLine(); /* the picked task is out of the list now: name it, Start still runs it */
       return;
     }
 
