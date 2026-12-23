@@ -1,0 +1,435 @@
+/* AgentArena — the agent panels under the race (race-lanes.js; battle and replay pages)
+   Each lane is a lit desk: its colour is the light, the newest step is large, earlier steps
+   shrink to a trail. Code and terminals stay dark in both themes. Motion is transform and
+   opacity only, and only for events that just happened (.is-live). */
+
+.battle-lanes-grid .battle-lane {
+  --lane-glow: color-mix(in srgb, var(--lane-color) 13%, transparent);
+  height: clamp(460px, 66vh, 580px);
+  border: 1px solid color-mix(in srgb, var(--lane-color) 24%, var(--border));
+  border-top: 3px solid var(--lane-color);
+  border-radius: 14px;
+  background: radial-gradient(130% 55% at 50% 0%, var(--lane-glow), transparent 72%), var(--surface);
+  box-shadow: 0 14px 34px -22px rgba(10, 16, 40, 0.5);
+}
+
+[data-bs-theme="dark"] .battle-lanes-grid .battle-lane {
+  --lane-glow: color-mix(in srgb, var(--lane-color) 24%, transparent);
+  background:
+    radial-gradient(130% 55% at 50% 0%, var(--lane-glow), transparent 72%),
+    repeating-linear-gradient(90deg, rgba(150, 175, 255, 0.028) 0 1px, transparent 1px 28px),
+    linear-gradient(180deg, #10152a, #090c18);
+  box-shadow: 0 22px 44px -24px rgba(0, 0, 0, 0.9);
+}
+
+/* light on the lane that moved last, shade on the others */
+.battle-lanes-grid .battle-lane::before,
+.battle-lanes-grid .battle-lane::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.battle-lanes-grid .battle-lane::before {
+  box-shadow: inset 0 0 0 1px var(--lane-color), inset 0 0 38px -6px color-mix(in srgb, var(--lane-color) 65%, transparent);
+}
+
+.battle-lanes-grid .battle-lane::after {
+  z-index: 2;
+  background: var(--bg);
+}
+
+.battle-lanes-grid.has-hot .battle-lane::after { opacity: 0.16; }
+[data-bs-theme="dark"] .battle-lanes-grid.has-hot .battle-lane::after { opacity: 0.3; }
+.battle-lanes-grid.has-hot .battle-lane.is-hot::after,
+[data-bs-theme="dark"] .battle-lanes-grid.has-hot .battle-lane.is-hot::after { opacity: 0; }
+.battle-lanes-grid .battle-lane.is-hot::before,
+.battle-lanes-grid .battle-lane.is-winner::before { opacity: 1; }
+
+/* ---------- header: the letter is the light source ---------- */
+.battle-lane .lane-header {
+  padding: var(--sp-3) var(--sp-3) var(--sp-2);
+}
+
+.battle-lane .lane-header .lane-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  box-shadow: 0 0 20px -3px var(--lane-color);
+}
+
+.battle-lane .lane-name { font-size: 1.35rem; }
+
+.lane-subline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.lane-activity {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--lane-color);
+}
+
+.battle-lane .lane-subline .lane-tokens {
+  flex-shrink: 0;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+/* ---------- the trail ---------- */
+.battle-lane .lane-timeline {
+  padding: 0 var(--sp-3) var(--sp-3);
+  gap: 4px;
+}
+
+.battle-lane .step-card {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  animation: none;
+}
+
+.battle-lane .step-card-head {
+  min-height: 32px;
+  padding: 0 var(--sp-2);
+  white-space: nowrap;
+}
+
+.battle-lane .step-card-head::after { margin-left: 0; }
+
+.step-icon {
+  flex-shrink: 0;
+  color: var(--lane-color);
+}
+
+.step-card-title { flex-shrink: 0; }
+
+.step-card-peek {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.8125rem;
+  opacity: 0.85;
+}
+
+.step-card[open] .step-card-peek { visibility: hidden; }
+
+.battle-lane .step-card > p,
+.battle-lane .step-card > div { margin: 0 var(--sp-2) var(--sp-2); }
+
+/* ---------- now: large and lit ---------- */
+.battle-lane .step-card.is-now {
+  display: block;
+  flex: 1 0 auto;
+  margin-top: 4px;
+  border-color: color-mix(in srgb, var(--lane-color) 45%, transparent);
+  background: color-mix(in srgb, var(--lane-color) 7%, var(--surface));
+}
+
+[data-bs-theme="dark"] .battle-lane .step-card.is-now {
+  background: color-mix(in srgb, var(--lane-color) 9%, #0b0f1f);
+}
+
+.battle-lane .step-card.is-now .step-card-head { min-height: 38px; }
+.battle-lane .step-card.is-now .step-card-aside { margin-left: auto; }
+.battle-lane .step-card.is-live { animation: panelRise 0.22s var(--ease-out) both; }
+
+.battle-lane .step-thought {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.battle-lane .is-now .step-thought { font-size: 1.125rem; }
+
+.type-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--lane-color);
+  box-shadow: 0 0 10px var(--lane-color);
+}
+
+/* ---------- tools: each one has its own screen ---------- */
+.tool-screen { overflow: hidden; border-radius: 8px; }
+
+.tool-python,
+.tool-file,
+.tool-tool {
+  background: #070a14;
+  color: #e8ecf8;
+  border: 1px solid #252c46;
+}
+
+.battle-lane .tool-screen .tool-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 4px var(--sp-3);
+  background: #141a2e;
+  color: #b7c0dc;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.battle-lane .tool-screen .step-pre {
+  max-height: 15.5em;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  background: transparent;
+  border-radius: 0;
+  color: #e8ecf8;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.step-code { counter-reset: code; }
+
+.code-line {
+  display: block;
+  position: relative;
+  min-height: 1.55em;
+  padding-left: 2.2em;
+}
+
+.code-line::before {
+  counter-increment: code;
+  content: counter(code);
+  position: absolute;
+  left: 0;
+  width: 1.6em;
+  text-align: right;
+  color: #6b7498;
+}
+
+.tk-kw { color: #ff8fc7; }
+.tk-str { color: #ffd27a; }
+.tk-num { color: #ff9f6b; }
+.tk-com { color: #8e97b8; font-style: italic; }
+.tk-bi { color: #8fb4ff; }
+.tk-fn { color: #c6a8ff; }
+
+.battle-lane .tool-screen .tool-out { border-top: 1px solid #252c46; }
+.out-line { display: block; }
+.out-line::before { content: "\203a "; color: #6b7498; }
+.battle-lane .tool-screen pre.step-output { font-size: 0.9375rem; font-weight: 700; }
+.battle-lane .step-card.is-error .step-output { color: #ff8a8a; }
+
+/* calculator: the sum, then the number */
+.tool-calc {
+  padding: var(--sp-3);
+  background: color-mix(in srgb, var(--lane-color) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lane-color) 35%, transparent);
+  text-align: right;
+}
+
+.battle-lane .calc-expression {
+  margin: 0;
+  font-size: 1.125rem;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.battle-lane .calc-result {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 0;
+  padding-top: var(--sp-2);
+  border-top: 2px solid var(--lane-color);
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.calc-equals { color: var(--lane-color); }
+
+/* file: rows scanned past one after another */
+.battle-lane .tool-screen .file-rows { position: relative; overflow: auto; }
+
+.file-row {
+  display: flex;
+  gap: var(--sp-2);
+  border-bottom: 1px solid #171d33;
+}
+
+.file-row.is-head { color: #ffd27a; font-weight: 700; }
+.file-no { flex: 0 0 1.8em; text-align: right; color: #6b7498; }
+.file-cell { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+
+/* waiting for the tool: a light running under the screen */
+.tool-wait { display: none; }
+
+.step-card.is-pending .tool-wait {
+  display: block;
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+}
+
+.step-card.is-pending .tool-wait::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--lane-color), transparent);
+  animation: panelScan 0.9s linear infinite;
+}
+
+.step-card.is-pending .tool-file .tool-wait {
+  height: 66px;
+  margin: var(--sp-2) var(--sp-3);
+  background: repeating-linear-gradient(180deg, #1a2140 0 9px, transparent 9px 17px);
+}
+
+.is-live .file-row { animation: rowIn 0.22s var(--ease-out) both; animation-delay: calc(var(--i) * 45ms); }
+.is-live .out-line { animation: rowIn 0.2s var(--ease-out) both; animation-delay: calc(var(--i) * 60ms); }
+
+/* ---------- the answer lands ---------- */
+.battle-lane .step-card.step-card-final.is-now {
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(90% 70% at 50% 60%, color-mix(in srgb, var(--lane-color) 34%, transparent), transparent 75%),
+    color-mix(in srgb, var(--lane-color) 8%, var(--surface));
+  border: 2px solid var(--lane-color);
+}
+
+[data-bs-theme="dark"] .battle-lane .step-card.step-card-final.is-now {
+  background:
+    radial-gradient(90% 70% at 50% 60%, color-mix(in srgb, var(--lane-color) 40%, transparent), transparent 75%),
+    #0b0f1f;
+}
+
+/* Chromium lays a details body out in its own slot: centre the answer by margin */
+.battle-lane .step-card.is-now .step-final-answer {
+  padding: var(--sp-6) var(--sp-2);
+  text-align: center;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.battle-lane .step-card.is-now .step-final-answer.is-huge { font-size: 2.3rem; }
+
+.battle-lane .step-card.is-now .step-final-answer.is-long {
+  padding: var(--sp-2);
+  text-align: left;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.battle-lane .step-card.step-card-final.is-live { animation: none; }
+.step-card-final.is-live .step-final-answer { animation: answerSlam 0.42s cubic-bezier(0.2, 1.4, 0.35, 1) both; }
+
+.battle-lane.just-ended .lane-header .lane-tag { animation: answerSlam 0.42s var(--ease-out) both; }
+
+/* failing and giving up show too */
+.battle-lane[data-state="error"] { --lane-glow: color-mix(in srgb, var(--bad) 26%, transparent) !important; }
+.battle-lane[data-state="error"] .lane-activity { color: var(--bad); }
+.battle-lane[data-state="limit"] .lane-activity { color: var(--live); }
+
+.battle-lane .step-card.step-card-error.is-now {
+  border: 2px solid var(--bad);
+  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--bad) 12%, transparent) 0 10px, transparent 10px 20px), var(--surface);
+}
+
+.battle-lane .step-card.step-card-limit.is-now {
+  border: 2px dashed var(--live);
+  background: color-mix(in srgb, var(--live) 10%, var(--surface));
+}
+
+.step-card-error .step-icon { color: var(--bad); }
+.battle-lane .step-card-error.is-now .step-text { font-size: 1.125rem; font-weight: 600; }
+.battle-lane .step-card.step-card-error.is-live { animation: panelShake 0.4s ease both; }
+
+@keyframes panelRise {
+  from { transform: translateY(10px); }
+  to { transform: none; }
+}
+
+@keyframes panelScan {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@keyframes rowIn {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes answerSlam {
+  from { opacity: 0; transform: scale(1.7); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes panelShake {
+  20% { transform: translateX(-7px); }
+  45% { transform: translateX(5px); }
+  70% { transform: translateX(-3px); }
+}
+
+/* four narrow columns: the letter and the activity carry the lane */
+@media (min-width: 1200px) {
+  .battle-lanes-grid[data-lanes="4"] .lane-activity { font-size: 1rem; }
+  .battle-lanes-grid[data-lanes="4"] .step-card-title { flex-shrink: 1; }
+}
+
+@media (max-width: 991.98px) {
+  .battle-lanes-grid .battle-lane { height: 500px; }
+  .battle-lanes-grid.has-hot .battle-lane::after,
+  [data-bs-theme="dark"] .battle-lanes-grid.has-hot .battle-lane::after { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .battle-lane .step-card.is-live,
+  .battle-lane .step-card.step-card-error.is-live,
+  .step-card-final.is-live .step-final-answer,
+  .battle-lane.just-ended .lane-header .lane-tag,
+  .is-live .file-row,
+  .is-live .out-line,
+  .step-card.is-pending .tool-wait::before {
+    animation: none;
+  }
+
+  .battle-lanes-grid .battle-lane::before,
+  .battle-lanes-grid .battle-lane::after {
+    transition: none;
+  }
+}
+
+/* the trail is compact: the glimpse replaces the numbers until a step is opened */
+.battle-lane .step-card:not([open]) .step-card-aside { display: none; }
+.battle-lane .step-card:not([open]) .step-card-head::after { margin-left: auto; }
+.battle-lane .step-card:not([open]) .step-card-title { flex-shrink: 0; }
+.battle-lane .tool-screen .step-code { max-height: 23em; }
