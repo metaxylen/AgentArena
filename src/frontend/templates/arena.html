@@ -2,6 +2,7 @@
 {% block title %}New Battle — AgentArena{% endblock %}
 {% block page_css %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/arena.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages-night.css') }}">
 {% endblock %}
 {% block main_class %}py-4 py-md-5{% endblock %}
 {% block content %}
@@ -26,7 +27,7 @@
               <i class="bi bi-search" aria-hidden="true"></i>
               <input id="taskSearch" type="search" class="form-control form-control-sm" placeholder="Search&hellip;" autocomplete="off" spellcheck="false">
             </div>
-            <div class="d-none d-md-block">
+            <div class="d-none">
               <div id="categoryFilterGroup" class="aa-seg" role="group" aria-label="Filter tasks by category">
                 <button type="button" class="btn btn-outline-secondary btn-sm active" data-category="all" aria-pressed="true">All</button>
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-category="math" aria-pressed="false">Math</button>
@@ -36,7 +37,7 @@
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-category="arena_hard" aria-pressed="false">Arena Hard</button>
               </div>
             </div>
-            <select id="categorySelect" class="form-select d-md-none arena-select" aria-label="Filter tasks by category">
+            <select id="categorySelect" class="form-select arena-select" aria-label="Filter tasks by category">
               <option value="all">All categories</option>
               <option value="math">Math</option>
               <option value="code">Code</option>

@@ -533,7 +533,10 @@
       if (follow && nearBottom) timeline.scrollTop = timeline.scrollHeight;
       /* code is shown a few lines at a time: stay on the line being written */
       var code = timeline.querySelector(".is-now .step-code");
-      if (code) code.scrollTop = code.scrollHeight;
+      if (!code) return;
+      var caret = code.querySelector(".type-caret");
+      if (caret) code.scrollTop += caret.getBoundingClientRect().bottom - code.getBoundingClientRect().bottom + 8;
+      else code.scrollTop = code.scrollHeight;
     }
     var last = timeline.lastElementChild;
     if (ev.type === "tool_result") {
