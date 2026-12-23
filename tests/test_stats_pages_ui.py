@@ -44,7 +44,12 @@ def test_history_page_renders_with_filters_and_pager(client):
     resp = client.get("/history")
     assert resp.status_code == 200
     html = resp.get_data(as_text=True)
-    for needle in ('id="statusTabs"', 'id="categoryTabs"', 'id="historyList"', 'id="nextPage"'):
+    for needle in (
+        'id="statusTabs"',
+        '<select id="categorySelect"',
+        'id="historyList"',
+        'id="nextPage"',
+    ):
         assert needle in html
     assert "js/history.js" in html
 

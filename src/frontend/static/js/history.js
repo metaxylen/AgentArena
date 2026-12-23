@@ -1,6 +1,6 @@
 /* AgentArena — battle history (history.html, T-417)
    Pages through GET /api/battles/history with the result and category filters. Every row opens
-   the replay at /battle/<id>. Names come from the API, which keeps blind battles anonymous until
+   the battle at /battle/<id>. Names come from the API, which keeps blind battles anonymous until
    this visitor voted on them. The filters and the page live in the address (?status=&category=&page=). */
 (function () {
   "use strict";
@@ -20,13 +20,6 @@
     return node;
   }
 
-  function icon(cls) {
-    var i = document.createElement("i");
-    i.className = cls;
-    i.setAttribute("aria-hidden", "true");
-    return i;
-  }
-
   /* "21-40 of 57" and the page count; page is 1-based */
   function pageSummary(page, limit, total) {
     var pages = Math.max(1, Math.ceil(total / limit));
@@ -35,77 +28,65 @@
     return { first: first, last: Math.min(total, page * limit), pages: pages };
   }
 
-  function laneTag(label) {
-    var t = el("span", "lane-tag lane-" + label.toLowerCase(), label);
-    t.setAttribute("aria-hidden", "true");
-    return t;
+  /* an agent the visitor may know is its colour dot and name; a hidden one is its lane letter */
+  function who(p, label) {
+    var span = el("span", "hs-who");
+    var mark;
+    if (p && p.display_name) {
+      mark = el("span", "aa-dot");
+      mark.style.setProperty("--chip", p.color);
+    } else {
+      mark = el("span", "lane-tag lane-" + label.toLowerCase(), label);
+    }
+    mark.setAttribute("aria-hidden", "true");
+    span.appendChild(mark);
+    span.appendChild(el("span", "hs-name", (p && p.display_name) || "Agent " + label));
+    return span;
   }
 
-  function nameOf(p) { return p.display_name || "Agent " + p.label; }
-
-  function lanesCell(b) {
-    var cell = el("span", "hs-lanes");
-    var hidden = b.participants.every(function (p) { return !p.display_name; });
-    b.participants.forEach(function (p) {
-      var item = el("span", "hs-lane" + (b.winner_label === p.label ? " is-pick" : ""));
-      item.appendChild(laneTag(p.label));
-      if (!hidden) item.appendChild(el("span", "hs-lane-name", p.display_name));
-      if (p.final_score != null) item.appendChild(el("span", "hs-lane-score font-mono tabular-nums", dec1.format(p.final_score)));
-      cell.appendChild(item);
-    });
-    if (hidden) cell.title = "Names hidden until you vote on this battle";
-    return cell;
+  function byLabel(b, label) {
+    return b.participants.filter(function (p) { return p.label === label; })[0];
   }
 
-  function pickCell(b) {
-    var cell = el("span", "hs-pick");
+  function winnerCell(b) {
+    var cell = el("span", "hs-winner");
     if (b.status !== "finished") {
       cell.classList.add("is-live");
       cell.appendChild(el("span", "live-dot"));
       cell.appendChild(document.createTextNode("Not judged yet"));
       return cell;
     }
+    var p = b.winner_label ? byLabel(b, b.winner_label) : null;
     if (!b.winner_label) {
+      cell.classList.add("is-quiet");
       cell.textContent = "No clear winner";
-      cell.classList.add("is-none");
       return cell;
     }
-    var p = b.participants.filter(function (x) { return x.label === b.winner_label; })[0];
-    cell.appendChild(laneTag(b.winner_label));
-    cell.appendChild(el("span", "hs-pick-name", p ? nameOf(p) : "Agent " + b.winner_label));
+    cell.appendChild(who(p, b.winner_label));
+    if (p && p.final_score != null) {
+      var score = el("span", "hs-score aa-data", dec1.format(p.final_score));
+      score.title = "Judge's final score out of 100";
+      cell.appendChild(score);
+    }
     return cell;
   }
 
   function voteCell(b) {
     var cell = el("span", "hs-vote");
     if (b.mode === "side") {
-      cell.classList.add("is-na");
+      cell.classList.add("is-quiet");
       cell.textContent = "No vote";
       cell.title = "Side-by-side battles take no vote";
-      return cell;
-    }
-    if (!b.my_vote) {
+    } else if (b.my_vote) {
+      if (b.my_vote.label) cell.appendChild(who(byLabel(b, b.my_vote.label), b.my_vote.label));
+      else cell.textContent = "Tie";
+    } else if (b.status === "finished") {
       cell.classList.add("is-open");
-      if (b.status === "finished") {
-        cell.appendChild(icon("bi bi-eye-slash"));
-        cell.appendChild(document.createTextNode("Vote to reveal"));
-      } else {
-        cell.textContent = "\u2013";
-      }
-      return cell;
-    }
-    if (!b.my_vote.label) {
-      cell.appendChild(el("span", "lane-tag lane-tie", "="));
-      cell.appendChild(document.createTextNode("Tie"));
+      cell.textContent = "Vote to reveal";
     } else {
-      cell.appendChild(laneTag(b.my_vote.label));
-      var p = b.participants.filter(function (x) { return x.label === b.my_vote.label; })[0];
-      cell.appendChild(el("span", "hs-vote-name", p ? nameOf(p) : "Agent " + b.my_vote.label));
+      cell.classList.add("is-quiet");
+      cell.textContent = "\u2013";
     }
-    var agrees = (b.my_vote.label || null) === (b.winner_label || null);
-    var mark = el("span", "hs-agree" + (agrees ? " is-yes" : ""), agrees ? "= judge" : "\u2260 judge");
-    mark.title = agrees ? "Your vote matched the judge's pick" : "Your vote differs from the judge's pick";
-    cell.appendChild(mark);
     return cell;
   }
 
@@ -113,28 +94,19 @@
     var li = el("li");
     var a = el("a", "hs-row");
     a.href = "/battle/" + b.id;
-    a.setAttribute("aria-label", "Battle " + b.id + ", " + b.task.title + ", open the replay");
-
-    a.appendChild(el("span", "hs-id font-mono tabular-nums", "#" + b.id));
 
     var task = el("span", "hs-task");
     task.appendChild(el("span", "hs-task-title", b.task.title));
-    var sub = el("span", "hs-task-sub");
-    var catLabel = api.categoryLabels[b.task.category] || b.task.category;
-    sub.appendChild(el("span", "aa-badge " + api.getCategoryBadgeClass(catLabel), catLabel));
-    if (b.mode === "side") sub.appendChild(el("span", "aa-badge hs-side", "Side by side"));
-    task.appendChild(sub);
+    task.appendChild(el("span", "hs-task-sub", api.categoryLabels[b.task.category] || b.task.category));
     a.appendChild(task);
 
-    a.appendChild(lanesCell(b));
-    a.appendChild(pickCell(b));
+    a.appendChild(winnerCell(b));
     a.appendChild(voteCell(b));
 
-    var when = el("span", "hs-when font-mono", api.timeAgo(b.created_at));
+    var when = el("span", "hs-when", api.timeAgo(b.created_at));
     var d = new Date(b.created_at);
     if (!isNaN(d)) when.title = d.toLocaleString("en-GB");
     a.appendChild(when);
-    a.appendChild(icon("bi bi-chevron-right hs-go"));
     li.appendChild(a);
     return li;
   }
@@ -150,12 +122,13 @@
 
   function renderPager() {
     var s = pageSummary(state.page, LIMIT, state.total);
+    $("historyPager").hidden = s.pages <= 1;
     $("pageInfo").textContent = state.total ? "Page " + state.page + " of " + s.pages : "";
     $("prevPage").disabled = state.page <= 1;
     $("nextPage").disabled = state.page >= s.pages;
-    $("historyMeta").textContent = state.total
-      ? s.first + "\u2013" + s.last + " of " + state.total + " battle" + (state.total === 1 ? "" : "s")
-      : "";
+    $("historyMeta").textContent = !state.total ? ""
+      : s.pages > 1 ? s.first + "\u2013" + s.last + " of " + state.total + " battles"
+      : state.total + " battle" + (state.total === 1 ? "" : "s");
   }
 
   function load() {
@@ -184,7 +157,7 @@
     });
   }
 
-  /* the result and category chips (chips.js, the same row on every page) */
+  /* the result chips (chips.js, the same row on every page) */
   function bindSeg(id, attr, apply) {
     api.chips.bind($(id), attr, function (value) {
       apply(value);
@@ -200,10 +173,15 @@
     var page = parseInt(params.get("page"), 10);
     if (page > 1) state.page = page;
     api.chips.press($("statusTabs"), "data-status", state.status);
-    api.chips.press($("categoryTabs"), "data-category", state.category || "all");
+    $("categorySelect").value = state.category || "all";
 
     bindSeg("statusTabs", "data-status", function (v) { state.status = v; });
-    bindSeg("categoryTabs", "data-category", function (v) { state.category = v === "all" ? "" : v; });
+    $("categorySelect").addEventListener("change", function () {
+      var v = $("categorySelect").value;
+      state.category = v === "all" ? "" : v;
+      state.page = 1;
+      load();
+    });
     $("prevPage").addEventListener("click", function () {
       if (state.page > 1) { state.page -= 1; load().then(function () { $("historyList").scrollIntoView({ block: "nearest" }); }); }
     });

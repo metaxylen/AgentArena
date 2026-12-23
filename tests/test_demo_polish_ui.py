@@ -124,7 +124,6 @@ def test_the_agent_card_loads_inside_the_figures_strip():
 CHIP_PAGES = {
     "/arena": ("categoryFilterGroup", "js/arena.js"),
     "/tasks": ("taskFilterGroup", "js/tasks.js"),
-    "/history": ("categoryTabs", "js/history.js"),
     "/leaderboard": ("leaderboardTabs", "js/leaderboard.js"),
 }
 

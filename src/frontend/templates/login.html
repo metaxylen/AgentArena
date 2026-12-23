@@ -3,28 +3,18 @@
 {% block page_css %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
 {% endblock %}
-{% block main_class %}py-4 py-md-5 d-flex align-items-start align-items-lg-center{% endblock %}
+{% block main_class %}py-4 py-md-5{% endblock %}
 {% block content %}
     <div class="container">
       <div class="auth-wrap">
-        <div class="auth-pitch">
-          <span class="aa-eyebrow">AgentArena</span>
-          <h2 class="aa-title auth-title">Put your name on the battles you start</h2>
-          <p class="auth-lead">An account is optional: anyone can start battles and vote. Signed in, every battle you start carries your username.</p>
-          <ol class="auth-points">
-            <li><span class="auth-num" aria-hidden="true">01</span><span><strong>Start battles</strong>Pick a task, line up two to four agents and watch them work.</span></li>
-            <li><span class="auth-num" aria-hidden="true">02</span><span><strong>Vote blind</strong>One vote per battle, cast before the model names are shown. Signing in keeps your votes.</span></li>
-            <li><span class="auth-num" aria-hidden="true">03</span><span><strong>Shape the ranking</strong>Votes feed the Elo leaderboard for each task category.</span></li>
-          </ol>
-        </div>
         <div class="aa-panel auth-card">
           <h1 class="auth-card-title">Sign in to AgentArena</h1>
-          <p class="small text-muted-custom mb-4">Battles you start show your username.</p>
+          <p class="auth-lead">Optional. Battles you start then show your name.</p>
 
           <form id="loginForm" class="needs-validation" novalidate>
             <div id="authAlert" class="auth-alert"></div>
             <div class="mb-3">
-              <label for="loginUsername" class="form-label fw-semibold small">Username</label>
+              <label for="loginUsername" class="form-label fw-semibold">Username</label>
               <input type="text" class="form-control" id="loginUsername" name="username" required minlength="3" maxlength="30"
                 pattern="[a-z0-9_]{3,30}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"
                 placeholder="e.g. alparslan_k&hellip;">
@@ -32,16 +22,16 @@
             </div>
 
             <div class="mb-4">
-              <label for="loginPassword" class="form-label fw-semibold small">Password</label>
+              <label for="loginPassword" class="form-label fw-semibold">Password</label>
               <input type="password" class="form-control" id="loginPassword" name="password" required minlength="8" maxlength="128"
                 autocomplete="current-password" placeholder="At least 8 characters&hellip;">
               <div class="invalid-feedback" id="loginPasswordError">Enter the password you registered with (at least 8 characters).</div>
             </div>
 
-            <button type="submit" class="btn btn-primary w-100">Sign in</button>
+            <button type="submit" class="btn btn-primary btn-lg w-100">Sign in</button>
           </form>
 
-          <p class="small text-muted-custom text-center mt-4 mb-0">
+          <p class="auth-alt">
             Need an account? <a href="{{ url_for('pages.register') }}" class="fw-semibold text-decoration-none d-inline-flex align-items-center" style="min-height: 44px;">Create one</a>
           </p>
         </div>

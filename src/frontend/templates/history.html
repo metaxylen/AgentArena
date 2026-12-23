@@ -11,40 +11,34 @@
         <div>
           <span class="aa-eyebrow">Replays</span>
           <h1 class="aa-title">Battle history</h1>
-          <p>Every battle, newest first. Names stay hidden on blind battles you have not voted on; open one to watch the replay and vote.</p>
+          <p>Every battle, newest first. Open one to replay.</p>
         </div>
       </header>
 
       <div class="hs-toolbar">
-        <div class="hs-filter">
-          <span class="aa-label" id="statusLabel">Result</span>
-          <div id="statusTabs" class="aa-seg" role="group" aria-labelledby="statusLabel">
-            <button type="button" class="btn btn-outline-secondary btn-sm active" data-status="finished" aria-pressed="true">Judged</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-status="pending" aria-pressed="false">Not judged</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-status="all" aria-pressed="false">All</button>
-          </div>
+        <div id="statusTabs" class="aa-seg" role="group" aria-label="Filter battles by result">
+          <button type="button" class="btn btn-outline-secondary btn-sm active" data-status="finished" aria-pressed="true">Judged</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-status="pending" aria-pressed="false">Not judged</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-status="all" aria-pressed="false">All</button>
         </div>
-        <div class="hs-filter">
-          <span class="aa-label" id="categoryLabel">Category</span>
-          <div id="categoryTabs" class="aa-seg" role="group" aria-labelledby="categoryLabel">
-            <button type="button" class="btn btn-outline-secondary btn-sm active" data-category="all" aria-pressed="true">All</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="math" aria-pressed="false">Math</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="code" aria-pressed="false">Code</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="file_qa" aria-pressed="false">File QA</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="reasoning" aria-pressed="false">Reasoning</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-category="arena_hard" aria-pressed="false">Arena Hard</button>
-          </div>
-        </div>
-        <p id="historyMeta" class="aa-label hs-meta tabular-nums" aria-live="polite"></p>
+        <select id="categorySelect" class="form-select hs-category" aria-label="Filter battles by category">
+          <option value="all">All categories</option>
+          <option value="math">Math</option>
+          <option value="code">Code</option>
+          <option value="file_qa">File QA</option>
+          <option value="reasoning">Reasoning</option>
+          <option value="arena_hard">Arena Hard</option>
+        </select>
+        <p id="historyMeta" class="hs-meta tabular-nums" aria-live="polite"></p>
       </div>
 
       <section class="aa-panel" aria-labelledby="historyHeading">
         <h2 id="historyHeading" class="visually-hidden">Battles</h2>
         <div class="hs-cols aa-label" aria-hidden="true">
-          <span>#</span><span>Task</span><span>Lanes &middot; final score</span><span>Judge's pick</span><span>Your vote</span><span>When</span><span></span>
+          <span>Task</span><span>Judge's winner</span><span>Your pick</span><span>When</span>
         </div>
         <ol id="historyList" class="hs-list"></ol>
-        <nav class="hs-pager" aria-label="Pages">
+        <nav id="historyPager" class="hs-pager" aria-label="Pages" hidden>
           <button type="button" id="prevPage" class="btn btn-outline-secondary btn-sm" disabled><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>Newer</button>
           <span id="pageInfo" class="aa-label tabular-nums"></span>
           <button type="button" id="nextPage" class="btn btn-outline-secondary btn-sm" disabled>Older<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i></button>
