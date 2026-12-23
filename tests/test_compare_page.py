@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+from src.api import create_app
+
 STATIC = Path(__file__).resolve().parent.parent / "src" / "frontend" / "static"
 JS = (STATIC / "js" / "compare.js").read_text(encoding="utf-8").replace("\r\n", "\n")
 
@@ -154,3 +156,54 @@ def test_shared_tasks_never_match_a_blind_battle():
 )
 def test_result_word_follows_the_check_before_the_judge(score, word):
     assert run(f"resultOf({json.dumps({'score': score})})", "resultOf")["word"] == word
+
+
+def run_pick(order, battles, kinds, category="all"):
+    call = f'pickPair({order}, {json.dumps(battles)}, {json.dumps(kinds)}, "{category}")'
+    return run(f"(LOOKUPS = 8, {call})", "sharedBattles", "pickPair")
+
+
+def a_battle(number, *ids, category="code"):
+    return {
+        "id": number,
+        "task": {"id": number, "category": category},
+        "participants": [{"agent_id": i} for i in ids],
+    }
+
+
+@needs_node
+def test_opening_pair_prefers_different_results_then_rank():
+    battles = [a_battle(3, 3, 4), a_battle(2, 1, 2), a_battle(1, 3, 1)]
+    same = {"1": {"3": "pass", "1": "pass"}, "2": {"1": "pass", "2": "fail"}}
+    # 3 and 1 rank higher but agree; 1 and 2 disagree, and rank above 3 and 4
+    same["3"] = {"3": "pass", "4": "fail"}
+    assert run_pick([3, 1, 2, 4], battles, same) == [1, 2]
+    # nobody disagrees: the highest-ranked pair with a task in common
+    assert run_pick([3, 1, 2, 4], battles, {}) == [3, 1]
+
+
+@needs_node
+def test_opening_pair_ignores_blind_battles_and_other_categories():
+    blind = [a_battle(1, None, None)]
+    assert run_pick([1, 2], blind, {"1": {"null": "pass"}}) is None
+    math = [a_battle(1, 1, 2, category="math")]
+    assert run_pick([1, 2], math, {}, "code") is None
+    assert run_pick([1, 2], math, {}, "math") == [1, 2]
+
+
+@needs_node
+def test_seeded_arena_opens_on_the_two_who_disagree():
+    """The demo opens Compare from the menu: the seed must give it something to show."""
+    client = create_app({"TESTING": True, "BATTLES_FILE": None, "DEMO_HISTORY": True}).test_client()
+    history = client.get("/api/battles/history?status=finished&limit=100").get_json()["battles"]
+    kinds = {}
+    for item in history:
+        ids = {p["label"]: p["agent_id"] for p in item["participants"]}
+        if None in ids.values():
+            continue
+        kinds[str(item["id"])] = {
+            str(ids[p["label"]]): p["score"]["check_passed"]
+            for p in client.get(f"/api/battles/{item['id']}").get_json()["participants"]
+        }
+    order = [r["agent_id"] for r in client.get("/api/leaderboard").get_json()["rows"]]
+    assert run_pick(order, history, kinds) == [1, 2]
