@@ -1,0 +1,140 @@
+/* The race on the battle page (race-track.js): a night circuit on a canvas with the running
+   order as television graphics. The stage stays dark in both themes. */
+.race-bar-card.race-track-card {
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #05070f;
+  color: #eef1fa;
+  box-shadow: 0 18px 50px -18px rgba(8, 12, 32, 0.75);
+}
+
+.rtk { display: flex; flex-direction: column; }
+
+.rtk-stage {
+  position: relative;
+  height: clamp(340px, 52vh, 520px);
+}
+
+.rtk-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- running order ---------- */
+
+.rtk-tower {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: #000;
+}
+
+.rtk-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "pos tag name time" "pos tag state cost";
+  align-items: center;
+  column-gap: 10px;
+  padding: 9px 14px 10px;
+  background:
+    linear-gradient(105deg, color-mix(in srgb, var(--c) 24%, transparent), transparent 62%),
+    #0c1020;
+  border-bottom: 3px solid var(--c);
+}
+
+.rtk-pos {
+  grid-area: pos;
+  min-width: 42px;
+  font: 700 34px/1 "Barlow Condensed", sans-serif;
+}
+
+.rtk-tag {
+  grid-area: tag;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: var(--c);
+  color: #080a12;
+  font: 700 20px/1 "Barlow Condensed", sans-serif;
+}
+
+.rtk-name,
+.rtk-state {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rtk-name { grid-area: name; font: 700 19px/1.15 "Barlow Condensed", sans-serif; text-transform: uppercase; }
+.rtk-state { grid-area: state; font-size: 13px; color: #aab4d0; }
+.rtk-time { grid-area: time; justify-self: end; font: 600 17px/1.2 "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+.rtk-cost { grid-area: cost; justify-self: end; font: 500 13px/1.2 "JetBrains Mono", monospace; color: #aab4d0; font-variant-numeric: tabular-nums; }
+
+.rtk-row.is-lead {
+  z-index: 1;
+  background:
+    linear-gradient(105deg, color-mix(in srgb, var(--c) 52%, transparent), color-mix(in srgb, var(--c) 8%, transparent)),
+    #0c1020;
+}
+
+.rtk-row.is-out { border-bottom-color: #ff5a4e; }
+.rtk-row.is-out .rtk-pos,
+.rtk-row.is-out .rtk-state { color: #ff7b70; }
+.rtk-row.is-out .rtk-pos { font-size: 24px; }
+.rtk-row.is-winner { box-shadow: inset 0 0 0 2px #fff; }
+
+/* ---------- callout ---------- */
+
+.rtk-callout {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  max-width: calc(100% - 28px);
+  display: flex;
+  align-items: stretch;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(10, 13, 26, 0.94);
+  font: 700 24px/1 "Barlow Condensed", sans-serif;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateX(-24px);
+  transition: opacity 0.2s, transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+  pointer-events: none;
+}
+
+.rtk-callout.is-on { opacity: 1; transform: none; }
+.rtk-callout-kicker { display: flex; align-items: center; padding: 8px 12px; background: var(--c); color: #080a12; font-size: 16px; }
+.rtk-callout strong { padding: 10px 16px; }
+
+@media (max-width: 991.98px) {
+  .rtk-tower { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rtk-row { padding: 7px 10px 8px; column-gap: 8px; }
+}
+
+@media (max-width: 575.98px) {
+  .rtk { flex-direction: column-reverse; }
+  .rtk-stage { height: 250px; }
+  .rtk-tower { grid-template-columns: minmax(0, 1fr); }
+  .rtk-row {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    padding: 4px 12px 5px;
+  }
+  .rtk-pos { font-size: 26px; min-width: 36px; }
+  .rtk-callout { left: 8px; top: 8px; max-width: calc(100% - 16px); font-size: 17px; }
+  .rtk-callout-kicker { font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rtk-callout { transition: none; transform: none; }
+}
