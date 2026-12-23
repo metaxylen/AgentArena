@@ -12,10 +12,10 @@ Measured on 2026-12-23. The counts change as work lands; each command gives the 
 | Tests | Over 1,100 pass, 1 skipped, 1 deselected (`live`), in over 60 test files | `python -m pytest --cov=src -q` |
 | Coverage of `src` | 99 percent; CI fails under 90 | `python -m pytest --cov=src -q --cov-report=term` |
 | Tasks in the catalog | 22 | `python -c "import json; print(len(json.load(open('data/tasks.json'))))"` |
-| Agents | 8 (7 enabled) | `python -c "import json; print(len(json.load(open('data/agents.json'))))"` |
+| Agents | 12 (11 enabled): 8 scripted and 4 that replay recorded real runs | `curl -s http://127.0.0.1:5000/api/stats` |
 | Pull requests | Over 100 merged | `gh api "search/issues?q=repo:metaxylen/AgentArena+is:pr" --jq .total_count` (then `+is:merged`, `+is:open`) |
 | Issues | Over 90 closed | `gh api "search/issues?q=repo:metaxylen/AgentArena+is:issue+is:closed" --jq .total_count` |
-| Releases | 3 (latest `v0.4.0`) | `gh release list` |
+| Releases | 4 (latest `v1.0.0`) | `gh release list` |
 
 ## Routes
 
@@ -78,4 +78,4 @@ Printed from `app.url_map`:
 
 **What happens if two people vote at the same time?** Both requests take the store's lock in turn. Each visitor's session has one vote per battle, so the second vote from the same visitor is refused, and different visitors' votes are applied one after the other.
 
-**Are the battles real model calls?** No. In the demo the battles are scripted and deterministic, so the demo needs no network and no API key. The interfaces for real agents are in `src/agents/` and are the stretch goal in the plan.
+**Are the battles real model calls?** Not live ones. Quick battle replays real runs of four models, recorded on 23 December 2026; the other demo agents are scripted. So the demo needs no network and no API key. The interfaces for real agents are in `src/agents/` and are the stretch goal in the plan.

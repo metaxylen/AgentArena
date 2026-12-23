@@ -4,12 +4,21 @@ All notable changes to this project are listed here. Versions follow [semantic v
 
 ## [Unreleased]
 
-Changes since v0.4.0, the latest tagged release: API error handling, loading and error states, the coverage floor in CI, the API reference and demo documents, calmer screens, a Compare screen and an eighth agent. The plan's 0.9.0 and 1.0.0 milestones have not been tagged.
+### Changed
+- A shorter README with the current screens (T-519).
+- The demo script, rehearsal pack and checklist follow the final slides and the app as released (T-519).
+
+## [1.0.0] - 2026-12-24
+
+The version handed in for SENG 461: four agents race on one task, a judge scores them, you vote blind, and Compare says who is better and by how much. It holds all the work since v0.4.0; the plan's 0.9.0 was not tagged separately, so its work is part of this release. 1,213 tests pass.
 
 ### Added
-- `docs/slides/AgentArena-Final-Presentation.pptx`: the PowerPoint presentation the team hands in and presents; the HTML deck and its PDF stay as an extended version (T-519).
-- Compare at `/compare?agents=1,2` (two to four agents): who leads, by how much and whether it is settled, who wins on quality, speed, cost and win rate, a scorecard, Elo by category, head to head and the same task side by side (#205, #208, T-513).
-- DeepSeek R1 as the eighth agent, with list pricing, seeded ratings and warm-start battles (#191, S-14).
+- The race as a race: four cars on a track, overtakes and ties as they happen, and a finish line (#225).
+- Recorded real runs of Claude Opus, Claude Fable, GPT-6.3 Astra and Gemini Neon on eleven tasks, made on 23 December 2026. Quick battle replays them with their measured times and token counts. They are replays, not live API calls, and the screen says so (#225).
+- "How they worked": every thought, tool call and result of each agent, side by side under the result cards (#225).
+- Compare at `/compare?agents=1,2` (two to four agents): who leads, by how much and whether it is settled, who wins on quality, speed, cost and win rate, a scorecard, Elo by category, head to head and the same task side by side (#205, #208, #217, T-513).
+- DeepSeek R1 as the eighth scripted agent, with list pricing, seeded ratings and warm-start battles (#191, S-14).
+- `docs/slides/AgentArena-Final-Presentation.pptx`: the PowerPoint presentation the team hands in and presents; the HTML deck and its PDF stay as an extended version (#225, T-519).
 - Screens that show ratings beside model names say that the demo is scripted; nothing is added with `ENGINE=real` (#215, #216).
 - `docs/demo-backend.md`: the backend talk, the route table checked against the app, and the numbers for the slides, each with its command (#132, T-605).
 - `docs/demo-script.md` and the slides in `docs/slides/` (standalone HTML and PDF, built by `scripts/build_slides.py`): a timed demo order, who says what and a fallback plan (#133, T-602).
@@ -19,22 +28,25 @@ Changes since v0.4.0, the latest tagged release: API error handling, loading and
 - README rewritten for the demo: features, screenshots, architecture, setup on macOS, Linux and Windows, tests (#130, T-506).
 
 ### Changed
+- Calmer screens: neutral surfaces, one violet accent, muted lane colours and a hexagon background (#225).
 - One visual system on every page: 13 px minimum type, two surface levels, one label style, and each screen answering one question (#203, #204, #210, T-512, T-517, T-519).
 - Home: one action, a short replay, standings and four latest battles; the ticker and the repeated panels are gone (#206, T-515).
 - Battle and replay: one running order, result cards with Passed or Failed and the full answer, a vote bar that stays at the bottom, and a finished battle that opens finished (#209, #211, T-514).
 - Leaderboard and agent card: the table first, extra columns behind **More columns**, ticked rows open Compare (#207, T-516).
+- Leaderboard: leader and margin under the title, a rank spread beside each position, and recorded models kept apart until they have ten votes (#225).
 - Arena TV is calmer and readable from the back of a room (#212, T-518).
 - Quick battle draws no mock agent and only tasks with an automatic check (#215).
 - The demo script, rehearsal pack, checklist and README follow the new screens, in four speaking parts (#216, T-519).
 - CI fails when test coverage of `src` drops under 90 percent (#125, T-504).
 
 ### Fixed
+- Real engine: visitor questions, failed battles, the numeric check and the step limits (#225).
 - The scripted answer, check result, score, reason and judge's pick agree; a reload joins the race where it is; the lanes of a blind battle stay secret (#211, #214, #215).
 - Non-UTF-8 tool output, non-finite numbers, empty model replies and whitespace-only passwords are rejected or handled (#193, T-511).
 
 ## [0.4.0] - 2026-12-23
 
-The race control release, as integrated on `release/demo-integration` (#167): every page redesigned, the battle as a live broadcast, rankings with intervals and history, accounts, replay, visitor tasks and the real agent engine. The later README, demo script and slides (#130, #133) are listed under Unreleased.
+The race control release, as integrated on `release/demo-integration` (#167): every page redesigned, the battle as a live broadcast, rankings with intervals and history, accounts, replay, visitor tasks and the real agent engine. The later README, demo script and slides (#130, #133) are listed under 1.0.0.
 
 ### Added
 - Demo history on every start: the warm-start battles are also seeded in memory when saving is off (`DEMO_HISTORY`), the vote response carries each lane's Elo move, and a metric with fewer than 5 votes reads "needs 5 votes" instead of 0.0% (#179, T-604-B).
