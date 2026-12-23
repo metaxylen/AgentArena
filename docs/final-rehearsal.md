@@ -4,30 +4,30 @@ For the final presentation of team 10: ten minutes, on or after Friday 2026-12-2
 
 Every command in section 2 was run offline (no network, no API key, no model call) on the calm UI release branch on 2026-12-23, macOS, Python 3.12, with the results noted next to it. Rerun section 2 on the demo laptop; that is the point of the rehearsal.
 
-## 1. Timed script (target 9:30, hard stop 10:00)
+## 1. Timed script (ten minutes)
 
-Rehearse it three times with a stopwatch and write the real time in the last column. If a row runs over by more than 15 seconds twice, cut it using the "Cut first" list below. What to click and say is in [demo-script.md](demo-script.md).
+Rehearse it three times with a stopwatch and write the real time in the last column. The plan fills the whole ten minutes, so if a row runs over by more than 15 seconds twice, cut using the "Cut first" list below. What to click and say is in [demo-script.md](demo-script.md). Slide numbers are the PowerPoint's.
 
 | Start | Len | Part | Segment | Real |
 |---|---|---|---|---|
-| 0:00 | 0:50 | 1 | Slides: problem, idea | |
-| 0:50 | 0:25 | 1 | Home: headline, "the demo is scripted" | |
-| 1:15 | 0:09 | 1 | Press **Q**, grid draw, start lights | |
-| 1:24 | 0:21 | 1 | Race, then the verdict read-out (about 20 s from **Q** to the result cards) | |
-| 1:45 | 0:35 | 1 | **How they got there**: one tool call | |
+| 0:00 | 1:00 | 1 | Slides 1 to 3: title, problem, idea | |
+| 1:00 | 0:25 | 1 | Slide 4, then home: headline, "the demo is scripted" | |
+| 1:25 | 0:30 | 1 | Press **Q**, grid draw, start lights, race, verdict | |
+| 1:55 | 0:25 | 1 | **How they got there**: one tool call | |
 | 2:20 | 0:50 | 2 | Compare the answers, blind vote, name reveal | |
 | 3:10 | 0:40 | 2 | Leaderboard moves, intervals | |
 | 3:50 | 0:30 | 2 | Compare Gemini Flash and Llama 3.3 70B: headline | |
-| 4:20 | 0:25 | 2 | Same task, side by side: the urgent-tickets task | |
-| 4:45 | 0:15 | 2 | Slides: the three Compare slides | |
-| 5:00 | 2:10 | 3 | Backend: slides, `curl` health and leaderboard, scoring and ranking | |
-| 7:10 | 0:30 | 4 | Real engine and security | |
-| 7:40 | 0:30 | 4 | Tests | |
-| 8:10 | 0:40 | 4 | GitHub: merged PRs, CI runs | |
-| 8:50 | 0:40 | 4 | Team and next steps | |
-| 9:30 | | all | Questions | |
+| 4:20 | 0:40 | 2 | Same task, side by side: the urgent-tickets task | |
+| 5:00 | 0:20 | 2 | Slides 5 and 6: Compare recap | |
+| 5:20 | 0:55 | 3 | Slide 7: how it works; `curl` only if on time | |
+| 6:15 | 1:00 | 3 | Slide 8: scoring and ranking | |
+| 7:15 | 0:40 | 4 | Slide 9: security | |
+| 7:55 | 0:35 | 4 | Slide 10: tests | |
+| 8:30 | 0:35 | 4 | Slide 11: Git; GitHub merged PRs and CI runs if on time | |
+| 9:05 | 0:55 | 4 | Slides 12 and 13: team, what is not done yet | |
+| 10:00 | | all | Slide 14: questions | |
 
-Cut first, in this order: the Compare slides (4:45), the **How they got there** step (1:45), the terminal `curl` (5:55), the GitHub tab (stay on the slides).
+Cut first, in this order: the terminal `curl` (6:00), the GitHub tabs (stay on the slides), the **How they got there** step (1:55), the recap slides 5 and 6 (5:00).
 The five moments that must survive any cut: start lights, live re-sorting, verdict read last to first, blind vote and name reveal, the Compare headline.
 
 Parts: 1 Alparslan, 2 Yiğit, 3 Doruk, 4 Ramazan (a proposal; swap freely). Each speaker drives their own part and names the next one at the handover.
@@ -103,7 +103,7 @@ Decide the order now, not on stage. Anyone can call "fallback" and the speaker s
 
 Screenshots in the repo, usable as stills if everything else fails: `docs/screenshots/demo/01-home-dark.jpg` to `13-compare.jpg` (`03-start-lights`, `04-race`, `05-verdict`, `07-reveal`, `09-leaderboard-arrival`, `13-compare` tell the story in order). Attach them and the GIF to the v1.0.0 release assets so they survive a broken laptop: a release on GitHub can be opened from any machine.
 
-Time rescue: at 7:10, if over time, skip the security row and go to tests and GitHub. If the room's questions start early, answer them live and drop the GitHub tab.
+Time rescue: at 7:15, if over time, skip the security row and go to tests and GitHub. If the room's questions start early, answer them live and drop the GitHub tab.
 
 ## 5. Rehearsal checklist
 
