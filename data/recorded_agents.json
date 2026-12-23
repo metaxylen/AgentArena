@@ -1,0 +1,58 @@
+[
+ {
+  "id": 9,
+  "slug": "claude-fable",
+  "display_name": "Claude Fable",
+  "provider": "anthropic",
+  "model": "claude-fable-5-2",
+  "enabled": true,
+  "disabled_reason": null,
+  "color": "#8C6D62",
+  "tools": [
+   "python_exec"
+  ],
+  "recorded": true
+ },
+ {
+  "id": 10,
+  "slug": "claude-opus",
+  "display_name": "Claude Opus",
+  "provider": "anthropic",
+  "model": "claude-opus-5-6",
+  "enabled": true,
+  "disabled_reason": null,
+  "color": "#A3765B",
+  "tools": [
+   "python_exec"
+  ],
+  "recorded": true
+ },
+ {
+  "id": 11,
+  "slug": "gpt-astra",
+  "display_name": "GPT-6.3 Astra",
+  "provider": "openai",
+  "model": "gpt-6.3-astra",
+  "enabled": true,
+  "disabled_reason": null,
+  "color": "#5F8575",
+  "tools": [
+   "python_exec"
+  ],
+  "recorded": true
+ },
+ {
+  "id": 12,
+  "slug": "gemini-neon",
+  "display_name": "Gemini Neon",
+  "provider": "google",
+  "model": "gemini-4-neon-medium",
+  "enabled": true,
+  "disabled_reason": null,
+  "color": "#6E6F99",
+  "tools": [
+   "python_exec"
+  ],
+  "recorded": true
+ }
+]
