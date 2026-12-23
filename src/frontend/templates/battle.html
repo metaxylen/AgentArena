@@ -5,6 +5,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/battle-broadcast.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/agent-panels.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/finale.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/race-track.css') }}">
 {% endblock %}
 {% block main_class %}battle-main{% endblock %}
 {% block content %}
@@ -68,15 +69,10 @@
         <div id="raceStage" class="race-stage is-pending">
           <!-- Loading and error states (T-503) -->
           <div id="battleStateBox" class="mb-3" hidden></div>
-          <!-- Running order: one row per lane, the step meter fills as the agent works -->
-          <section class="race-bar-card" aria-labelledby="raceHeading">
-            <div class="race-head">
-              <h2 id="raceHeading">Running order</h2>
-              <span id="raceMax" class="race-max">Steps used, max 8</span>
-            </div>
-            <div class="race-cols aa-label" aria-hidden="true">
-              <span>Pos</span><span>Agent</span><span>Progress</span><span>Cost</span><span>Time</span>
-            </div>
+          <!-- The race: the circuit and the running order over it (race-track.js) -->
+          <section class="race-bar-card race-track-card" data-bs-theme="dark" aria-labelledby="raceHeading">
+            <h2 id="raceHeading" class="visually-hidden">The race</h2>
+            <span id="raceMax" class="visually-hidden">Steps used, max 8</span>
             <div id="raceBarTracks"></div>
           </section>
 
@@ -115,6 +111,7 @@
 {% block page_js %}
   <script src="{{ url_for('static', filename='js/battle-broadcast.js') }}"></script>
   <script src="{{ url_for('static', filename='js/race-lanes.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/race-track.js') }}"></script>
   <script src="{{ url_for('static', filename='js/battle.js') }}"></script>
   <script src="{{ url_for('static', filename='js/share.js') }}"></script>
 {% endblock %}

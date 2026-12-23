@@ -104,7 +104,9 @@ def test_the_tower_has_position_and_cost_cells_and_the_lane_has_the_tokens():
     js = _read("js/race-lanes.js")
     for cell in ("racePos", "raceCost", "raceTime", "laneTokens"):
         assert f'.id = "{cell}-" + label;' in js
-    assert 'setNum($("raceCost-" + label), st.cost, costText);' in _read("js/battle.js")
+    # the race shows position, letter and time (race-track.js); cost is on the result cards
+    assert "if (track) track.update(ev, st, !instant);" in _read("js/battle.js")
+    assert "costText(st.cost)" in _read("js/battle.js")
 
 
 # ---------- skip and reduced motion ----------
